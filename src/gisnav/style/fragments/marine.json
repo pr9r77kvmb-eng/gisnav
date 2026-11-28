@@ -1,0 +1,2937 @@
+{
+ "group": "marine",
+ "description": "NOAA ENC S-57 chart, simplified S-52-inspired style. Not for navigation.",
+ "not_for_navigation": true,
+ "sources": {
+  "marine": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/marine.pmtiles",
+   "attribution": "NOAA ENC (public domain). Not for navigation."
+  }
+ },
+ "layers": [
+  {
+   "id": "marine-depare",
+   "type": "fill",
+   "source": "marine",
+   "source-layer": "depare",
+   "metadata": {
+    "gisnav:order": 100,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Polygon",
+     "MultiPolygon"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-color": [
+     "case",
+     [
+      "<",
+      [
+       "coalesce",
+       [
+        "get",
+        "drval1_ft"
+       ],
+       0
+      ],
+      0
+     ],
+     "#a8c49a",
+     [
+      "step",
+      [
+       "coalesce",
+       [
+        "get",
+        "drval1_ft"
+       ],
+       0
+      ],
+      "#5d8fc9",
+      3,
+      "#87aedb",
+      6,
+      "#b2cde9",
+      12,
+      "#d6e6f5",
+      30,
+      "#f4f8fc"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "marine-drgare",
+   "type": "fill",
+   "source": "marine",
+   "source-layer": "drgare",
+   "metadata": {
+    "gisnav:order": 101,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Polygon",
+     "MultiPolygon"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-color": [
+     "case",
+     [
+      "<",
+      [
+       "coalesce",
+       [
+        "get",
+        "drval1_ft"
+       ],
+       0
+      ],
+      0
+     ],
+     "#a8c49a",
+     [
+      "step",
+      [
+       "coalesce",
+       [
+        "get",
+        "drval1_ft"
+       ],
+       0
+      ],
+      "#5d8fc9",
+      3,
+      "#87aedb",
+      6,
+      "#b2cde9",
+      12,
+      "#d6e6f5",
+      30,
+      "#f4f8fc"
+     ]
+    ],
+    "fill-outline-color": "#6f8fae"
+   }
+  },
+  {
+   "id": "marine-unsare",
+   "type": "fill",
+   "source": "marine",
+   "source-layer": "unsare",
+   "metadata": {
+    "gisnav:order": 102,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Polygon",
+     "MultiPolygon"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-color": "#d9d9d9"
+   }
+  },
+  {
+   "id": "marine-lndare",
+   "type": "fill",
+   "source": "marine",
+   "source-layer": "lndare",
+   "metadata": {
+    "gisnav:order": 103,
+    "gisnav:group": "Chart land",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Polygon",
+     "MultiPolygon"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-color": "#efe4c4"
+   }
+  },
+  {
+   "id": "marine-depcnt",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "depcnt",
+   "metadata": {
+    "gisnav:order": 800,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "line-color": "#6f8fae",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     0.4,
+     14,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "marine-depcnt-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "depcnt",
+   "metadata": {
+    "gisnav:order": 1000,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base"
+   },
+   "minzoom": 12,
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "to-string",
+     [
+      "get",
+      "depth_ft"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "symbol-spacing": 350
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-coalne",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "coalne",
+   "metadata": {
+    "gisnav:order": 801,
+    "gisnav:group": "Chart land",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "line-color": "#4a4a3a",
+    "line-width": 0.8
+   }
+  },
+  {
+   "id": "marine-lndare-line",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "lndare",
+   "metadata": {
+    "gisnav:order": 801,
+    "gisnav:group": "Chart land",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "LineString",
+     "MultiLineString"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "line-color": "#4a4a3a",
+    "line-width": 0.8
+   }
+  },
+  {
+   "id": "marine-slcons",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "slcons",
+   "metadata": {
+    "gisnav:order": 802,
+    "gisnav:group": "Chart land",
+    "gisnav:display": "standard"
+   },
+   "minzoom": 11,
+   "paint": {
+    "line-color": "#3d3d3d",
+    "line-width": 1.2
+   }
+  },
+  {
+   "id": "marine-resare",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "resare",
+   "metadata": {
+    "gisnav:order": 810,
+    "gisnav:group": "Regulated areas",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#c2188f",
+    "line-width": 1.1,
+    "line-dasharray": [
+     4,
+     2
+    ]
+   }
+  },
+  {
+   "id": "marine-ctnare",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "ctnare",
+   "metadata": {
+    "gisnav:order": 811,
+    "gisnav:group": "Regulated areas",
+    "gisnav:display": "full"
+   },
+   "paint": {
+    "line-color": "#c2188f",
+    "line-width": 0.8,
+    "line-dasharray": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "marine-achare",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "achare",
+   "metadata": {
+    "gisnav:order": 812,
+    "gisnav:group": "Regulated areas",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#c2188f",
+    "line-width": 1.0,
+    "line-dasharray": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "id": "marine-fairwy",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "fairwy",
+   "metadata": {
+    "gisnav:order": 815,
+    "gisnav:group": "Routes",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#555555",
+    "line-width": 0.8,
+    "line-dasharray": [
+     6,
+     3
+    ]
+   }
+  },
+  {
+   "id": "marine-dwrtcl",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "dwrtcl",
+   "metadata": {
+    "gisnav:order": 816,
+    "gisnav:group": "Routes",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#555555",
+    "line-width": 1.0,
+    "line-dasharray": [
+     8,
+     4
+    ]
+   }
+  },
+  {
+   "id": "marine-navlne",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "navlne",
+   "metadata": {
+    "gisnav:order": 817,
+    "gisnav:group": "Routes",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#555555",
+    "line-width": 0.9
+   }
+  },
+  {
+   "id": "marine-rectrc",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "rectrc",
+   "metadata": {
+    "gisnav:order": 818,
+    "gisnav:group": "Routes",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#555555",
+    "line-width": 1.0,
+    "line-dasharray": [
+     10,
+     3
+    ]
+   }
+  },
+  {
+   "id": "marine-cblsub",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "cblsub",
+   "metadata": {
+    "gisnav:order": 820,
+    "gisnav:group": "Cables and pipelines",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#c2188f",
+    "line-width": 1.0,
+    "line-dasharray": [
+     2,
+     1,
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "marine-cblohd",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "cblohd",
+   "metadata": {
+    "gisnav:order": 821,
+    "gisnav:group": "Cables and pipelines",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#c2188f",
+    "line-width": 1.0,
+    "line-dasharray": [
+     6,
+     2
+    ]
+   }
+  },
+  {
+   "id": "marine-pipsol",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "pipsol",
+   "metadata": {
+    "gisnav:order": 822,
+    "gisnav:group": "Cables and pipelines",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#c2188f",
+    "line-width": 1.2,
+    "line-dasharray": [
+     5,
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "marine-bridge",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "bridge",
+   "metadata": {
+    "gisnav:order": 825,
+    "gisnav:group": "Bridges",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "!",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ]
+   ],
+   "paint": {
+    "line-color": "#5a5a5a",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     1,
+     15,
+     3
+    ]
+   }
+  },
+  {
+   "id": "marine-wrecks-area",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "wrecks",
+   "metadata": {
+    "gisnav:order": 830,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "!",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ]
+   ],
+   "paint": {
+    "line-color": "#4a4a3a",
+    "line-width": 1,
+    "line-dasharray": [
+     1,
+     1.5
+    ]
+   }
+  },
+  {
+   "id": "marine-obstrn-area",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "obstrn",
+   "metadata": {
+    "gisnav:order": 830,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "!",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ]
+   ],
+   "paint": {
+    "line-color": "#4a4a3a",
+    "line-width": 1,
+    "line-dasharray": [
+     1,
+     1.5
+    ]
+   }
+  },
+  {
+   "id": "marine-lights-sector-arc",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "lights_sectors",
+   "metadata": {
+    "gisnav:order": 840,
+    "gisnav:group": "Lights",
+    "gisnav:display": "standard"
+   },
+   "minzoom": 12,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "arc"
+   ],
+   "paint": {
+    "line-color": [
+     "match",
+     [
+      "get",
+      "colour"
+     ],
+     "3",
+     "#d4282b",
+     "4",
+     "#1f9a3c",
+     "#f2c500"
+    ],
+    "line-width": 3.5,
+    "line-opacity": 0.85
+   }
+  },
+  {
+   "id": "marine-lights-sector-leg",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "lights_sectors",
+   "metadata": {
+    "gisnav:order": 841,
+    "gisnav:group": "Lights",
+    "gisnav:display": "standard"
+   },
+   "minzoom": 12,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "leg"
+   ],
+   "paint": {
+    "line-color": "#333333",
+    "line-width": 0.7,
+    "line-dasharray": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "id": "marine-soundg",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "soundg",
+   "metadata": {
+    "gisnav:order": 900,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    ">=",
+    [
+     "coalesce",
+     [
+      "get",
+      "depth_ft"
+     ],
+     0
+    ],
+    0
+   ],
+   "layout": {
+    "text-field": [
+     "to-string",
+     [
+      "get",
+      "depth_ft"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     9,
+     14,
+     11
+    ],
+    "symbol-sort-key": [
+     "get",
+     "depth_m"
+    ],
+    "text-padding": 1,
+    "text-allow-overlap": false
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 0.8
+   }
+  },
+  {
+   "id": "marine-soundg-drying",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "soundg",
+   "metadata": {
+    "gisnav:order": 899,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "<",
+    [
+     "coalesce",
+     [
+      "get",
+      "depth_ft"
+     ],
+     0
+    ],
+    0
+   ],
+   "layout": {
+    "text-field": [
+     "to-string",
+     [
+      "abs",
+      [
+       "get",
+       "depth_ft"
+      ]
+     ]
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     9,
+     14,
+     11
+    ],
+    "symbol-sort-key": [
+     "get",
+     "depth_m"
+    ],
+    "text-padding": 1,
+    "text-allow-overlap": false
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 0.8
+   }
+  },
+  {
+   "id": "marine-pilpnt",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "pilpnt",
+   "metadata": {
+    "gisnav:order": 905,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "standard"
+   },
+   "minzoom": 12,
+   "layout": {
+    "icon-image": "marine-piling",
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-uwtroc",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "uwtroc",
+   "metadata": {
+    "gisnav:order": 910,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.3,
+     9,
+     0.42,
+     11,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-uwtroc-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "uwtroc",
+   "metadata": {
+    "gisnav:order": 1001,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "minzoom": 12,
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 10,
+    "text-offset": [
+     0,
+     1.3
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-obstrn",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "obstrn",
+   "metadata": {
+    "gisnav:order": 910,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.3,
+     9,
+     0.42,
+     11,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-obstrn-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "obstrn",
+   "metadata": {
+    "gisnav:order": 1001,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "minzoom": 12,
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 10,
+    "text-offset": [
+     0,
+     1.3
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-wrecks",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "wrecks",
+   "metadata": {
+    "gisnav:order": 910,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.3,
+     9,
+     0.42,
+     11,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-wrecks-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "wrecks",
+   "metadata": {
+    "gisnav:order": 1001,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "minzoom": 12,
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 10,
+    "text-offset": [
+     0,
+     1.3
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-bcnlat",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "bcnlat",
+   "metadata": {
+    "gisnav:order": 920,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom",
+    "icon-offset": [
+     0,
+     3
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-bcnlat-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "bcnlat",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     0.9,
+     -0.6
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-bcnspp",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "bcnspp",
+   "metadata": {
+    "gisnav:order": 920,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom",
+    "icon-offset": [
+     0,
+     3
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-bcnspp-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "bcnspp",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     0.9,
+     -0.6
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-bcncar",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "bcncar",
+   "metadata": {
+    "gisnav:order": 920,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom",
+    "icon-offset": [
+     0,
+     3
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-bcncar-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "bcncar",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     0.9,
+     -0.6
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-bcnisd",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "bcnisd",
+   "metadata": {
+    "gisnav:order": 920,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom",
+    "icon-offset": [
+     0,
+     3
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-bcnisd-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "bcnisd",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     0.9,
+     -0.6
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-boylat",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "boylat",
+   "metadata": {
+    "gisnav:order": 920,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom",
+    "icon-offset": [
+     0,
+     3
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-boylat-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "boylat",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     0.9,
+     -0.6
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-boyspp",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "boyspp",
+   "metadata": {
+    "gisnav:order": 920,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom",
+    "icon-offset": [
+     0,
+     3
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-boyspp-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "boyspp",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     0.9,
+     -0.6
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-boysaw",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "boysaw",
+   "metadata": {
+    "gisnav:order": 920,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom",
+    "icon-offset": [
+     0,
+     3
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-boysaw-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "boysaw",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     0.9,
+     -0.6
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-boycar",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "boycar",
+   "metadata": {
+    "gisnav:order": 920,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom",
+    "icon-offset": [
+     0,
+     3
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-boycar-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "boycar",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     0.9,
+     -0.6
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-boyisd",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "boyisd",
+   "metadata": {
+    "gisnav:order": 920,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom",
+    "icon-offset": [
+     0,
+     3
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-boyisd-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "boyisd",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     0.9,
+     -0.6
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-lights",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "lights",
+   "metadata": {
+    "gisnav:order": 930,
+    "gisnav:group": "Lights",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "geometry-type"
+    ],
+    [
+     "Point",
+     "MultiPoint"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.45,
+     10,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom-left",
+    "icon-offset": [
+     -2,
+     2
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-lights-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "lights",
+   "metadata": {
+    "gisnav:order": 1003,
+    "gisnav:group": "Lights",
+    "gisnav:display": "base"
+   },
+   "minzoom": 11,
+   "layout": {
+    "text-field": [
+     "get",
+     "label"
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     1.2,
+     0.4
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-bridge-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "bridge",
+   "metadata": {
+    "gisnav:order": 1004,
+    "gisnav:group": "Bridges",
+    "gisnav:display": "standard"
+   },
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "LineString",
+      "MultiLineString"
+     ],
+     true,
+     false
+    ],
+    [
+     "has",
+     "label"
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Semibold"
+    ],
+    "text-size": 10,
+    "symbol-placement": "line-center"
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-seaare-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "seaare",
+   "metadata": {
+    "gisnav:order": 1005,
+    "gisnav:group": "Chart labels",
+    "gisnav:display": "full"
+   },
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "objnam"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 11
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1,
+    "text-opacity": 0.8
+   }
+  },
+  {
+   "id": "marine-resare-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "resare",
+   "metadata": {
+    "gisnav:order": 1006,
+    "gisnav:group": "Regulated areas",
+    "gisnav:display": "full"
+   },
+   "minzoom": 12,
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "objnam"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 9
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-overscale",
+   "type": "fill",
+   "source": "marine",
+   "source-layer": "m_covr",
+   "metadata": {
+    "gisnav:order": 1100,
+    "gisnav:group": "Overscale",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "fill-pattern": "marine-overscale",
+    "fill-opacity": [
+     "step",
+     [
+      "zoom"
+     ],
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       0
+      ],
+      0.4,
+      0
+     ],
+     1,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       1
+      ],
+      0.4,
+      0
+     ],
+     2,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       2
+      ],
+      0.4,
+      0
+     ],
+     3,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       3
+      ],
+      0.4,
+      0
+     ],
+     4,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       4
+      ],
+      0.4,
+      0
+     ],
+     5,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       5
+      ],
+      0.4,
+      0
+     ],
+     6,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       6
+      ],
+      0.4,
+      0
+     ],
+     7,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       7
+      ],
+      0.4,
+      0
+     ],
+     8,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       8
+      ],
+      0.4,
+      0
+     ],
+     9,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       9
+      ],
+      0.4,
+      0
+     ],
+     10,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       10
+      ],
+      0.4,
+      0
+     ],
+     11,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       11
+      ],
+      0.4,
+      0
+     ],
+     12,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       12
+      ],
+      0.4,
+      0
+     ],
+     13,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       13
+      ],
+      0.4,
+      0
+     ],
+     14,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       14
+      ],
+      0.4,
+      0
+     ],
+     15,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       15
+      ],
+      0.4,
+      0
+     ],
+     16,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       16
+      ],
+      0.4,
+      0
+     ],
+     17,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       17
+      ],
+      0.4,
+      0
+     ],
+     18,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       18
+      ],
+      0.4,
+      0
+     ],
+     19,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       19
+      ],
+      0.4,
+      0
+     ],
+     20,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       20
+      ],
+      0.4,
+      0
+     ],
+     21,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       21
+      ],
+      0.4,
+      0
+     ],
+     22,
+     [
+      "case",
+      [
+       "<=",
+       [
+        "coalesce",
+        [
+         "get",
+         "ovz"
+        ],
+        99
+       ],
+       22
+      ],
+      0.4,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "marine-m-qual",
+   "type": "fill",
+   "source": "marine",
+   "source-layer": "m_qual",
+   "metadata": {
+    "gisnav:order": 1101,
+    "gisnav:group": "Data quality (CATZOC)",
+    "gisnav:display": "full"
+   },
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "fill-color": [
+     "match",
+     [
+      "get",
+      "catzoc"
+     ],
+     1,
+     "#2ca25f",
+     2,
+     "#99d8c9",
+     3,
+     "#fdd49e",
+     4,
+     "#fc8d59",
+     5,
+     "#d7301f",
+     6,
+     "#7a0177",
+     "#888888"
+    ],
+    "fill-opacity": 0.35
+   }
+  },
+  {
+   "id": "marine-m-qual-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "m_qual",
+   "metadata": {
+    "gisnav:order": 1102,
+    "gisnav:group": "Data quality (CATZOC)",
+    "gisnav:display": "full"
+   },
+   "layout": {
+    "visibility": "none",
+    "text-field": [
+     "concat",
+     "CATZOC ",
+     [
+      "match",
+      [
+       "get",
+       "catzoc"
+      ],
+      1,
+      "A1",
+      2,
+      "A2",
+      3,
+      "B",
+      4,
+      "C",
+      5,
+      "D",
+      6,
+      "U",
+      "?"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Semibold"
+    ],
+    "text-size": 11
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  }
+ ],
+ "night": {
+  "marine-depare": {
+   "fill-color": [
+    "case",
+    [
+     "<",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_ft"
+      ],
+      0
+     ],
+     0
+    ],
+    "#2e3b2a",
+    [
+     "step",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_ft"
+      ],
+      0
+     ],
+     "#18324f",
+     3,
+     "#1d3a5a",
+     6,
+     "#213f61",
+     12,
+     "#244468",
+     30,
+     "#26476b"
+    ]
+   ]
+  },
+  "marine-drgare": {
+   "fill-color": [
+    "case",
+    [
+     "<",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_ft"
+      ],
+      0
+     ],
+     0
+    ],
+    "#2e3b2a",
+    [
+     "step",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_ft"
+      ],
+      0
+     ],
+     "#18324f",
+     3,
+     "#1d3a5a",
+     6,
+     "#213f61",
+     12,
+     "#244468",
+     30,
+     "#26476b"
+    ]
+   ],
+   "fill-outline-color": "#3e5878"
+  },
+  "marine-unsare": {
+   "fill-color": "#303030"
+  },
+  "marine-lndare": {
+   "fill-color": "#2b2a22"
+  },
+  "marine-depcnt": {
+   "line-color": "#3e5878"
+  },
+  "marine-depcnt-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-coalne": {
+   "line-color": "#8f8a6a"
+  },
+  "marine-lndare-line": {
+   "line-color": "#8f8a6a"
+  },
+  "marine-slcons": {
+   "line-color": "#7a7a6a"
+  },
+  "marine-resare": {
+   "line-color": "#9c3f86"
+  },
+  "marine-ctnare": {
+   "line-color": "#9c3f86"
+  },
+  "marine-achare": {
+   "line-color": "#9c3f86"
+  },
+  "marine-fairwy": {
+   "line-color": "#8a8a8a"
+  },
+  "marine-dwrtcl": {
+   "line-color": "#8a8a8a"
+  },
+  "marine-navlne": {
+   "line-color": "#8a8a8a"
+  },
+  "marine-rectrc": {
+   "line-color": "#8a8a8a"
+  },
+  "marine-cblsub": {
+   "line-color": "#9c3f86"
+  },
+  "marine-cblohd": {
+   "line-color": "#9c3f86"
+  },
+  "marine-pipsol": {
+   "line-color": "#9c3f86"
+  },
+  "marine-bridge": {
+   "line-color": "#8a8a8a"
+  },
+  "marine-wrecks-area": {
+   "line-color": "#8f8a6a"
+  },
+  "marine-obstrn-area": {
+   "line-color": "#8f8a6a"
+  },
+  "marine-lights-sector-leg": {
+   "line-color": "#9a9a9a"
+  },
+  "marine-soundg": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-soundg-drying": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-pilpnt": {
+   "icon-opacity": 0.7
+  },
+  "marine-uwtroc": {
+   "icon-opacity": 0.7
+  },
+  "marine-uwtroc-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-obstrn": {
+   "icon-opacity": 0.7
+  },
+  "marine-obstrn-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-wrecks": {
+   "icon-opacity": 0.7
+  },
+  "marine-wrecks-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-bcnlat": {
+   "icon-opacity": 0.7
+  },
+  "marine-bcnlat-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-bcnspp": {
+   "icon-opacity": 0.7
+  },
+  "marine-bcnspp-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-bcncar": {
+   "icon-opacity": 0.7
+  },
+  "marine-bcncar-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-bcnisd": {
+   "icon-opacity": 0.7
+  },
+  "marine-bcnisd-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-boylat": {
+   "icon-opacity": 0.7
+  },
+  "marine-boylat-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-boyspp": {
+   "icon-opacity": 0.7
+  },
+  "marine-boyspp-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-boysaw": {
+   "icon-opacity": 0.7
+  },
+  "marine-boysaw-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-boycar": {
+   "icon-opacity": 0.7
+  },
+  "marine-boycar-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-boyisd": {
+   "icon-opacity": 0.7
+  },
+  "marine-boyisd-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-lights": {
+   "icon-opacity": 0.7
+  },
+  "marine-lights-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-bridge-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-seaare-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-resare-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-overscale": {
+   "fill-pattern": "marine-overscale-night"
+  },
+  "marine-m-qual": {
+   "fill-opacity": 0.25
+  },
+  "marine-m-qual-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  }
+ },
+ "depth_bands_ft": [
+  0,
+  3,
+  6,
+  12,
+  30
+ ],
+ "display_levels": {
+  "base": "depths, hazards, aids, lights, chart land, overscale",
+  "standard": "+ regulated areas, routes, cables/pipelines, bridges, light sectors",
+  "full": "+ caution areas, sea-area names, CATZOC overlay (toggle, off by default)"
+ }
+}
