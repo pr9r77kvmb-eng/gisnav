@@ -1,0 +1,132 @@
+{
+ "version": 8,
+ "name": "fixture-tiny (night) - Not for navigation",
+ "metadata": {
+  "gisnav:palette": "night",
+  "gisnav:not_for_navigation": true
+ },
+ "center": [
+  -80.25,
+  25.55
+ ],
+ "zoom": 11,
+ "glyphs": "{PACK}/assets/glyphs/{fontstack}/{range}.pbf",
+ "sprite": "{PACK}/assets/sprites/sprite",
+ "sources": {
+  "fixture": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/fixture.pmtiles"
+  }
+ },
+ "layers": [
+  {
+   "id": "background",
+   "type": "background",
+   "metadata": {
+    "gisnav:order": 0,
+    "gisnav:group": "base",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "background-color": "#101418"
+   }
+  },
+  {
+   "id": "fx-areas",
+   "type": "fill",
+   "source": "fixture",
+   "source-layer": "areas",
+   "metadata": {
+    "gisnav:order": 100,
+    "gisnav:group": "areas",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "fill-color": [
+     "case",
+     [
+      "<",
+      [
+       "get",
+       "depth_ft"
+      ],
+      3
+     ],
+     "#1d3b5a",
+     "#0b1620"
+    ],
+    "fill-outline-color": "#4a6a8a"
+   }
+  },
+  {
+   "id": "fx-lines",
+   "type": "line",
+   "source": "fixture",
+   "source-layer": "lines",
+   "metadata": {
+    "gisnav:order": 800,
+    "gisnav:group": "lines",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#803060",
+    "line-width": 3,
+    "line-dasharray": [
+     2,
+     1
+    ]
+   }
+  },
+  {
+   "id": "fx-points",
+   "type": "circle",
+   "source": "fixture",
+   "source-layer": "points",
+   "metadata": {
+    "gisnav:order": 900,
+    "gisnav:group": "points",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "circle-radius": 7,
+    "circle-color": "#d02020",
+    "circle-stroke-color": "#ffffff",
+    "circle-stroke-width": 2
+   }
+  },
+  {
+   "id": "fx-labels",
+   "type": "symbol",
+   "source": "fixture",
+   "source-layer": "points",
+   "metadata": {
+    "gisnav:order": 1000,
+    "gisnav:group": "points",
+    "gisnav:display": "full"
+   },
+   "layout": {
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 13,
+    "text-offset": [
+     0,
+     1.2
+    ],
+    "text-anchor": "top",
+    "icon-image": "fixture-star",
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true
+   },
+   "paint": {
+    "text-color": "#e0e0e0",
+    "text-halo-color": "#000000",
+    "text-halo-width": 1.5
+   }
+  }
+ ]
+}

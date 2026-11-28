@@ -1,0 +1,2 @@
+# Byte-exact: the files[] sha256 in the fixture manifest must survive checkout.
+pack-root/** -text
