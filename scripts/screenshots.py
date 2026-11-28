@@ -1,0 +1,77 @@
+"""Headless screenshots of the web viewer for the Phase 0 report (docs/screenshots/).
+
+Usage: python scripts/screenshots.py [--only NAME]
+Serves packs/ over HTTP on 127.0.0.1 (desktop check only; the phone path is HTTPS) and drives Chromium.
+"""
+from __future__ import annotations
+
+import argparse
+import socket
+import threading
+import time
+from pathlib import Path
+
+import uvicorn
+from playwright.sync_api import sync_playwright
+
+from gisnav.serve import create_app
+
+OUT = Path(__file__).resolve().parents[1] / "docs" / "screenshots"
+
+# name: (pack, zoom, lat, lon, palette, level)
+VIEWS = {
+    "sf-z7-region": ("south-florida", 7.3, 25.35, -81.55, "day", "standard"),
+    "sf-z10-upper-keys": ("south-florida", 10, 25.05, -80.55, "day", "standard"),
+    "sf-z13-key-largo": ("south-florida", 13, 25.10, -80.43, "day", "standard"),
+    "chart-key-west-harbor": ("south-florida", 14, 24.555, -81.805, "day", "full"),
+    "chart-key-west-harbor-night": ("south-florida", 14, 24.555, -81.805, "night", "full"),
+    "chart-biscayne-bay": ("south-florida", 12, 25.58, -80.24, "day", "standard"),
+    "gy-z8-region": ("greater-yellowstone", 8, 43.95, -110.25, "day", "standard"),
+    "gy-z11-tetons": ("greater-yellowstone", 11, 43.74, -110.80, "day", "standard"),
+    "gy-z14-jenny-lake": ("greater-yellowstone", 14, 43.755, -110.73, "day", "full"),
+}
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only")
+    a = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    port = free_port()
+    server = uvicorn.Server(uvicorn.Config(create_app(), host="127.0.0.1", port=port, log_level="warning"))
+    threading.Thread(target=server.run, daemon=True).start()
+    while not server.started:
+        time.sleep(0.1)
+    errors = {}
+    with sync_playwright() as p:
+        browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+        for name, (pack, z, lat, lon, palette, level) in VIEWS.items():
+            if a.only and a.only != name:
+                continue
+            page = browser.new_page(viewport={"width": 1280, "height": 860})
+            msgs = []
+            page.on("console", lambda m, msgs=msgs: (m.type == "error" or "layers[" in m.text) and msgs.append(m.text))
+            page.on("pageerror", lambda e, msgs=msgs: msgs.append(str(e)))
+            url = f"http://127.0.0.1:{port}/?pack={pack}&palette={palette}&level={level}&sw=0#map={z}/{lat}/{lon}"
+            page.goto(url)
+            page.wait_for_selector("body[data-ready='1']", timeout=120_000)
+            page.wait_for_function("window.gisnav.map.loaded() && window.gisnav.map.areTilesLoaded()",
+                                   timeout=120_000)
+            time.sleep(1.5)
+            page.screenshot(path=str(OUT / f"{name}.png"))
+            errors[name] = msgs
+            print(f"{name}: saved, console errors: {len(msgs)}", *msgs[:3], sep="\n  ")
+            page.close()
+        browser.close()
+    server.should_exit = True
+    return 1 if any(errors.values()) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

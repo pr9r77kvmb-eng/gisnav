@@ -677,34 +677,60 @@
    "type": "symbol",
    "source": "inland-water",
    "source-layer": "bridges",
+   "filter": [
+    "!=",
+    [
+     "get",
+     "src"
+    ],
+    "noaa-enc"
+   ],
    "layout": {
     "icon-image": "inland-bridge",
     "icon-size": 0.8,
     "icon-allow-overlap": true,
     "text-field": [
-     "case",
+     "step",
      [
-      "has",
-      "clearance_ft"
+      "zoom"
      ],
      [
-      "concat",
+      "case",
       [
-       "to-string",
+       "has",
+       "clearance_ft"
+      ],
+      [
+       "concat",
        [
-        "get",
-        "clearance_ft"
-       ]
+        "to-string",
+        [
+         "get",
+         "clearance_ft"
+        ]
+       ],
+       " ft"
       ],
-      " ft"
+      ""
      ],
+     14,
      [
-      "step",
+      "case",
       [
-       "zoom"
+       "has",
+       "clearance_ft"
       ],
-      "",
-      14,
+      [
+       "concat",
+       [
+        "to-string",
+        [
+         "get",
+         "clearance_ft"
+        ]
+       ],
+       " ft"
+      ],
       "clr ?"
      ]
     ],

@@ -125,7 +125,7 @@ function readLayers(style) {
   state.layers = style.layers.map((l, idx) => {
     const md = l.metadata || {};
     return { id: l.id, idx, order: Number(md['gisnav:order'] ?? 500), group: md['gisnav:group'] || 'other',
-             display: md['gisnav:display'] || 'standard' };
+             display: md['gisnav:display'] || 'standard', off: (l.layout || {}).visibility === 'none' };
   });
   // Groups: saved order first, then new groups by their highest z-order (top of the list = on top).
   const saved = (() => { try { return JSON.parse(pref('order:' + state.packId) || '[]'); } catch (e) { return []; } })();
@@ -133,7 +133,10 @@ function readLayers(style) {
   for (const l of state.layers) top[l.group] = Math.max(top[l.group] ?? -1, l.order);
   const fresh = Object.keys(top).filter((g) => !saved.includes(g)).sort((a, b) => top[b] - top[a]);
   state.groups = saved.filter((g) => g in top).concat(fresh);
-  for (const g of state.groups) if (!(g in state.groupOn)) state.groupOn[g] = true;
+  // A group starts off when every one of its layers ships with visibility "none" (e.g. the CATZOC overlay).
+  for (const g of state.groups) {
+    if (!(g in state.groupOn)) state.groupOn[g] = state.layers.some((l) => l.group === g && !l.off);
+  }
 }
 
 function layerVisible(l) {

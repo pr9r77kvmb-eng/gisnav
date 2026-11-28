@@ -113,3 +113,9 @@ body.night .maplibregl-popup-tip { border-top-color: #1b2026; border-bottom-colo
   #panel { left: 0; right: 0; width: auto; top: auto; bottom: 0; border-radius: 12px 12px 0 0;
     max-height: 55%; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
+/* Night: no white map controls (attribution, zoom buttons). */
+body.night .maplibregl-ctrl-attrib, body.night .maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(18, 22, 26, 0.85); color: #a8a090; }
+body.night .maplibregl-ctrl-attrib a { color: #c8b898; }
+body.night .maplibregl-ctrl-group { background: #1b2026; }
+body.night .maplibregl-ctrl-group button span { filter: invert(0.8); }
+body.night .maplibregl-ctrl-scale { background: rgba(18, 22, 26, 0.7); color: #c8c0b0; border-color: #c8c0b0; }
