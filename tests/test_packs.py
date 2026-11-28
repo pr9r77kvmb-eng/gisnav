@@ -51,3 +51,14 @@ def test_styles_label_not_for_navigation_and_sources_exist(mpath):
             url = src.get("url", "")
             if url.startswith("pmtiles://{PACK}/"):
                 assert url.removeprefix("pmtiles://{PACK}/") in files, (st["file"], sid)
+
+
+@pytest.mark.skipif(not PACKS, reason="no built packs")
+@pytest.mark.parametrize("mpath", PACKS, ids=[p.parent.name for p in PACKS])
+def test_marine_pack_carries_cell_editions(mpath):
+    m = json.loads(mpath.read_text(encoding="utf-8"))
+    if not any(layer["id"] == "marine" for layer in m["layers"]):
+        pytest.skip("no marine layer")
+    enc = next(s for s in m["sources"] if s["id"] == "noaa-enc")
+    assert len(enc.get("cells", [])) > 0
+    assert all(c["edition"] and c["update"] is not None for c in enc["cells"])

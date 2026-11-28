@@ -41,7 +41,13 @@ def assemble(region: Region) -> dict:
             if (pack / lyr["file"]).exists():
                 layers.append({k: v for k, v in lyr.items() if k not in ("size_bytes", "sha256")})
         for s in part.get("sources", []):
-            sources.setdefault(s["id"], s)
+            # Several groups cite the same source (e.g. inland and marine both cite noaa-enc). Merge entries so the
+            # richest one wins: per-cell editions (cells[]) must survive whichever part is read first.
+            cur = sources.get(s["id"])
+            if cur is None or len(s.get("cells", [])) > len(cur.get("cells", [])):
+                sources[s["id"]] = {**(cur or {}), **s}
+            else:
+                sources[s["id"]] = {**s, **cur}
     used = {sid for lyr in layers for sid in lyr.get("sources", [])}
     sources = {k: v for k, v in sources.items() if k in used}
     layer_ids = {lyr["id"] for lyr in layers}
