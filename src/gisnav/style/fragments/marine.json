@@ -731,7 +731,7 @@
    "source": "marine",
    "source-layer": "soundg",
    "metadata": {
-    "gisnav:order": 899,
+    "gisnav:order": 901,
     "gisnav:group": "Depths",
     "gisnav:display": "base"
    },

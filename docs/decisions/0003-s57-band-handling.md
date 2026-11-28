@@ -21,8 +21,11 @@ South Florida has 176 active cells: band 1: 1, band 2: 2, band 3: 8, band 4: 55,
   band at each location, so a rock charted only in a harbour cell still shows at overview zooms. Still one band per
   location, so no duplicates. The style draws them with allow-overlap and no maxzoom, small at overview zooms.
 - Soundings are not thinned in the data. Each zoom carries every sounding of the band shown there (bands are
-  compiled for their scale). The style places shoaler soundings first (`symbol-sort-key` = depth), so label
-  collisions can hide only deeper soundings.
+  compiled for their scale). The style places shoaler soundings first (`symbol-sort-key` = depth) and drying heights
+  before ordinary soundings (layer above), so sounding-vs-sounding collisions hide only deeper soundings. Labels drawn
+  above the soundings (names, light and aid labels) can still displace soundings of any depth; hazard, aid and
+  light SYMBOLS never collide (allow-overlap, ignore-placement). Depths in feet snap to the whole foot when within
+  0.17 ft (NOAA stores charted 30 ft as 9.1 m = 29.86 ft); this can show up to 0.17 ft deeper than the metric value.
 - Tiling: one OGR layer per (object class, zoom range) in a GeoPackage, written to one PMTiles archive with GDAL's
   PMTiles driver, using `CONF` `target_name` to merge them into one MVT layer per object class with per-layer
   minzoom/maxzoom. MAX_SIZE/MAX_FEATURES are raised so the writer never drops features in dense tiles.

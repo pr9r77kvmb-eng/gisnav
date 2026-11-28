@@ -135,7 +135,8 @@ def layers(p: dict, palette: str) -> list[dict]:
              "text-size": ["interpolate", ["linear"], ["zoom"], 9, 9, 14, 11],
              "symbol-sort-key": ["get", "depth_m"], "text-padding": 1, "text-allow-overlap": False},
             filter_=[">=", ["coalesce", ["get", "depth_ft"], 0], 0]),
-        lyr("soundg-drying", "symbol", "soundg", 899, "Depths", "base",
+        # drying heights sort ABOVE ordinary soundings: MapLibre places the top symbol layer first, so they win
+        lyr("soundg-drying", "symbol", "soundg", 901, "Depths", "base",
             {"text-color": p["text"], "text-halo-color": p["halo"], "text-halo-width": 0.8},
             {"text-field": ["to-string", ["abs", ["get", "depth_ft"]]], "text-font": F_IT,
              "text-size": ["interpolate", ["linear"], ["zoom"], 9, 9, 14, 11],

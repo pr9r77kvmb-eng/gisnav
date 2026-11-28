@@ -24,6 +24,7 @@ def test_manifest_validates_and_hashes_match(mpath):
     for f in m["files"]:
         p = mpath.parent / f["path"]
         assert p.stat().st_size == f["size_bytes"], f["path"]
+        assert manifest.sha256(p) == f["sha256"], f["path"]
     assert m["total_bytes"] == sum(f["size_bytes"] for f in m["files"])
 
 
