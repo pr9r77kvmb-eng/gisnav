@@ -11,3 +11,4 @@
 | 0008 | [Land/water mask](0008-land-water-mask.md) | PROPOSED | 2026-11-28 |
 | 0009 | [Terrain resolution and encoding](0009-terrain-resolution-and-encoding.md) | PROPOSED | 2026-11-28 |
 | 0007 | [Imagery zoom caps](0007-imagery-zoom-caps.md) | PROPOSED | 2026-11-28 |
+| 0002 | [Tile tooling on Windows](0002-tile-tooling-on-windows.md) | PROPOSED | 2026-11-28 |

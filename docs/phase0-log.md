@@ -88,3 +88,11 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   transparent.
 - 19:00 DEFAULT: optional layers (imagery-*, terrain-rgb) are not shipped unless named in GISNAV_OPTIONAL_LAYERS; sizing
   archives in packs/<region>/tiles are never listed; manifest sources limited to those the shipped layers use.
+- 19:20 D1 merged. land.pmtiles z4-13 (overzoom above): GY 35.2 MB (landcover 20.4), SF 23.4 MB (transportation 15.4:
+  Miami street grid, 394k segments). Downloads: OSM state files GY 329 MB -> 40.5 clipped -> 31.1 kept; SF 662 -> 108 ->
+  43; agency REST GY ~68 MB, SF ~34 MB; RIDB bulk zip 252 MB (keyless). Tooling: GDAL vs Planetiler on the same GY input
+  and tolerances, z4-13: 35.45 MB / 66.8 s vs 34.58 MB / 8.5 s; z4-14: 62.69 / 109.8 s vs 64.65 / 11.9 s. Sizes equal
+  within 3 %, Planetiler ~8x faster. Tippecanoe not measured (needs WSL2; recommend not installing). Defaults: max z13
+  (43 % smaller than z14); dedupe priority Yellowstone backcountry > USFS > NPS > BLM > RIDB > OSM within 100 m;
+  agency lines dropped where 70 % within 20 m of OSM. features/land.gpkg GY 171 MB, SF 199 MB (not shipped by default).
+- 19:20 DEFAULT: `--layers all` excludes the imagery sizing study; run `--layers imagery` explicitly.

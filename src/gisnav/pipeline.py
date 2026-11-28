@@ -13,6 +13,9 @@ from .regions import Region, get
 
 # Build order. A group's steps run in list order; groups run in this order.
 GROUPS = ["mask", "marine", "terrain", "land", "inland", "imagery", "assemble"]
+# "--layers all" builds every shipped layer group. Imagery is a Phase 0 sizing study (about 8 GB of reads):
+# run it explicitly with --layers imagery.
+ALL = [g for g in GROUPS if g != "imagery"]
 
 
 @dataclass
@@ -66,7 +69,7 @@ def load_steps(groups: list[str]) -> list[Step]:
 
 
 def build(region_id: str, layers: str = "all", force: bool = False, tiny_bbox: list[float] | None = None) -> None:
-    groups = GROUPS if layers == "all" else ["mask", *layers.split(","), "assemble"]
+    groups = ALL if layers == "all" else ["mask", *layers.split(","), "assemble"]
     ctx = Ctx(region=get(region_id), force=force, tiny_bbox=tiny_bbox)
     for step in load_steps(groups):
         if step.regions and region_id not in step.regions:
