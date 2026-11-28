@@ -376,7 +376,8 @@ def ensure_cert(names: list[str], certs: Path | None = None) -> tuple[Path, Path
     if not exe:
         raise RuntimeError("mkcert not found (expected %USERPROFILE%/gisnav-tools/mkcert.exe or on PATH)")
     caroot.mkdir(parents=True, exist_ok=True)
-    env = {**os.environ, "CAROOT": str(caroot)}
+    # Drop JAVA_HOME: with it set (scripts/env.sh does, for Planetiler) mkcert also probes the Java keystore and fails.
+    env = {k: v for k, v in os.environ.items() if k != "JAVA_HOME"} | {"CAROOT": str(caroot), "TRUST_STORES": "system"}
     r = subprocess.run([exe, "-cert-file", str(cert), "-key-file", str(key), *names], env=env,
                        capture_output=True, text=True)
     if r.returncode != 0:
