@@ -1,0 +1,6 @@
+[
+  {"mmsi": 366999001, "name": "BAY CARGO", "class": "A", "ship_type": 70, "callsign": "WDA1234", "lat": 25.7120, "lon": -80.2050, "sog_kn": 6.0, "cog_deg": 200.0, "nav_status": 0, "to_bow": 60, "to_stern": 20, "to_port": 8, "to_starboard": 8, "draught_m": 4.5, "destination": "MIAMI"},
+  {"mmsi": 366999002, "name": "SEA TUG", "class": "A", "ship_type": 52, "callsign": "WDB5678", "lat": 25.6950, "lon": -80.1950, "sog_kn": 12.0, "cog_deg": 330.0, "nav_status": 0, "to_bow": 15, "to_stern": 10, "to_port": 5, "to_starboard": 5, "draught_m": 2.5, "destination": "PORT MIAMI"},
+  {"mmsi": 338999003, "name": "SAILING FUN", "class": "B", "ship_type": 37, "callsign": "WDC9012", "lat": 25.7285, "lon": -80.2385, "sog_kn": 0.0, "cog_deg": 0.0, "to_bow": 8, "to_stern": 4, "to_port": 2, "to_starboard": 2},
+  {"mmsi": 338999004, "name": "FISHER KING", "class": "B", "ship_type": 30, "callsign": "WDD3456", "lat": 25.7000, "lon": -80.2150, "sog_kn": 7.0, "cog_deg": 45.0, "to_bow": 6, "to_stern": 3, "to_port": 2, "to_starboard": 2}
+]
