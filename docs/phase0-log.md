@@ -63,3 +63,9 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   features keep ENC LNDARE as base fill (covers box land outside the 4 counties). Follow-up sent: band 5 from z12, lean
   marine.gpkg (full copy was 100.8 MB). Test-only packages: mapbox-vector-tile 2.2.0, protobuf, pyclipper.
 - 18:00 B follow-up merged: band 5 from z12 (z12 3.83 -> 5.20 MB; marine total 31.6 MB). Lean marine.gpkg 81 MB (full 101 MB in data/work). DEFAULT: GeoPackages (features/) are not listed in the phone pack manifest (QField/laptop companion); GISNAV_SHIP_FEATURES=1 includes them. Owner to decide.
+- 18:10 Independent check of the SF mask (verifier agent, did not see the mask code; OSM coastline polygonised from the
+  Florida extract, TIGERweb counties). No break found: areas match to 0.1 km2; land/marine overlap 0.0 km2; box fully
+  covered. Mask land vs OSM land: 184 km2 OSM-only, 94 km2 mask-only (land only); 108/24 km2 after removing features
+  < 100 m wide; disagreements are mangrove / tidal-flat classification in Florida Bay (largest -80.559, 25.227, 12.7 km2),
+  not missing islands. marine_clip has ~59 km2 > 1 km inside the OSM coastline: Fort Lauderdale and Miami tidal canals,
+  mangrove channels (charted water; expected). land_clip outside counties +200 m: 0.81 km2 of < 5 m slivers.
