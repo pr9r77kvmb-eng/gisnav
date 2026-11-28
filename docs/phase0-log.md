@@ -98,11 +98,11 @@ Times are local (Windows laptop clock), taken from the matching commit times. De
 - 18:37 DEFAULT: `--layers all` excludes the imagery sizing study; run `--layers imagery` explicitly.
 - 18:45 Tiny-bbox end-to-end test (tests/test_e2e.py, Coconut Grove shore -80.25,25.70,-80.20,25.75, all groups, --force): passes in 59 s. Gap found: an all-water tiny bbox fails in terrain.dem ('no 3DEP tiles intersect') instead of skipping; queued. Assemble skips in tiny mode.
 - 18:46 HTTPS acceptance (loopback, mkcert cert): /packs lists both packs (GY 0.1.3 380.5 MB, SF 0.1.4 104.8 MB); Range 0-126 on marine.pmtiles -> 206 with ETag; unlisted features/marine.gpkg -> 404; real GY pack renders in Chromium over HTTPS with no console errors (docs/screenshots/https-desktop-old-faithful.png; CA not in the Windows store, so ignore_https_errors). Git Bash curl needs --ssl-no-revoke with schannel. LAN-IP bind not exercised (would raise the firewall prompt): owner step.
-- 19:15 Red-team review of the results (fresh agent). Fixed: drying heights now placed before ordinary soundings
+- 18:53 Red-team review of the results (fresh agent). Fixed: drying heights now placed before ordinary soundings
   (were below them in placement order); 0003 wording corrected; pack tests now verify sha256; ENC per-cell editions
   were missing from the SF manifest (source-merge bug, fixed, test added). Checked and not a defect: area/line hazards do
   carry a representative point that the always-visible hazard symbol layers draw. Open from the review: LNAM-based
   no-duplicate test cannot catch the same object in two bands (independent raw-ENC hazard completeness check running);
   shallow imagery, when switched on, covers depth shading (it is off by default); 1 ft SF land contours use NAVD88 while
   chart depths use MLLW (labelled differently: contours "ft" elevation, soundings bare numbers).
-- 19:20 Full suite: 166 passed, 1 skipped (GY has no marine layer: expected), 107 s, with both packs present.
+- 18:55 Full suite: 166 passed, 1 skipped (GY has no marine layer: expected), 107 s, with both packs present.
