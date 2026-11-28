@@ -96,3 +96,4 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   (43 % smaller than z14); dedupe priority Yellowstone backcountry > USFS > NPS > BLM > RIDB > OSM within 100 m;
   agency lines dropped where 70 % within 20 m of OSM. features/land.gpkg GY 171 MB, SF 199 MB (not shipped by default).
 - 19:20 DEFAULT: `--layers all` excludes the imagery sizing study; run `--layers imagery` explicitly.
+- 20:30 Tiny-bbox end-to-end test (tests/test_e2e.py, Coconut Grove shore -80.25,25.70,-80.20,25.75, all groups, --force): passes in 59 s. Gap found: an all-water tiny bbox fails in terrain.dem ('no 3DEP tiles intersect') instead of skipping; queued. Assemble skips in tiny mode.

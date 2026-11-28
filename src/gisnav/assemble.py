@@ -76,6 +76,9 @@ def _depth_edges() -> list[float]:
 
 
 def _run(ctx: Ctx) -> None:
+    if ctx.tiny_bbox:
+        ctx.log("assemble skipped: tiny-bbox runs write only to data/work and never touch packs/")
+        return
     m = assemble(ctx.region)
     ctx.log(f"pack {m['pack_id']} {m['pack_version']}: {len(m['layers'])} layers, {m['total_bytes'] / 1e6:.1f} MB")
 
