@@ -161,9 +161,31 @@ def light_sectors(lights: gpd.GeoDataFrame, arc_radius_m: float, leg_max_m: floa
         gpd.GeoDataFrame({"kind": [], "colour": []}, geometry=[], crs="EPSG:4326")
 
 
+LEAN_SIMPLIFY_DEG = 5e-6     # ~0.5 m: pack copy of the inspect GeoPackage
+LEAN_GRID_DEG = 1e-6         # coordinates quantised to ~0.1 m
+
+
+def lean(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Pack copy: tile attributes only, lines/areas simplified at ~0.5 m and snapped to a 1e-6 deg grid.
+    Points are untouched; a geometry that would collapse keeps its original shape (nothing is dropped)."""
+    g = gdf.geometry.values
+    arr = np.asarray(g, dtype=object)
+    pts = np.array([x is not None and x.geom_type in ("Point", "MultiPoint") for x in arr])
+    out = arr.copy()
+    if (~pts).any():
+        simp = shapely.set_precision(shapely.simplify(arr[~pts], LEAN_SIMPLIFY_DEG, preserve_topology=True),
+                                     LEAN_GRID_DEG)
+        orig = arr[~pts]
+        out[~pts] = np.where(shapely.is_empty(simp) | shapely.is_missing(simp), orig, simp)
+    res = gdf.copy()
+    res["geometry"] = out
+    return res
+
+
 def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpkg: Path, features_gpkg: Path,
-            log=print) -> dict:
-    """Write the per-zoom-range tiling GeoPackage and the inspect GeoPackage. Returns the layer plan (CONF)."""
+            log=print, full_gpkg: Path | None = None) -> dict:
+    """Write the per-zoom-range tiling GeoPackage and the inspect GeoPackages (lean pack copy at features_gpkg,
+    full-attribute full-precision copy at full_gpkg). Returns the layer plan (CONF)."""
     cfg = bands.config()
     clipbox = shapely.box(*bbox)
     covr = s57.load(all_gpkg, "M_COVR")
@@ -177,7 +199,9 @@ def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpk
     of = float(cfg.get("overscale_factor", 1.0))
     ls = cfg["light_sector"]
 
-    for p in (tiling_gpkg, features_gpkg):
+    for p in (tiling_gpkg, features_gpkg, full_gpkg):
+        if p is None:
+            continue
         if p.exists():
             p.unlink()
     conf, counts = {}, {}
@@ -210,7 +234,10 @@ def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpk
             extra.columns = [c.lower() for c in extra.columns]
             insp = gpd.GeoDataFrame(pd.concat([full.drop(columns="geometry"), extra], axis=1),
                                     geometry=full.geometry.values, crs="EPSG:4326")
-            pyogrio.write_dataframe(insp, features_gpkg, layer=target, geometry_type="Unknown",
+            if full_gpkg is not None:
+                pyogrio.write_dataframe(insp, full_gpkg, layer=target, geometry_type="Unknown",
+                                        promote_to_multi=False)
+            pyogrio.write_dataframe(lean(full), features_gpkg, layer=target, geometry_type="Unknown",
                                     promote_to_multi=False)
         if cls in hazards:
             hz = shape(cls, fine, dates, of)

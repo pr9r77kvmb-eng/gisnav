@@ -244,7 +244,7 @@ def test_hazards_present_at_every_zoom(layer):
     import mercantile
     import pyogrio
     cfg = bands.config()
-    feats = pyogrio.read_dataframe(paths.PACKS / REGION / "features" / "marine.gpkg", layer=layer,
+    feats = pyogrio.read_dataframe(WORK / "marine-full.gpkg", layer=layer,
                                    columns=["lnam"])
     d = _decoded()
     for z in range(cfg["tile_minzoom"], cfg["tile_maxzoom"] + 1):
