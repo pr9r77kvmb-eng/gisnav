@@ -1,0 +1,32 @@
+# Marine (S-57) tiling configuration. Decision record: docs/decisions/0003-s57-band-handling.md.
+# Zooms are MapLibre zooms (512 px tiles). Display scale at zoom z and latitude phi, 0.28 mm pixel:
+#   1 : 40075016.686 * cos(phi) / (512 * 2^z * 0.00028)   (lat 25: z7 1:1.98M, z9 1:495k, z11 1:124k, z13 1:31k, z14 1:15.5k)
+# Each band is preferred over the zoom range below. At a zoom, every location shows exactly one band:
+# the highest preferred band that has M_COVR coverage there, else the next band up (finer) that does.
+band_zoom:
+  1: [0, 6]      # overview      1:3.5M and smaller
+  2: [7, 8]      # general       1:700k
+  3: [9, 10]     # coastal       1:180k
+  4: [11, 12]    # approach      1:45k - 1:90k
+  5: [13, 14]    # harbour       1:12k - 1:22k
+  6: [15, 16]    # berthing      (no band-6 cells in south-florida)
+tile_minzoom: 3
+tile_maxzoom: 14   # MapLibre overzooms z14 tiles to z15-z22
+# Isolated dangers ignore the band map: at every zoom they come from the finest band at each location, so a rock
+# charted only in a harbour cell is visible at z3 as well. Still exactly one band per location (no double drawing).
+hazard_classes: [WRECKS, OBSTRN, UWTROC]
+# Overscale indicator: hatch m_covr areas where the display scale is larger than the cell's compilation scale
+# multiplied by this factor (1.0 = any overscale).
+overscale_factor: 1.0
+# Simplification (GDAL MVT units: 8 units = 1 px on a 512 px tile with extent 4096).
+mvt_extent: 4096
+simplification: 4          # 0.5 px below tile_maxzoom
+simplification_max_zoom: 2 # 0.25 px at z14 (stays under 1 px when overzoomed to z16)
+# Soundings thinning: none. Every sounding of the band shown at a zoom is in the tile; the style places shoaler
+# soundings first (symbol-sort-key on depth) so label collisions hide deeper soundings, never shoaler ones.
+soundings_thinning: none
+# Light sector arcs and legs (close zooms only).
+light_sector:
+  minzoom: 12
+  arc_radius_m: 350
+  leg_max_m: 1852       # legs drawn to VALNMR or 1 NM, whichever is less
