@@ -1,0 +1,120 @@
+# Land vectors (workstream D, group "land"). Schema: docs/land-schema.md. Pack layer id: land.
+# Source ids match docs/sources/<id>.md (rename here if the scout used other ids).
+
+osm:
+  source_id: geofabrik-osm       # docs/sources/geofabrik-osm.md
+  raw_dir: osm-geofabrik         # data/raw/<raw_dir>/ (shared download cache)
+  edition: "261127"            # Geofabrik dated extract (YYMMDD); bump to refresh
+  base_url: https://download.geofabrik.de/north-america/us
+  states:
+    greater-yellowstone: [wyoming, idaho, montana]
+    south-florida: [florida]
+
+# ArcGIS REST layers, queried server-side with the region (or tiny) bbox. out_fields: only what the style,
+# inspect panel or dedupe uses. where: optional server-side filter.
+agency:
+  usfs-edw:
+    name: USFS Enterprise Data Warehouse (EDW) map services
+    licence: US public domain (USDA Forest Service)
+    home: https://data.fs.usda.gov/geodata/edw/datasets.php
+    layers:
+      trails:
+        url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/0
+        out_fields: [trail_cn, bmp, trail_no, trail_name, trail_type, trail_class, trail_surface, allowed_terra_use,
+                     hiker_pedestrian_managed, pack_saddle_managed, bicycle_managed, motorcycle_managed,
+                     atv_managed, fourwd_managed, national_trail_designation]
+        where: "trail_type = 'TERRA'"
+      roads:
+        url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0
+        out_fields: [rte_cn, bmp, id, name, oper_maint_level, surface_type, route_status, openforuseto, jurisdiction]
+      mvum_roads:
+        url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1
+        out_fields: [rte_cn, id, name, symbol, mvum_symbol_name, seasonal, highclearancevehicle, passengervehicle,
+                     atv, motorcycle, operationalmaintlevel, surfacetype]
+      recsites:
+        url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecInfraRecreationSites_02/MapServer/0
+        out_fields: [site_cn, site_id, site_name, public_site_name, site_type, development_scale, fee_charged,
+                     nrrs_id, total_capacity, open_season, water_availability, restroom_availability, usda_portal_url]
+      wilderness:
+        url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_02/MapServer/0
+        out_fields: [wildernessid, wildernessname, wid]
+  nps-arcgis:
+    name: NPS national datasets (trails, POIs, boundaries, wilderness) and Yellowstone park GIS
+    licence: US public domain (National Park Service)
+    home: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets
+    layers:
+      trails:
+        url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer/0
+        out_fields: [GEOMETRYID, FEATUREID, TRLNAME, MAPLABEL, TRLSTATUS, TRLSURFACE, TRLTYPE, TRLCLASS, TRLUSE, UNITCODE,
+                     SEASONAL, OPENTOPUBLIC]
+        where: "PUBLICDISPLAY <> 'No Public Map Display'"
+      pois:
+        url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_POIs_Geographic/MapServer/0
+        out_fields: [GEOMETRYID, FEATUREID, POINAME, MAPLABEL, POITYPE, UNITCODE, SEASONAL, OPENTOPUBLIC]
+        where: "PUBLICDISPLAY <> 'No Public Map Display'"
+      boundary:
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer/2
+        out_fields: [UNIT_CODE, UNIT_NAME, UNIT_TYPE, PARKNAME, DATE_EDIT]
+      wilderness:
+        url: https://mapservices.nps.gov/arcgis/rest/services/Wilderness/NPS_Legislated_Wilderness/MapServer/0
+        out_fields: [GEOMETRYID, Name, UNITCODE, Year]
+      yell_backcountry:
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YELL_BACKCOUNTRY_CAMPSITES_tbl_join/FeatureServer/0
+        out_fields: [FEATUREID, POINAME, SITENAME, SITEABBR, SITETYPE, MAXPEOPLE, MAXSTOCK, FIRESOK, RECGOVID]
+        where: "SITETYPE IS NOT NULL"
+        regions: [greater-yellowstone]
+  blm-recreation:
+    name: BLM national recreation and NLCS map services
+    licence: US public domain (Bureau of Land Management)
+    home: https://gis.blm.gov/arcgis/rest/services
+    layers:
+      recsites:
+        url: https://gis.blm.gov/arcgis/rest/services/recreation/BLM_Natl_Recs_pts/MapServer/23
+        out_fields: [OBJECTID, FET_TYPE, FET_SUBTYPE, FET_NAME, UNIT_NAME, WEB_LINK]
+      wsa:
+        url: https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_NLCS_WLD_WSA/MapServer/1
+        out_fields: [NLCS_ID, NLCS_NAME]
+      wilderness:
+        url: https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_NLCS_WLD_WSA/MapServer/0
+        out_fields: [NLCS_ID, NLCS_NAME]
+  usgs-padus:
+    name: USGS Protected Areas Database of the US (PAD-US 4.1), Manager Name feature service
+    licence: US public domain (USGS GAP)
+    home: https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview
+    layers:
+      areas:
+        url: https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0
+        out_fields: [OBJECTID, FeatClass, Own_Type, Own_Name, Mang_Type, Mang_Name, Des_Tp, Unit_Nm, Pub_Access,
+                     GAP_Sts, Src_Date, Source_PAID]
+        where: "FeatClass IN ('Fee','Easement','Designation')"
+
+# Recreation.gov RIDB: keyless national bulk CSV export (the REST API needs a key; not used). Downloaded once
+# (~252 MB), filtered by lon/lat in Python. USFS nrrs_id and YELL RECGOVID carry RIDB facility ids too.
+ridb:
+  source_id: recreation-gov-ridb
+  name: Recreation.gov RIDB full export (facilities)
+  url: https://ridb.recreation.gov/downloads/RIDBFullExport_V1_CSV.zip
+  home: https://ridb.recreation.gov/download
+  licence: US Government open data (RIDB terms of use)
+  types: [Campground, Cabin, Lookout]
+  fields: [FacilityID, LegacyFacilityID, FacilityName, FacilityTypeDescription, FacilityReservationURL,
+           FacilityUseFeeDescription, Reservable, StayLimit, LastUpdatedDate]
+
+dedupe:
+  radius_m: 100                # point features: OSM vs agency
+  name_ratio: 0.6              # difflib ratio on normalised names; empty name on one side counts as a match
+                               # only when both are campsites of a compatible subclass and within radius_m / 2
+  line_buffer_m: 20            # line conflation: agency segment dropped when >= line_cover of it lies within
+  line_cover: 0.7              # line_buffer_m of an OSM line of the same kind; OSM line gets the agency id
+
+tiles:
+  minzoom: 4
+  # maxzoom 13 + overzoom: z13 grid unit = 0.86 m at 44 N (0.67 m at 25 N), i.e. <= 1 px up to z16 and 2 px at
+  # z17. Measured on greater-yellowstone: z4-13 35.4 MB vs z4-14 61.6 MB (-43 %), same features and attributes.
+  maxzoom: 13
+  extent: 4096
+  simplification: 4            # tile units (4096 extent): 4 = 0.5 px at 512 px rendering, zooms < maxzoom
+  simplification_maxzoom: 1    # 1 unit at the max zoom (the quantisation step) so overzoom stays sharp
+  max_size: 500000             # GDAL MVT per-tile byte cap
+  presimplify_m:               # extra tile-only simplification (m) for fills; GeoPackages keep source geometry
+    landcover: 2.0             # OSM land cover is rarely better than 5-10 m; measured saving small (~3 %)

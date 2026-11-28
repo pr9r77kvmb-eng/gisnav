@@ -53,6 +53,7 @@ All vector features carry: `src` (source id = file name in docs/sources/ without
 - `land`: source-layers `transportation`, `trails`, `poi`, `campsites`, `protected` (PAD-US/agency ownership and
   designation), `boundaries`, `landcover`, `places`. Common attributes: `id` (stable, prefixed by src), `class`,
   `subclass`, `name`, plus kind-specific ones documented in a table appended to this file by workstream D.
+  The table lives in [land-schema.md](land-schema.md).
 - `inland-water`: source-layers `water` (polygons, with `water_class` = `charted` | `surveyed` | `uncharted`),
   `waterway` (lines), `structures` (locks, dams, low-head dams, gates, weirs), `bridges` (`clearance_m`, `clearance_ft`),
   `access` (ramps, marinas, fuel, put-ins/take-outs, portages), `zones` (no-wake, manatee, closed, non-motorized),
