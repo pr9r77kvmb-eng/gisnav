@@ -38,3 +38,9 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   register a SW over an untrusted cert). MapLibre GL JS 6.18.0, pmtiles JS 4.5.0 vendored. Glyphs: Open Sans is
   Apache-2.0 (brief said OFL). mkcert CA in data/certs (not installed in the Windows trust store: owner action).
   Assemble now calls build_assets and adds the glyph source entry.
+- 17:00 G merged (not compiled; first Actions run is the compile check). MapLibre Native iOS 7.1.0 (2026-11-25) reads
+  pmtiles://file:// directly (since 6.10.0); local glyphs/sprites OK. Runner macos-26, Xcode 26.6. Private repo: about
+  190 macOS minutes/month on Free ($12 included, $0.062/min); public repo free. Free Apple ID: 3 apps (SideStore counts),
+  10 app IDs/7 days, 7-day expiry, refresh needs internet. NMEA in app: TCP or UDP unicast (broadcast needs the multicast
+  entitlement, TN3179). QField opens the GeoPackages; raster PMTiles not readable (GDAL 3.13.3), vector PMTiles not in
+  QGIS 4.4: convert with pmtiles_to_mbtiles. Defaults: bundle id local.gisnav.offline, iOS 16 minimum, ZIPFoundation 0.9.21.
