@@ -1,0 +1,172 @@
+# Inland waterways (group "inland", layer inland-water). Read by gisnav.inland.
+# Every REST source is queried server-side by the region bbox (or ctx.bbox on test runs).
+# Keys are raw cache ids (data/raw/<key>/); `doc` is the docs/sources/<doc>.md id written to `src`. Licence notes: US federal and state agency data are public
+# records / public domain unless noted; OSM is ODbL.
+
+zoom: {min: 6, max: 14}
+
+# Per-zoom thinning: a feature enters the tiles at the first zoom whose rule it meets.
+thinning:
+  water_area_km2:          # polygon area -> minzoom
+    - [10.0, 6]
+    - [1.0, 8]
+    - [0.1, 10]
+    - [0.01, 12]
+    - [0.0, 13]
+  waterway:                # class -> minzoom (named rivers/canals earlier)
+    river_named: 7
+    river: 9
+    canal_named: 9
+    canal: 11
+    stream_perennial: 11
+    stream_intermittent: 12
+    stream_ephemeral: 99     # 99 = not tiled (kept in inland-full.gpkg); 13 adds ~4-5 MB to GY
+    drain: 13
+    artificial_path_named: 10
+    other: 13
+  points_minzoom: 10       # access, structures, bridges, gauges, zones labels
+  hazards_minzoom: 6       # hazards are never thinned by zoom (only by the tile size guard, which is off for them)
+
+sources:
+  usgs-nhd:
+    doc: usgs-nhd
+    name: USGS National Hydrography Dataset (NHD, high resolution) via TNM ArcGIS REST
+    url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer
+    licence: US public domain (USGS)
+    note: NHD is no longer maintained by USGS (frozen 2023); successor is 3DHP. Edition = FDATE range.
+    regions: [greater-yellowstone]
+    layers:
+      waterbody: {id: 12, out: "PERMANENT_IDENTIFIER,FDATE,GNIS_ID,GNIS_NAME,AREASQKM,ELEVATION,FTYPE,FCODE", where: "FTYPE IN (390,436)"}
+      area:      {id: 9,  out: "PERMANENT_IDENTIFIER,FDATE,GNIS_ID,GNIS_NAME,AREASQKM,FTYPE,FCODE", where: "FTYPE IN (460,431,336)"}
+      flowline:  {id: 6,  out: "permanent_identifier,fdate,gnis_id,gnis_name,lengthkm,ftype,fcode", where: "ftype IN (460,336,558)"}
+      line:      {id: 2,  out: "PERMANENT_IDENTIFIER,FDATE,GNIS_ID,GNIS_NAME,FTYPE,FCODE", where: "FTYPE IN (343,431,487,362)"}
+      point:     {id: 0,  out: "PERMANENT_IDENTIFIER,FDATE,GNIS_ID,GNIS_NAME,FTYPE,FCODE", where: "FTYPE IN (431,487)"}
+  usgs-nwis:
+    doc: usgs-nwis
+    name: USGS Water Data site service (NWIS), active stream and lake sites with real-time data
+    url: https://waterservices.usgs.gov/nwis/site/
+    fallback: https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items
+    licence: US public domain (USGS)
+    regions: [greater-yellowstone, south-florida]
+  wgfd-river-access:
+    doc: wgfd-access
+    name: Wyoming Game and Fish river access points (launch / egress)
+    url: https://services6.arcgis.com/cWzdqIyxbijuhPLw/ArcGIS/rest/services/All_River_Access_Points/FeatureServer
+    licence: Wyoming Game and Fish Department public data
+    regions: [greater-yellowstone]
+    layers: {access: {id: 0, out: "*"}}
+  wgfd-paa-facilities:
+    doc: wgfd-access
+    name: Wyoming Game and Fish Public Access Area facilities
+    url: https://services6.arcgis.com/cWzdqIyxbijuhPLw/ArcGIS/rest/services/PAA_Facilities/FeatureServer
+    licence: Wyoming Game and Fish Department public data
+    regions: [greater-yellowstone]
+    layers: {facilities: {id: 3, out: "*"}}
+  usfs-edw-recreation:
+    doc: usfs-edw
+    name: USFS Enterprise Data Warehouse recreation opportunities (boating activities)
+    url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecreationOpportunities_01/MapServer
+    licence: US public domain (USDA Forest Service)
+    regions: [greater-yellowstone]
+    layers: {recopps: {id: 0, out: "recareaname,forestname,recareaid,recareaurl,markeractivity,openstatus", where: "markeractivity LIKE 'Boating%'"}}
+  idfg-access:
+    doc: idfg-access
+    name: Idaho Fish and Game fishing and boating access sites
+    url: https://services.arcgis.com/FjJI5xHF2dUPVrgK/ArcGIS/rest/services/IDFG_Fishing_and_Boating_Access_FFW_App/FeatureServer
+    licence: Idaho Department of Fish and Game public data
+    regions: [greater-yellowstone]
+    layers: {access: {id: 1, out: "site_name,status,landowner,ramp,dock,camp,fishing_boating,public_info_notes"}}
+  nps-grte-poi:
+    doc: nps-arcgis
+    name: NPS Grand Teton points of interest (boat launches, marinas, docks, dams)
+    url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRTE_POI_pt/FeatureServer
+    licence: US public domain (NPS)
+    regions: [greater-yellowstone]
+    layers: {poi: {id: 0, out: "POINAME,POITYPE,POISTATUS,UNITCODE,SEASONAL,SEASDESC,EDITDATE", where: "POITYPE IN ('Boat Launch','Boat Dock','Marina','Canoe / Kayak Access','Water Access','Dam')"}}
+  sfwmd-ahed:
+    doc: sfwmd-gis
+    name: South Florida Water Management District AHED canals and water-control structures
+    url: https://geoweb.sfwmd.gov/agsext1/rest/services/WaterManagementSystem
+    licence: SFWMD public records (Florida Statutes ch. 119)
+    regions: [south-florida]
+    layers:
+      canals:     {service: Canals/FeatureServer, id: 0, out: "NAME,ALIAS,OWNER,HYDRO_ORDER,FLOWLINETYPE,WM_FEATURE,OPER_MAINT"}
+      structures: {service: All_Structures/FeatureServer, id: 4, out: "NAME,STRUCTURETYPE,CANAL,OWNER,OPER_MAINT,CONTROL,ISACTIVE,ISCOASTAL"}
+      other_structures: {service: All_Structures/FeatureServer, id: 8, out: "NAME,STRUCTURETYPE,CANAL,OPER_MAINT,CONTROL,ISACTIVE"}
+  usace-ehydro:
+    doc: usace-ehydro
+    name: USACE eHydro hydrographic survey outlines (federal channels)
+    url: https://services7.arcgis.com/n1YM8pTrFmm7L4hs/ArcGIS/rest/services/eHydro_Survey_Data/FeatureServer
+    licence: US public domain (USACE)
+    regions: [south-florida]
+    layers: {surveys: {id: 0, out: "surveyjobidpk,sdsfeaturename,channelareaidfk,surveytype,surveydatestart,surveydateend,usacedistrictcode,plotsheetlocation,sourcedatalocation"}}
+  fwc-manatee-zones:
+    doc: fwc-boating
+    name: FWC State Manatee Protection Zones (68C-22 FAC)
+    url: https://gis.myfwc.com/hosting/rest/services/Open_Data/State_Manatee_Protection_Zones_in_Florida/MapServer
+    licence: FWC public records; FAC text prevails
+    regions: [south-florida]
+    layers: {zones: {id: 9, out: "MASTER_CL,CLASS1_68C,DATE1_68C,CLASS2_68C,SECT_68C,TEXT_68C,COUNTY"}}
+  fwc-boating-zones:
+    doc: fwc-boating
+    name: FWC State Boating Safety Zones / Boating Restricted Areas (68D-24 FAC)
+    url: https://gis.myfwc.com/hosting/rest/services/Open_Data/State_Boating_Safety_Zones_Florida/MapServer
+    licence: FWC public records; FAC text prevails
+    regions: [south-florida]
+    layers: {zones: {id: 10, out: "RULE_NUM,RULE_NAME,AREA_NAME,RESTRICTION,CON_SHORT,DATE_IMP"}}
+  fwc-boat-ramps:
+    doc: fwc-boating
+    name: FWC Florida Boat Ramp Inventory
+    url: https://gis.myfwc.com/mapping/rest/services/Open_Data/FWC_Florida_Boat_Ramp_Inventory/MapServer
+    licence: FWC public records
+    regions: [south-florida]
+    layers: {ramps: {id: 4, out: "RampID,RampName,RampType,AccessType,Status,isFeeRequired,TotalLanes,WaterBodyName,WaterType,PrimaryAdminEntity"}}
+  fwc-marinas:
+    doc: fwc-boating
+    name: FWC Marinas Florida
+    url: https://gis.myfwc.com/hosting/rest/services/Open_Data/Marinas_Florida/MapServer
+    licence: FWC public records
+    regions: [south-florida]
+    layers: {marinas: {id: 6, out: "Name,City,Status,Gas,Diesel,Wet_Slips,Tran_Slips,Repairs,Pumpout_Access,Wat_Name,Type,Usage"}}
+  nps-ever-zones:
+    doc: nps-arcgis
+    name: NPS Everglades marine management zones (pole/troll, idle, no motors, closed)
+    url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/EVER_MAR_marinemanagementzones/FeatureServer
+    licence: US public domain (NPS)
+    regions: [south-florida]
+    layers: {zones: {id: 0, out: "Name,Zone,Management,SOURCEDATE,EDITDATE"}}
+  noaa-enc:
+    doc: noaa-enc
+    name: NOAA ENC (S-57), read from the marine workstream's cached cells
+    url: https://charts.noaa.gov/ENCs/ENCs.shtml
+    licence: US public domain (NOAA)
+    regions: [south-florida]
+  osm-geofabrik:
+    doc: geofabrik-osm
+    name: OpenStreetMap via Geofabrik state extracts
+    url: https://download.geofabrik.de/north-america/us.html
+    licence: ODbL 1.0 (c) OpenStreetMap contributors
+    regions: [greater-yellowstone, south-florida]
+    states: {greater-yellowstone: [wyoming, idaho, montana], south-florida: [florida]}
+
+# osmium tags-filter expressions applied to the bbox extract (geometry built by pyosmium).
+osm_filter:
+  - nwr/natural=water
+  - nwr/water
+  - nwr/waterway
+  - nwr/landuse=reservoir,basin
+  - nwr/leisure=slipway,marina
+  - nwr/seamark:type
+  - nwr/whitewater
+  - nwr/canoe
+  - nwr/portage
+  - nwr/lock
+  - nw/amenity=fuel
+  - w/bridge
+  - nw/man_made=bridge
+  - r/route=canoe,boat
+
+# NPS lake boating rules (Yellowstone, Jackson Lakes): not published as GIS data as of 2026-11-28; only as PDFs/maps.
+nps_boating_rules:
+  yellowstone: https://www.nps.gov/yell/planyourvisit/upload/boatingregulations_2026-9-29.pdf
+  grand_teton: https://www.nps.gov/grte/planyourvisit/boat.htm
