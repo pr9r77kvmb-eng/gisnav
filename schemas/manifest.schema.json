@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gisnav.local/schemas/manifest-0.1.0.json",
+  "title": "gisnav region pack manifest",
+  "description": "Format 0.1.0. See docs/pack-format.md.",
+  "type": "object",
+  "required": ["format_version", "pack_id", "pack_version", "created", "generator", "region", "units",
+               "layers", "sources", "styles", "files", "total_bytes", "not_for_navigation"],
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {"const": "0.1.0"},
+    "pack_id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "pack_version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "created": {"type": "string", "format": "date-time"},
+    "generator": {
+      "type": "object", "required": ["name", "version", "git_commit"],
+      "properties": {"name": {"type": "string"}, "version": {"type": "string"}, "git_commit": {"type": "string"},
+                     "tools": {"type": "object", "additionalProperties": {"type": "string"}}}
+    },
+    "region": {
+      "type": "object", "required": ["id", "name", "bbox"],
+      "properties": {
+        "id": {"type": "string"}, "name": {"type": "string"},
+        "bbox": {"$ref": "#/$defs/bbox"},
+        "sub_boxes": {"type": "object", "additionalProperties": {"$ref": "#/$defs/bbox"}},
+        "land_rule": {"type": "string"}, "marine_rule": {"type": "string"}
+      }
+    },
+    "units": {
+      "type": "object", "required": ["internal", "display"],
+      "properties": {
+        "internal": {"const": "m"},
+        "display": {"type": "object", "required": ["depth", "contours"],
+                    "properties": {"depth": {"enum": ["ft", "m"]}, "contours": {"enum": ["ft", "m"]},
+                                   "clearance": {"enum": ["ft", "m"]}}},
+        "depth_bands_ft": {"type": "array", "items": {"type": "number"}}
+      }
+    },
+    "layers": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "file", "kind", "encoding", "minzoom", "maxzoom", "bounds", "size_bytes", "sha256", "sources"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+          "file": {"type": "string", "pattern": "^tiles/[^\\\\]+\\.pmtiles$"},
+          "kind": {"enum": ["vector", "raster", "raster-dem"]},
+          "encoding": {"enum": ["mvt", "png", "webp", "jpg", "terrarium", "mapbox"]},
+          "minzoom": {"type": "integer", "minimum": 0, "maximum": 24},
+          "maxzoom": {"type": "integer", "minimum": 0, "maximum": 24},
+          "bounds": {"$ref": "#/$defs/bbox"},
+          "size_bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "sources": {"type": "array", "items": {"type": "string"}},
+          "description": {"type": "string"},
+          "vector_layers": {"type": "array", "items": {"type": "string"}},
+          "optional": {"type": "boolean"},
+          "notes": {"type": "string"}
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "url", "licence", "edition", "edition_date", "retrieved"],
+        "properties": {
+          "id": {"type": "string"}, "name": {"type": "string"}, "url": {"type": "string"},
+          "licence": {"type": "string"}, "edition": {"type": "string"},
+          "edition_date": {"type": ["string", "null"]}, "retrieved": {"type": "string"},
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object", "required": ["name", "band", "cscale", "edition", "update", "issue_date"],
+              "properties": {"name": {"type": "string", "pattern": "^[A-Z0-9]{8}$"},
+                             "band": {"type": "integer", "minimum": 1, "maximum": 6},
+                             "cscale": {"type": ["integer", "null"]}, "edition": {"type": "string"},
+                             "update": {"type": "string"}, "issue_date": {"type": ["string", "null"]},
+                             "update_date": {"type": ["string", "null"]}}
+            }
+          }
+        }
+      }
+    },
+    "styles": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["id", "file", "palette"],
+                "properties": {"id": {"type": "string"}, "file": {"type": "string", "pattern": "^styles/.+\\.json$"},
+                               "palette": {"enum": ["day", "night"]}}}
+    },
+    "files": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["path", "size_bytes", "sha256"],
+                "properties": {"path": {"type": "string", "not": {"const": "manifest.json"}},
+                               "size_bytes": {"type": "integer", "minimum": 0},
+                               "sha256": {"$ref": "#/$defs/sha256"}}}
+    },
+    "total_bytes": {"type": "integer", "minimum": 0},
+    "not_for_navigation": {"const": true},
+    "notes": {"type": "string"}
+  },
+  "$defs": {
+    "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

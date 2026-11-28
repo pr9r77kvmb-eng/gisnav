@@ -1,0 +1,16 @@
+README.md
+pyproject.toml
+src/gisnav/__init__.py
+src/gisnav/__main__.py
+src/gisnav/fetch.py
+src/gisnav/manifest.py
+src/gisnav/paths.py
+src/gisnav/pipeline.py
+src/gisnav/regions.py
+src/gisnav.egg-info/PKG-INFO
+src/gisnav.egg-info/SOURCES.txt
+src/gisnav.egg-info/dependency_links.txt
+src/gisnav.egg-info/top_level.txt
+src/gisnav/config/depth_bands.yaml
+src/gisnav/style/__init__.py
+tests/test_contract.py

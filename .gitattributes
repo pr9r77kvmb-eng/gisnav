@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.pbf binary
+*.pmtiles binary
+*.gpkg binary
+*.ipa binary

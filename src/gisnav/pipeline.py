@@ -1,0 +1,82 @@
+"""Step registry and runner. Each workstream module gisnav.<group> defines STEPS: list[Step]."""
+from __future__ import annotations
+
+import datetime as dt
+import importlib
+import json
+import time
+from dataclasses import dataclass, field
+from typing import Callable
+
+from . import paths
+from .regions import Region, get
+
+# Build order. A group's steps run in list order; groups run in this order.
+GROUPS = ["mask", "marine", "terrain", "land", "inland", "imagery", "assemble"]
+
+
+@dataclass
+class Ctx:
+    region: Region
+    force: bool = False
+    tiny_bbox: list[float] | None = None   # test runs: restrict every step to this W,S,E,N
+    log: Callable[[str], None] = print
+
+    def work(self, group: str):
+        return paths.work(self.region.id, group)
+
+    @property
+    def bbox(self) -> list[float]:
+        return self.tiny_bbox or self.region.box.bbox
+
+
+@dataclass
+class Step:
+    name: str                                   # "<group>.<step>", unique
+    run: Callable[[Ctx], None]
+    regions: set[str] | None = None             # None = every region
+    requires: list[str] = field(default_factory=list)
+
+    @property
+    def group(self) -> str:
+        return self.name.split(".", 1)[0]
+
+
+def _marker(ctx: Ctx, step: Step):
+    tag = "tiny-" if ctx.tiny_bbox else ""
+    d = paths.DATA / "work" / ctx.region.id / ".done"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / f"{tag}{step.name}.json"
+
+
+def load_steps(groups: list[str]) -> list[Step]:
+    steps: list[Step] = []
+    for g in GROUPS:
+        if g not in groups:
+            continue
+        try:
+            mod = importlib.import_module(f"gisnav.{g}")
+        except ModuleNotFoundError as e:
+            if e.name == f"gisnav.{g}":
+                continue
+            raise
+        steps.extend(getattr(mod, "STEPS", []))
+    return steps
+
+
+def build(region_id: str, layers: str = "all", force: bool = False, tiny_bbox: list[float] | None = None) -> None:
+    groups = GROUPS if layers == "all" else ["mask", *layers.split(","), "assemble"]
+    ctx = Ctx(region=get(region_id), force=force, tiny_bbox=tiny_bbox)
+    for step in load_steps(groups):
+        if step.regions and region_id not in step.regions:
+            continue
+        m = _marker(ctx, step)
+        if m.exists() and not force:
+            ctx.log(f"skip  {step.name} (done {json.loads(m.read_text())['finished']})")
+            continue
+        ctx.log(f"run   {step.name}")
+        t0 = time.time()
+        step.run(ctx)
+        m.write_text(json.dumps({"finished": dt.datetime.now().isoformat(timespec="seconds"),
+                                 "seconds": round(time.time() - t0, 1)}))
+        ctx.log(f"done  {step.name} in {time.time() - t0:.1f}s")

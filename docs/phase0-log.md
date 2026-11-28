@@ -1,0 +1,22 @@
+# Phase 0 log
+
+Times are local (Windows laptop clock). Defaults chosen by Claude Code are marked DEFAULT.
+
+## 2026-11-28
+
+- 15:20 Machine check. Windows 11 Home 10.0.26300 (build 26300). CPU Intel Core Ultra 9 275HX, 24 cores / 24 threads. RAM 63.4 GB (51.2 GB free). GPUs: NVIDIA GeForce RTX 5090 Laptop (driver 32.0.16.2114), Intel Graphics (32.0.101.8860). Disk free: C: 422.2 GB, D: 864.3 GB. Present: git 2.56.0, Python 3.12 (python.org), winget, wsl.exe stub (WSL2 not set up). Missing: conda, Java, Node, gh, mkcert, pmtiles, GDAL.
+- 15:21 `git init -b main`; skeleton committed. Added `.claude/worktrees/` to .gitignore (agent worktrees live there).
+- 15:22 DEFAULT: data and packs stay under the repo (`data/`, `packs/` on C:, 422 GB free, above the 150 GB guard). The pipeline reads `GISNAV_DATA` / `GISNAV_PACKS` env vars so a later move to D: needs no code change, and so agent worktrees share one download cache.
+- 15:22 DEFAULT: toolchain installs are user-level only (no admin): Miniforge in `%USERPROFILE%\miniforge3`, single binaries in `%USERPROFILE%\gisnav-tools`.
+- 15:23 Workstream A (source scout) launched.
+- 15:40 Toolchain (user-level, no admin). Miniforge conda 26.9.4; env `gisnav` from environment.yml: Python 3.12, GDAL 3.13.3
+  (PMTiles, MVT, S57 with SPLIT_MULTIPOINT, GPKG, COG create: all YES), rasterio 1.5.2, geopandas 1.2.0, shapely 2.2.0,
+  pyogrio 0.13.0, pyproj 3.8.0, numpy 2.5.5, scipy 1.18.1, fastapi 0.165.0, uvicorn 0.55.0, osmium-tool 1.19.1,
+  pyosmium 4.3.2, OpenJDK 21.0.13 (Zulu), rio-rgbify 0.4.0, pmtiles (py) 3.8.1, mercantile 1.2.1, CairoSVG 2.9.1,
+  Pillow 13.0.0, playwright 1.65.2, pytest 9.2.0. Binaries in %USERPROFILE%\gisnav-tools: go-pmtiles 1.31.2,
+  mkcert 1.4.4, Planetiler 0.10.2 (jar), spreet 0.14.0 (sprites). Activation: `. scripts/env.sh` (bash) or
+  `. .\scripts\env.ps1`.
+- 15:40 DEFAULT: Tippecanoe not installed (needs WSL2 = admin + reboot). Native path: GDAL MVT/PMTiles writer and
+  Planetiler for OSM; revisit only if the size report shows GDAL tiles are materially larger.
+- 15:41 Pack contract written: docs/pack-format.md, schemas/manifest.schema.json, package skeleton (pipeline step registry,
+  cached fetch with byte log, manifest writer/validator, style composer), contract tests (4 pass).

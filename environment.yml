@@ -1,0 +1,34 @@
+# Conda env for the gisnav pipeline (Windows, conda-forge). Exact versions are recorded in
+# environment.lock.txt after install (conda list --explicit is too long to review; see docs/phase0-log.md).
+name: gisnav
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - gdal=3.13
+  - libgdal-arrow-parquet
+  - rasterio
+  - geopandas
+  - pyogrio
+  - shapely>=2
+  - numpy
+  - scipy
+  - pyproj
+  - fastapi
+  - uvicorn
+  - pyyaml
+  - jsonschema
+  - requests
+  - pytest
+  - pytest-timeout
+  - osmium-tool
+  - pyosmium
+  - openjdk=21
+  - mercantile
+  - pillow
+  - cairosvg
+  - pmtiles          # python reader/writer (pmtiles package)
+  - pip
+  - pip:
+      - rio-rgbify
+      - playwright

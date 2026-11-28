@@ -1,0 +1,6 @@
+# Depth shading bands, edges in feet (owner decision, Nov 2026). Bands: 0-3, 3-6, 6-12, 12-30, 30+.
+# Shallower = darker/bluer. Depths are stored in metres; the style converts. Change edges here only.
+edges_ft: [0, 3, 6, 12, 30]
+day:   ["#5d8fc9", "#87aedb", "#b2cde9", "#d6e6f5", "#f4f8fc"]
+night: ["#18324f", "#1d3a5a", "#213f61", "#244468", "#26476b"]
+drying: {day: "#a8c49a", night: "#2e3b2a"}   # depths < 0 (intertidal)
