@@ -28,10 +28,19 @@ def git_commit() -> str:
         return "unknown"
 
 
+# GeoPackages are a laptop/QField companion, not part of the phone pack, unless GISNAV_SHIP_FEATURES=1
+# (owner decision pending; see docs/phase0-size-report.md). Temp files from writers are never listed.
+def _shipped(rel: str) -> bool:
+    import os
+    if ".tmp" in rel or rel.endswith(".part"):
+        return False
+    return os.environ.get("GISNAV_SHIP_FEATURES") == "1" or not rel.startswith("features/")
+
+
 def list_files(pack_dir: Path) -> list[dict]:
     out = []
     for p in sorted(pack_dir.rglob("*")):
-        if p.is_file() and p.name != "manifest.json" and not p.name.endswith(".part"):
+        if p.is_file() and p.name != "manifest.json" and _shipped(p.relative_to(pack_dir).as_posix()):
             out.append({"path": p.relative_to(pack_dir).as_posix(), "size_bytes": p.stat().st_size,
                         "sha256": sha256(p)})
     return out

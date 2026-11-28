@@ -62,3 +62,4 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   (shoaler placed first); m->ft snaps to whole ft within 0.17 ft (NOAA 9.1 m = 30 ft); depth shading by DRVAL1. Marine
   features keep ENC LNDARE as base fill (covers box land outside the 4 counties). Follow-up sent: band 5 from z12, lean
   marine.gpkg (full copy was 100.8 MB). Test-only packages: mapbox-vector-tile 2.2.0, protobuf, pyclipper.
+- 18:00 B follow-up merged: band 5 from z12 (z12 3.83 -> 5.20 MB; marine total 31.6 MB). Lean marine.gpkg 81 MB (full 101 MB in data/work). DEFAULT: GeoPackages (features/) are not listed in the phone pack manifest (QField/laptop companion); GISNAV_SHIP_FEATURES=1 includes them. Owner to decide.
