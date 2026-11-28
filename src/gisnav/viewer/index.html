@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>gisnav viewer - Not for navigation</title>
+<meta name="description" content="Offline region pack viewer. Planning only, not for navigation.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="gisnav">
+<meta name="theme-color" content="#7a1010">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/pmtiles/pmtiles.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="nfn" role="note" aria-label="Not for navigation">NOT FOR NAVIGATION &middot; planning only</div>
+<div id="map" aria-label="Map"></div>
+
+<button id="panel-toggle" type="button" aria-controls="panel" aria-expanded="false">Layers</button>
+<aside id="panel" hidden>
+  <div class="row">
+    <label for="pack">Pack</label>
+    <select id="pack"></select>
+  </div>
+  <div class="row">
+    <span class="lbl">Palette</span>
+    <div class="seg" role="group" aria-label="Palette">
+      <button type="button" data-palette="day" aria-pressed="true">Day</button>
+      <button type="button" data-palette="night" aria-pressed="false">Night</button>
+    </div>
+  </div>
+  <div class="row">
+    <label for="level">Detail</label>
+    <select id="level">
+      <option value="base">Base</option>
+      <option value="standard" selected>Standard</option>
+      <option value="full">Full</option>
+    </select>
+  </div>
+  <div class="row">
+    <label for="possrc">Position</label>
+    <select id="possrc">
+      <option value="off">Off</option>
+      <option value="phone">Phone GPS</option>
+      <option value="nmea">Boat NMEA (Wi-Fi)</option>
+    </select>
+    <button id="centre" type="button" title="Centre on position">Centre</button>
+  </div>
+  <div id="posinfo" class="small" aria-live="polite"></div>
+  <h2>Layers <span class="small">(top draws on top)</span></h2>
+  <ol id="layers"></ol>
+  <p class="small">Reorder changes stacking within shared z-order bands; fills never cover hazards or labels.</p>
+</aside>
+<div id="status" role="status" aria-live="polite"></div>
+</body>
+</html>

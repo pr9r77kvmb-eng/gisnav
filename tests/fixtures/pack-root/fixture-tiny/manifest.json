@@ -1,0 +1,135 @@
+{
+  "format_version": "0.1.0",
+  "pack_id": "fixture-tiny",
+  "pack_version": "0.0.1",
+  "region": {
+    "id": "fixture-tiny",
+    "name": "Fixture (synthetic, Biscayne Bay)",
+    "bbox": [
+      -80.3,
+      25.5,
+      -80.2,
+      25.6
+    ]
+  },
+  "units": {
+    "internal": "m",
+    "display": {
+      "depth": "ft",
+      "contours": "ft"
+    }
+  },
+  "layers": [
+    {
+      "id": "fixture",
+      "file": "tiles/fixture.pmtiles",
+      "kind": "vector",
+      "encoding": "mvt",
+      "minzoom": 0,
+      "maxzoom": 12,
+      "bounds": [
+        -80.3,
+        25.5,
+        -80.2,
+        25.6
+      ],
+      "sources": [
+        "fixture"
+      ],
+      "vector_layers": [
+        "areas",
+        "lines",
+        "points"
+      ],
+      "size_bytes": 5796,
+      "sha256": "959f7522977b9fa5996627fa20620b7b8139424161cb8c5174e70f49f9a4fff5"
+    }
+  ],
+  "sources": [
+    {
+      "id": "fixture",
+      "name": "Synthetic test features",
+      "url": "tests/fixtures/make_fixture.py",
+      "licence": "public domain (synthetic)",
+      "edition": "1",
+      "edition_date": "2026-11-28",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "openmaptiles-fonts",
+      "name": "OpenMapTiles fonts v2.0 (Open Sans glyph PBFs)",
+      "url": "https://github.com/openmaptiles/fonts/releases/download/v2.0/v2.0.zip",
+      "licence": "Apache-2.0 (Open Sans)",
+      "edition": "v2.0",
+      "edition_date": "2017-12-14",
+      "retrieved": "2026-11-28"
+    }
+  ],
+  "styles": [
+    {
+      "id": "day",
+      "file": "styles/day.json",
+      "palette": "day"
+    },
+    {
+      "id": "night",
+      "file": "styles/night.json",
+      "palette": "night"
+    }
+  ],
+  "created": "2026-11-28T22:19:04+00:00",
+  "generator": {
+    "name": "gisnav",
+    "version": "0.1.0",
+    "git_commit": "dce39fe"
+  },
+  "files": [
+    {
+      "path": "assets/glyphs/LICENSE.txt",
+      "size_bytes": 11560,
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+    },
+    {
+      "path": "assets/glyphs/Open Sans Regular/0-255.pbf",
+      "size_bytes": 74696,
+      "sha256": "0c8bdb284f2ad6f69bbb434a0208393f3a517bc8bf7ed1eccc4ac4791ebbcbfe"
+    },
+    {
+      "path": "assets/sprites/sprite.json",
+      "size_bytes": 68,
+      "sha256": "60d7c5133376b3d6510b8c489a2d313f3fa517480629e4487bbdefdff1374ded"
+    },
+    {
+      "path": "assets/sprites/sprite.png",
+      "size_bytes": 393,
+      "sha256": "7fd641027edf231f1a2c0c903b8bf8b029af6349fc5644af088f2a2160af6f4b"
+    },
+    {
+      "path": "assets/sprites/sprite@2x.json",
+      "size_bytes": 68,
+      "sha256": "36850569bba76ab4ef2e6b0513cb8d8eb81bfe6b5572480c0700988560e9133b"
+    },
+    {
+      "path": "assets/sprites/sprite@2x.png",
+      "size_bytes": 547,
+      "sha256": "63d2955ef36fa35aac436e0ec0f4f76257d2bfaa3b84c0a385f91c81bdbe00bb"
+    },
+    {
+      "path": "styles/day.json",
+      "size_bytes": 2501,
+      "sha256": "e8a18a1c85bdeac951611b8b9477408cfb6bb2bdb510762c9729ec9bb1759a7d"
+    },
+    {
+      "path": "styles/night.json",
+      "size_bytes": 2505,
+      "sha256": "84706a337f0a3bf8e9611c2a80e015a6392b4395bc315c8aae7166965e97b470"
+    },
+    {
+      "path": "tiles/fixture.pmtiles",
+      "size_bytes": 5796,
+      "sha256": "959f7522977b9fa5996627fa20620b7b8139424161cb8c5174e70f49f9a4fff5"
+    }
+  ],
+  "total_bytes": 98134,
+  "not_for_navigation": true
+}
