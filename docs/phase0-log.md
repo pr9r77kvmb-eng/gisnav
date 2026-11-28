@@ -69,3 +69,13 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   < 100 m wide; disagreements are mangrove / tidal-flat classification in Florida Bay (largest -80.559, 25.227, 12.7 km2),
   not missing islands. marine_clip has ~59 km2 > 1 km inside the OSM coastline: Fort Lauderdale and Miami tidal canals,
   mangrove channels (charted water; expected). land_clip outside counties +200 m: 0.81 km2 of < 5 m slivers.
+- 18:30 C merged. GY: hillshade 134.9 MB (z14 92.7), contours 104.0, slope 78.1, terrain-RGB 48.3 (optional), lake-bathy
+  0.46 -> 365.8 MB (317.4 without terrain-RGB; capping hillshade/slope/contours at z13 gives 164.8 MB but z14+ is
+  visibly softer). SF: hillshade 11.5, contours 23.0, terrain-RGB 5.2, topobathy (biscayne) 7.6 -> 47.4 MB. Downloads:
+  3DEP 2,485 MB transferred / 1,681 kept; CUDEM 164 / 124; 1 m lidar test 36 MB. Defaults (decision 0009): z14 grid cubic
+  from 1/3", lower zooms 2x averages; hillshade WEBP q80 (5-7x smaller than PNG); slope WEBP lossless (vector 3.3x
+  bigger); 1 m lidar not used (only helps z15+); topobathy = CUDEM 1/9" (BlueTopo has values on only 22 % of land).
+  Lake bathymetry: only Yellowstone Lake (NPS DataStore 1021256, 10 m interval, metadata 1987); Palisades has a 2022 USBR
+  survey (445 MB) that usbr.gov blocks to scripts (owner browser download if wanted). Style order checked: topobathy
+  relief (100) sits above depth areas and below ENC land fill (103), so land relief comes only from the land hillshade.
+  Open: WEBP decode in MapLibre Native iOS unverified (fallback JPEG/PNG by config).

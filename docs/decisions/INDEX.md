@@ -9,3 +9,4 @@
 | 0006 | [Cloud iOS build and free Apple ID signing](0006-cloud-ios-build-and-signing.md) | PROPOSED | 2026-11-28 |
 | 0003 | [S-57 band handling](0003-s57-band-handling.md) | PROPOSED | 2026-11-28 |
 | 0008 | [Land/water mask](0008-land-water-mask.md) | PROPOSED | 2026-11-28 |
+| 0009 | [Terrain resolution and encoding](0009-terrain-resolution-and-encoding.md) | PROPOSED | 2026-11-28 |
