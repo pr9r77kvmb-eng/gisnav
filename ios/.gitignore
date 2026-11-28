@@ -1,0 +1,7 @@
+# Generated on the CI runner by `xcodegen generate`
+*.xcodeproj/
+*.xcworkspace/
+build/
+DerivedData/
+*.ipa
+*.xcresult/
