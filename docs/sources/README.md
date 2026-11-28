@@ -1,0 +1,58 @@
+# Data sources catalogue (Workstream A)
+
+Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small file reads). Nothing was downloaded over 50 MB and nothing was written under data/. Sizes are HEAD Content-Length or API sizeInBytes unless stated. Status: V = verified-by-request, P = partial, D = doc-only.
+
+| id | what | format | licence | key? | filter method | SF size | GY size | status |
+|---|---|---|---|---|---|---|---|---|
+| noaa-enc | S-57 ENC cells + catalog | S-57 zip, XML | public domain | n | per-cell, catalog coverage polygons | 176 cells, ~14 MB | none | V |
+| noaa-enc-direct | ENC Direct REST | ArcGIS REST | public domain | n | bbox | reference only | none | P |
+| usace-ehydro | channel survey footprints | FeatureServer | public | n | bbox + where | 608 footprints | none | V |
+| noaa-coops | tide stations | JSON | public domain | n | client-side | 229 stations | none | V |
+| noaa-bluetopo | bathymetry 4-16 m | tiled GeoTIFF + GPKG scheme | public domain | n | per-tile from scheme | 3.39 GB (419 tiles) | none | V |
+| ncei-cudem | topobathy 1/9" | tiled GeoTIFF | public domain | n | per-tile name | ~11.2 GB (40 tiles) | none | V |
+| usgs-3dep | DEM 1/3" and 1 m | tiled GeoTIFF | public domain | n | TNM API bbox, range reads | 1.56 GB (1/3"), 1 m 94 GB (too big) | 4.85 GB (1/3"), 1 m 146 GB | V |
+| uscg-light-list | aids list | PDF, XML | public domain | n | per volume | n/a | none | D |
+| geofabrik-osm | OSM extract | PBF | ODbL | n | none (clip locally) | 662 MB (FL) | 329 MB (WY+ID+MT) | V |
+| usfs-edw | trails, roads, MVUM, rec sites, wilderness | MapServer | public domain | n | bbox | none | small (tens of MB est.) | V |
+| nps-arcgis | trails, POIs, closures, boundaries | FeatureServer | public domain | n | bbox/where | small | small | V (gaps) |
+| blm-recreation | rec sites, NLCS | MapServer | public domain | n | bbox | none (0 features) | small | V |
+| usgs-padus | PAD-US 4.1 | MapServer, GDB zips | public domain | n | bbox | ~2.4k features (3.0) | 1540 features | P |
+| recreation-gov-ridb | facilities, campsites | CSV zip (bulk) | open data | bulk n, API y | none | part of 252 MB national | same | P |
+| usgs-nhd | NHDPlus HR | GDB zip | public domain | n | HUC4 file or REST | n/a | 1.17 GB (5 HUC4) | V |
+| naip | aerial imagery | GeoTIFF via STAC | public domain | n (anonymous token) | STAC bbox, range reads | sub-box only, ~400 MB/item | same | V |
+| census-tiger | county polygons | shapefile zip | public domain | n | none | 84 MB national | none | V |
+| osm-land-polygons | land mask | shapefile zip | ODbL | n | none | 932 MB global | none | V |
+| sfwmd-gis | canals, structures | FeatureServer | unstated | n | bbox | 44.6k canal lines, 417 structures | none | V |
+| fwc-boating | manatee/boating zones | MapServer | unrestricted | n | bbox | 128 + 35 zones | none | V (ramps not found) |
+| usgs-nwis | stream gauges | RDB / GeoJSON | public domain | n | bbox | 108 sites | 55 sites | V |
+| lake-bathymetry | Yellowstone Lake etc. | FeatureServer/raster | public domain | n | bbox | none | Yellowstone Lake only | P |
+| noaa-ngs-topobathy | Dry Tortugas topobathy | BigTIFF | NOAA | n | per file | 193 MB | none | V |
+| campsites | USFS/NPS/BLM/OSM sites | see files | public | n | bbox | OSM 94 | USFS 806, NPS 3.5k pts, OSM 514 | V |
+
+## Recommended picks
+
+- Keys and Dry Tortugas topobathy: use NOAA BlueTopo as the base for water depths (4 m tiles cover the whole box including the Dry Tortugas, 3.4 GB). For land-sea continuity near the Keys add USGS 3DEP 1 m FL_TopobathyFLKeysNOAA_2019_D20 (59 tiles, 2.3 GB) or CUDEM 1/9 arc-second (Key West northward, not the Dry Tortugas, ~11 GB). For the Dry Tortugas shoals use NGS 2015 topobathy (one 193 MB tile). Datums differ (BlueTopo MLLW vs CUDEM/3DEP NAVD88): decide in Workstream C; charts remain the primary depth source.
+- Campsites: GY developed and dispersed sites from USFS EDW (CAMPING AREA 715 / CAMPGROUND 91), NPS Yellowstone (Campsite 2213, Primitive Camping 292) and Grand Teton (Campsite 1328) points, BLM (67 + 5), merged with OSM tourism=camp_site (514). Dedupe by name and distance. Verify that USFS CAMPING AREA means dispersed before labelling.
+- Lake bathymetry: only Yellowstone Lake has real data (USGS SIM 2973, surveyed 1999-2002; contours, points, 10 m DEM on the WSGS service). Other lakes: shape only unless a source is found.
+- Boat ramps SF: no FWC layer; use OSM leisure=slipway (273) plus ENC, marinas from FWC Marinas_Florida.
+- Land mask SF: avoid the 930 MB OSM land polygons by building from ENC LNDARE plus TIGER counties unless coast accuracy requires them.
+
+## Coverage per water body (GY draft)
+
+| water body | charted | surveyed | shape-only |
+|---|---|---|---|
+| Yellowstone Lake | no (no NOAA chart) | yes, USGS SIM 2973 multibeam 1999-2002 | also in NHD/OSM |
+| Jackson Lake | no | not found (UW/CHIRP work exists, unpublished data) | yes |
+| Lewis Lake | no | not found | yes |
+| Shoshone Lake | no | not found | yes |
+| Fremont Lake | no | not found (state PDF map likely, unverified) | yes |
+| Green River Lakes | no | not found | yes |
+
+Non-motorized and closed lake zones for Yellowstone and Jackson Lakes were not found as data (Yellowstone misc closure polygons are bird/wildlife/other types). Treat as regulation text unless found.
+
+## Keys, accounts and failures
+
+- No account or key was needed for any source used. RIDB REST API needs a free key (not requested; use the bulk CSV).
+- Blocked to scripts (403): navcen.uscg.gov (Light List), sciencebase.gov and usgs.gov PAD-US download page. gis1.usgs.gov returned 502. SFWMD gis/geoport hosts do not resolve (geoweb.sfwmd.gov works). atoll.floridamarine.org ramp path failed.
+- Not found: FWC boat ramp layer, Everglades Wilderness Waterway route/markers, national NPS trails layer, lake motor-zone data.
+- Unverified: COG overviews for BlueTopo/CUDEM/NAIP, RIDB contents and columns, PAD-US per-state sizes, BlueTopo datum, Dry Tortugas DEM resolution, SFWMD licence.

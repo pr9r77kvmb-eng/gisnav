@@ -25,3 +25,9 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   Defaults: stale after 5 s; return to higher-priority source after 10 s valid; UDP port 10110. pynmea2 1.19.0 and pyais
   3.3.1 installed as test oracles (dev only). Unverified: iOS UDP broadcast receive on a free Apple ID (design is TCP client /
   UDP unicast first); gateway default ports from search snippets only.
+- 16:30 A (source scout) done: 23 sources in docs/sources/, all keyless for what is used (RIDB bulk CSV export is keyless;
+  only the RIDB REST API needs a key). SF ENC: 176 cells (band 1:1, 2:2, 3:8, 4:55, 5:110, 6:0), per-cell zips. Topobathy:
+  BlueTopo covers Keys + Dry Tortugas at 4 m; CUDEM stops at 24.5 N (misses Tortugas); 3DEP 1 m Keys topobathy 2019.
+  Lake bathymetry: only Yellowstone Lake (USGS SIM 2973, survey 1999-2002). Blocked to scripts: navcen.uscg.gov,
+  sciencebase.gov, PAD-US download page, gis1.usgs.gov. Not found: FWC boat ramps (OSM slipways used), Everglades Wilderness
+  Waterway route as data, lake motor-zone data.
