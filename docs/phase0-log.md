@@ -44,3 +44,11 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   10 app IDs/7 days, 7-day expiry, refresh needs internet. NMEA in app: TCP or UDP unicast (broadcast needs the multicast
   entitlement, TN3179). QField opens the GeoPackages; raster PMTiles not readable (GDAL 3.13.3), vector PMTiles not in
   QGIS 4.4: convert with pmtiles_to_mbtiles. Defaults: bundle id local.gisnav.offline, iOS 16 minimum, ZIPFoundation 0.9.21.
+- 17:30 D2 merged. Water classes SF: charted 454 polys 61.9 km2, surveyed 3 (0.05 km2), uncharted 11,320 (385.9 km2);
+  GY: surveyed 1 (Yellowstone Lake 341.7 km2), uncharted 20,790 (651.9 km2). Tiles SF 6.09 MB, GY 26.4 MB (waterway lines
+  dominate). Downloads 166 MB (160 MB NHD). Defaults: charted = inside ENC DEPARE/DRGARE bands 3-6; clearance only from ENC
+  VERCLR/VERCCL or OSM seamark clearance (road maxheight is deck height, not used); low-head dams always-visible hazards;
+  ephemeral streams not tiled. Corrections: FWC boat ramps exist (259 in SF box, keyless; fwc-boating.md updated); pack
+  feature file named features/inland-water.gpkg (pack-format.md wording relaxed). Open: ENC bridges in both marine and
+  inland layers (dedupe at integration); NHD DamWeir lines near Wilson may be levees (unverified); NPS lake boating zones
+  only as PDFs (Everglades zones exist as GIS).

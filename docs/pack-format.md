@@ -13,7 +13,7 @@ packs/<region-id>/
   styles/day.json               # MapLibre style v8, day palette
   styles/night.json             # night palette (dimmed, no white backgrounds)
   tiles/<layer-id>.pmtiles      # one PMTiles v3 archive per layer (table below)
-  features/<group>.gpkg         # GeoPackage per group, attributes kept for tap-to-inspect / QField
+  features/<name>.gpkg          # GeoPackage per layer group (marine, land, inland-water), trimmed attributes for inspect / QField
   assets/glyphs/<fontstack>/<start>-<end>.pbf
   assets/sprites/sprite.json, sprite.png, sprite@2x.json, sprite@2x.png
 ```

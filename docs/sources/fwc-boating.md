@@ -11,4 +11,5 @@ Checked 2026-11-28.
 - Size: small
 - Filtering: yes: envelope
 - New edition: none checked
-- Status: verified-by-request for zones; ramps failed
+- Correction (2026-11-28, workstream D2): FWC boat ramps DO exist: gis.myfwc.com FWC_Florida_Boat_Ramp_Inventory MapServer layer 4, 259 ramps in the SF box, keyless. Used by the inland layer.
+- Status: verified-by-request for zones and ramps
