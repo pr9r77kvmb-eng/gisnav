@@ -79,3 +79,12 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   survey (445 MB) that usbr.gov blocks to scripts (owner browser download if wanted). Style order checked: topobathy
   relief (100) sits above depth areas and below ENC land fill (103), so land relief comes only from the land hillshade.
   Open: WEBP decode in MapLibre Native iOS unverified (fallback JPEG/PNG by config).
+- 19:00 E merged. NAIP WY 2024 0.6 m, FL 2025 0.3 m (Planetary Computer STAC + anonymous SAS, no account). Downloads
+  8.1 GB (over the ~5 GB soft target I set; under the 20 GB / 100 GB guards; accepted, recorded here). z10-15 built in
+  full; z16/z17 sized from stratified block samples (CI < 3 %). WebP q85 chosen (5-9 % smaller than JPEG q85, better
+  SSIM); WebP q75 is 34 % smaller, misses the 0.005 SSIM rule by 0.0002-0.007 (owner call). Extrapolated, cumulative
+  z10..cap, GB: GY z14 0.36 / z15 1.4 / z16 5.6 / z17 19; SF land 0.10 / 0.39 / 1.6 / 6.0; SF shallow 0.01 / 0.04 /
+  0.15 / 0.62. Shallow (< 20 ft) mask 13,301 km2, only ~50 % inside any NAIP footprint. NAIP no-data (0,0,0) treated as
+  transparent.
+- 19:00 DEFAULT: optional layers (imagery-*, terrain-rgb) are not shipped unless named in GISNAV_OPTIONAL_LAYERS; sizing
+  archives in packs/<region>/tiles are never listed; manifest sources limited to those the shipped layers use.

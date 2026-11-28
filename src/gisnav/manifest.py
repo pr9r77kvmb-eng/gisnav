@@ -37,10 +37,14 @@ def _shipped(rel: str) -> bool:
     return os.environ.get("GISNAV_SHIP_FEATURES") == "1" or not rel.startswith("features/")
 
 
-def list_files(pack_dir: Path) -> list[dict]:
+def list_files(pack_dir: Path, tiles: set[str] | None = None) -> list[dict]:
+    """tiles: if given, only these tiles/*.pmtiles paths are listed (others are sizing builds or unselected options)."""
     out = []
     for p in sorted(pack_dir.rglob("*")):
-        if p.is_file() and p.name != "manifest.json" and _shipped(p.relative_to(pack_dir).as_posix()):
+        rel = p.relative_to(pack_dir).as_posix()
+        if tiles is not None and rel.startswith("tiles/") and rel not in tiles:
+            continue
+        if p.is_file() and p.name != "manifest.json" and _shipped(rel):
             out.append({"path": p.relative_to(pack_dir).as_posix(), "size_bytes": p.stat().st_size,
                         "sha256": sha256(p)})
     return out
@@ -49,7 +53,7 @@ def list_files(pack_dir: Path) -> list[dict]:
 def write(pack_dir: Path, base: dict) -> dict:
     """base holds pack_id, pack_version, region, units, layers (size/sha filled here), sources, styles,
     and optionally generator_tools {tool: version}."""
-    files = list_files(pack_dir)
+    files = list_files(pack_dir, {lyr["file"] for lyr in base["layers"]})
     by_path = {f["path"]: f for f in files}
     base = dict(base)
     tools = base.pop("generator_tools", None)

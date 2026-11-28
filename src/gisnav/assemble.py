@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 from . import manifest, paths, style
 from .pipeline import Ctx, Step
@@ -32,12 +33,17 @@ def _center(r: Region) -> list[float]:
 def assemble(region: Region) -> dict:
     pack = paths.pack(region.id)
     layers, sources = [], {}
+    wanted = set(filter(None, os.environ.get("GISNAV_OPTIONAL_LAYERS", "").split(",")))
     for part in _parts(region.id):
         for lyr in part.get("layers", []):
+            if lyr.get("optional") and lyr["id"] not in wanted:
+                continue   # optional layers (imagery, terrain-rgb) ship only when named in GISNAV_OPTIONAL_LAYERS
             if (pack / lyr["file"]).exists():
                 layers.append({k: v for k, v in lyr.items() if k not in ("size_bytes", "sha256")})
         for s in part.get("sources", []):
             sources.setdefault(s["id"], s)
+    used = {sid for lyr in layers for sid in lyr.get("sources", [])}
+    sources = {k: v for k, v in sources.items() if k in used}
     layer_ids = {lyr["id"] for lyr in layers}
     for palette in ("day", "night"):
         st = style.compose(region.name, palette, layer_ids, center=_center(region), zoom=8)
@@ -59,7 +65,7 @@ def assemble(region: Region) -> dict:
         "sources": list(sources.values()),
         "styles": [{"id": p, "file": f"styles/{p}.json", "palette": p} for p in ("day", "night")],
     }
-    base["pack_version"] = _bump(prev, manifest.list_files(pack))
+    base["pack_version"] = _bump(prev, manifest.list_files(pack, {lyr["file"] for lyr in layers}))
     return manifest.write(pack, base)
 
 
