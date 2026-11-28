@@ -1,0 +1,1049 @@
+{
+ "group": "inland",
+ "sources": {
+  "inland-water": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/inland-water.pmtiles",
+   "attribution": "USGS NHD, USGS NWIS, NOAA ENC, SFWMD, FWC, NPS, USFS, WGFD, IDFG, USACE, (c) OpenStreetMap contributors. Not for navigation."
+  }
+ },
+ "layers": [
+  {
+   "id": "inland-water-base",
+   "type": "fill",
+   "source": "inland-water",
+   "source-layer": "water",
+   "filter": [
+    "!=",
+    [
+     "get",
+     "water_class"
+    ],
+    "charted"
+   ],
+   "paint": {
+    "fill-color": [
+     "case",
+     [
+      "has",
+      "depth_ft"
+     ],
+     [
+      "step",
+      [
+       "to-number",
+       [
+        "get",
+        "depth_ft"
+       ]
+      ],
+      "#5d8fc9",
+      3,
+      "#87aedb",
+      6,
+      "#b2cde9",
+      12,
+      "#d6e6f5",
+      30,
+      "#f4f8fc"
+     ],
+     "#c6dcef"
+    ],
+    "fill-antialias": true
+   },
+   "metadata": {
+    "gisnav:order": 100,
+    "gisnav:group": "inland",
+    "gisnav:display": "base"
+   }
+  },
+  {
+   "id": "inland-water-nodata",
+   "type": "fill",
+   "source": "inland-water",
+   "source-layer": "water",
+   "filter": [
+    "==",
+    [
+     "get",
+     "water_class"
+    ],
+    "uncharted"
+   ],
+   "paint": {
+    "fill-pattern": "inland-hatch",
+    "fill-opacity": 0.55
+   },
+   "metadata": {
+    "gisnav:order": 500,
+    "gisnav:group": "inland",
+    "gisnav:display": "base",
+    "gisnav:legend": "No depth data (shape only). Blank is not deep."
+   }
+  },
+  {
+   "id": "inland-water-outline",
+   "type": "line",
+   "source": "inland-water",
+   "source-layer": "water",
+   "minzoom": 9,
+   "filter": [
+    "!=",
+    [
+     "get",
+     "water_class"
+    ],
+    "charted"
+   ],
+   "paint": {
+    "line-color": "#6f95b8",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     0.3,
+     14,
+     1
+    ]
+   },
+   "metadata": {
+    "gisnav:order": 500,
+    "gisnav:group": "inland",
+    "gisnav:display": "base"
+   }
+  },
+  {
+   "id": "inland-zones-fill",
+   "type": "fill",
+   "source": "inland-water",
+   "source-layer": "zones",
+   "paint": {
+    "fill-color": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "manatee",
+     "#e08a1e",
+     "closed",
+     "#c62828",
+     "park_zone",
+     [
+      "match",
+      [
+       "get",
+       "subclass"
+      ],
+      "closed",
+      "#c62828",
+      "#7a4fa3"
+     ],
+     "#d4a017"
+    ],
+    "fill-opacity": 0.12
+   },
+   "metadata": {
+    "gisnav:order": 500,
+    "gisnav:group": "inland-zones",
+    "gisnav:display": "standard"
+   }
+  },
+  {
+   "id": "inland-zones-line",
+   "type": "line",
+   "source": "inland-water",
+   "source-layer": "zones",
+   "paint": {
+    "line-color": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "manatee",
+     "#e08a1e",
+     "closed",
+     "#c62828",
+     "park_zone",
+     [
+      "match",
+      [
+       "get",
+       "subclass"
+      ],
+      "closed",
+      "#c62828",
+      "#7a4fa3"
+     ],
+     "#d4a017"
+    ],
+    "line-width": 1.2,
+    "line-dasharray": [
+     3,
+     2
+    ]
+   },
+   "metadata": {
+    "gisnav:order": 500,
+    "gisnav:group": "inland-zones",
+    "gisnav:display": "standard"
+   }
+  },
+  {
+   "id": "inland-waterway-minor",
+   "type": "line",
+   "source": "inland-water",
+   "source-layer": "waterway",
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "stream",
+      "drain",
+      "ditch",
+      "artificial_path"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "get",
+      "flow"
+     ],
+     [
+      "intermittent",
+      "ephemeral"
+     ],
+     false,
+     true
+    ]
+   ],
+   "paint": {
+    "line-color": "#93b7d8",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.4,
+     14,
+     1.2
+    ]
+   },
+   "metadata": {
+    "gisnav:order": 500,
+    "gisnav:group": "inland",
+    "gisnav:display": "full"
+   }
+  },
+  {
+   "id": "inland-waterway-intermittent",
+   "type": "line",
+   "source": "inland-water",
+   "source-layer": "waterway",
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "stream"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "flow"
+     ],
+     [
+      "intermittent",
+      "ephemeral"
+     ],
+     true,
+     false
+    ]
+   ],
+   "paint": {
+    "line-color": "#93b7d8",
+    "line-dasharray": [
+     3,
+     2
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.4,
+     14,
+     1
+    ]
+   },
+   "metadata": {
+    "gisnav:order": 500,
+    "gisnav:group": "inland",
+    "gisnav:display": "full"
+   }
+  },
+  {
+   "id": "inland-waterway-major",
+   "type": "line",
+   "source": "inland-water",
+   "source-layer": "waterway",
+   "filter": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "river",
+     "canal",
+     "tidal_channel",
+     "fairway"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "canal",
+     "#6f9cc8",
+     "#7fa9d0"
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     7,
+     0.6,
+     10,
+     1.2,
+     14,
+     2.5
+    ]
+   },
+   "metadata": {
+    "gisnav:order": 500,
+    "gisnav:group": "inland",
+    "gisnav:display": "base"
+   }
+  },
+  {
+   "id": "inland-paddle-route",
+   "type": "line",
+   "source": "inland-water",
+   "source-layer": "waterway",
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "paddle_route"
+   ],
+   "paint": {
+    "line-color": "#7a4fa3",
+    "line-width": 1.6,
+    "line-dasharray": [
+     2,
+     2
+    ],
+    "line-opacity": 0.8
+   },
+   "metadata": {
+    "gisnav:order": 500,
+    "gisnav:group": "inland-access",
+    "gisnav:display": "standard"
+   }
+  },
+  {
+   "id": "inland-hazards-line",
+   "type": "line",
+   "source": "inland-water",
+   "source-layer": "hazards",
+   "filter": [
+    "==",
+    [
+     "geometry-type"
+    ],
+    "LineString"
+   ],
+   "paint": {
+    "line-color": "#c62828",
+    "line-width": 3,
+    "line-opacity": 0.8
+   },
+   "metadata": {
+    "gisnav:order": 900,
+    "gisnav:group": "inland-hazards",
+    "gisnav:display": "base"
+   }
+  },
+  {
+   "id": "inland-hazards",
+   "type": "symbol",
+   "source": "inland-water",
+   "source-layer": "hazards",
+   "layout": {
+    "icon-image": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "rapids",
+     "inland-rapids",
+     "waterfall",
+     "inland-waterfall",
+     "diversion",
+     "inland-diversion",
+     "inland-hazard"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.6,
+     12,
+     1
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "text-field": [
+     "step",
+     [
+      "zoom"
+     ],
+     "",
+     12,
+     [
+      "coalesce",
+      [
+       "get",
+       "name"
+      ],
+      [
+       "get",
+       "class"
+      ]
+     ]
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 11,
+    "text-offset": [
+     0,
+     1.3
+    ],
+    "text-anchor": "top",
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#c62828",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   },
+   "metadata": {
+    "gisnav:order": 900,
+    "gisnav:group": "inland-hazards",
+    "gisnav:display": "base"
+   }
+  },
+  {
+   "id": "inland-structures-hazard",
+   "type": "symbol",
+   "source": "inland-water",
+   "source-layer": "structures",
+   "filter": [
+    "==",
+    [
+     "to-number",
+     [
+      "get",
+      "hazard"
+     ]
+    ],
+    1
+   ],
+   "layout": {
+    "icon-image": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "lowhead_dam",
+     "inland-lowhead",
+     "dam",
+     "inland-dam",
+     "lock",
+     "inland-lock",
+     "gate",
+     "inland-gate",
+     "spillway",
+     "inland-dam",
+     "pump",
+     "inland-pump",
+     "culvert",
+     "inland-culvert",
+     "inland-structure"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.6,
+     12,
+     1
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "text-field": [
+     "step",
+     [
+      "zoom"
+     ],
+     "",
+     12,
+     [
+      "coalesce",
+      [
+       "get",
+       "name"
+      ],
+      ""
+     ]
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 11,
+    "text-offset": [
+     0,
+     1.3
+    ],
+    "text-anchor": "top",
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#c62828",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   },
+   "metadata": {
+    "gisnav:order": 900,
+    "gisnav:group": "inland-hazards",
+    "gisnav:display": "base"
+   }
+  },
+  {
+   "id": "inland-water-label",
+   "type": "symbol",
+   "source": "inland-water",
+   "source-layer": "water",
+   "minzoom": 9,
+   "filter": [
+    "all",
+    [
+     "has",
+     "name"
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "water_class"
+     ],
+     "charted"
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 12,
+    "symbol-placement": "point",
+    "text-max-width": 8
+   },
+   "paint": {
+    "text-color": "#2d5a85",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   },
+   "metadata": {
+    "gisnav:order": 1000,
+    "gisnav:group": "inland",
+    "gisnav:display": "standard"
+   }
+  },
+  {
+   "id": "inland-waterway-label",
+   "type": "symbol",
+   "source": "inland-water",
+   "source-layer": "waterway",
+   "minzoom": 10,
+   "filter": [
+    "all",
+    [
+     "has",
+     "name"
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "class"
+     ],
+     "paddle_route"
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 11,
+    "symbol-placement": "line",
+    "symbol-spacing": 400
+   },
+   "paint": {
+    "text-color": "#2d5a85",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   },
+   "metadata": {
+    "gisnav:order": 1000,
+    "gisnav:group": "inland",
+    "gisnav:display": "standard"
+   }
+  },
+  {
+   "id": "inland-bridges",
+   "type": "symbol",
+   "source": "inland-water",
+   "source-layer": "bridges",
+   "layout": {
+    "icon-image": "inland-bridge",
+    "icon-size": 0.8,
+    "icon-allow-overlap": true,
+    "text-field": [
+     "case",
+     [
+      "has",
+      "clearance_ft"
+     ],
+     [
+      "concat",
+      [
+       "to-string",
+       [
+        "get",
+        "clearance_ft"
+       ]
+      ],
+      " ft"
+     ],
+     [
+      "step",
+      [
+       "zoom"
+      ],
+      "",
+      14,
+      "clr ?"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Semibold"
+    ],
+    "text-size": 11,
+    "text-offset": [
+     0,
+     1.1
+    ],
+    "text-anchor": "top",
+    "text-allow-overlap": false,
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#5a1f00",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.4
+   },
+   "metadata": {
+    "gisnav:order": 1000,
+    "gisnav:group": "inland-bridges",
+    "gisnav:display": "base",
+    "gisnav:legend": "Vertical clearance in feet (ENC VERCLR/VERCCL or OSM seamark tags)"
+   }
+  },
+  {
+   "id": "inland-structures",
+   "type": "symbol",
+   "source": "inland-water",
+   "source-layer": "structures",
+   "filter": [
+    "!=",
+    [
+     "to-number",
+     [
+      "get",
+      "hazard"
+     ]
+    ],
+    1
+   ],
+   "layout": {
+    "icon-image": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "lowhead_dam",
+     "inland-lowhead",
+     "dam",
+     "inland-dam",
+     "lock",
+     "inland-lock",
+     "gate",
+     "inland-gate",
+     "spillway",
+     "inland-dam",
+     "pump",
+     "inland-pump",
+     "culvert",
+     "inland-culvert",
+     "inland-structure"
+    ],
+    "icon-size": 0.8,
+    "text-field": [
+     "step",
+     [
+      "zoom"
+     ],
+     "",
+     13,
+     [
+      "coalesce",
+      [
+       "get",
+       "name"
+      ],
+      ""
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-offset": [
+     0,
+     1.2
+    ],
+    "text-anchor": "top",
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#20303f",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1
+   },
+   "metadata": {
+    "gisnav:order": 1000,
+    "gisnav:group": "inland-structures",
+    "gisnav:display": "standard"
+   }
+  },
+  {
+   "id": "inland-access",
+   "type": "symbol",
+   "source": "inland-water",
+   "source-layer": "access",
+   "layout": {
+    "icon-image": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "boat_ramp",
+     "inland-ramp",
+     "marina",
+     "inland-marina",
+     "fuel",
+     "inland-fuel",
+     "put_in",
+     "inland-putin",
+     "take_out",
+     "inland-takeout",
+     "portage",
+     "inland-portage",
+     "dock",
+     "inland-dock",
+     "mooring",
+     "inland-dock",
+     "boat_access",
+     "inland-ramp",
+     "inland-access"
+    ],
+    "icon-size": 0.9,
+    "text-field": [
+     "step",
+     [
+      "zoom"
+     ],
+     "",
+     13,
+     [
+      "coalesce",
+      [
+       "get",
+       "name"
+      ],
+      ""
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-offset": [
+     0,
+     1.2
+    ],
+    "text-anchor": "top",
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#20303f",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1
+   },
+   "metadata": {
+    "gisnav:order": 1000,
+    "gisnav:group": "inland-access",
+    "gisnav:display": "standard"
+   }
+  },
+  {
+   "id": "inland-gauges",
+   "type": "symbol",
+   "source": "inland-water",
+   "source-layer": "gauges",
+   "layout": {
+    "icon-image": "inland-gauge",
+    "icon-size": 0.8,
+    "text-field": [
+     "step",
+     [
+      "zoom"
+     ],
+     "",
+     13,
+     [
+      "get",
+      "site_no"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 9,
+    "text-offset": [
+     0,
+     1.1
+    ],
+    "text-anchor": "top",
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#20303f",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1
+   },
+   "metadata": {
+    "gisnav:order": 1000,
+    "gisnav:group": "inland-gauges",
+    "gisnav:display": "full"
+   }
+  }
+ ],
+ "night": {
+  "inland-water-base": {
+   "fill-color": [
+    "case",
+    [
+     "has",
+     "depth_ft"
+    ],
+    [
+     "step",
+     [
+      "to-number",
+      [
+       "get",
+       "depth_ft"
+      ]
+     ],
+     "#18324f",
+     3,
+     "#1d3a5a",
+     6,
+     "#213f61",
+     12,
+     "#244468",
+     30,
+     "#26476b"
+    ],
+    "#14222f"
+   ]
+  },
+  "inland-water-nodata": {
+   "fill-pattern": "inland-hatch-night",
+   "fill-opacity": 0.6
+  },
+  "inland-water-outline": {
+   "line-color": "#3a5670"
+  },
+  "inland-zones-fill": {
+   "fill-opacity": 0.1
+  },
+  "inland-zones-line": {
+   "line-color": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    "manatee",
+    "#8a5a1a",
+    "closed",
+    "#8a2020",
+    "park_zone",
+    [
+     "match",
+     [
+      "get",
+      "subclass"
+     ],
+     "closed",
+     "#8a2020",
+     "#5a3f73"
+    ],
+    "#7f6a1a"
+   ]
+  },
+  "inland-waterway-minor": {
+   "line-color": "#28425b"
+  },
+  "inland-waterway-intermittent": {
+   "line-color": "#28425b"
+  },
+  "inland-waterway-major": {
+   "line-color": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    "canal",
+    "#2f5575",
+    "#2c4a66"
+   ]
+  },
+  "inland-paddle-route": {
+   "line-color": "#6b4a8a"
+  },
+  "inland-hazards-line": {
+   "line-color": "#b03030"
+  },
+  "inland-hazards": {
+   "text-color": "#b03030",
+   "text-halo-color": "#0b1117"
+  },
+  "inland-structures-hazard": {
+   "text-color": "#b03030",
+   "text-halo-color": "#0b1117"
+  },
+  "inland-water-label": {
+   "text-color": "#7f9fbf",
+   "text-halo-color": "#0b1117"
+  },
+  "inland-waterway-label": {
+   "text-color": "#7f9fbf",
+   "text-halo-color": "#0b1117"
+  },
+  "inland-bridges": {
+   "text-color": "#c9a080",
+   "text-halo-color": "#0b1117"
+  },
+  "inland-structures": {
+   "text-color": "#9fb0bf",
+   "text-halo-color": "#0b1117"
+  },
+  "inland-access": {
+   "text-color": "#9fb0bf",
+   "text-halo-color": "#0b1117"
+  },
+  "inland-gauges": {
+   "text-color": "#9fb0bf",
+   "text-halo-color": "#0b1117"
+  }
+ }
+}
