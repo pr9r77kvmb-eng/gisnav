@@ -1,0 +1,15 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"id": "greater-yellowstone", "kind": "region"},
+      "geometry": {"type": "Polygon", "coordinates": [[[-111.30, 42.70], [-109.20, 42.70], [-109.20, 45.20], [-111.30, 45.20], [-111.30, 42.70]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"id": "teton-jackson", "kind": "sub-box"},
+      "geometry": {"type": "Polygon", "coordinates": [[[-110.90, 43.40], [-110.55, 43.40], [-110.55, 43.90], [-110.90, 43.90], [-110.90, 43.40]]]}
+    }
+  ]
+}

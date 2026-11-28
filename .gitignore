@@ -1,0 +1,23 @@
+# Data quarantine: never commit downloaded, intermediate or packaged data
+data/
+packs/
+
+# Secrets
+.env
+*.key
+*.pem
+secrets/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Tools / OS
+.DS_Store
+Thumbs.db
+*.log
+
+# Agent worktrees
+.claude/worktrees/

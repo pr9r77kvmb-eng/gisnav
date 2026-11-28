@@ -1,0 +1,30 @@
+# Region definitions (decimal degrees, WGS84). Bounds are from approximate
+# coordinates: verify in Phase 0 that each named place falls inside its box.
+
+regions:
+  south-florida:
+    name: South Florida (Naples - Fort Lauderdale - Key West - Dry Tortugas)
+    bbox: {west: -83.15, south: 24.35, east: -79.95, north: 26.35}
+    size_km: {width: 322, height: 222, area_km2: 71500}
+    character: marine-heavy
+    rules:
+      marine_layers: full box
+      land_layers: clip to land of Collier, Broward, Miami-Dade, Monroe counties
+      elevation: hillshade + 1 ft contours only (nearly flat); prioritise topobathy
+    must_contain: [Naples, Fort Lauderdale, Key West, Loggerhead Key, Fort Jefferson]
+    sub_boxes:
+      biscayne-bay: {west: -80.45, south: 25.25, east: -80.10, north: 25.80}
+
+  greater-yellowstone:
+    name: Greater Yellowstone (Yellowstone, Grand Teton / Jackson Hole, upper Green River, Wind Rivers)
+    bbox: {west: -111.30, south: 42.70, east: -109.20, north: 45.20}
+    size_km: {width: 168, height: 278, area_km2: 46700}
+    character: land-only (no nautical charts)
+    states: [WY, ID, MT]
+    rules:
+      contours: 40 ft interval, 200 ft index
+      slope_bands_deg: [27-29, 30-34, 35-45, 46+]
+      hydrography: USGS National Hydrography Dataset
+    must_contain: [Jackson, West Yellowstone, Gardiner, Cooke City, Pinedale, Green River Lakes]
+    sub_boxes:
+      teton-jackson: {west: -110.90, south: 43.40, east: -110.55, north: 43.90}
