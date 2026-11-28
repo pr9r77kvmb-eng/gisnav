@@ -16,11 +16,13 @@ def _parts(region_id: str) -> list[dict]:
     return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(root.glob("*/manifest-part.json"))]
 
 
-def _bump(prev: dict | None, files: list[dict]) -> str:
+def _bump(prev: dict | None, files: list[dict], sources: list[dict] | None = None) -> str:
+    """Patch bump when any shipped file or the source/edition list changed."""
     if not prev:
         return "0.1.0"
-    old = {f["path"]: f["sha256"] for f in prev.get("files", [])}
-    new = {f["path"]: f["sha256"] for f in files}
+    old = ({f["path"]: f["sha256"] for f in prev.get("files", [])}, json.dumps(prev.get("sources"), sort_keys=True))
+    new = ({f["path"]: f["sha256"] for f in files}, json.dumps(sources, sort_keys=True) if sources is not None
+           else old[1])
     major, minor, patch = (int(x) for x in prev["pack_version"].split("."))
     return prev["pack_version"] if old == new else f"{major}.{minor}.{patch + 1}"
 
@@ -71,7 +73,7 @@ def assemble(region: Region) -> dict:
         "sources": list(sources.values()),
         "styles": [{"id": p, "file": f"styles/{p}.json", "palette": p} for p in ("day", "night")],
     }
-    base["pack_version"] = _bump(prev, manifest.list_files(pack, {lyr["file"] for lyr in layers}))
+    base["pack_version"] = _bump(prev, manifest.list_files(pack, {lyr["file"] for lyr in layers}), base["sources"])
     return manifest.write(pack, base)
 
 
