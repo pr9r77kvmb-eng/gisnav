@@ -52,3 +52,13 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   feature file named features/inland-water.gpkg (pack-format.md wording relaxed). Open: ENC bridges in both marine and
   inland layers (dedupe at integration); NHD DamWeir lines near Wilson may be levees (unverified); NPS lake boating zones
   only as PDFs (Everglades zones exist as GIS).
+- 17:45 B merged. Masks: SF land from ENC LNDARE (best band per location; bands 3-5 cover the whole box) because it lines
+  up with the chart seam; land 16,122 km2, marine 55,094, inland water 147 (first pass), land_clip 16,598, marine_clip
+  55,936. Cross-check: ENC land in the 4 counties 15,511 km2 vs Census TIGER county land area 15,755 (-1.6 %; ~+2.4 %
+  like-for-like after removing Collier north of the box). GY mask = whole box. must_contain: all 11 places inside (OSM
+  Nominatim; Green River Lakes 43.31 N, -109.86). Marine: 176 per-cell zips (21 MB) + catalog 10.5 MB; editions match DSID
+  for all cells. marine.pmtiles 29.9 MB z3-14 (z14 16.1 MB, z13 8.0 MB); full build 1.6 min. Defaults: band/zoom 1:z0-6,
+  2:z7-8, 3:z9-10, 4:z11-12, 5:z13-14, finer-band fallback; hazards from the finest band at every zoom; soundings unthinned
+  (shoaler placed first); m->ft snaps to whole ft within 0.17 ft (NOAA 9.1 m = 30 ft); depth shading by DRVAL1. Marine
+  features keep ENC LNDARE as base fill (covers box land outside the 4 counties). Follow-up sent: band 5 from z12, lean
+  marine.gpkg (full copy was 100.8 MB). Test-only packages: mapbox-vector-tile 2.2.0, protobuf, pyclipper.
