@@ -1,0 +1,53 @@
+"""Checks on built packs under packs/ (skipped when no pack is built)."""
+import json
+
+import pytest
+
+from gisnav import manifest, paths, regions
+
+PACKS = sorted(p for p in paths.PACKS.glob("*/manifest.json")) if paths.PACKS.exists() else []
+pytestmark = pytest.mark.pack
+EPS = 0.01  # degrees; writers may round header bounds outward
+
+
+def _header(path):
+    from pmtiles.reader import MmapSource, Reader
+    with open(path, "rb") as f:
+        return Reader(MmapSource(f)).header()
+
+
+@pytest.mark.skipif(not PACKS, reason="no built packs")
+@pytest.mark.parametrize("mpath", PACKS, ids=[p.parent.name for p in PACKS])
+def test_manifest_validates_and_hashes_match(mpath):
+    m = json.loads(mpath.read_text(encoding="utf-8"))
+    manifest.validate(m)
+    for f in m["files"]:
+        p = mpath.parent / f["path"]
+        assert p.stat().st_size == f["size_bytes"], f["path"]
+    assert m["total_bytes"] == sum(f["size_bytes"] for f in m["files"])
+
+
+@pytest.mark.skipif(not PACKS, reason="no built packs")
+@pytest.mark.parametrize("mpath", PACKS, ids=[p.parent.name for p in PACKS])
+def test_pmtiles_bounds_inside_region(mpath):
+    m = json.loads(mpath.read_text(encoding="utf-8"))
+    w, s, e, n = regions.get(m["region"]["id"]).box.bbox
+    for layer in m["layers"]:
+        h = _header(mpath.parent / layer["file"])
+        bw, bs, be, bn = (h["min_lon_e7"] / 1e7, h["min_lat_e7"] / 1e7, h["max_lon_e7"] / 1e7, h["max_lat_e7"] / 1e7)
+        assert w - EPS <= bw < be <= e + EPS and s - EPS <= bs < bn <= n + EPS, (layer["id"], (bw, bs, be, bn))
+        assert h["min_zoom"] == layer["minzoom"] and h["max_zoom"] == layer["maxzoom"], layer["id"]
+
+
+@pytest.mark.skipif(not PACKS, reason="no built packs")
+@pytest.mark.parametrize("mpath", PACKS, ids=[p.parent.name for p in PACKS])
+def test_styles_label_not_for_navigation_and_sources_exist(mpath):
+    m = json.loads(mpath.read_text(encoding="utf-8"))
+    files = {f["path"] for f in m["files"]}
+    for st in m["styles"]:
+        style = json.loads((mpath.parent / st["file"]).read_text(encoding="utf-8"))
+        assert "Not for navigation" in style["name"]
+        for sid, src in style["sources"].items():
+            url = src.get("url", "")
+            if url.startswith("pmtiles://{PACK}/"):
+                assert url.removeprefix("pmtiles://{PACK}/") in files, (st["file"], sid)

@@ -20,3 +20,4 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   Planetiler for OSM; revisit only if the size report shows GDAL tiles are materially larger.
 - 15:41 Pack contract written: docs/pack-format.md, schemas/manifest.schema.json, package skeleton (pipeline step registry,
   cached fetch with byte log, manifest writer/validator, style composer), contract tests (4 pass).
+- 16:05 Owner edited the brief: Workstream H (NMEA over Wi-Fi) and a position-source decision record added. Launched H; asked F (server/viewer) and G (iOS) to add NMEA hooks. Message format for the bridge set in H's brief.
