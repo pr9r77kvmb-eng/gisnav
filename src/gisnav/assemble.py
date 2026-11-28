@@ -1,0 +1,80 @@
+"""Integration step: merge workstream manifest parts, compose styles, add assets, write manifest.json."""
+from __future__ import annotations
+
+import json
+
+from . import manifest, paths, style
+from .pipeline import Ctx, Step
+from .regions import Region
+
+UNITS = {"internal": "m", "display": {"depth": "ft", "contours": "ft", "clearance": "ft"}}
+
+
+def _parts(region_id: str) -> list[dict]:
+    root = paths.DATA / "work" / region_id
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(root.glob("*/manifest-part.json"))]
+
+
+def _bump(prev: dict | None, files: list[dict]) -> str:
+    if not prev:
+        return "0.1.0"
+    old = {f["path"]: f["sha256"] for f in prev.get("files", [])}
+    new = {f["path"]: f["sha256"] for f in files}
+    major, minor, patch = (int(x) for x in prev["pack_version"].split("."))
+    return prev["pack_version"] if old == new else f"{major}.{minor}.{patch + 1}"
+
+
+def _center(r: Region) -> list[float]:
+    b = r.box
+    return [round((b.west + b.east) / 2, 4), round((b.south + b.north) / 2, 4)]
+
+
+def assemble(region: Region) -> dict:
+    pack = paths.pack(region.id)
+    layers, sources = [], {}
+    for part in _parts(region.id):
+        for lyr in part.get("layers", []):
+            if (pack / lyr["file"]).exists():
+                layers.append({k: v for k, v in lyr.items() if k not in ("size_bytes", "sha256")})
+        for s in part.get("sources", []):
+            sources.setdefault(s["id"], s)
+    layer_ids = {lyr["id"] for lyr in layers}
+    for palette in ("day", "night"):
+        st = style.compose(region.name, palette, layer_ids, center=_center(region), zoom=8)
+        style.write(st, pack / "styles" / f"{palette}.json")
+    try:
+        from .assets import build_assets
+        build_assets(region.id)
+    except ImportError:
+        pass
+    mpath = pack / "manifest.json"
+    prev = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else None
+    base = {
+        "pack_id": region.id,
+        "pack_version": "0.0.0",
+        "region": {"id": region.id, "name": region.name, "bbox": region.box.bbox,
+                   "sub_boxes": {k: v.bbox for k, v in region.sub_boxes.items()},
+                   "land_rule": str(region.rules.get("land_layers", "whole box")),
+                   "marine_rule": str(region.rules.get("marine_layers", "none"))},
+        "units": {**UNITS, "depth_bands_ft": _depth_edges()},
+        "layers": layers,
+        "sources": list(sources.values()),
+        "styles": [{"id": p, "file": f"styles/{p}.json", "palette": p} for p in ("day", "night")],
+    }
+    base["pack_version"] = _bump(prev, manifest.list_files(pack))
+    return manifest.write(pack, base)
+
+
+def _depth_edges() -> list[float]:
+    import yaml
+    cfg = paths.REPO / "src" / "gisnav" / "config" / "depth_bands.yaml"
+    return yaml.safe_load(cfg.read_text(encoding="utf-8"))["edges_ft"]
+
+
+def _run(ctx: Ctx) -> None:
+    m = assemble(ctx.region)
+    ctx.log(f"pack {m['pack_id']} {m['pack_version']}: {len(m['layers'])} layers, {m['total_bytes'] / 1e6:.1f} MB")
+
+
+# always=True: re-run every build, otherwise the done marker would freeze the manifest.
+STEPS = [Step("assemble.pack", _run, always=True)]

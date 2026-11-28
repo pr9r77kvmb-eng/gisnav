@@ -36,6 +36,7 @@ class Step:
     run: Callable[[Ctx], None]
     regions: set[str] | None = None             # None = every region
     requires: list[str] = field(default_factory=list)
+    always: bool = False                        # ignore the done marker (e.g. assemble)
 
     @property
     def group(self) -> str:
@@ -71,7 +72,7 @@ def build(region_id: str, layers: str = "all", force: bool = False, tiny_bbox: l
         if step.regions and region_id not in step.regions:
             continue
         m = _marker(ctx, step)
-        if m.exists() and not force:
+        if m.exists() and not force and not step.always:
             ctx.log(f"skip  {step.name} (done {json.loads(m.read_text())['finished']})")
             continue
         ctx.log(f"run   {step.name}")

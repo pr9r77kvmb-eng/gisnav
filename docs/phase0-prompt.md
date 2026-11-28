@@ -142,6 +142,17 @@ Workstreams:
   - Research and record the current GitHub Actions macOS minute allowances and multipliers for private and public repos.
   - Check whether QField opens the pack's PMTiles and GeoPackage layers directly, and what conversion it needs if not.
 
+- **H. NMEA over Wi-Fi (design + test tools; owner requirement).** The app must take position, heading, speed and AIS targets from the boat's GPS / chartplotter / NMEA Wi-Fi gateway.
+  - Write docs/nmea-input.md covering:
+    - NMEA 0183 over TCP and UDP (common ports, e.g. 10110)
+    - sentences to support: RMC, GGA, GLL, VTG, HDG/HDT, plus AIS !AIVDM/!AIVDO decoding
+    - how NMEA 2000 boats reach Wi-Fi (gateways that convert to 0183 or SignalK)
+    - source priority and fallback: external NMEA > external Bluetooth GNSS > phone GPS
+    - stale-fix detection
+    - the iOS local-network permission requirement
+  - Build a small Python NMEA simulator on the laptop: it replays a recorded or synthetic track (one in Biscayne Bay) plus a few AIS targets over UDP and TCP on the LAN, for testing the web viewer and the future app.
+  - In the native spike (G), add an NMEA input setting (host/port, TCP/UDP) that drives the position dot from the simulator, if time allows. Otherwise leave a stub and record it as Phase 3 scope.
+
 ## Integration (you)
 1. Assemble packs/south-florida/ and packs/greater-yellowstone/ against the contract; regenerate manifests and hashes.
 2. docs/phase0-size-report.md: size per layer per region, totals with and without imagery at each zoom cap, and recommended caps (state the target and why).
@@ -174,6 +185,7 @@ Workstreams:
 - LAN delivery and sync
 - PMTiles in MapLibre Native (or its alternative)
 - cloud iOS build + Sideloadly/SideStore signing
+- position source priority (NMEA over Wi-Fi, Bluetooth GNSS, phone GPS)
 - imagery zoom caps
 
 ## Git
