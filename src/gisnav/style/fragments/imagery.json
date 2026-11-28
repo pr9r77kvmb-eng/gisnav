@@ -1,0 +1,412 @@
+{
+ "group": "imagery",
+ "sources": {
+  "imagery-shallow": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-shallow.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 15,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-shallow-biscayne-bay-z14": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-shallow-biscayne-bay-z14.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 14,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-shallow-biscayne-bay-z15": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-shallow-biscayne-bay-z15.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 15,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-shallow-biscayne-bay-z16": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-shallow-biscayne-bay-z16.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 16,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-shallow-biscayne-bay-z17": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-shallow-biscayne-bay-z17.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 17,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-teton-jackson-z14": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-teton-jackson-z14.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 14,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-teton-jackson-z15": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-teton-jackson-z15.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 15,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-teton-jackson-z16": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-teton-jackson-z16.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 16,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-teton-jackson-z17": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-teton-jackson-z17.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 17,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-biscayne-bay-z14": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-biscayne-bay-z14.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 14,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-biscayne-bay-z15": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-biscayne-bay-z15.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 15,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-biscayne-bay-z16": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-biscayne-bay-z16.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 16,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  },
+  "imagery-biscayne-bay-z17": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-biscayne-bay-z17.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 17,
+   "attribution": "NAIP (USDA FSA). Not for navigation"
+  }
+ },
+ "layers": [
+  {
+   "id": "imagery-shallow",
+   "type": "raster",
+   "source": "imagery-shallow",
+   "layout": {
+    "visibility": "visible"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery over shallow water (0-20 ft)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-shallow-biscayne-bay-z14",
+   "type": "raster",
+   "source": "imagery-shallow-biscayne-bay-z14",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 14 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-shallow-biscayne-bay-z15",
+   "type": "raster",
+   "source": "imagery-shallow-biscayne-bay-z15",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 15 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-shallow-biscayne-bay-z16",
+   "type": "raster",
+   "source": "imagery-shallow-biscayne-bay-z16",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 16 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-shallow-biscayne-bay-z17",
+   "type": "raster",
+   "source": "imagery-shallow-biscayne-bay-z17",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 17 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-teton-jackson-z14",
+   "type": "raster",
+   "source": "imagery-teton-jackson-z14",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery Teton / Jackson, max zoom 14 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-teton-jackson-z15",
+   "type": "raster",
+   "source": "imagery-teton-jackson-z15",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery Teton / Jackson, max zoom 15 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-teton-jackson-z16",
+   "type": "raster",
+   "source": "imagery-teton-jackson-z16",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery Teton / Jackson, max zoom 16 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-teton-jackson-z17",
+   "type": "raster",
+   "source": "imagery-teton-jackson-z17",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery Teton / Jackson, max zoom 17 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-biscayne-bay-z14",
+   "type": "raster",
+   "source": "imagery-biscayne-bay-z14",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery Biscayne Bay, max zoom 14 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-biscayne-bay-z15",
+   "type": "raster",
+   "source": "imagery-biscayne-bay-z15",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery Biscayne Bay, max zoom 15 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-biscayne-bay-z16",
+   "type": "raster",
+   "source": "imagery-biscayne-bay-z16",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery Biscayne Bay, max zoom 16 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  },
+  {
+   "id": "imagery-biscayne-bay-z17",
+   "type": "raster",
+   "source": "imagery-biscayne-bay-z17",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery Biscayne Bay, max zoom 17 (sizing build)",
+    "gisnav:note": "Imagery is for planning only. Not for navigation."
+   }
+  }
+ ],
+ "night": {
+  "imagery-shallow": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-shallow-biscayne-bay-z14": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-shallow-biscayne-bay-z15": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-shallow-biscayne-bay-z16": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-shallow-biscayne-bay-z17": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-teton-jackson-z14": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-teton-jackson-z15": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-teton-jackson-z16": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-teton-jackson-z17": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-biscayne-bay-z14": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-biscayne-bay-z15": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-biscayne-bay-z16": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-biscayne-bay-z17": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  }
+ }
+}
