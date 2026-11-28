@@ -32,3 +32,5 @@ dependencies:
   - pip:
       - rio-rgbify
       - playwright
+      - pynmea2==1.19.0   # test oracle (NMEA)
+      - pyais==3.3.1      # test oracle (AIS)

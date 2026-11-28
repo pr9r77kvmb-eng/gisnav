@@ -21,3 +21,7 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
 - 15:41 Pack contract written: docs/pack-format.md, schemas/manifest.schema.json, package skeleton (pipeline step registry,
   cached fetch with byte log, manifest writer/validator, style composer), contract tests (4 pass).
 - 16:05 Owner edited the brief: Workstream H (NMEA over Wi-Fi) and a position-source decision record added. Launched H; asked F (server/viewer) and G (iOS) to add NMEA hooks. Message format for the bridge set in H's brief.
+- 16:20 H merged. NMEA codecs + AIS (types 1/2/3/5/18/19/24), simulator (UDP/TCP, LAN-only), bridge /nmea/ws; 20 tests pass.
+  Defaults: stale after 5 s; return to higher-priority source after 10 s valid; UDP port 10110. pynmea2 1.19.0 and pyais
+  3.3.1 installed as test oracles (dev only). Unverified: iOS UDP broadcast receive on a free Apple ID (design is TCP client /
+  UDP unicast first); gateway default ports from search snippets only.
