@@ -1,0 +1,242 @@
+"""Land vectors (workstream D1): rules (fast) and built-pack checks (marked `pack`, skipped if not built)."""
+import json
+import re
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+import pyogrio
+import pytest
+import shapely
+from shapely.geometry import LineString, Point
+
+from gisnav import paths, regions
+from gisnav.land import common, merge, tiles
+
+REPO = Path(__file__).resolve().parents[1]
+FRAG = REPO / "src" / "gisnav" / "style" / "fragments" / "land.json"
+ICONS = REPO / "src" / "gisnav" / "style" / "icons"
+
+
+# ------------------------------------------------------------------------------------------------ fast tests
+def test_config_and_attrs():
+    c = common.cfg()
+    assert c["tiles"]["maxzoom"] <= 14 and c["dedupe"]["radius_m"] == 100
+    assert set(common.TILE_ATTRS) == set(common.SOURCE_LAYERS)
+    for attrs in common.TILE_ATTRS.values():
+        assert attrs[:6] == common.COMMON
+
+
+def test_area_minzoom_monotonic():
+    zs = [common.area_minzoom(a, 44, 4, 12) for a in (1e2, 1e4, 1e6, 1e8, 1e10)]
+    assert zs == sorted(zs, reverse=True) and zs[0] == 12 and zs[-1] == 4
+
+
+def _row(id, src, cls="campsite", sub="campground", name=None, **kw):
+    return {"id": id, "src": src, "class": cls, "subclass": sub, "name": name, **kw}
+
+
+@pytest.mark.parametrize("a,b,d,expect", [
+    (_row("usfs-edw-rec-1", "usfs-edw", name="Granite Creek Campground"),
+     _row("geofabrik-osm-n1", "geofabrik-osm", name="Granite Creek"), 60, True),
+    (_row("usfs-edw-rec-1", "usfs-edw", name="Granite Creek Campground"),
+     _row("geofabrik-osm-n1", "geofabrik-osm", name="Granite Creek"), 150, False),
+    (_row("nps-arcgis-poi-1", "nps-arcgis", sub="pitch", name="Jenny Lake Site 12"),
+     _row("geofabrik-osm-n1", "geofabrik-osm", sub="pitch", name="Jenny Lake Site 14"), 10, False),
+    (_row("nps-arcgis-poi-1", "nps-arcgis", sub="pitch", name="Site 12"),
+     _row("geofabrik-osm-n1", "geofabrik-osm", sub="campground", name="Site 12"), 10, False),
+    (_row("usfs-edw-rec-1", "usfs-edw", name="Dispersed 1"), _row("usfs-edw-rec-2", "usfs-edw", name="Dispersed 1"),
+     10, False),
+    (_row("nps-arcgis-yellbc-a", "nps-arcgis", sub="backcountry", name="Ice Lake 4D1"),
+     _row("nps-arcgis-poi-b", "nps-arcgis", sub="backcountry", name="Campsite 4D1"), 5, True),
+    (_row("nps-arcgis-poi-1", "nps-arcgis", cls="toilets", sub="vault_toilet", name="Vault Toilet"),
+     _row("geofabrik-osm-n1", "geofabrik-osm", cls="toilets", sub="toilets"), 30, True),
+    (_row("geofabrik-osm-n1", "geofabrik-osm", cls="hot_spring", sub="hot_spring", name="Octopus Spring"),
+     _row("geofabrik-osm-w2", "geofabrik-osm", cls="hot_spring", sub="hot_spring"), 20, False),
+    (_row("geofabrik-osm-n1", "geofabrik-osm", name="Dubois KOA"),
+     _row("geofabrik-osm-w2", "geofabrik-osm", name="Dubois KOA"), 40, True),
+    (_row("geofabrik-osm-n1", "geofabrik-osm", name="Dubois KOA"),
+     _row("geofabrik-osm-n2", "geofabrik-osm", name="Dubois KOA"), 40, False),
+    (_row("usfs-edw-rec-1", "usfs-edw", name="Palisades", recgov_id="70925"),
+     _row("recreation-gov-ridb-fac-9", "recreation-gov-ridb", name="Other name", recgov_legacy_id="70925"), 90, True),
+])
+def test_is_dup_rules(a, b, d, expect):
+    layer = "poi" if a["class"] != "campsite" else "campsites"
+    assert merge.is_dup(layer, a, b, d) is expect
+
+
+def _pts(rows):
+    return gpd.GeoDataFrame(rows, geometry=[Point(r.pop("x"), r.pop("y")) for r in rows], crs=4326)
+
+
+def test_dedupe_points_prefers_agency():
+    g = _pts([
+        {**_row("geofabrik-osm-n1", "geofabrik-osm", name="Granite Creek", fee="yes"), "x": -110.0, "y": 43.0},
+        {**_row("usfs-edw-rec-1", "usfs-edw", name="Granite Creek Campground", fee=None), "x": -110.0003, "y": 43.0},
+        {**_row("geofabrik-osm-n2", "geofabrik-osm", name="Far Away"), "x": -110.1, "y": 43.0},
+    ])
+    out, st = merge.dedupe_points("campsites", g)
+    assert st["dropped"] == 1 and set(out["id"]) == {"usfs-edw-rec-1", "geofabrik-osm-n2"}
+    kept = out.set_index("id").loc["usfs-edw-rec-1"]
+    assert kept["fee"] == "yes" and kept["dup_ids"] == "geofabrik-osm-n1"
+
+
+def test_conflate_lines():
+    osm = gpd.GeoDataFrame({"id": ["geofabrik-osm-w1"], "src": ["geofabrik-osm"], "name": [None], "ref": [None]},
+                           geometry=[LineString([(-110.0, 43.0), (-110.0, 43.01)])], crs=4326)
+    ag = gpd.GeoDataFrame({"id": ["usfs-edw-trl-1", "usfs-edw-trl-2"], "src": ["usfs-edw"] * 2,
+                           "name": ["Cache Creek Trail", "Other"], "ref": ["4031", "9"],
+                           "agency_id": ["usfs-edw-trl-1", "usfs-edw-trl-2"]},
+                          geometry=[LineString([(-110.00005, 43.0), (-110.00005, 43.01)]),
+                                    LineString([(-110.05, 43.0), (-110.05, 43.01)])], crs=4326)
+    o2, a2, n = merge.conflate_lines("trails", osm, ag)
+    assert n == 1 and list(a2["id"]) == ["usfs-edw-trl-2"]
+    assert o2.loc[0, "name"] == "Cache Creek Trail" and o2.loc[0, "agency_id"] == "usfs-edw-trl-1"
+
+
+def test_mask_clipper_matches_intersection():
+    ring = shapely.Point(-80.5, 25.5).buffer(0.3, quad_segs=200)   # > 400 vertices -> gridded
+    clip = merge.MaskClipper([ring], cell=0.05)
+    geoms = [LineString([(-81.0, 25.5), (-80.0, 25.5)]), LineString([(-80.55, 25.45), (-80.45, 25.55)]),
+             LineString([(-81.5, 26.5), (-81.4, 26.6)]), shapely.box(-80.9, 25.3, -80.6, 25.7),
+             LineString([(-80.51, 25.75), (-80.49, 25.85)])]   # last: crosses the edge, few pieces
+    out = clip.clip(geoms)
+    ref = shapely.intersection(geoms[4], ring)
+    assert abs(out[4].length - ref.length) < 1e-9
+    assert out[2] is None   # outside
+    # inside the mask but crossing internal grid edges: reassembled from pieces, same line
+    assert abs(out[1].length - geoms[1].length) < 1e-9 and shapely.hausdorff_distance(out[1], geoms[1]) < 1e-9
+    for got, g in ((out[0], geoms[0]), (out[3], geoms[3])):
+        ref = shapely.intersection(g, ring)
+        assert abs(got.length - ref.length) < 1e-9 if g.geom_type == "LineString" else \
+            abs(got.area - ref.area) < 1e-9
+
+
+def _pb_varint(n):
+    out = bytearray()
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        out.append(b | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def test_mvt_layer_sizes():
+    def layer(name, pad):
+        body = b"\x0a" + _pb_varint(len(name)) + name.encode() + b"\x78\x02" + b"\x2a" + _pb_varint(pad) + b"x" * pad
+        return b"\x1a" + _pb_varint(len(body)) + body, len(body)
+    t1, n1 = layer("trails", 300)
+    t2, n2 = layer("poi", 5)
+    assert tiles.mvt_layer_sizes(t1 + t2) == {"trails": n1, "poi": n2}
+
+
+def test_style_fragment():
+    f = json.loads(FRAG.read_text(encoding="utf-8"))
+    assert f["group"] == "land" and f["sources"]["land"]["url"] == "pmtiles://{PACK}/tiles/land.pmtiles"
+    ids = [lyr["id"] for lyr in f["layers"]]
+    assert len(ids) == len(set(ids)) and set(f["night"]) <= set(ids)
+    icons = {p.stem for p in ICONS.glob("land-*.svg")}
+    text = json.dumps(f)
+    for lyr in f["layers"]:
+        m = lyr["metadata"]
+        assert isinstance(m["gisnav:order"], int) and m["gisnav:display"] in ("base", "standard", "full")
+        assert lyr["source"] == "land" and lyr["source-layer"] in common.SOURCE_LAYERS
+        font = lyr.get("layout", {}).get("text-font")
+        if isinstance(font, list) and font and font[0] not in ("match", "case", "literal"):
+            assert len(font) == 1, lyr["id"]
+    for stack in re.findall(r'"text-font": \[([^\]]*)\]', text):
+        assert stack.count('"Open Sans') <= 1 or "match" in stack
+    for name in set(re.findall(r'"(land-[a-z_\-]+)"', text)) - set(ids):
+        if not name.startswith("land-road") and not name.startswith("land-trail"):
+            assert name in icons, name
+
+
+# ------------------------------------------------------------------------------------------- built-pack tests
+def _built(region):
+    p = paths.PACKS / region / "features" / "land.gpkg"
+    t = paths.PACKS / region / "tiles" / "land.pmtiles"
+    if not (p.exists() and t.exists()):
+        pytest.skip(f"land not built for {region}")
+    return p, t
+
+
+REGIONS = ["greater-yellowstone", "south-florida"]
+
+
+@pytest.mark.pack
+@pytest.mark.parametrize("region", REGIONS)
+def test_bounds_inside_region(region):
+    p, t = _built(region)
+    W, S, E, N = regions.get(region).box.bbox
+    eps = 1e-6
+    b = tiles.bounds(t)
+    assert W - eps <= b[0] < b[2] <= E + eps and S - eps <= b[1] < b[3] <= N + eps
+    for lyr, _ in pyogrio.list_layers(p):
+        x0, y0, x1, y1 = pyogrio.read_info(p, layer=lyr)["total_bounds"]
+        assert W - eps <= x0 and x1 <= E + eps and S - eps <= y0 and y1 <= N + eps, lyr
+
+
+@pytest.mark.pack
+@pytest.mark.parametrize("region", REGIONS)
+def test_every_feature_has_src_and_date(region):
+    p, t = _built(region)
+    layers = [lyr for lyr, _ in pyogrio.list_layers(p)]
+    assert set(layers) >= {"transportation", "trails", "poi", "campsites", "protected", "places"}
+    for lyr in layers:
+        df = pyogrio.read_dataframe(p, layer=lyr, columns=["id", "src", "src_date"], read_geometry=False)
+        assert df["src"].notna().all() and df["src_date"].notna().all() and df["id"].notna().all(), lyr
+        assert df["src_date"].str.match(r"^\d{4}-\d{2}-\d{2}$").all(), lyr
+        assert df["id"].is_unique, lyr
+        assert all(i.startswith(s + "-") for i, s in zip(df["id"], df["src"])), lyr
+    assert set(tiles.vector_layer_names(t)) >= {"transportation", "trails", "poi", "campsites", "protected"}
+
+
+@pytest.mark.pack
+def test_south_florida_inside_land_clip():
+    p, _ = _built("south-florida")
+    mask = shapely.union_all(gpd.read_file(paths.mask_gpkg("south-florida"), layer="land_clip").geometry.values)
+    shapely.prepare(mask)
+    tol = shapely.buffer(mask, 1e-5)   # ~1 m: clip output vertices sit on the mask edge
+    shapely.prepare(tol)
+    for lyr, _ in pyogrio.list_layers(p):
+        g = gpd.read_file(p, layer=lyr)
+        s = g.sample(min(400, len(g)), random_state=0)
+        inside = shapely.within(s.geometry.values, tol)
+        assert inside.all(), f"{lyr}: {(~inside).sum()} of {len(s)} sampled features leave land_clip"
+
+
+@pytest.mark.pack
+@pytest.mark.parametrize("region", REGIONS)
+def test_manifest_part_matches_schema(region):
+    import jsonschema
+    _built(region)
+    part = json.loads((paths.work(region, "land") / "manifest-part.json").read_text(encoding="utf-8"))
+    schema = json.loads(paths.SCHEMA.read_text(encoding="utf-8"))
+    defs = {"$defs": schema["$defs"]}
+    for lyr in part["layers"]:
+        jsonschema.validate({**lyr, "size_bytes": 1, "sha256": "0" * 64},
+                            {**schema["properties"]["layers"]["items"], **defs})
+    for s in part["sources"]:
+        jsonschema.validate(s, {**schema["properties"]["sources"]["items"], **defs})
+    ids = {s["id"] for s in part["sources"]}
+    assert set(part["layers"][0]["sources"]) == ids and "geofabrik-osm" in ids
+
+
+@pytest.mark.pack
+@pytest.mark.parametrize("region", REGIONS)
+def test_no_duplicate_campsites(region):
+    _built(region)
+    full = paths.work(region, "land") / "land-full.gpkg"
+    g = gpd.read_file(full, layer="campsites")
+    gm = g.to_crs(merge.M_CRS)
+    r = common.cfg()["dedupe"]["radius_m"]
+    tree = shapely.STRtree(gm.geometry.values)
+    i, j = tree.query(gm.geometry.values, predicate="dwithin", distance=r)
+    keep = i < j
+    recs = g.to_dict("records")
+    xy = np.c_[gm.geometry.x.values, gm.geometry.y.values]
+    dups = [(recs[a]["id"], recs[b]["id"]) for a, b in zip(i[keep], j[keep])
+            if merge.is_dup("campsites", recs[a], recs[b], float(np.hypot(*(xy[a] - xy[b]))))
+            or merge.is_dup("campsites", recs[b], recs[a], float(np.hypot(*(xy[a] - xy[b]))))]
+    assert not dups, dups[:10]

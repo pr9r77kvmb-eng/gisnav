@@ -1,0 +1,3266 @@
+{
+ "group": "land",
+ "sources": {
+  "land": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/land.pmtiles",
+   "attribution": "Not for navigation. (c) OpenStreetMap contributors (ODbL); USFS, NPS, BLM, USGS PAD-US, Recreation.gov (public domain)"
+  }
+ },
+ "layers": [
+  {
+   "id": "land-landcover",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "landcover",
+   "metadata": {
+    "gisnav:order": 300,
+    "gisnav:group": "land cover",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "fill-color": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "forest",
+     "#cfe2bf",
+     "scrub",
+     "#dde8c6",
+     "grass",
+     "#e7efcf",
+     "rock",
+     "#e3ddd4",
+     "ice",
+     "#eef6fa",
+     "wetland",
+     "#d4e5dc",
+     "sand",
+     "#f1e8cc",
+     "farmland",
+     "#eeeddc",
+     "developed",
+     "#e6e0da",
+     "#e9ecdc"
+    ],
+    "fill-opacity": 0.85,
+    "fill-antialias": false
+   }
+  },
+  {
+   "id": "land-landcover-wetland",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "landcover",
+   "metadata": {
+    "gisnav:order": 301,
+    "gisnav:group": "land cover",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "wetland"
+   ],
+   "minzoom": 11,
+   "paint": {
+    "fill-color": "#7fa89a",
+    "fill-opacity": 0.18
+   }
+  },
+  {
+   "id": "land-protected-fee",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "protected",
+   "metadata": {
+    "gisnav:order": 310,
+    "gisnav:group": "ownership",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "feat_class"
+    ],
+    "fee"
+   ],
+   "paint": {
+    "fill-color": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "manager"
+      ],
+      [
+       "literal",
+       [
+        "USFS",
+        "NPS",
+        "BLM",
+        "FWS",
+        "USBR",
+        "DOD",
+        "NRCS",
+        "TRIB",
+        "NOAA",
+        "BOEM"
+       ]
+      ]
+     ],
+     [
+      "match",
+      [
+       "get",
+       "manager"
+      ],
+      "USFS",
+      "#4f9a3a",
+      "NPS",
+      "#7d8b2e",
+      "BLM",
+      "#e5c04a",
+      "FWS",
+      "#4f8fbf",
+      "USBR",
+      "#8fb0c9",
+      "DOD",
+      "#b07a7a",
+      "NRCS",
+      "#9db07a",
+      "TRIB",
+      "#b58a5a",
+      "NOAA",
+      "#4f8fbf",
+      "BOEM",
+      "#4f8fbf",
+      "#888"
+     ],
+     [
+      "match",
+      [
+       "get",
+       "class"
+      ],
+      "stat",
+      "#8e7cc3",
+      "loc",
+      "#c59a6d",
+      "ngo",
+      "#c27ba0",
+      "pvt",
+      "#999999",
+      "jnt",
+      "#a0a0a0",
+      "dist",
+      "#a0a0a0",
+      "unk",
+      "#a0a0a0",
+      "fed",
+      "#6aa36a",
+      "trib",
+      "#b58a5a",
+      "#a0a0a0"
+     ]
+    ],
+    "fill-opacity": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     0.22,
+     12,
+     0.16
+    ],
+    "fill-antialias": false
+   }
+  },
+  {
+   "id": "land-protected-easement",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "protected",
+   "metadata": {
+    "gisnav:order": 311,
+    "gisnav:group": "ownership",
+    "gisnav:display": "full"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "feat_class"
+    ],
+    "easement"
+   ],
+   "paint": {
+    "fill-color": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "manager"
+      ],
+      [
+       "literal",
+       [
+        "USFS",
+        "NPS",
+        "BLM",
+        "FWS",
+        "USBR",
+        "DOD",
+        "NRCS",
+        "TRIB",
+        "NOAA",
+        "BOEM"
+       ]
+      ]
+     ],
+     [
+      "match",
+      [
+       "get",
+       "manager"
+      ],
+      "USFS",
+      "#4f9a3a",
+      "NPS",
+      "#7d8b2e",
+      "BLM",
+      "#e5c04a",
+      "FWS",
+      "#4f8fbf",
+      "USBR",
+      "#8fb0c9",
+      "DOD",
+      "#b07a7a",
+      "NRCS",
+      "#9db07a",
+      "TRIB",
+      "#b58a5a",
+      "NOAA",
+      "#4f8fbf",
+      "BOEM",
+      "#4f8fbf",
+      "#888"
+     ],
+     [
+      "match",
+      [
+       "get",
+       "class"
+      ],
+      "stat",
+      "#8e7cc3",
+      "loc",
+      "#c59a6d",
+      "ngo",
+      "#c27ba0",
+      "pvt",
+      "#999999",
+      "jnt",
+      "#a0a0a0",
+      "dist",
+      "#a0a0a0",
+      "unk",
+      "#a0a0a0",
+      "fed",
+      "#6aa36a",
+      "trib",
+      "#b58a5a",
+      "#a0a0a0"
+     ]
+    ],
+    "fill-opacity": 0.08,
+    "fill-antialias": false
+   }
+  },
+  {
+   "id": "land-protected-fee-line",
+   "type": "line",
+   "source": "land",
+   "source-layer": "protected",
+   "metadata": {
+    "gisnav:order": 320,
+    "gisnav:group": "ownership",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "feat_class"
+    ],
+    "fee"
+   ],
+   "minzoom": 9,
+   "paint": {
+    "line-color": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "manager"
+      ],
+      [
+       "literal",
+       [
+        "USFS",
+        "NPS",
+        "BLM",
+        "FWS",
+        "USBR",
+        "DOD",
+        "NRCS",
+        "TRIB",
+        "NOAA",
+        "BOEM"
+       ]
+      ]
+     ],
+     [
+      "match",
+      [
+       "get",
+       "manager"
+      ],
+      "USFS",
+      "#4f9a3a",
+      "NPS",
+      "#7d8b2e",
+      "BLM",
+      "#e5c04a",
+      "FWS",
+      "#4f8fbf",
+      "USBR",
+      "#8fb0c9",
+      "DOD",
+      "#b07a7a",
+      "NRCS",
+      "#9db07a",
+      "TRIB",
+      "#b58a5a",
+      "NOAA",
+      "#4f8fbf",
+      "BOEM",
+      "#4f8fbf",
+      "#888"
+     ],
+     [
+      "match",
+      [
+       "get",
+       "class"
+      ],
+      "stat",
+      "#8e7cc3",
+      "loc",
+      "#c59a6d",
+      "ngo",
+      "#c27ba0",
+      "pvt",
+      "#999999",
+      "jnt",
+      "#a0a0a0",
+      "dist",
+      "#a0a0a0",
+      "unk",
+      "#a0a0a0",
+      "fed",
+      "#6aa36a",
+      "trib",
+      "#b58a5a",
+      "#a0a0a0"
+     ]
+    ],
+    "line-opacity": 0.55,
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     0.5,
+     14,
+     1.2
+    ]
+   }
+  },
+  {
+   "id": "land-protected-closed",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "protected",
+   "metadata": {
+    "gisnav:order": 321,
+    "gisnav:group": "ownership",
+    "gisnav:display": "full"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "access"
+    ],
+    "XA"
+   ],
+   "minzoom": 10,
+   "paint": {
+    "fill-color": "#c0392b",
+    "fill-opacity": 0.06
+   }
+  },
+  {
+   "id": "land-protected-designation",
+   "type": "line",
+   "source": "land",
+   "source-layer": "protected",
+   "metadata": {
+    "gisnav:order": 330,
+    "gisnav:group": "ownership",
+    "gisnav:display": "full"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "feat_class"
+    ],
+    "designation"
+   ],
+   "minzoom": 9,
+   "paint": {
+    "line-color": "#6b5b95",
+    "line-opacity": 0.6,
+    "line-width": 1,
+    "line-dasharray": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "id": "land-boundary-wilderness",
+   "type": "line",
+   "source": "land",
+   "source-layer": "boundaries",
+   "metadata": {
+    "gisnav:order": 650,
+    "gisnav:group": "boundaries",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "literal",
+     [
+      "wilderness",
+      "wsa"
+     ]
+    ]
+   ],
+   "paint": {
+    "line-color": "#2f6b2f",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     1,
+     14,
+     3
+    ],
+    "line-opacity": 0.6,
+    "line-dasharray": [
+     "case",
+     [
+      "==",
+      [
+       "get",
+       "class"
+      ],
+      "wsa"
+     ],
+     [
+      "literal",
+      [
+       2,
+       2
+      ]
+     ],
+     [
+      "literal",
+      [
+       6,
+       2
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "land-boundary-park",
+   "type": "line",
+   "source": "land",
+   "source-layer": "boundaries",
+   "metadata": {
+    "gisnav:order": 651,
+    "gisnav:group": "boundaries",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "park"
+   ],
+   "paint": {
+    "line-color": "#7a5230",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     1,
+     14,
+     3.5
+    ],
+    "line-opacity": 0.7
+   }
+  },
+  {
+   "id": "land-boundary-state",
+   "type": "line",
+   "source": "land",
+   "source-layer": "boundaries",
+   "metadata": {
+    "gisnav:order": 652,
+    "gisnav:group": "boundaries",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "subclass"
+    ],
+    "state"
+   ],
+   "paint": {
+    "line-color": "#7b6f86",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     4,
+     1,
+     14,
+     2.5
+    ],
+    "line-dasharray": [
+     6,
+     2,
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "land-boundary-county",
+   "type": "line",
+   "source": "land",
+   "source-layer": "boundaries",
+   "metadata": {
+    "gisnav:order": 653,
+    "gisnav:group": "boundaries",
+    "gisnav:display": "full"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "subclass"
+    ],
+    "county"
+   ],
+   "minzoom": 8,
+   "paint": {
+    "line-color": "#9a90a5",
+    "line-width": 1,
+    "line-dasharray": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "id": "land-road-service-casing",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 700,
+    "gisnav:group": "roads",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "service"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "minzoom": 10,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#9a8f80",
+    "line-gap-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     0.4,
+     14,
+     2
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.5,
+     14,
+     1.2
+    ]
+   }
+  },
+  {
+   "id": "land-road-service",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 710,
+    "gisnav:group": "roads",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "service"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     0.4,
+     14,
+     2
+    ],
+    "line-opacity": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "access"
+      ],
+      [
+       "literal",
+       [
+        "no",
+        "private",
+        "closed"
+       ]
+      ]
+     ],
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "land-road-minor-casing",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 701,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "minor"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "minzoom": 10,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#9a8f80",
+    "line-gap-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.5,
+     13,
+     1.4,
+     14,
+     3.5
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.5,
+     14,
+     1.2
+    ]
+   }
+  },
+  {
+   "id": "land-road-minor",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 711,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "minor"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.5,
+     13,
+     1.4,
+     14,
+     3.5
+    ],
+    "line-opacity": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "access"
+      ],
+      [
+       "literal",
+       [
+        "no",
+        "private",
+        "closed"
+       ]
+      ]
+     ],
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "land-road-tertiary-casing",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 702,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "tertiary"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "minzoom": 10,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#9a8f80",
+    "line-gap-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     0.6,
+     12,
+     1.6,
+     14,
+     5
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.5,
+     14,
+     1.2
+    ]
+   }
+  },
+  {
+   "id": "land-road-tertiary",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 712,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "tertiary"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     0.6,
+     12,
+     1.6,
+     14,
+     5
+    ],
+    "line-opacity": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "access"
+      ],
+      [
+       "literal",
+       [
+        "no",
+        "private",
+        "closed"
+       ]
+      ]
+     ],
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "land-road-secondary-casing",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 703,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "secondary"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "minzoom": 8,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#9a8f80",
+    "line-gap-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     0.7,
+     10,
+     1.8,
+     14,
+     6
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.5,
+     14,
+     1.2
+    ]
+   }
+  },
+  {
+   "id": "land-road-secondary",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 713,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "secondary"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#fbe4a6",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     0.7,
+     10,
+     1.8,
+     14,
+     6
+    ],
+    "line-opacity": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "access"
+      ],
+      [
+       "literal",
+       [
+        "no",
+        "private",
+        "closed"
+       ]
+      ]
+     ],
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "land-road-primary-casing",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 704,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "primary"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "minzoom": 8,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#9a8f80",
+    "line-gap-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     7,
+     0.8,
+     10,
+     2.2,
+     14,
+     7
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.5,
+     14,
+     1.2
+    ]
+   }
+  },
+  {
+   "id": "land-road-primary",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 714,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "primary"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#f6d185",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     7,
+     0.8,
+     10,
+     2.2,
+     14,
+     7
+    ],
+    "line-opacity": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "access"
+      ],
+      [
+       "literal",
+       [
+        "no",
+        "private",
+        "closed"
+       ]
+      ]
+     ],
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "land-road-trunk-casing",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 705,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "trunk"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "minzoom": 8,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#9a8f80",
+    "line-gap-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     1,
+     10,
+     2.6,
+     14,
+     8
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.5,
+     14,
+     1.2
+    ]
+   }
+  },
+  {
+   "id": "land-road-trunk",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 715,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "trunk"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#f0b86e",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     1,
+     10,
+     2.6,
+     14,
+     8
+    ],
+    "line-opacity": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "access"
+      ],
+      [
+       "literal",
+       [
+        "no",
+        "private",
+        "closed"
+       ]
+      ]
+     ],
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "land-road-motorway-casing",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 706,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "motorway"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "minzoom": 8,
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#9a8f80",
+    "line-gap-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     1.2,
+     10,
+     3,
+     14,
+     9
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.5,
+     14,
+     1.2
+    ]
+   }
+  },
+  {
+   "id": "land-road-motorway",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 716,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "class"
+     ],
+     "motorway"
+    ],
+    [
+     "!=",
+     [
+      "to-number",
+      [
+       "get",
+       "tunnel"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#e8a25a",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     1.2,
+     10,
+     3,
+     14,
+     9
+    ],
+    "line-opacity": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "access"
+      ],
+      [
+       "literal",
+       [
+        "no",
+        "private",
+        "closed"
+       ]
+      ]
+     ],
+     0.5,
+     1
+    ]
+   }
+  },
+  {
+   "id": "land-road-tunnel",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 699,
+    "gisnav:group": "roads",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "==",
+    [
+     "to-number",
+     [
+      "get",
+      "tunnel"
+     ],
+     0
+    ],
+    1
+   ],
+   "paint": {
+    "line-color": "#b8ada0",
+    "line-width": 2,
+    "line-dasharray": [
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "id": "land-road-track",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 720,
+    "gisnav:group": "roads",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "track"
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": [
+     "case",
+     [
+      "any",
+      [
+       "==",
+       [
+        "to-number",
+        [
+         "get",
+         "fourwd"
+        ],
+        0
+       ],
+       1
+      ],
+      [
+       "in",
+       [
+        "get",
+        "tracktype"
+       ],
+       [
+        "literal",
+        [
+         "grade4",
+         "grade5"
+        ]
+       ]
+      ],
+      [
+       "all",
+       [
+        ">=",
+        [
+         "to-number",
+         [
+          "get",
+          "maint_level"
+         ],
+         0
+        ],
+        1
+       ],
+       [
+        "<=",
+        [
+         "to-number",
+         [
+          "get",
+          "maint_level"
+         ],
+         0
+        ],
+        2
+       ]
+      ]
+     ],
+     "#6b3f1d",
+     "#8f6a3e"
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.8,
+     14,
+     2
+    ],
+    "line-dasharray": [
+     "case",
+     [
+      "any",
+      [
+       "==",
+       [
+        "to-number",
+        [
+         "get",
+         "fourwd"
+        ],
+        0
+       ],
+       1
+      ],
+      [
+       "in",
+       [
+        "get",
+        "tracktype"
+       ],
+       [
+        "literal",
+        [
+         "grade4",
+         "grade5"
+        ]
+       ]
+      ],
+      [
+       "all",
+       [
+        ">=",
+        [
+         "to-number",
+         [
+          "get",
+          "maint_level"
+         ],
+         0
+        ],
+        1
+       ],
+       [
+        "<=",
+        [
+         "to-number",
+         [
+          "get",
+          "maint_level"
+         ],
+         0
+        ],
+        2
+       ]
+      ]
+     ],
+     [
+      "literal",
+      [
+       2,
+       1.5
+      ]
+     ],
+     [
+      "literal",
+      [
+       4,
+       1.5
+      ]
+     ]
+    ],
+    "line-opacity": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "access"
+      ],
+      [
+       "literal",
+       [
+        "no",
+        "private",
+        "closed"
+       ]
+      ]
+     ],
+     0.45,
+     0.9
+    ]
+   }
+  },
+  {
+   "id": "land-rail",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 725,
+    "gisnav:group": "roads",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "rail"
+   ],
+   "paint": {
+    "line-color": "#8a8a8a",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     0.6,
+     14,
+     2
+    ],
+    "line-dasharray": [
+     3,
+     2
+    ]
+   }
+  },
+  {
+   "id": "land-trail-urban",
+   "type": "line",
+   "source": "land",
+   "source-layer": "trails",
+   "metadata": {
+    "gisnav:order": 740,
+    "gisnav:group": "trails",
+    "gisnav:display": "full"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "subclass"
+    ],
+    [
+     "literal",
+     [
+      "footway",
+      "cycleway",
+      "steps"
+     ]
+    ]
+   ],
+   "minzoom": 13,
+   "paint": {
+    "line-color": "#8c7f73",
+    "line-width": 1,
+    "line-dasharray": [
+     2,
+     1.5
+    ]
+   }
+  },
+  {
+   "id": "land-trail",
+   "type": "line",
+   "source": "land",
+   "source-layer": "trails",
+   "metadata": {
+    "gisnav:order": 745,
+    "gisnav:group": "trails",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "!",
+    [
+     "in",
+     [
+      "get",
+      "subclass"
+     ],
+     [
+      "literal",
+      [
+       "footway",
+       "cycleway",
+       "steps"
+      ]
+     ]
+    ]
+   ],
+   "minzoom": 10,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": [
+     "case",
+     [
+      ">=",
+      [
+       "to-number",
+       [
+        "get",
+        "difficulty"
+       ],
+       0
+      ],
+      4
+     ],
+     "#1a1a1a",
+     [
+      "==",
+      [
+       "to-number",
+       [
+        "get",
+        "difficulty"
+       ],
+       0
+      ],
+      3
+     ],
+     "#7a1111",
+     [
+      "==",
+      [
+       "to-number",
+       [
+        "get",
+        "difficulty"
+       ],
+       0
+      ],
+      2
+     ],
+     "#b8231b",
+     [
+      "==",
+      [
+       "to-number",
+       [
+        "get",
+        "difficulty"
+       ],
+       0
+      ],
+      1
+     ],
+     "#c8551d",
+     "#a4471f"
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.8,
+     14,
+     2.2
+    ],
+    "line-dasharray": [
+     "case",
+     [
+      ">=",
+      [
+       "to-number",
+       [
+        "get",
+        "difficulty"
+       ],
+       0
+      ],
+      4
+     ],
+     [
+      "literal",
+      [
+       1,
+       1.5
+      ]
+     ],
+     [
+      "literal",
+      [
+       3,
+       1.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "land-road-label",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 1000,
+    "gisnav:group": "labels",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "all",
+    [
+     "has",
+     "name"
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "class"
+     ],
+     "rail"
+    ]
+   ],
+   "minzoom": 12,
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name"
+     ],
+     [
+      "get",
+      "ref"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 11,
+    "text-max-angle": 30
+   },
+   "paint": {
+    "text-color": "#555",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "land-track-ref",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 1001,
+    "gisnav:group": "labels",
+    "gisnav:display": "full"
+   },
+   "filter": [
+    "all",
+    [
+     "has",
+     "ref"
+    ],
+    [
+     "in",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "literal",
+      [
+       "track",
+       "minor"
+      ]
+     ]
+    ]
+   ],
+   "minzoom": 13,
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "get",
+     "ref"
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10
+   },
+   "paint": {
+    "text-color": "#6b3f1d",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "land-trail-label",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "trails",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "labels",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "has",
+    "name"
+   ],
+   "minzoom": 13,
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 10.5
+   },
+   "paint": {
+    "text-color": "#7a2a12",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "land-protected-label",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "protected",
+   "metadata": {
+    "gisnav:order": 1003,
+    "gisnav:group": "labels",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "feat_class"
+     ],
+     "fee"
+    ],
+    [
+     "has",
+     "name"
+    ]
+   ],
+   "minzoom": 9,
+   "layout": {
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 11,
+    "symbol-placement": "point",
+    "text-max-width": 8
+   },
+   "paint": {
+    "text-color": "#3f6b30",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2,
+    "text-opacity": 0.85
+   }
+  },
+  {
+   "id": "land-boundary-label",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "boundaries",
+   "metadata": {
+    "gisnav:order": 1004,
+    "gisnav:group": "labels",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "all",
+    [
+     "has",
+     "name"
+    ],
+    [
+     "in",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "literal",
+      [
+       "wilderness",
+       "wsa",
+       "park"
+      ]
+     ]
+    ]
+   ],
+   "minzoom": 8,
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Open Sans Semibold"
+    ],
+    "text-size": 11,
+    "symbol-spacing": 400
+   },
+   "paint": {
+    "text-color": "#2f6b2f",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "land-poi-base",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "poi",
+   "metadata": {
+    "gisnav:order": 1010,
+    "gisnav:group": "points of interest",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "literal",
+     [
+      "peak",
+      "trailhead",
+      "water",
+      "spring",
+      "pass",
+      "ranger_station",
+      "hut",
+      "shelter"
+     ]
+    ]
+   ],
+   "layout": {
+    "icon-image": [
+     "coalesce",
+     [
+      "image",
+      [
+       "concat",
+       "land-",
+       [
+        "get",
+        "class"
+       ]
+      ]
+     ],
+     [
+      "image",
+      "land-poi"
+     ]
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.8,
+     14,
+     1.1
+    ],
+    "text-field": [
+     "case",
+     [
+      ">",
+      [
+       "to-number",
+       [
+        "get",
+        "ele_ft"
+       ],
+       0
+      ],
+      0
+     ],
+     [
+      "format",
+      [
+       "coalesce",
+       [
+        "get",
+        "name"
+       ],
+       ""
+      ],
+      {},
+      "\n",
+      {},
+      [
+       "concat",
+       [
+        "number-format",
+        [
+         "to-number",
+         [
+          "get",
+          "ele_ft"
+         ]
+        ],
+        {
+         "max-fraction-digits": 0
+        }
+       ],
+       " ft"
+      ],
+      {
+       "font-scale": 0.85
+      }
+     ],
+     [
+      "coalesce",
+      [
+       "get",
+       "name"
+      ],
+      ""
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 11,
+    "text-offset": [
+     0,
+     1.1
+    ],
+    "text-anchor": "top",
+    "text-optional": true,
+    "symbol-sort-key": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "peak",
+     1,
+     "pass",
+     2,
+     "trailhead",
+     3,
+     5
+    ]
+   },
+   "paint": {
+    "text-color": "#3a2f25",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "land-poi",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "poi",
+   "metadata": {
+    "gisnav:order": 1011,
+    "gisnav:group": "points of interest",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "!",
+    [
+     "in",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "literal",
+      [
+       "peak",
+       "trailhead",
+       "water",
+       "spring",
+       "pass",
+       "ranger_station",
+       "hut",
+       "shelter",
+       "parking",
+       "toilets"
+      ]
+     ]
+    ]
+   ],
+   "layout": {
+    "icon-image": [
+     "coalesce",
+     [
+      "image",
+      [
+       "concat",
+       "land-",
+       [
+        "get",
+        "class"
+       ]
+      ]
+     ],
+     [
+      "image",
+      "land-poi"
+     ]
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.8,
+     14,
+     1.0
+    ],
+    "text-field": [
+     "step",
+     [
+      "zoom"
+     ],
+     "",
+     13,
+     [
+      "coalesce",
+      [
+       "get",
+       "name"
+      ],
+      ""
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10.5,
+    "text-offset": [
+     0,
+     1.1
+    ],
+    "text-anchor": "top",
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#3a2f25",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "land-poi-amenity",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "poi",
+   "metadata": {
+    "gisnav:order": 1012,
+    "gisnav:group": "points of interest",
+    "gisnav:display": "full"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "literal",
+     [
+      "parking",
+      "toilets"
+     ]
+    ]
+   ],
+   "minzoom": 15,
+   "layout": {
+    "icon-image": [
+     "coalesce",
+     [
+      "image",
+      [
+       "concat",
+       "land-",
+       [
+        "get",
+        "class"
+       ]
+      ]
+     ],
+     [
+      "image",
+      "land-poi"
+     ]
+    ],
+    "icon-size": 0.85
+   },
+   "paint": {
+    "icon-opacity": 0.9
+   }
+  },
+  {
+   "id": "land-campsite",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "campsites",
+   "metadata": {
+    "gisnav:order": 1020,
+    "gisnav:group": "campsites",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "!=",
+    [
+     "get",
+     "subclass"
+    ],
+    "pitch"
+   ],
+   "layout": {
+    "icon-image": [
+     "match",
+     [
+      "get",
+      "subclass"
+     ],
+     "backcountry",
+     "land-campsite-backcountry",
+     [
+      "dispersed",
+      "basic"
+     ],
+     "land-campsite-dispersed",
+     "rv",
+     "land-campsite-rv",
+     "pitch",
+     "land-campsite-pitch",
+     "cabin",
+     "land-campsite-cabin",
+     "land-campsite-campground"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.85,
+     14,
+     1.15
+    ],
+    "icon-allow-overlap": false,
+    "text-field": [
+     "step",
+     [
+      "zoom"
+     ],
+     "",
+     12,
+     [
+      "coalesce",
+      [
+       "get",
+       "site_code"
+      ],
+      [
+       "get",
+       "name"
+      ],
+      ""
+     ],
+     13,
+     [
+      "coalesce",
+      [
+       "get",
+       "name"
+      ],
+      [
+       "get",
+       "site_code"
+      ],
+      ""
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10.5,
+    "text-offset": [
+     0,
+     1.1
+    ],
+    "text-anchor": "top",
+    "text-optional": true,
+    "symbol-sort-key": [
+     "match",
+     [
+      "get",
+      "subclass"
+     ],
+     "campground",
+     1,
+     "backcountry",
+     2,
+     3
+    ]
+   },
+   "paint": {
+    "text-color": "#1e4d1e",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.5
+   }
+  },
+  {
+   "id": "land-campsite-pitch",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "campsites",
+   "metadata": {
+    "gisnav:order": 1021,
+    "gisnav:group": "campsites",
+    "gisnav:display": "full"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "subclass"
+    ],
+    "pitch"
+   ],
+   "minzoom": 15,
+   "layout": {
+    "icon-image": "land-campsite-pitch",
+    "icon-size": 0.7,
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "site_code"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 9,
+    "text-offset": [
+     0,
+     0.9
+    ],
+    "text-anchor": "top",
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1e4d1e",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1
+   }
+  },
+  {
+   "id": "land-place",
+   "type": "symbol",
+   "source": "land",
+   "source-layer": "places",
+   "metadata": {
+    "gisnav:order": 1050,
+    "gisnav:group": "labels",
+    "gisnav:display": "base"
+   },
+   "layout": {
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "match",
+     [
+      "get",
+      "subclass"
+     ],
+     [
+      "city",
+      "town"
+     ],
+     [
+      "literal",
+      [
+       "Open Sans Semibold"
+      ]
+     ],
+     [
+      "island",
+      "islet",
+      "locality"
+     ],
+     [
+      "literal",
+      [
+       "Open Sans Italic"
+      ]
+     ],
+     [
+      "literal",
+      [
+       "Open Sans Regular"
+      ]
+     ]
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     4,
+     [
+      "match",
+      [
+       "get",
+       "subclass"
+      ],
+      "city",
+      12,
+      "town",
+      10,
+      [
+       "village",
+       "island"
+      ],
+      10,
+      9
+     ],
+     10,
+     [
+      "match",
+      [
+       "get",
+       "subclass"
+      ],
+      "city",
+      18,
+      "town",
+      14,
+      [
+       "village",
+       "island"
+      ],
+      12,
+      10.5
+     ],
+     14,
+     [
+      "match",
+      [
+       "get",
+       "subclass"
+      ],
+      "city",
+      20,
+      "town",
+      16,
+      [
+       "village",
+       "island"
+      ],
+      14,
+      12
+     ]
+    ],
+    "text-max-width": 8,
+    "symbol-sort-key": [
+     "to-number",
+     [
+      "get",
+      "rank"
+     ],
+     9
+    ],
+    "text-transform": [
+     "match",
+     [
+      "get",
+      "subclass"
+     ],
+     [
+      "city",
+      "town"
+     ],
+     "uppercase",
+     "none"
+    ],
+    "text-letter-spacing": [
+     "match",
+     [
+      "get",
+      "subclass"
+     ],
+     [
+      "city",
+      "town"
+     ],
+     0.08,
+     0
+    ]
+   },
+   "paint": {
+    "text-color": [
+     "match",
+     [
+      "get",
+      "subclass"
+     ],
+     [
+      "locality",
+      "island",
+      "islet"
+     ],
+     "#5b5040",
+     "#2b2620"
+    ],
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.8
+   }
+  }
+ ],
+ "night": {
+  "land-landcover": {
+   "fill-color": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    "forest",
+    "#1b2a1c",
+    "scrub",
+    "#1f2a1e",
+    "grass",
+    "#202a1f",
+    "rock",
+    "#26241f",
+    "ice",
+    "#222a2e",
+    "wetland",
+    "#1b2826",
+    "sand",
+    "#2a271e",
+    "farmland",
+    "#24251e",
+    "developed",
+    "#252322",
+    "#202320"
+   ],
+   "fill-opacity": 0.9
+  },
+  "land-landcover-wetland": {
+   "fill-color": "#2c4a44",
+   "fill-opacity": 0.3
+  },
+  "land-protected-fee": {
+   "fill-opacity": [
+    "interpolate",
+    [
+     "exponential",
+     1.5
+    ],
+    [
+     "zoom"
+    ],
+    5,
+    0.12,
+    12,
+    0.09
+   ]
+  },
+  "land-protected-easement": {
+   "fill-opacity": 0.05
+  },
+  "land-protected-fee-line": {
+   "line-opacity": 0.35
+  },
+  "land-protected-closed": {
+   "fill-color": "#6e2a22"
+  },
+  "land-protected-designation": {
+   "line-color": "#5a4f7a"
+  },
+  "land-boundary-wilderness": {
+   "line-color": "#3f6e3f",
+   "line-opacity": 0.55
+  },
+  "land-boundary-park": {
+   "line-color": "#6e5033",
+   "line-opacity": 0.6
+  },
+  "land-boundary-state": {
+   "line-color": "#6b6276"
+  },
+  "land-boundary-county": {
+   "line-color": "#4f4a57"
+  },
+  "land-road-service-casing": {
+   "line-color": "#1a1917"
+  },
+  "land-road-service": {
+   "line-color": "#38352f"
+  },
+  "land-road-minor-casing": {
+   "line-color": "#1a1917"
+  },
+  "land-road-minor": {
+   "line-color": "#403d39"
+  },
+  "land-road-tertiary-casing": {
+   "line-color": "#1a1917"
+  },
+  "land-road-tertiary": {
+   "line-color": "#4a4640"
+  },
+  "land-road-secondary-casing": {
+   "line-color": "#1a1917"
+  },
+  "land-road-secondary": {
+   "line-color": "#5c513f"
+  },
+  "land-road-primary-casing": {
+   "line-color": "#1a1917"
+  },
+  "land-road-primary": {
+   "line-color": "#6d5a3b"
+  },
+  "land-road-trunk-casing": {
+   "line-color": "#1a1917"
+  },
+  "land-road-trunk": {
+   "line-color": "#7d5a33"
+  },
+  "land-road-motorway-casing": {
+   "line-color": "#1a1917"
+  },
+  "land-road-motorway": {
+   "line-color": "#8a5a2e"
+  },
+  "land-road-tunnel": {
+   "line-color": "#4a4640"
+  },
+  "land-road-track": {
+   "line-color": [
+    "case",
+    [
+     "any",
+     [
+      "==",
+      [
+       "to-number",
+       [
+        "get",
+        "fourwd"
+       ],
+       0
+      ],
+      1
+     ],
+     [
+      "in",
+      [
+       "get",
+       "tracktype"
+      ],
+      [
+       "literal",
+       [
+        "grade4",
+        "grade5"
+       ]
+      ]
+     ],
+     [
+      "all",
+      [
+       ">=",
+       [
+        "to-number",
+        [
+         "get",
+         "maint_level"
+        ],
+        0
+       ],
+       1
+      ],
+      [
+       "<=",
+       [
+        "to-number",
+        [
+         "get",
+         "maint_level"
+        ],
+        0
+       ],
+       2
+      ]
+     ]
+    ],
+    "#7a5233",
+    "#6e5638"
+   ]
+  },
+  "land-rail": {
+   "line-color": "#555555"
+  },
+  "land-trail-urban": {
+   "line-color": "#5a524a"
+  },
+  "land-trail": {
+   "line-color": [
+    "case",
+    [
+     ">=",
+     [
+      "to-number",
+      [
+       "get",
+       "difficulty"
+      ],
+      0
+     ],
+     4
+    ],
+    "#c9c9c9",
+    [
+     "==",
+     [
+      "to-number",
+      [
+       "get",
+       "difficulty"
+      ],
+      0
+     ],
+     3
+    ],
+    "#c46a5f",
+    [
+     "==",
+     [
+      "to-number",
+      [
+       "get",
+       "difficulty"
+      ],
+      0
+     ],
+     2
+    ],
+    "#b5584c",
+    [
+     "==",
+     [
+      "to-number",
+      [
+       "get",
+       "difficulty"
+      ],
+      0
+     ],
+     1
+    ],
+    "#a8673e",
+    "#9a6043"
+   ]
+  },
+  "land-road-label": {
+   "text-color": "#aaa",
+   "text-halo-color": "#101418"
+  },
+  "land-track-ref": {
+   "text-color": "#a57d5a",
+   "text-halo-color": "#101418"
+  },
+  "land-trail-label": {
+   "text-color": "#c08a70",
+   "text-halo-color": "#101418"
+  },
+  "land-protected-label": {
+   "text-color": "#7f9a6f",
+   "text-halo-color": "#101418"
+  },
+  "land-boundary-label": {
+   "text-color": "#7fa07f",
+   "text-halo-color": "#101418"
+  },
+  "land-poi-base": {
+   "text-color": "#c8c0b4",
+   "text-halo-color": "#101418",
+   "icon-opacity": 0.85
+  },
+  "land-poi": {
+   "text-color": "#c8c0b4",
+   "text-halo-color": "#101418",
+   "icon-opacity": 0.8
+  },
+  "land-poi-amenity": {
+   "icon-opacity": 0.7
+  },
+  "land-campsite": {
+   "text-color": "#8fbf8f",
+   "text-halo-color": "#101418",
+   "icon-opacity": 0.85
+  },
+  "land-campsite-pitch": {
+   "text-color": "#8fbf8f",
+   "text-halo-color": "#101418"
+  },
+  "land-place": {
+   "text-color": "#d6cfc4",
+   "text-halo-color": "#101418"
+  }
+ }
+}
