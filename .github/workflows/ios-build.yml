@@ -1,0 +1,151 @@
+# Builds the GisNav iPhone app on a GitHub-hosted macOS runner: generates the Xcode project with XcodeGen,
+# runs the unit tests on an iPhone simulator, builds an unsigned Release .app for iphoneos and uploads it
+# as an .ipa artifact. Signing happens on Windows with Sideloadly (see docs/ios-build-and-install.md).
+# Checked 2026-11-28: macos-26 (arm64) image 20261123 ships Xcode 26.6 (default) with iOS 26.5 simulators.
+name: ios-build
+
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XCODE_VERSION: "26.6"
+  SCHEME: GisNav
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        run: |
+          set -euo pipefail
+          APP="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [ ! -d "$APP" ]; then
+            echo "::error::$APP not found on this runner image. Installed Xcode versions:"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$APP/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Cache Swift packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ios/build/SourcePackages
+          key: spm-${{ runner.os }}-xcode${{ env.XCODE_VERSION }}-${{ hashFiles('ios/project.yml') }}
+          restore-keys: |
+            spm-${{ runner.os }}-xcode${{ env.XCODE_VERSION }}-
+
+      - name: Resolve Swift packages
+        run: |
+          set -euo pipefail
+          xcodebuild -resolvePackageDependencies \
+            -project GisNav.xcodeproj -scheme "$SCHEME" \
+            -clonedSourcePackagesDirPath build/SourcePackages
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available --json | python3 -c '
+          import json, re, sys
+          data = json.load(sys.stdin)["devices"]
+          best = None
+          for runtime, devices in data.items():
+              m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              if not m:
+                  continue
+              ver = (int(m.group(1)), int(m.group(2)))
+              for d in devices:
+                  if d.get("isAvailable") and d["name"].startswith("iPhone"):
+                      key = (ver, d["name"])
+                      if best is None or key > best[0]:
+                          best = (key, d["udid"])
+          if best is None:
+              sys.exit("no available iPhone simulator")
+          print(best[0], file=sys.stderr)
+          print(best[1])
+          ')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Unit tests (simulator)
+        run: |
+          set -euo pipefail
+          xcodebuild test \
+            -project GisNav.xcodeproj -scheme "$SCHEME" \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            -derivedDataPath build/DerivedData-sim \
+            -resultBundlePath build/TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build unsigned Release app (iphoneos)
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project GisNav.xcodeproj -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos -destination "generic/platform=iOS" \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            -derivedDataPath build/DerivedData-device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS=""
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP=build/DerivedData-device/Build/Products/Release-iphoneos/GisNav.app
+          test -d "$APP"
+          test -d "$APP/Frameworks/MapLibre.framework" || { echo "::error::MapLibre.framework not embedded"; ls -la "$APP" "$APP/Frameworks" || true; exit 1; }
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && zip -qry ../GisNav-unsigned.ipa Payload)
+          ls -l build/GisNav-unsigned.ipa
+          shasum -a 256 build/GisNav-unsigned.ipa | tee build/GisNav-unsigned.ipa.sha256
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: GisNav-unsigned-ipa
+          path: |
+            ios/build/GisNav-unsigned.ipa
+            ios/build/GisNav-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-results
+          path: ios/build/TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 7

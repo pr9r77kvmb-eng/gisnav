@@ -1,0 +1,80 @@
+# XcodeGen spec. The .xcodeproj is generated on the CI runner (`xcodegen generate`) and is not committed.
+# Pins (checked 2026-11-28): MapLibre Native iOS 7.1.0 (reads pmtiles:// + file:// directly, see
+# docs/decisions/0005-pmtiles-in-maplibre-native.md), ZIPFoundation 0.9.21.
+name: GisNav
+options:
+  bundleIdPrefix: local.gisnav
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_BITCODE: NO
+
+packages:
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    exactVersion: 7.1.0
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation
+    exactVersion: 0.9.21
+
+targets:
+  GisNav:
+    type: application
+    platform: iOS
+    sources:
+      - path: GisNav
+        excludes:
+          - "Info.plist"
+    settings:
+      base:
+        PRODUCT_NAME: GisNav
+        PRODUCT_BUNDLE_IDENTIFIER: local.gisnav.offline
+        INFOPLIST_FILE: GisNav/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MACCATALYST: NO
+    dependencies:
+      - package: MapLibre
+        product: MapLibre
+      - package: ZIPFoundation
+        product: ZIPFoundation
+
+  GisNavTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: GisNavTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.gisnav.offline.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/GisNav.app/GisNav"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+    dependencies:
+      - target: GisNav
+
+schemes:
+  GisNav:
+    build:
+      targets:
+        GisNav: all
+        GisNavTests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - GisNavTests
+    run:
+      config: Debug
+    archive:
+      config: Release
