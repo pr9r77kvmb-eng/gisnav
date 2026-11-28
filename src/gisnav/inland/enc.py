@@ -23,10 +23,12 @@ S57_OPEN = {"SPLIT_MULTIPOINT": "ON", "ADD_SOUNDG_DEPTH": "OFF", "RETURN_PRIMITI
             "LNAM_REFS": "OFF", "RECODE_BY_DSSI": "ON"}
 
 
-def cell_list() -> list[dict]:
-    p = paths.DATA / "raw" / "noaa-enc" / "cells-south-florida.json"
+def cell_list(region: str = "south-florida") -> list[dict]:
+    # Written by the marine.cells step (gisnav.marine.steps.cells_json). The older raw/noaa-enc/cells-<region>.json
+    # only existed in a development cache, which is why a clean-cache build failed here.
+    p = paths.DATA / "work" / region / "marine" / "cells.json"
     if not p.exists():
-        raise FileNotFoundError(f"{p} missing: the marine workstream caches the ENC cells")
+        raise FileNotFoundError(f"{p} missing: run the marine group first (marine.cells)")
     return [c for c in json.loads(p.read_text(encoding="utf-8")) if Path(c["path"]).exists()]
 
 
