@@ -42,11 +42,9 @@ def assemble(region: Region) -> dict:
     for palette in ("day", "night"):
         st = style.compose(region.name, palette, layer_ids, center=_center(region), zoom=8)
         style.write(st, pack / "styles" / f"{palette}.json")
-    try:
-        from .assets import build_assets
-        build_assets(region.id)
-    except ImportError:
-        pass
+    from .assets import build_assets, source_entry
+    build_assets(region.id)
+    sources.setdefault(source_entry()["id"], source_entry())
     mpath = pack / "manifest.json"
     prev = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else None
     base = {

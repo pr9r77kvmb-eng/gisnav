@@ -31,3 +31,10 @@ Times are local (Windows laptop clock). Defaults chosen by Claude Code are marke
   Lake bathymetry: only Yellowstone Lake (USGS SIM 2973, survey 1999-2002). Blocked to scripts: navcen.uscg.gov,
   sciencebase.gov, PAD-US download page, gis1.usgs.gov. Not found: FWC boat ramps (OSM slipways used), Everglades Wilderness
   Waterway route as data, lake motor-zone data.
+- 16:45 F merged. Server: LAN IP (192.168.1.154 today) + 127.0.0.1, private-range clients only, manifest-listed files only,
+  Range/ETag/304. Localhost Range throughput 100 MB file: single request 821 MB/s HTTP, 586 MB/s HTTPS; 1 MB ranges
+  258/180 MB/s; tile-sized random ranges 730/531 req/s. Service worker: after one warm visit, viewed tiles, styles, glyphs
+  render with the server stopped; unviewed zooms blank (headless Chromium, HTTP 127.0.0.1 because Chromium will not
+  register a SW over an untrusted cert). MapLibre GL JS 6.18.0, pmtiles JS 4.5.0 vendored. Glyphs: Open Sans is
+  Apache-2.0 (brief said OFL). mkcert CA in data/certs (not installed in the Windows trust store: owner action).
+  Assemble now calls build_assets and adds the glyph source entry.

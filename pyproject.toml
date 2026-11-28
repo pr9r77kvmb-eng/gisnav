@@ -12,7 +12,7 @@ requires-python = ">=3.12"
 where = ["src"]
 
 [tool.setuptools.package-data]
-gisnav = ["config/*.yaml", "style/fragments/*.json", "style/icons/*.svg"]
+gisnav = ["config/*.yaml", "style/fragments/*.json", "style/icons/*.svg", "viewer/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
