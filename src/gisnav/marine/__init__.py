@@ -25,10 +25,11 @@ def _out(ctx: Ctx) -> dict:
         t = w / "tiny"
         t.mkdir(exist_ok=True)
         return {"tiling": t / "tiling.gpkg", "features": t / "marine.gpkg", "pmtiles": t / "marine.pmtiles",
+                "full": t / "marine-full.gpkg",
                 "part": t / "manifest-part.json", "sizes": t / "sizes.json"}
     pk = paths.pack(ctx.region.id)
     (pk / "features").mkdir(exist_ok=True)
-    return {"tiling": w / "tiling.gpkg", "features": pk / "features" / "marine.gpkg",
+    return {"tiling": w / "tiling.gpkg", "features": pk / "features" / "marine.gpkg", "full": w / "marine-full.gpkg",
             "pmtiles": pk / "tiles" / "marine.pmtiles", "part": w / "manifest-part.json", "sizes": w / "sizes.json"}
 
 
@@ -40,7 +41,7 @@ def run_prepare(ctx: Ctx) -> None:
     o = _out(ctx)
     tag = "-tiny" if ctx.tiny_bbox else ""
     build.prepare(ctx.work("marine") / f"s57_all{tag}.gpkg", ctx.bbox, steps.ensure_cells(ctx), o["tiling"],
-                  o["features"], ctx.log)
+                  o["features"], ctx.log, full_gpkg=o["full"])
 
 
 def run_tiles(ctx: Ctx) -> None:
@@ -67,7 +68,9 @@ def run_manifest(ctx: Ctx) -> None:
              "description": "NOAA ENC S-57 chart features, one usage band per location per zoom range "
                             "(band_zoom " + json.dumps(cfg["band_zoom"]) + "); hazards from the finest band at "
                             "every zoom. Not for navigation.",
-             "notes": f"features/marine.gpkg holds the finest band per location with full attributes; "
+             "notes": f"features/marine.gpkg: finest band per location, tile attributes, geometry simplified "
+                      f"~0.5 m and quantised 1e-6 deg (full copy on the laptop: "
+                      f"data/work/<region>/marine/marine-full.gpkg); "
                       f"built {dt.date.today().isoformat()}"}
     part = {"layers": [layer], "sources": [catalog.source_entry(recs)]}
     o["part"].write_text(json.dumps(part, indent=1), encoding="utf-8")

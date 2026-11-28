@@ -10,8 +10,10 @@ South Florida has 176 active cells: band 1: 1, band 2: 2, band 3: 8, band 4: 55,
 
 ## Decision
 - Band-zoom map (MapLibre zoom, `src/gisnav/config/marine.yaml`): band 1 z0-6, band 2 z7-8, band 3 z9-10,
-  band 4 z11-12, band 5 z13-14 (tiles stop at z14; MapLibre overzooms), band 6 z15-16 (none here).
-  At lat 25 the display scale is about 1:2M at z7, 1:495k at z9, 1:124k at z11, 1:31k at z13 (0.28 mm pixel).
+  band 4 z11, band 5 z12-14 (tiles stop at z14; MapLibre overzooms), band 6 z15-16 (none here).
+  At lat 25 the display scale is about 1:2M at z7, 1:495k at z9, 1:124k at z11, 1:62k at z12, 1:31k at z13
+  (0.28 mm pixel). Band 5 starts at z12 because band-4 cells are sparse where band-5 cells exist; measured cost:
+  z12 3.83 MB -> 5.20 MB (x1.36), whole archive 29.9 -> 31.6 MB.
 - At each zoom range every location shows exactly one band: the highest preferred band whose M_COVR (CATCOV=1)
   covers it, else the nearest finer band that does. Lower-priority bands are clipped to outside the coverage of
   every band ranked before them, so the drawn areas are disjoint by construction.
@@ -37,8 +39,11 @@ South Florida has 176 active cells: band 1: 1, band 2: 2, band 3: 8, band 4: 55,
 
 ## Consequences
 - Visible seams where the band changes (different generalisation on either side of a cell edge), as on paper charts.
-- Some band-4 cells carry little detail where band-5 cells exist (e.g. northern Biscayne Bay at z11-12: one
-  0-6 ft depth area and few soundings) until z13 switches to band 5.
+- Some band-4 cells carry little detail where band-5 cells exist (e.g. northern Biscayne Bay at z11: one
+  0-6 ft depth area and few soundings) until z12 switches to band 5.
 - Depth shading uses DRVAL1 (the shoal end of each depth area), so a 0-6 ft area shades as 0-3 ft: conservative.
-- marine.pmtiles for south-florida, 2026-11-28 build: about 30 MB, of which z14 is about half (sizes per zoom in
+- marine.pmtiles for south-florida, 2026-11-28 build: 31.6 MB, of which z14 is 16.1 MB (sizes per zoom in
   `data/work/south-florida/marine/sizes.json`).
+- features/marine.gpkg (pack): finest band, tile attributes, geometry simplified ~0.5 m and snapped to 1e-6 deg:
+  81 MB; the full-attribute, full-precision copy stays on the laptop (`data/work/<region>/marine/marine-full.gpkg`,
+  101 MB). Size is geometry-bound (depth areas 22 MB, contours 10 MB).
