@@ -1,0 +1,278 @@
+// Getting packs onto the device: download from a pack server (the LAN server; any server that sends CORS headers),
+// or import files picked from the Files app (.tar bundles from `python -m gisnav bundle`, single .pmtiles files,
+// manifest.json). Every file is checked against the manifest's size and sha256 before the pack is recorded.
+import * as store from './store.js';
+
+const CONCURRENCY = 4;
+let worker = null;
+let seq = 0;
+const pending = new Map();   // id -> {resolve, reject, onProgress}
+
+function getWorker() {
+  if (worker) return worker;
+  worker = new Worker(new URL('./packworker.js', import.meta.url));
+  worker.onmessage = (e) => {
+    const m = e.data;
+    const p = pending.get(m.id);
+    if (!p) return;
+    if (m.progress != null) { p.onProgress(m.progress); return; }
+    pending.delete(m.id);
+    if (m.ok) p.resolve(m); else p.reject(Object.assign(new Error(m.error), { name: m.name || 'Error' }));
+  };
+  worker.onerror = (e) => {
+    for (const p of pending.values()) p.reject(new Error('pack worker failed: ' + (e.message || 'unknown')));
+    pending.clear();
+    worker = null;
+  };
+  return worker;
+}
+
+function runJob(job, onProgress) {
+  const id = ++seq;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject, onProgress });
+    getWorker().postMessage({ id, job });
+  });
+}
+
+let busy = false;
+export const isBusy = () => busy;
+
+// Copy every job, CONCURRENCY at a time, reporting total bytes done. Records each verified blob as it lands.
+async function runAll(jobs, report) {
+  const total = jobs.reduce((s, j) => s + j.size, 0);
+  const done = new Map();
+  const sum = () => [...done.values()].reduce((a, b) => a + b, 0);
+  let i = 0, failed = null;
+  const failures = [];
+  async function lane() {
+    while (i < jobs.length && !failed) {
+      const j = jobs[i++];
+      try {
+        await runJob(j, (b) => { done.set(j.sha256, b); report(sum(), total, j.path); });
+        await store.put('blobs', { sha256: j.sha256, size: j.size, verified: true });
+        done.set(j.sha256, j.size);
+        report(sum(), total, j.path);
+      } catch (e) {
+        failures.push(`${j.path}: ${e.message}`);
+        if (e.name === 'QuotaExceededError') failed = new Error('Not enough storage on this device: ' + e.message);
+        if (failures.length >= 20) failed = new Error(failures.slice(0, 5).join('; '));
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, jobs.length) }, lane));
+  if (failed) throw failed;
+  return failures;
+}
+
+function uniqueBySha(files) {
+  const seen = new Map();
+  for (const f of files) if (!seen.has(f.sha256)) seen.set(f.sha256, f);
+  return [...seen.values()];
+}
+
+function packRecord(manifest, extra) {
+  return {
+    id: manifest.pack_id, name: (manifest.region && manifest.region.name) || manifest.pack_id,
+    pack_version: manifest.pack_version, total_bytes: manifest.total_bytes, manifest,
+    installed: new Date().toISOString(), ...extra,
+  };
+}
+
+async function sha256Hex(buf) {
+  const d = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ------------------------------------------------------------------------------------------------ servers
+
+export function normaliseServer(s) {
+  s = String(s || '').trim().replace(/\/+$/, '');
+  if (!s) throw new Error('enter a pack server address');
+  if (!/^https?:\/\//.test(s)) s = 'https://' + s;
+  return s.replace(/\/packs$/, '');
+}
+
+export async function listServer(server) {
+  const base = normaliseServer(server);
+  const r = await fetch(base + '/packs', { cache: 'no-store' });
+  if (!r.ok) throw new Error(`${base}/packs: HTTP ${r.status}`);
+  const idx = await r.json();
+  return { base, packs: idx.packs || [] };
+}
+
+async function fetchManifest(packBase) {
+  const r = await fetch(packBase + '/manifest.json', { cache: 'no-store' });
+  if (!r.ok) throw new Error(`manifest: HTTP ${r.status}`);
+  const buf = await r.arrayBuffer();
+  return { manifest: JSON.parse(new TextDecoder().decode(buf)), manifest_sha256: await sha256Hex(buf) };
+}
+
+// Changed files only: compares the server's manifest hashes with the verified blobs on this device.
+export async function checkUpdate(pack) {
+  if (!pack.source || pack.source.kind !== 'url') return { canCheck: false };
+  const { manifest, manifest_sha256 } = await fetchManifest(pack.source.base);
+  const have = new Set((await store.getAll('blobs')).filter((b) => b.verified).map((b) => b.sha256));
+  const need = uniqueBySha(manifest.files.filter((f) => !have.has(f.sha256)));
+  return { canCheck: true, manifest, manifest_sha256, same: manifest_sha256 === pack.manifest_sha256 && !need.length,
+           files: need.length, bytes: need.reduce((s, f) => s + f.size_bytes, 0), version: manifest.pack_version };
+}
+
+export async function installFromServer(packBase, report) {
+  if (busy) throw new Error('another download or import is running');
+  busy = true;
+  try {
+    const { manifest, manifest_sha256 } = await fetchManifest(packBase);
+    const have = new Set((await store.getAll('blobs')).filter((b) => b.verified).map((b) => b.sha256));
+    const jobs = uniqueBySha(manifest.files.filter((f) => !have.has(f.sha256))).map((f) => ({
+      path: f.path, size: f.size_bytes, sha256: f.sha256,
+      src: { kind: 'url', url: packBase + '/' + f.path.split('/').map(encodeURIComponent).join('/') },
+    }));
+    const failures = await runAll(jobs, report);
+    const rec = packRecord(manifest, { manifest_sha256, source: { kind: 'url', base: packBase } });
+    rec.missing = (await store.missingFiles(rec)).map((f) => f.path);
+    await store.put('packs', rec);
+    if (!rec.missing.length) await store.gcBlobs();
+    return { pack: rec, failures };
+  } finally {
+    busy = false;
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ files
+
+const decoder = new TextDecoder();
+function tarString(u8, off, len) {
+  const s = decoder.decode(u8.subarray(off, off + len));
+  const z = s.indexOf('\0');
+  return z >= 0 ? s.slice(0, z) : s;
+}
+function tarOctal(u8, off, len) {
+  if (u8[off] & 0x80) {          // base-256 (GNU) for sizes over 8 GiB
+    let n = 0;
+    for (let i = off + 1; i < off + len; i++) n = n * 256 + u8[i];
+    return n;
+  }
+  const s = tarString(u8, off, len).trim();
+  return s ? parseInt(s, 8) : 0;
+}
+
+// Entries of a ustar/pax/GNU tar, read 512-byte headers at a time from the File (no full read).
+export async function tarEntries(file) {
+  const out = [];
+  let pos = 0, longName = null, paxPath = null;
+  while (pos + 512 <= file.size) {
+    const h = new Uint8Array(await file.slice(pos, pos + 512).arrayBuffer());
+    if (h.every((b) => b === 0)) break;
+    let name = tarString(h, 0, 100);
+    const prefix = tarString(h, 345, 155);
+    if (prefix && decoder.decode(h.subarray(257, 262)) === 'ustar') name = prefix + '/' + name;
+    const size = tarOctal(h, 124, 12);
+    const type = String.fromCharCode(h[156] || 48);
+    const data = pos + 512;
+    if (type === 'L') {
+      longName = tarString(new Uint8Array(await file.slice(data, data + size).arrayBuffer()), 0, size);
+    } else if (type === 'x') {
+      const txt = decoder.decode(await file.slice(data, data + size).arrayBuffer());
+      const m = /\d+ path=([^\n]*)\n/.exec(txt);
+      if (m) paxPath = m[1];
+    } else {
+      if (type === '0' || type === '\0' || type === '7') {
+        out.push({ path: (paxPath || longName || name).replace(/^\.\//, ''), offset: data, size });
+      }
+      longName = null; paxPath = null;
+    }
+    pos = data + Math.ceil(size / 512) * 512;
+  }
+  return out;
+}
+
+// Picked files -> one pack. A manifest.json (picked, or inside a .tar) says what belongs to the pack; .pmtiles files
+// match tiles/<name>; tar entries match by path. Files already on the device are skipped.
+export async function importFiles(fileList, report) {
+  if (busy) throw new Error('another download or import is running');
+  busy = true;
+  try {
+    const files = [...fileList];
+    let manifest = null, manifestBuf = null;
+    const candidates = new Map();   // pack path -> {file, offset, size}
+    for (const f of files) {
+      const n = f.name.toLowerCase();
+      if (n.endsWith('.tar')) {
+        // Bundle entries use pack-relative paths (manifest.json first), as written by `gisnav bundle`.
+        for (const e of await tarEntries(f)) {
+          if (e.path === 'manifest.json') {
+            const buf = await f.slice(e.offset, e.offset + e.size).arrayBuffer();
+            if (!manifest) { manifest = JSON.parse(decoder.decode(buf)); manifestBuf = buf; }
+          } else {
+            candidates.set(e.path, { file: f, offset: e.offset, size: e.size });
+          }
+        }
+      } else if (n.endsWith('.json')) {
+        const buf = await f.arrayBuffer();
+        const m = JSON.parse(decoder.decode(buf));
+        if (m.pack_id && m.files) { manifest = m; manifestBuf = buf; }
+      } else {
+        candidates.set('tiles/' + f.name, { file: f, offset: 0, size: f.size });
+      }
+    }
+    if (!manifest) throw new Error('no manifest.json among the picked files (pick the pack .tar, or its manifest.json too)');
+    const prev = await store.getPack(manifest.pack_id);
+    const have = new Set((await store.getAll('blobs')).filter((b) => b.verified).map((b) => b.sha256));
+    const jobs = [];
+    const skipped = [];
+    for (const f of uniqueBySha(manifest.files)) {
+      if (have.has(f.sha256)) continue;
+      const c = candidates.get(f.path);
+      if (!c) { skipped.push(f.path); continue; }
+      if (c.size !== f.size_bytes) throw new Error(`${f.path}: ${c.size} bytes, manifest says ${f.size_bytes}`);
+      jobs.push({ path: f.path, size: f.size_bytes, sha256: f.sha256, src: { kind: 'file', file: c.file, offset: c.offset } });
+    }
+    const failures = await runAll(jobs, report);
+    const rec = packRecord(manifest, {
+      manifest_sha256: await sha256Hex(manifestBuf),
+      source: prev && prev.source && prev.source.kind === 'url' && prev.pack_version === manifest.pack_version ? prev.source : { kind: 'files' },
+    });
+    rec.missing = (await store.missingFiles(rec)).map((f) => f.path);
+    await store.put('packs', rec);
+    if (!rec.missing.length) await store.gcBlobs();
+    return { pack: rec, failures };
+  } finally {
+    busy = false;
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ verify
+
+// Every file present with the right size, then one real tile read from each archive (header + a tile near the
+// archive's centre). Returns a list of problems (empty = good).
+export async function verifyPack(pack) {
+  const problems = (await store.missingFiles(pack, true)).map((f) => `missing: ${f.path}`);
+  if (problems.length) return problems;
+  for (const f of pack.manifest.files.filter((x) => x.path.endsWith('.pmtiles'))) {
+    try {
+      const file = await store.blobFile(f.sha256);
+      const p = new pmtiles.PMTiles(new BlobSource('verify/' + f.sha256, file));
+      const h = await p.getHeader();
+      const z = Math.min(Math.max(h.centerZoom || h.minZoom, h.minZoom), h.maxZoom);
+      const n = 2 ** z;
+      const x = Math.floor((h.centerLon + 180) / 360 * n);
+      const lat = h.centerLat * Math.PI / 180;
+      const y = Math.floor((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n);
+      await p.getZxy(z, Math.min(n - 1, Math.max(0, x)), Math.min(n - 1, Math.max(0, y)));
+    } catch (e) {
+      problems.push(`${f.path}: ${e.message}`);
+    }
+  }
+  return problems;
+}
+
+// pmtiles Source over a File/Blob in OPFS: range reads are File.slice(), so tiles never touch the network or the
+// service worker.
+export class BlobSource {
+  constructor(key, file) { this.key = key; this.file = file; }
+  getKey() { return this.key; }
+  async getBytes(offset, length) {
+    return { data: await this.file.slice(offset, offset + length).arrayBuffer() };
+  }
+}

@@ -8,3 +8,6 @@ maplibre-gl 6.18.0  licence BSD-3-Clause  tarball https://registry.npmjs.org/map
 pmtiles 4.5.0  licence BSD-3-Clause  tarball https://registry.npmjs.org/pmtiles/-/pmtiles-4.5.0.tgz  integrity sha512-CBeD4SoUluFziGdy/8k7FOjQxQy486n+929W/tWophauvMICpkZ26vGBWhDt/6b1FZQWNaf4jFdT/5+q0Wii5w==
   pmtiles/pmtiles.js  sha256 caf981bc46f6327ee7e65d5dc964d89d38a69f60edca2bd4c5c890c21b554c6c
   pmtiles/LICENSE  from https://raw.githubusercontent.com/protomaps/PMTiles/main/LICENSE (not in the tarball)
+js-sha256 1.1.0  licence MIT  tarball https://registry.npmjs.org/js-sha256/-/js-sha256-1.1.0.tgz  integrity sha512-1RbCPZbbTi4BuTGrbREOz/AvAuLFcKowsALy9LhBrRMmlTMiNSwA1MwcqYbCFfVg6rvbFwJ/qqJlw8aBz3S9oA==
+  js-sha256/sha256.min.js  sha256 792c87cfbc183908a9ac5f7d4d517bfa95b1fcf3011274efa7cfd0388ee473a4  (build/sha256.min.js)
+  js-sha256/LICENSE.txt  sha256 2153bd2978793748fbe0eb8f838ae2ae19f03f9d4ee5473dd1628a0c0790e4ab

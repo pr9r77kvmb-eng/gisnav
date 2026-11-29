@@ -1,0 +1,21 @@
+# Phase 1 issues
+
+Current state, overwritten as items move. Kinds: **pack style** = fixed once in the pipeline or style, both viewers
+get it; **viewer UI** = web viewer (src/gisnav/viewer) and SwiftUI app (ios/) are separate code; **pipeline** = data
+build. Work order follows docs/handoff-phase1.md section F; "Step" is the F step that carries the item.
+
+| # | Issue | Where seen | Kind | Proposed fix | Step | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 | "Not for navigation" banner overlaps the scale bar | native app, Cutler Bay | viewer UI + pack style | Superseded by A2: delete every disclaimer (banner, attribution text, popup footers, style name suffix, manifest key); keep source attribution | 2 | open |
+| D2 | Duplicate POI labels ("Cutler Wetlands" x3, "Mangrove Preserve" x2; NPS peaks doubled in GY) | native app; Phase 0 report | pipeline | De-duplicate same-name POIs within a distance threshold, keep one (threshold to propose in a decision); drop duplicated NPS peak elevations | 2 | open |
+| D3 | Dense unbroken run of lateral marks on the Goulds Canal channel | native app | pipeline | Duplicate-band test from the raw .000 cells (step 2 of the handoff); fix the tiling if two bands draw the same aid | 3 | open |
+| D4 | Rectangle with no imagery south of Cutler Bay | native app | pipeline | Confirm it is a NAIP footprint gap; fill it from the C gap-fill sources and record any remaining gap in the manifest | 5 | open |
+| O1 | Satellite imagery for the lakes around Jackson / Yellowstone | owner | pipeline | GY lake imagery: NAIP clipped to lake polygons (Jackson, Jenny, Yellowstone Lake shallows and others) at a higher zoom than the z15 land cap, as an optional layer, like imagery-shallow in SF. Size estimate and zoom at the C checkpoint | 5 | open |
+| O2 | Search box: how accurate and intuitive would it be? | owner | pipeline + viewer UI | Offline name search from a small index per pack (places, peaks, lakes, rivers, trails, trailheads, campsites, protected areas, marinas, ramps, named marine areas). Finds only named features in the pack: no street addresses, no businesses beyond OSM POIs. Prefix and typo-tolerant matching, ranked by kind and distance from the map centre | 3 | open |
+| O3 | Do the ownership layers work, and are they easy to use? | owner | pack style + viewer UI | Check the PAD-US / agency layers render and that tapping shows owner, manager and access. Add a small legend and an "Ownership" preset | 2-3 | open |
+| O4 | Layer presets per kind of view | owner | pack style + viewer UI | Presets defined once in the style metadata so both viewers read them: Boating (chart, depths, aids, shallow imagery), Hiking (topo, trails, contours, hillshade), Ownership (land ownership fills, boundaries, roads), Imagery (imagery plus labels). Custom layer choices stay possible | 3 | open |
+| A2 | Remove all disclaimers, both apps | owner (addendum) | viewer UI + pack style | Includes the manifest key `not_for_navigation`, removed now (owner, 2026-11-29); the iOS app must stop requiring it | 2 | open |
+| B | Web viewer blank offline ("Response served by service worker is an error") | iPhone, 2026-11-29 | viewer UI | OPFS pack storage, shell-only service worker, stable GitHub Pages origin (addendum B, decision 0011) | 1 | built and tested headless (Chromium); WebKit full run on macOS CI after push; iPhone test (docs/iphone-setup.md G) open |
+| B4 | Web viewer tracking | owner (addendum) | viewer UI | Toggle, breadcrumbs, track list, GPX export (addendum B4) | 3 | open |
+| C2 | Trails on top, USGS topographic style | owner (addendum) | pack style | Addendum C2 | 2 | open |
+| R1 | All-water tiny bbox fails in terrain instead of skipping | Phase 0 report | pipeline | Skip terrain when the land mask is empty | 6 | open |

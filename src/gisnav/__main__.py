@@ -6,7 +6,7 @@ import sys
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="gisnav", description="Offline region packs. Not for navigation.")
+    ap = argparse.ArgumentParser(prog="gisnav", description="Offline region packs.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build", help="build a region pack")
     b.add_argument("--region", required=True)
@@ -18,6 +18,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--port", type=int, default=8443)
     s.add_argument("--no-tls", action="store_true", help="plain HTTP (desktop testing only)")
     sub.add_parser("regions", help="list regions")
+    bu = sub.add_parser("bundle", help="pack -> .tar volumes for web-viewer import / release assets")
+    bu.add_argument("--region", required=True)
+    bu.add_argument("--max-gib", type=float, default=1.9, help="volume size limit (GitHub assets: < 2 GiB)")
+    bu.add_argument("--out", help="output root (default packs/_dist)")
     a = ap.parse_args(argv)
 
     if a.cmd == "build":
@@ -27,6 +31,13 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "serve":
         from .serve import main as serve_main
         return serve_main(host=a.host, port=a.port, tls=not a.no_tls)
+    elif a.cmd == "bundle":
+        from pathlib import Path
+
+        from . import paths
+        from .bundle import bundle
+        out = bundle(paths.PACKS / a.region, Path(a.out) if a.out else None, int(a.max_gib * (1 << 30)))
+        print(out)
     elif a.cmd == "regions":
         from .regions import load
         for r in load().values():

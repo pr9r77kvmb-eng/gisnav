@@ -12,3 +12,4 @@
 | 0008 | [Land/water mask](0008-land-water-mask.md) | ACCEPTED | 2026-11-28 |
 | 0009 | [Terrain resolution and encoding](0009-terrain-resolution-and-encoding.md) | ACCEPTED | 2026-11-28 |
 | 0010 | [Position source priority](0010-position-source-priority.md) | ACCEPTED | 2026-11-28 |
+| 0011 | [Web viewer offline: packs in OPFS, shell-only service worker, GitHub Pages origin](0011-web-viewer-offline-storage.md) | PROPOSED | 2026-11-29 |

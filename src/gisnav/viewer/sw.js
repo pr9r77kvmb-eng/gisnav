@@ -1,78 +1,64 @@
-// gisnav service worker: best-effort offline cache (a stopgap; the native app is the offline answer).
-// - Viewer shell: precached, network-first with cache fallback.
-// - Pack JSON / glyphs / sprites (plain GETs): network-first, cached copy when offline.
-// - PMTiles byte ranges: the Cache API cannot store 206 responses, so each range is stored as a synthetic 200
-//   keyed by url + "__range=<a>-<b>", and replayed as a 206 when the network fails. Only ranges fetched before
-//   (tiles you have viewed) are available offline.
-const SHELL = 'gisnav-shell-v1';
-const DATA = 'gisnav-data-v1';
-const NET_TIMEOUT_MS = 4000;
-const SHELL_FILES = [
-  '/', '/index.html', '/app.js', '/style.css', '/manifest.webmanifest', '/icon-180.png', '/icon-512.png',
-  '/vendor/maplibre-gl/maplibre-gl.mjs', '/vendor/maplibre-gl/maplibre-gl-worker.mjs',
-  '/vendor/maplibre-gl/maplibre-gl.css', '/vendor/pmtiles/pmtiles.js',
+// gisnav service worker: the app shell only (docs/decisions/0011).
+// - Packs and tiles never pass through here: they are read from OPFS (store.js) or fetched straight from a pack server.
+// - The shell is precached into a versioned cache. A new version is installed completely before the old cache is
+//   deleted (activate runs only after install succeeded).
+// - A navigation never gets Response.error(): cached index.html, else the network, else offline.html, else a plain
+//   readable page.
+// BUILD is the sha256 (first 12 hex) of the shell files below except this one; scripts/stamp_sw.py updates it and
+// tests/test_viewer.py checks it, so any shell change ships a new cache.
+const BUILD = 'dfb2465d596e';
+const CACHE = 'gisnav-shell-' + BUILD;
+const SHELL = [
+  'index.html', 'offline.html', 'app.js', 'store.js', 'packio.js', 'packworker.js', 'style.css',
+  'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
+  'vendor/maplibre-gl/maplibre-gl.mjs', 'vendor/maplibre-gl/maplibre-gl-worker.mjs',
+  'vendor/maplibre-gl/maplibre-gl.css', 'vendor/pmtiles/pmtiles.js', 'vendor/js-sha256/sha256.min.js',
 ];
+const scope = new URL(self.registration.scope);
+const shellUrl = (rel) => new URL(rel, scope).href;
+const SHELL_SET = new Set(SHELL.map(shellUrl));
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // cache: 'reload' so the browser's HTTP cache cannot hand back an older file under the new version.
+    await cache.addAll(SHELL.map((rel) => new Request(shellUrl(rel), { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('gisnav-shell-') && k !== SHELL) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith('gisnav-') && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });
 
-function withTimeout(p, ms) {
-  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('network timeout')), ms))]);
-}
+const OFFLINE_TEXT = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
+  '<title>gisnav offline</title><body style="font:16px system-ui;padding:2em;background:#101418;color:#eee">' +
+  '<h1>gisnav is offline</h1><p>The viewer is not stored on this device yet. Open it once with a connection, ' +
+  'then it works offline.</p><p><a style="color:#9cf" href="./">Try again</a></p></body>';
 
-async function networkFirst(req, cacheName, ignoreSearch) {
-  const cache = await caches.open(cacheName);
+async function navigation(req) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(shellUrl('index.html'));
+  if (hit) return hit;
   try {
-    const res = await withTimeout(fetch(req), NET_TIMEOUT_MS);
-    if (res.ok && res.status === 200) cache.put(req, res.clone()).catch(() => {});
-    return res;
+    return await fetch(req);
   } catch (e) {
-    const hit = await cache.match(req, { ignoreSearch });
-    if (hit) return hit;
-    if (req.mode === 'navigate') {
-      const shell = await caches.match('/index.html');
-      if (shell) return shell;
-    }
-    return Response.error();
+    return (await cache.match(shellUrl('offline.html'))) ||
+      new Response(OFFLINE_TEXT, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }
 }
 
-function rangeKey(url, range) {
-  const u = new URL(url);
-  u.searchParams.set('__range', range.replace(/^bytes=/, '').replace(/\s/g, ''));
-  return u.href;
-}
-
-async function rangeFetch(req, range) {
-  const cache = await caches.open(DATA);
-  const key = rangeKey(req.url, range);
+async function shellFile(req, url) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(url, { ignoreSearch: true });
+  if (hit) return hit;
   try {
-    const res = await withTimeout(fetch(req), NET_TIMEOUT_MS);
-    if (res.status === 206) {
-      const copy = res.clone();
-      copy.arrayBuffer().then((buf) => cache.put(key, new Response(buf, { status: 200, headers: {
-        'Content-Type': copy.headers.get('Content-Type') || 'application/octet-stream',
-        'X-Content-Range': copy.headers.get('Content-Range') || '',
-        'ETag': copy.headers.get('ETag') || '',
-      } }))).catch(() => {});
-    }
-    return res;
+    return await fetch(req);
   } catch (e) {
-    const hit = await cache.match(key);
-    if (!hit) return Response.error();
-    const buf = await hit.arrayBuffer();
-    const h = { 'Content-Type': hit.headers.get('Content-Type'), 'Content-Range': hit.headers.get('X-Content-Range'),
-                'Content-Length': String(buf.byteLength), 'Accept-Ranges': 'bytes' };
-    if (hit.headers.get('ETag')) h.ETag = hit.headers.get('ETag');
-    return new Response(buf, { status: 206, headers: h });
+    return new Response('offline: ' + url, { status: 504, headers: { 'Content-Type': 'text/plain' } });
   }
 }
 
@@ -80,10 +66,12 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname === '/ca.pem' || url.pathname.startsWith('/nmea/')) return;
-  const range = req.headers.get('range');
-  if (range) event.respondWith(rangeFetch(req, range));
-  else if (url.pathname.startsWith('/packs')) event.respondWith(networkFirst(req, DATA, false));
-  else event.respondWith(networkFirst(req, SHELL, true));   // ignoreSearch: maplibre adds ?v= to its worker URL
+  if (url.origin !== scope.origin || !url.href.startsWith(scope.href)) return;
+  const bare = url.origin + url.pathname;   // maplibre adds ?v= to its worker URL
+  if (req.mode === 'navigate') {
+    if (bare === scope.href || bare === shellUrl('index.html')) event.respondWith(navigation(req));
+    return;                                  // other pages (e.g. /ca.pem on the LAN server) go to the network
+  }
+  if (SHELL_SET.has(bare)) event.respondWith(shellFile(req, bare));
+  // Anything else (packs, /packs index, ca.pem) goes to the network untouched.
 });

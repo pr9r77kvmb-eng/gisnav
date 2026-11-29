@@ -1,0 +1,66 @@
+# Web viewer on GitHub Pages (docs/decisions/0011): https://pr9r77kvmb-eng.github.io/gisnav/
+# 1. viewer-webkit: the viewer tests on macOS WebKit (Safari's engine with working OPFS; Playwright's Windows WebKit
+#    cannot write OPFS) and Chromium. No packs or data: the tests use the committed synthetic fixture pack.
+# 2. deploy: publishes src/gisnav/viewer only (static files; no packs, no data, no keys).
+# Needs Settings > Pages > Source: "GitHub Actions" (an owner action). Until then the deploy job fails; tests still run.
+name: viewer-pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/gisnav/viewer/**"
+      - "src/gisnav/serve.py"
+      - "src/gisnav/bundle.py"
+      - "tests/test_viewer.py"
+      - "scripts/stamp_sw.py"
+      - ".github/workflows/viewer-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: viewer-pages
+  cancel-in-progress: false
+
+jobs:
+  viewer-webkit:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -e . "fastapi==0.165.0" "uvicorn==0.55.0" "jsonschema==4.26.0" "playwright==1.65.2" pytest httpx
+          python -m playwright install webkit chromium
+      - name: Shell stamp is current
+        run: python scripts/stamp_sw.py --check
+      - name: Viewer tests (WebKit and Chromium)
+        env:
+          GISNAV_REQUIRE_WEBKIT_OPFS: "1"
+        run: python -m pytest tests/test_viewer.py -v -rs
+
+  deploy:
+    needs: viewer-webkit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: src/gisnav/viewer
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

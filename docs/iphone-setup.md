@@ -1,9 +1,15 @@
-# iPhone setup: web viewer over Wi-Fi (owner checklist)
+# iPhone setup: the gisnav web viewer (owner checklist)
 
-Reader: the owner. Goal: open the pack viewer on the iPhone from the laptop over Wi-Fi, with HTTPS trusted and a
-working GPS dot, then test what still works with Wi-Fi off. **Not for navigation**: the viewer is for planning only.
+Reader: the owner (and friends, from section F on). Goal: the web viewer installed on the iPhone from its fixed
+address, packs stored on the phone, and the map working with no laptop and no network (decision 0011).
 
-Do the one-time steps (A, C, D, E, F) once. After that, a session is just B, then G.
+What changed on 2026-11-29: the viewer now lives at **https://pr9r77kvmb-eng.github.io/gisnav/** (GitHub Pages)
+and keeps whole packs on the phone. The laptop is needed only to download or update a pack over Wi-Fi. The old
+Home Screen icon that opened `https://192.168.1.154:8443/` is a different app with its own storage: delete it once
+the new one works (long-press > Remove App > Delete from Home Screen).
+
+Laptop steps (A, B) and certificate steps (C, D, E) are only for downloading packs from the laptop over Wi-Fi. You
+already did C to E once; they stay valid. Friends who import pack files from Files skip A to E.
 
 ## A. Laptop, one time: trust the certificate on this PC (optional, for desktop browsers)
 
@@ -83,60 +89,65 @@ shortcut at the top of Settings.)
 Settings > General > About > **Certificate Trust Settings** (at the bottom) > under "Enable full trust for root
 certificates", turn **on** the `mkcert ...` certificate > **Continue**.
 
-Without this step the profile is installed but Safari still warns, and the service worker (offline cache) will not run.
+Without this step the profile is installed but Safari still warns, and the Pages app cannot download from the laptop.
 
-## F. iPhone, one time: open the viewer, allow location, add to Home Screen
+## F. iPhone: install the viewer and store a pack
 
-1. Safari: `https://<laptop-ip>:8443/`. There must be **no** certificate warning now. If there is, redo E.
-2. Check the red **NOT FOR NAVIGATION** banner at the top. Tap **Layers**, pick the pack.
-3. Position: **Phone GPS** > Safari asks to use your location > **Allow** (and in Settings > Privacy & Security >
-   Location Services > Safari Websites: **While Using the App**, Precise Location **on**).
-4. Check: a blue dot with a pale accuracy circle appears at your position (outdoors or near a window). Tap
-   **Centre** to jump to it. Write down the accuracy shown in the panel (for example `±8 m`).
-5. Share button > **Add to Home Screen** > Add. Open gisnav from the Home Screen icon. The Home Screen app has its
-   own storage and asks for location permission again: allow it.
+1. Safari: open **https://pr9r77kvmb-eng.github.io/gisnav/**. A first run says "No packs on this device yet".
+2. Share button > **Add to Home Screen** > Add. Open **gisnav** from the Home Screen icon and do the rest there (the
+   Home Screen app has its own storage, separate from Safari tabs).
+3. Tap **Layers** > **Storage**. Check "Persisted": iOS may answer **no** at first; it may change to yes after the app
+   has been used for a while. Tap **Ask again** after a pack is stored.
+4. Get a pack, one of:
+   - **From the laptop** (same Wi-Fi, server running as in B): in "Download from a pack server" type
+     `https://192.168.1.154:8443` (the address the server prints; on the iPhone hotspot it is `https://172.20.10.10:8443`)
+     > **List packs** > **Download** next to South Florida. Keep the app open and the screen on until the log says
+     "every file checked against the manifest". If it stops, tap Download again: it resumes.
+   - **From Files** (no laptop; a friend's copy or files from a release): put the pack's `.tar` files in Files,
+     then **Import from Files** > select all the `.tar` files of the pack at once > Open. The log names any file
+     still missing.
+5. **Close**. The map opens the stored pack. Its name in the Pack list has no "from server" note.
 
-The certificate is valid until early 2029 (mkcert default, 2 years 3 months). If the laptop's IP changes, the server
-makes a new certificate from the same CA automatically; the iPhone needs nothing new.
+## G. Offline test (the check for the 2026-11-29 blank-map bug)
 
-## G. Wi-Fi-off test (stopgap finding; the native app is the real offline answer)
-
-The viewer keeps a best-effort copy of what you have already viewed (service worker cache). It cannot show map areas
-or zoom levels you never opened while connected.
-
-1. In the **Home Screen app**, connected to the laptop: pan and zoom over the area you want, at every zoom level you
-   want offline. Switch Day/Night once if you want both. Wait until everything has drawn.
-2. Swipe the app away (force quit). Turn on **Airplane Mode** (or turn Wi-Fi off in Settings).
-3. Open the app from the Home Screen again.
-4. Record, in a note or in docs/phase0-log.md via the main session:
+1. With south-florida stored (F4), turn on **Airplane Mode**. Leave Location Services on.
+2. Swipe gisnav away (force quit). Open it again from the Home Screen icon.
+3. Pan and zoom at every zoom level, from the whole region down to the closest zoom, over:
+   Key Largo, Biscayne Bay, Key West, the Dry Tortugas.
+4. Tap **GPS** (top left, under Layers): the blue dot appears (outdoors or near a window).
+5. Layers > Storage > **Verify** next to the pack: it should say "OK".
+6. Record, and send it to the main session:
 
    | item | result |
    | --- | --- |
    | iPhone model, iOS version | |
-   | date, pack id and version | |
-   | app opens offline (yes/no, error text) | |
-   | banner visible | |
-   | areas/zooms viewed before: render? | |
-   | areas/zooms not viewed before: blank? (expected) | |
-   | labels (text) show | |
-   | GPS dot appears offline (Airplane Mode with Location on) and its accuracy | |
-   | same test again the next day (iOS may evict the cache) | |
+   | date, pack id and version (Storage screen) | |
+   | app opens in Airplane Mode after force quit (yes/no, any message) | |
+   | Key Largo: every zoom draws (yes/no; which zooms blank) | |
+   | Biscayne Bay: every zoom draws | |
+   | Key West: every zoom draws | |
+   | Dry Tortugas: every zoom draws | |
+   | labels (text) and symbols show | |
+   | GPS dot offline, accuracy shown | |
+   | Storage: Persisted yes/no, used / quota | |
+   | Verify result | |
+   | same test the next day without opening the laptop | |
 
-5. Turn Airplane Mode off afterwards.
+7. Turn Airplane Mode off afterwards.
 
-Headless result on the laptop (Chromium, 2026-11-28): with the server stopped after one warm visit, the viewer shell,
-styles, glyphs, sprites and every previously viewed tile replayed from the cache; zoom levels not viewed before
-stayed blank. Safari on iOS has not been tested yet; that is this step.
-
-## H. Boat NMEA (optional)
-
-If the NMEA bridge is running on the laptop, Position: **Boat NMEA (Wi-Fi)** shows the boat's position (green dot,
-heading arrow) and AIS targets (orange triangles; tap one for name, MMSI, SOG, COG). A grey dot with "stale fix" means
-the boat feed is old; after 10 s without a good fix the viewer switches to the phone's GPS until the feed returns.
+Headless result on the laptop (2026-11-29): in Chromium, the fixture pack downloaded into storage, then rendered
+with the server stopped and the network off, after a reload and after closing and reopening. Verify read a tile from
+every archive. Deleting a stored file showed the "pack is incomplete" message, not a blank map. Playwright's Windows
+WebKit cannot write OPFS at all, so the full WebKit run happens on the macOS CI job before each Pages deploy. iOS
+itself is this test.
 
 ## Troubleshooting
 
-- iPhone cannot load the page: same network? Wi-Fi profile Private? Firewall allowed for Private? Try
-  `https://<ip>:8443/packs` in Safari: it should show JSON.
+- **List packs fails** from the Pages app: is the server running (B), on the same network? Open
+  `https://<laptop-ip>:8443/packs` in Safari: it should show JSON with no certificate warning (if it warns, redo E).
+  Unverified: iOS may ask once to allow local network access for Safari; allow it.
 - Server log says `refused client`: the request came from a non-private address (for example a VPN). Turn the VPN off.
-- No GPS dot: the page must be `https://` with no certificate warning; check Location Services for Safari Websites.
+- **"Pack ... is incomplete or unreadable"**: iOS removed some stored files, or an import missed a volume. Tap
+  Download again (from the laptop) or Import files.
+- **"Not enough storage"**: free space on the iPhone, or delete a pack in Storage.
+- No GPS dot: Settings > Privacy & Security > Location Services > Safari Websites: While Using the App, Precise on.

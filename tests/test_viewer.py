@@ -1,20 +1,27 @@
-"""Headless viewer checks (Playwright Chromium): renders the fixture pack over HTTPS with the banner, no console
-errors; service-worker offline replay; NMEA position source with a fake WebSocket. No network."""
-import json
+"""Headless viewer checks (Playwright Chromium; WebKit where installed): renders the fixture pack over HTTPS, no
+console errors, no disclaimer text; packs stored on the device (OPFS) render with the server stopped and the network
+off, after reload and after close/reopen; import from .tar bundle volumes; a missing pack file shows a message,
+never a blank map. No network."""
+import os
+import re
 import shutil
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
 
 import pytest
 
-from gisnav import paths, serve
+from gisnav import bundle, paths, serve
 
 playwright_sync = pytest.importorskip("playwright.sync_api")
 
 FIXTURE = Path(__file__).parent / "fixtures" / "pack-root"
 SCREENSHOT = paths.DATA / "work" / "viewer-check.png"
 CHROMIUM_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
+ROOT = Path(__file__).resolve().parents[1]
+VIEWER = ROOT / "src" / "gisnav" / "viewer"
 
 
 class Server:
@@ -63,14 +70,19 @@ def tls_cert(tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def browser():
+def pw():
     with playwright_sync.sync_playwright() as p:
-        try:
-            b = p.chromium.launch(args=CHROMIUM_ARGS)
-        except Exception as e:  # noqa: BLE001
-            pytest.skip(f"chromium not installed for playwright: {e}")
-        yield b
-        b.close()
+        yield p
+
+
+@pytest.fixture(scope="module")
+def browser(pw):
+    try:
+        b = pw.chromium.launch(args=CHROMIUM_ARGS)
+    except Exception as e:  # noqa: BLE001
+        pytest.skip(f"chromium not installed for playwright: {e}")
+    yield b
+    b.close()
 
 
 def watch_console(page):
@@ -91,6 +103,7 @@ def rendered(page):
         const by = {}; for (const f of feats) by[f.layer.id] = (by[f.layer.id] || 0) + 1; return by; }""")
 
 
+
 def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
     app = serve.create_app(packs_dir=packs)
     with Server(app, *tls_cert) as srv:
@@ -99,8 +112,7 @@ def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
         errors = watch_console(page)
         page.goto(srv.url + "/?level=full&sw=0")
         wait_ready(page)
-        banner = page.locator("#nfn")
-        assert banner.is_visible() and "NOT FOR NAVIGATION" in banner.inner_text()
+        assert "not for navigation" not in page.locator("body").inner_text().lower()
         by = rendered(page)
         assert by.get("fx-areas") and by.get("fx-points") and by.get("fx-lines") and by.get("fx-labels"), by
         # Layer list from gisnav:group, toggles work.
@@ -116,12 +128,11 @@ def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
         page.wait_for_timeout(300)
         by = rendered(page)
         assert "fx-lines" not in by and by.get("fx-areas")
-        # Night palette swaps the style and keeps the banner.
+        # Night palette swaps the style.
         page.click('[data-palette="night"]')
         page.wait_for_function("document.body.classList.contains('night')")
         page.wait_for_timeout(500)
         assert page.evaluate("window.gisnav.map.getPaintProperty('background', 'background-color')") == "#101418"
-        assert banner.is_visible()
         # Tap-to-inspect lists attributes.
         page.select_option("#level", "full")
         page.locator('#layers li[data-group="points"] input').check()
@@ -131,7 +142,7 @@ def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
         page.mouse.click(box["x"] + xy[0], box["y"] + xy[1])
         popup = page.locator(".maplibregl-popup-content")
         popup.wait_for(timeout=5000)
-        assert "Rock A" in popup.inner_text() and "Not for navigation" in popup.inner_text()
+        assert "Rock A" in popup.inner_text() and "not for navigation" not in popup.inner_text().lower()
         assert not errors, errors
         ctx.close()
 
@@ -145,7 +156,6 @@ def test_phone_width_layout(packs, browser):
         errors = watch_console(page)
         page.goto(srv.url + "/?sw=0")
         wait_ready(page)
-        assert page.locator("#nfn").is_visible()
         assert page.locator("#panel").is_hidden()
         page.click("#panel-toggle")
         assert page.locator("#panel").is_visible()
@@ -155,61 +165,169 @@ def test_phone_width_layout(packs, browser):
         ctx.close()
 
 
-def test_service_worker_replays_cached_ranges_offline(packs, browser):
-    """Warm load through the service worker, stop the server, reload: shell and viewed tiles still render.
+def test_sw_build_stamp_is_current():
+    """sw.js BUILD must change whenever a shell file changes, or phones keep the old shell (scripts/stamp_sw.py)."""
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "stamp_sw.py"), "--check"], capture_output=True,
+                       text=True)
+    assert r.returncode == 0, r.stdout + r.stderr + " -> run: python scripts/stamp_sw.py"
+
+
+def test_shell_list_covers_viewer_code():
+    """Every script, page, style and icon of the viewer is in the service worker's SHELL list (works offline)."""
+    sw = (VIEWER / "sw.js").read_text(encoding="utf-8")
+    shell = set(re.findall(r"'([^']+)'", re.search(r"const SHELL = \[(.*?)\];", sw, re.S).group(1)))
+    code = {p.relative_to(VIEWER).as_posix() for p in VIEWER.rglob("*")
+            if p.suffix in (".js", ".mjs", ".css", ".html", ".png", ".webmanifest") and p.name != "sw.js"}
+    assert code <= shell, f"not in SHELL: {sorted(code - shell)}"
+    assert {p for p in shell if not (VIEWER / p).is_file()} == set()
+
+
+def store_pack_from_server(page, server_url):
+    page.click("#open-storage")
+    page.fill("#st-server", server_url)
+    page.click("#st-list")
+    page.locator("#st-remote button").first.click()
+    page.wait_for_function("document.querySelector('#st-log').innerText.includes('every file checked')",
+                           timeout=30000)
+    page.click("#close-storage")
+
+
+def offline_noise(e):
+    return any(s in e for s in ("ERR_INTERNET_DISCONNECTED", "Failed to fetch", "Failed to load resource",
+                                "NetworkError", "network connection was lost"))
+
+
+OPFS_PROBE = """() => new Promise((res) => {
+    const src = `onmessage = async () => { try { const r = await navigator.storage.getDirectory();
+      const f = await r.getFileHandle('probe', {create: true}); const h = await f.createSyncAccessHandle();
+      h.close(); await r.removeEntry('probe'); postMessage('ok'); } catch (e) { postMessage(e.name + ': ' + e.message); } };`;
+    const w = new Worker(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));
+    w.onmessage = (e) => res(e.data); w.postMessage(1); })"""
+
+
+@pytest.fixture
+def webkit_ctx(pw, tmp_path):
+    """Persistent WebKit context: Playwright's ephemeral WebKit contexts have no OPFS root at all."""
+    try:
+        ctx = pw.webkit.launch_persistent_context(str(tmp_path / "wk-profile"), viewport={"width": 900, "height": 700})
+    except Exception as e:  # noqa: BLE001
+        pytest.skip(f"webkit not installed for playwright (python -m playwright install webkit): {e}")
+    yield ctx
+    ctx.close()
+
+
+def test_offline_from_device_storage(packs, browser):
+    """Download the pack into OPFS, stop the server, go offline: reload and close/reopen still render every layer.
     Plain HTTP on 127.0.0.1 (a secure context) because Chromium refuses SW scripts with certificate errors."""
-    app = serve.create_app(packs_dir=packs)
     ctx = browser.new_context(viewport={"width": 900, "height": 700})
+    offline_check(packs, ctx)
+
+
+def test_offline_from_device_storage_webkit(packs, webkit_ctx):
+    """The same on WebKit, Safari's engine. Playwright's Windows WebKit has no OPFS sync access handles ("Backend
+    does not support this operation"), so there it skips; the macOS CI job (viewer-webkit) runs it fully."""
+    page = webkit_ctx.new_page()
+    with Server(serve.create_app(packs_dir=packs)) as srv:
+        page.goto(srv.url + "/?sw=0&server=0")
+        probe = page.evaluate(OPFS_PROBE)
+    page.close()
+    if probe != "ok":
+        if os.environ.get("GISNAV_REQUIRE_WEBKIT_OPFS"):        # set in the macOS CI job: a skip there is a failure
+            pytest.fail(f"WebKit cannot write OPFS from a worker: {probe}")
+        pytest.skip(f"this WebKit build cannot write OPFS from a worker: {probe}")
+    offline_check(packs, webkit_ctx)
+
+
+def offline_check(packs, ctx):
+    app = serve.create_app(packs_dir=packs)
     page = ctx.new_page()
+    errors = watch_console(page)
     with Server(app) as srv:
         page.goto(srv.url + "/?level=full")
         wait_ready(page)
         page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
-        page.reload()                       # now every request goes through the SW and gets cached
+        store_pack_from_server(page, srv.url)
         wait_ready(page)
-        page.wait_for_timeout(800)          # let cache.put() finish
+        assert page.evaluate("window.gisnav.state.packWhere") == "device"
         online = rendered(page)
+        # Up to date against the server.
+        page.click("#open-storage")
+        page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="update"]').click()
+        page.wait_for_function("document.querySelector('#st-packs .result').innerText.includes('Up to date')")
+        page.click("#close-storage")
         url = page.url
-    # Server stopped: the page origin is unreachable now.
-    page.goto(url)
-    wait_ready(page)
-    offline = rendered(page)
-    assert page.locator("#nfn").is_visible()
-    assert offline.get("fx-areas") and offline.get("fx-points"), (online, offline)
+    ctx.set_offline(True)
+    for label in ("reload", "reopen"):
+        if label == "reopen":
+            page.close()
+            page = ctx.new_page()
+            errors += watch_console(page)
+            page.goto(url)
+        else:
+            page.reload()                   # a real reload (goto of the same URL is only a hash change)
+        wait_ready(page)
+        offline = rendered(page)
+        assert page.evaluate("window.gisnav.state.packWhere") == "device", label
+        for lid in ("fx-areas", "fx-points", "fx-lines", "fx-labels"):
+            assert offline.get(lid), (label, lid, online, offline)
+        assert page.locator("#packmsg").is_hidden()
     page.screenshot(path=str(SCREENSHOT.with_name("viewer-check-offline.png")))
+    # Verify reads a tile from every archive in storage.
+    page.click("#open-storage")
+    page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="verify"]').click()
+    page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"][data-verify="ok"]', timeout=10000)
+    assert "Persisted:" in page.locator("#st-quota").inner_text()
+    # A pack file gone from storage: a message naming the pack, not a blank map.
+    page.evaluate("""async () => {
+        const rec = await window.gisnav.store.getPack('fixture-tiny');
+        const f = rec.manifest.files.find((x) => x.path.endsWith('.pmtiles'));
+        await window.gisnav.store.removeBlob(f.sha256);
+    }""")
+    page.reload()
+    page.wait_for_selector("#packmsg:not([hidden])", timeout=10000)
+    assert "fixture" in page.locator("#packmsg").inner_text().lower()
+    assert page.locator("#packmsg [data-act='import']").is_visible()
+    real = [e for e in errors if not offline_noise(e)]
+    assert not real, real
     ctx.close()
 
 
-def test_nmea_source_with_fake_websocket(packs, browser):
+def test_import_from_tar_bundle(packs, browser, tmp_path):
+    """Files-app import: pick the bundle's .tar volumes; every file is checked against the manifest."""
+    out = bundle.bundle(packs / "fixture-tiny", tmp_path, max_bytes=100_000)   # forces several volumes
+    vols = sorted(str(p) for p in out.glob("*.tar"))
+    assert len(vols) >= 2
     app = serve.create_app(packs_dir=packs)
     with Server(app) as srv:
         ctx = browser.new_context(viewport={"width": 900, "height": 700})
         page = ctx.new_page()
         errors = watch_console(page)
-        sockets = []
-        page.route_web_socket("**/nmea/ws", lambda ws: sockets.append(ws))
-        page.goto(srv.url + "/?sw=0&pos=nmea&nmea_fallback_s=2&ais_max_age_s=2")
+        page.goto(srv.url + "/?sw=0&server=0")
+        page.wait_for_selector("#packmsg:not([hidden])")          # no packs yet: says so
+        page.click("#open-storage")
+        page.set_input_files("#st-import", vols[:1])               # one volume: pack recorded as incomplete
+        page.wait_for_function("document.querySelector('#st-log').innerText.includes('still missing')", timeout=20000)
+        page.set_input_files("#st-import", vols[1:])
+        page.wait_for_function("document.querySelector('#st-log').innerText.includes('every file checked')",
+                               timeout=20000)
+        page.click("#close-storage")
         wait_ready(page)
-        page.wait_for_function("window.gisnav.pos.ws !== null")
-        assert sockets, "viewer did not open /nmea/ws"
-        ws = sockets[0]
-        fix = {"type": "fix", "lat": 25.55, "lon": -80.25, "sog_kn": 5.2, "cog_deg": 45, "hdg_deg": 40,
-               "fix_quality": 1, "ts": "2026-11-28T12:00:00Z", "source": "test", "stale": False}
-        ws.send(json.dumps(fix))
-        ws.send(json.dumps({"type": "ais", "mmsi": 367000001, "lat": 25.56, "lon": -80.24, "sog_kn": 8,
-                            "cog_deg": 90, "hdg_deg": 88, "name": "TEST VESSEL", "ship_type": 37, "class": "B",
-                            "ts": "2026-11-28T12:00:00Z"}))
-        page.wait_for_selector(".own.nmea.has-heading", state="attached")
-        assert page.locator(".own.stale").count() == 0
-        page.wait_for_selector(".ais-target", state="attached")
-        page.locator(".ais-target").click()
-        assert "TEST VESSEL" in page.locator(".maplibregl-popup-content").inner_text()
-        ws.send(json.dumps({**fix, "stale": True}))
-        page.wait_for_selector(".own.stale", state="attached")
-        # No good fix for > nmea_fallback_s -> phone GPS fallback; AIS target dropped after ais_max_age_s.
-        page.wait_for_function("document.body.dataset.posSource === 'phone-fallback'", timeout=6000)
-        page.wait_for_function("document.querySelectorAll('.ais-target').length === 0", timeout=6000)
-        ws.send(json.dumps(fix))
-        page.wait_for_function("document.body.dataset.posSource === 'nmea'", timeout=4000)
-        assert not [e for e in errors if "geolocation" not in e.lower()], errors
+        by = rendered(page)
+        assert by.get("fx-areas") and by.get("fx-points"), by
+        assert not errors, errors
         ctx.close()
+
+
+def test_webkit_shell_offline_never_blank(packs, webkit_ctx):
+    """WebKit: with the server gone and the network off, the cached shell still opens and says what is missing
+    (no pack stored here), instead of a blank map or a service-worker error page."""
+    page = webkit_ctx.new_page()
+    with Server(serve.create_app(packs_dir=packs)) as srv:
+        page.goto(srv.url + "/")
+        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
+        url = srv.url + "/?server=0"
+    webkit_ctx.set_offline(True)
+    page.goto(url)
+    page.wait_for_selector("#packmsg:not([hidden])", timeout=15000)
+    assert "No packs on this device" in page.locator("#packmsg").inner_text()
+    assert page.locator("#panel-toggle").is_visible()

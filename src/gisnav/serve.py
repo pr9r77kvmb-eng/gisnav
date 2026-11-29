@@ -1,4 +1,4 @@
-"""LAN pack server and web viewer (docs/pack-format.md section 5). Planning only: not for navigation.
+"""LAN pack server and web viewer (docs/pack-format.md section 5).
 
 - GET /packs                      index built from packs/*/manifest.json
 - GET /packs/<id>/manifest.json   the manifest (ETag = sha256 of its bytes = manifest_sha256 in the index)
@@ -45,9 +45,19 @@ MIME = {
     ".gpkg": "application/geopackage+sqlite3", ".md": "text/markdown; charset=utf-8",
 }
 
-# CORS: only pages served from this machine or the LAN (a public website must not read packs through a phone).
+# CORS: pages served from this machine or the LAN, plus the web viewer's own GitHub Pages origin (decision 0011), so
+# the installed viewer can download packs from this server. Other public websites must not read packs through a phone.
+# GISNAV_VIEWER_ORIGINS (comma-separated exact origins) replaces the Pages default.
 LAN_ORIGIN = (r"^https?://(localhost|127\.0\.0\.1|\[::1\]|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}"
               r"|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}|[A-Za-z0-9-]+\.local)(:\d+)?$")
+PAGES_ORIGINS = ("https://pr9r77kvmb-eng.github.io",)
+
+
+def allowed_origin_regex() -> str:
+    extra = [o.strip().rstrip("/") for o in os.environ.get("GISNAV_VIEWER_ORIGINS", ",".join(PAGES_ORIGINS)).split(",")]
+    exact = "|".join(re.escape(o) for o in extra if o)
+    return f"(?:{LAN_ORIGIN})" + (f"|^(?:{exact})$" if exact else "")
+
 
 ALLOWED_NETS = [ipaddress.ip_network(n) for n in (
     "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "169.254.0.0/16",
@@ -89,6 +99,8 @@ class PrivateClientsOnly:
                     await send({"type": "websocket.close", "code": 1008})
                 return
         await self.app(scope, receive, send)
+
+
 
 
 # --------------------------------------------------------------------------------------------- packs
@@ -249,7 +261,7 @@ def create_app(packs_dir: Path | None = None, viewer_dir: Path | None = None,
     ca = ca_cert or cert_dir() / "ca" / "rootCA.pem"
     viewer_files = {p.relative_to(vdir).as_posix(): p for p in vdir.rglob("*") if p.is_file()}
 
-    app = FastAPI(title="gisnav pack server (not for navigation)", docs_url=None, redoc_url=None,
+    app = FastAPI(title="gisnav pack server", docs_url=None, redoc_url=None,
                   openapi_url=None)
     app.state.store = store
 
@@ -327,7 +339,8 @@ def create_app(packs_dir: Path | None = None, viewer_dir: Path | None = None,
     def viewer(rel: str):
         return viewer_file(rel)
 
-    app.add_middleware(CORSMiddleware, allow_origin_regex=LAN_ORIGIN, allow_methods=["GET", "HEAD", "OPTIONS"],
+    app.add_middleware(CORSMiddleware, allow_origin_regex=allowed_origin_regex(),
+                       allow_methods=["GET", "HEAD", "OPTIONS"], allow_private_network=True,
                        allow_headers=["Range", "If-None-Match", "If-Range"],
                        expose_headers=["Content-Range", "Accept-Ranges", "ETag", "Content-Length"])
     app.add_middleware(PrivateClientsOnly)

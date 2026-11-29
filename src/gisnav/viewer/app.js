@@ -1,13 +1,12 @@
-// gisnav web viewer. Planning only: NOT FOR NAVIGATION.
-// Loads packs from the LAN server (docs/pack-format.md sections 3 and 5) with MapLibre GL JS + the pmtiles protocol.
+// gisnav web viewer: the offline "paper map" (docs/decisions/0011). Packs are stored on the device (OPFS, see
+// store.js) and read without any network. A pack can also be viewed straight from the LAN server that serves this
+// page (desktop checks, screenshots); that mode needs the server.
 import * as maplibregl from './vendor/maplibre-gl/maplibre-gl.mjs';
+import * as store from './store.js';
+import * as packio from './packio.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
-const CONFIG = {
-  nmeaFallbackS: Number(params.get('nmea_fallback_s') || 10),   // NMEA stale longer than this -> phone GPS
-  aisMaxAgeS: Number(params.get('ais_max_age_s') || 360),       // drop AIS targets older than 6 min
-};
 const LEVELS = { base: 0, standard: 1, full: 2 };
 const $ = (id) => document.getElementById(id);
 
@@ -15,12 +14,14 @@ const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', protocol.tile);
 
 const state = {
-  packs: [], packId: null, manifest: null, packUrl: null,
+  packs: [],           // [{id, name, pack_version, total_bytes, where: 'device'|'server', record?}]
+  packId: null, packWhere: null, manifest: null, packUrl: null,
   palette: params.get('palette') || pref('palette') || 'day',
   level: params.get('level') || pref('level') || 'standard',
   layers: [],          // [{id, order, group, display, idx}] in the pack's style order
   groups: [],          // group names, index 0 = top of the list = drawn on top within a band
   groupOn: {},
+  serverHere: false,   // this page is served by a gisnav pack server (GET ./packs works)
 };
 
 function pref(k, v) {
@@ -35,6 +36,10 @@ function status(msg, ms) {
 }
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function mb(n) {
+  if (n == null) return '?';
+  return n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : (n / 1e6).toFixed(1) + ' MB';
 }
 async function getJSON(url) {
   const r = await fetch(url, { cache: 'no-cache' });
@@ -57,41 +62,120 @@ map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
-map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Not for navigation' }), 'bottom-right');
-window.gisnav = { map, state, CONFIG };
+map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+window.gisnav = { map, state, store, packio };
+
+// Glyphs, sprites and other small pack files of an on-device pack: gisnavpack://<pack id>/<path>.
+maplibregl.addProtocol('gisnavpack', async (p) => {
+  const m = /^gisnavpack:\/\/([^/]+)\/(.+)$/.exec(p.url);
+  if (!m) throw new Error('bad pack URL ' + p.url);
+  const pack = deviceIndex.get(m[1]);
+  const path = decodeURIComponent(m[2]);
+  const entry = pack && pack.files.get(path);
+  if (!entry) {
+    // A glyph range the pack does not ship: an empty PBF is "no glyphs", not an error.
+    if (path.startsWith('assets/glyphs/')) return { data: new ArrayBuffer(0) };
+    throw new Error(`${m[1]}: ${path} is not in the pack`);
+  }
+  const buf = await (await store.blobFile(entry.sha256)).arrayBuffer();
+  if (p.type === 'json') return { data: JSON.parse(new TextDecoder().decode(buf)) };
+  return { data: buf };
+});
+const deviceIndex = new Map();   // pack id -> {files: Map(path -> manifest entry)}
+
+// ----------------------------------------------------------------------------------------------- pack list
+
+async function refreshPacks() {
+  const list = [];
+  let local = [];
+  if (store.opfsSupported()) {
+    try { local = await store.listPacks(); } catch (e) { status('Storage unavailable: ' + e.message); }
+  }
+  for (const r of local) {
+    list.push({ id: r.id, name: r.name, pack_version: r.pack_version, total_bytes: r.total_bytes, where: 'device', record: r });
+  }
+  if (params.get('server') !== '0') {
+    try {
+      const idx = await getJSON(new URL('packs', location.href).href);
+      state.serverHere = true;
+      for (const p of idx.packs || []) {
+        if (!list.some((x) => x.id === p.id && x.where === 'device')) list.push({ ...p, where: 'server' });
+      }
+    } catch (e) { state.serverHere = false; }
+  }
+  state.packs = list;
+  const sel = $('pack');
+  sel.innerHTML = '';
+  for (const p of list) {
+    const o = document.createElement('option');
+    o.value = `${p.where}:${p.id}`;
+    o.textContent = `${p.name} (v${p.pack_version}, ${mb(p.total_bytes)}${p.where === 'server' ? ', from server' : ''})`;
+    sel.appendChild(o);
+  }
+  return list;
+}
+
+async function start() {
+  await refreshPacks();
+  if (!state.packs.length) {
+    showPackMessage(null, 'No packs on this device yet. Download one from a pack server or import its files.');
+    return;
+  }
+  const want = params.get('pack') || pref('pack');
+  const pick = state.packs.find((p) => p.id === want && (p.where === 'device' || !params.get('pack')))
+    || state.packs.find((p) => p.id === want) || state.packs.find((p) => p.where === 'device') || state.packs[0];
+  await loadPack(pick.where, pick.id, !HAD_CAMERA);
+}
 
 // ----------------------------------------------------------------------------------------------- packs + style
 
-async function loadIndex() {
-  let idx;
-  try {
-    idx = await getJSON('/packs');
-  } catch (e) {
-    status('Cannot reach the pack server: ' + e.message);
-    return;
-  }
-  state.packs = idx.packs || [];
-  const sel = $('pack');
-  sel.innerHTML = '';
-  for (const p of state.packs) {
-    const o = document.createElement('option');
-    o.value = p.id;
-    o.textContent = `${p.name} (v${p.pack_version}, ${(p.total_bytes / 1e6).toFixed(1)} MB)`;
-    sel.appendChild(o);
-  }
-  if (!state.packs.length) { status('No packs on the server yet.'); return; }
-  const want = params.get('pack') || pref('pack');
-  const pick = state.packs.find((p) => p.id === want) || state.packs[0];
-  sel.value = pick.id;
-  await loadPack(pick.id, !HAD_CAMERA);
+function hidePackMessage() { $('packmsg').hidden = true; $('packmsg').innerHTML = ''; }
+
+function showPackMessage(pack, text) {
+  const el = $('packmsg');
+  const canRedownload = pack && pack.source && pack.source.kind === 'url';
+  el.innerHTML = `<p>${esc(text)}</p><div class="row">
+    ${canRedownload ? '<button type="button" data-act="redownload">Download again</button>' : ''}
+    <button type="button" data-act="import">Import files</button>
+    <button type="button" data-act="storage">Storage</button></div>`;
+  el.hidden = false;
+  el.querySelector('[data-act="import"]').addEventListener('click', () => { openStorage(); $('st-import').click(); });
+  el.querySelector('[data-act="storage"]').addEventListener('click', openStorage);
+  const rd = el.querySelector('[data-act="redownload"]');
+  if (rd) rd.addEventListener('click', () => { openStorage(); downloadPack(pack.source.base); });
+  document.body.dataset.packError = pack ? pack.id : 'none';
 }
 
-async function loadPack(id, fit) {
+async function loadPack(where, id, fit) {
   status('Loading ' + id + ' ...');
+  hidePackMessage();
+  delete document.body.dataset.packError;
   state.packId = id;
+  state.packWhere = where;
   pref('pack', id);
-  state.packUrl = new URL(`/packs/${encodeURIComponent(id)}`, location.href).href;
-  state.manifest = await getJSON(`${state.packUrl}/manifest.json`);
+  if (where === 'device') {
+    const rec = await store.getPack(id);
+    if (!rec) { showPackMessage(null, `Pack "${id}" is not on this device.`); status(''); return; }
+    const missing = await store.missingFiles(rec, true);
+    if (missing.length) {
+      status('');
+      showPackMessage(rec, `Pack "${rec.name}" is incomplete or unreadable: ${missing.length} file(s) missing ` +
+        `(${missing.slice(0, 3).map((f) => f.path).join(', ')}${missing.length > 3 ? ', ...' : ''}).`);
+      return;
+    }
+    state.manifest = rec.manifest;
+    deviceIndex.set(id, { files: store.packFileIndex(rec) });
+    // Register every archive with the pmtiles protocol, backed by its OPFS file.
+    for (const f of rec.manifest.files.filter((x) => x.path.endsWith('.pmtiles'))) {
+      const key = `opfs/${id}/${f.path}`;
+      const src = new packio.BlobSource(key, await store.blobFile(f.sha256));
+      protocol.add(new pmtiles.PMTiles(src));
+    }
+    state.packUrl = null;
+  } else {
+    state.packUrl = new URL(`packs/${encodeURIComponent(id)}`, location.href).href;
+    state.manifest = await getJSON(`${state.packUrl}/manifest.json`);
+  }
   state.groupOn = {};
   state.groups = [];
   try { Object.assign(state.groupOn, JSON.parse(pref('groups:' + id) || '{}')); } catch (e) { /* ignore */ }
@@ -103,19 +187,31 @@ async function loadPack(id, fit) {
   }
 }
 
+async function styleText(entry) {
+  if (state.packWhere === 'device') {
+    const f = state.manifest.files.find((x) => x.path === entry.file);
+    if (!f) throw new Error(`style ${entry.file} is not in the pack`);
+    const txt = await (await store.blobFile(f.sha256)).text();
+    // Archives: pmtiles://opfs/<id>/tiles/x.pmtiles; everything else: gisnavpack://<id>/<path>.
+    return txt.replaceAll('pmtiles://{PACK}', `pmtiles://opfs/${state.packId}`)
+      .replaceAll('{PACK}', `gisnavpack://${state.packId}`);
+  }
+  const r = await fetch(`${state.packUrl}/${entry.file}`, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`style ${entry.file}: HTTP ${r.status}`);
+  return (await r.text()).replaceAll('{PACK}', state.packUrl);   // {fontstack} and {range} stay for MapLibre
+}
+
 async function loadStyle() {
   const m = state.manifest;
   const entry = m.styles.find((s) => s.palette === state.palette) || m.styles[0];
-  const r = await fetch(`${state.packUrl}/${entry.file}`, { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`style ${entry.file}: HTTP ${r.status}`);
-  // {PACK} -> absolute pack URL; {fontstack} and {range} stay for MapLibre.
-  const style = JSON.parse((await r.text()).replaceAll('{PACK}', state.packUrl));
+  const style = JSON.parse(await styleText(entry));
   delete style.center; delete style.zoom; delete style.bearing; delete style.pitch;
   readLayers(style);
   arrange(style);
   document.body.classList.toggle('night', state.palette === 'night');
   for (const b of document.querySelectorAll('[data-palette]')) b.setAttribute('aria-pressed', String(b.dataset.palette === state.palette));
   $('level').value = state.level;
+  $('pack').value = `${state.packWhere}:${state.packId}`;
   map.setStyle(style, { diff: false });
   map.once('idle', () => { document.body.dataset.ready = '1'; status(''); });
   renderLayerList();
@@ -198,11 +294,22 @@ function moveGroup(from, to) {
   renderLayerList();
 }
 
+// An archive that fails to read while the map is open (blob removed, storage evicted): name the pack, offer fixes.
+let tileErrors = 0;
+map.on('error', (e) => {
+  const msg = e && e.error ? (e.error.message || String(e.error)) : '';
+  if (msg) console.warn('map:', msg);
+  if (state.packWhere === 'device' && e && e.sourceId && /NotFound|NotReadable|not in the pack|could not be found/i.test(msg)) {
+    if (++tileErrors === 3) {
+      store.getPack(state.packId).then((rec) => showPackMessage(rec,
+        `Pack "${(rec && rec.name) || state.packId}" cannot be read from storage (${msg}).`));
+    }
+  }
+});
+
 // ----------------------------------------------------------------------------------------------- tap-to-inspect
 
 map.on('click', (e) => {
-  const t = e.originalEvent && e.originalEvent.target;
-  if (t && t.closest && t.closest('.ais-target')) return;
   const p = e.point, r = 8;
   const feats = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]]);
   const seen = new Set();
@@ -218,7 +325,7 @@ map.on('click', (e) => {
   }
   if (!parts.length) return;
   new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(e.lngLat)
-    .setHTML(`<div class="inspect">${parts.join('')}<div class="nfn">Not for navigation</div></div>`).addTo(map);
+    .setHTML(`<div class="inspect">${parts.join('')}</div>`).addTo(map);
 });
 map.on('mousemove', (e) => {
   const p = e.point;
@@ -226,12 +333,12 @@ map.on('mousemove', (e) => {
   map.getCanvas().style.cursor = n ? 'pointer' : '';
 });
 
-// ----------------------------------------------------------------------------------------------- position
+// ----------------------------------------------------------------------------------------------- position (phone GPS)
 
 const own = (() => {
   const el = document.createElement('div');
   el.className = 'own';
-  el.innerHTML = '<div class="arrow"></div><div class="dot"></div><div class="badge">stale fix</div>';
+  el.innerHTML = '<div class="arrow"></div><div class="dot"></div>';
   const acc = document.createElement('div');
   acc.className = 'acc';
   return {
@@ -241,11 +348,7 @@ const own = (() => {
     shown: false, fix: null,
   };
 })();
-const pos = {
-  mode: 'off', phoneWatch: null, phoneFix: null,
-  ws: null, wsRetry: null, nmeaFix: null, nmeaGoodAt: 0, usingFallback: false,
-  ais: new Map(),
-};
+const pos = { on: false, watch: null, listeners: new Set() };
 window.gisnav.pos = pos;
 
 function metresPerPixel(lat) {
@@ -264,140 +367,203 @@ function showFix(f) {
   own.fix = f;
   if (!f) {
     own.marker.remove(); own.accMarker.remove(); own.shown = false;
+    $('posinfo').textContent = '';
     return;
   }
-  const hdg = f.hdg ?? f.cog;
-  own.el.classList.toggle('has-heading', hdg != null && !Number.isNaN(hdg));
-  own.el.classList.toggle('nmea', f.source === 'nmea');
-  own.el.classList.toggle('stale', !!f.stale);
-  own.el.querySelector('.arrow').style.transform = `rotate(${hdg || 0}deg)`;
+  own.el.classList.toggle('has-heading', f.cog != null && !Number.isNaN(f.cog));
+  own.el.querySelector('.arrow').style.transform = `rotate(${f.cog || 0}deg)`;
   own.marker.setLngLat([f.lon, f.lat]);
   own.accMarker.setLngLat([f.lon, f.lat]);
   if (!own.shown) { own.accMarker.addTo(map); own.marker.addTo(map); own.shown = true; }
   drawAcc();
-  const bits = [f.source === 'nmea' ? 'Boat NMEA' : 'Phone GPS'];
-  if (pos.usingFallback) bits[0] = 'Phone GPS (NMEA stale, fallback)';
-  bits.push(`${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}`);
+  const bits = [`${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}`];
   if (f.acc) bits.push(`±${Math.round(f.acc)} m`);
   if (f.sog != null) bits.push(`${f.sog.toFixed(1)} kn`);
-  if (hdg != null) bits.push(`${Math.round(hdg)}°`);
-  if (f.stale) bits.push('STALE');
+  if (f.cog != null) bits.push(`${Math.round(f.cog)}°`);
   $('posinfo').textContent = bits.join(' · ');
-  document.body.dataset.posSource = pos.usingFallback ? 'phone-fallback' : f.source;
 }
 
-function startPhone() {
-  if (pos.phoneWatch != null) return;
+export function startGps() {
+  if (pos.watch != null) return;
   if (!('geolocation' in navigator)) { status('No geolocation in this browser.', 5000); return; }
-  if (!window.isSecureContext) { status('GPS needs HTTPS (open the https:// address).', 8000); return; }
-  pos.phoneWatch = navigator.geolocation.watchPosition((p) => {
+  if (!window.isSecureContext) { status('GPS needs HTTPS.', 8000); return; }
+  pos.on = true;
+  $('gps').setAttribute('aria-pressed', 'true');
+  pref('gps', 'on');
+  pos.watch = navigator.geolocation.watchPosition((p) => {
     const c = p.coords;
-    pos.phoneFix = { lat: c.latitude, lon: c.longitude, acc: c.accuracy,
-      sog: c.speed != null ? c.speed * 1.943844 : null, cog: c.heading ?? null, hdg: null,
-      source: 'phone', stale: false, t: Date.now() };
-    if (pos.mode === 'phone' || (pos.mode === 'nmea' && pos.usingFallback)) showFix(pos.phoneFix);
+    const f = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, t: p.timestamp || Date.now(),
+      sog: c.speed != null && !Number.isNaN(c.speed) ? c.speed * 1.943844 : null,
+      spd: c.speed != null && !Number.isNaN(c.speed) ? c.speed : null, cog: c.heading ?? null };
+    showFix(f);
+    for (const fn of pos.listeners) fn(f);
   }, (err) => status('GPS: ' + err.message, 6000), { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
 }
-function stopPhone() {
-  if (pos.phoneWatch != null) navigator.geolocation.clearWatch(pos.phoneWatch);
-  pos.phoneWatch = null; pos.phoneFix = null;
-}
-
-function wsUrl() {
-  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/nmea/ws`;
-}
-function startNmea() {
-  if (pos.ws) return;
-  let ws;
-  try { ws = new WebSocket(wsUrl()); } catch (e) { status('NMEA: ' + e.message, 5000); return; }
-  pos.ws = ws;
-  ws.onmessage = (ev) => {
-    let m;
-    try { m = JSON.parse(ev.data); } catch (e) { return; }
-    if (m.type === 'fix') onNmeaFix(m);
-    else if (m.type === 'ais') onAis(m);
-  };
-  ws.onclose = () => {
-    pos.ws = null;
-    if (pos.mode === 'nmea') pos.wsRetry = setTimeout(startNmea, 3000);
-  };
-  ws.onerror = () => { /* onclose follows */ };
-}
-function stopNmea() {
-  clearTimeout(pos.wsRetry);
-  if (pos.ws) { const ws = pos.ws; pos.ws = null; ws.onclose = null; ws.close(); }
-  pos.nmeaFix = null;
-  for (const t of pos.ais.values()) t.marker.remove();
-  pos.ais.clear();
-}
-function onNmeaFix(m) {
-  if (typeof m.lat !== 'number' || typeof m.lon !== 'number') return;
-  const now = Date.now();
-  pos.nmeaFix = { lat: m.lat, lon: m.lon, sog: m.sog_kn ?? null, cog: m.cog_deg ?? null, hdg: m.hdg_deg ?? null,
-    acc: null, source: 'nmea', stale: !!m.stale, quality: m.fix_quality, t: now };
-  if (!m.stale) pos.nmeaGoodAt = now;
-  checkNmea();
-}
-function checkNmea() {
-  if (pos.mode !== 'nmea') return;
-  const age = (Date.now() - pos.nmeaGoodAt) / 1000;
-  const fresh = pos.nmeaFix && age <= CONFIG.nmeaFallbackS;
-  if (fresh) {
-    if (pos.usingFallback) { pos.usingFallback = false; stopPhone(); }
-    showFix({ ...pos.nmeaFix, stale: pos.nmeaFix.stale || age > 3 });
-  } else {
-    if (!pos.usingFallback) { pos.usingFallback = true; startPhone(); }
-    if (pos.phoneFix) showFix(pos.phoneFix);
-    else if (pos.nmeaFix) showFix({ ...pos.nmeaFix, stale: true });
-    else $('posinfo').textContent = 'Waiting for NMEA (phone GPS fallback on)';
-    document.body.dataset.posSource = 'phone-fallback';
-  }
-}
-setInterval(() => { checkNmea(); sweepAis(); }, 1000);
-
-const AIS_SVG = '<svg viewBox="0 0 20 20"><polygon points="10,1 17,18 10,14 3,18" fill="#e08a00" stroke="#222" stroke-width="1.2"/></svg>';
-function onAis(m) {
-  if (m.mmsi == null || typeof m.lat !== 'number' || typeof m.lon !== 'number') return;
-  let t = pos.ais.get(m.mmsi);
-  if (!t) {
-    const el = document.createElement('div');
-    el.className = 'ais-target';
-    el.innerHTML = AIS_SVG;
-    el.dataset.mmsi = String(m.mmsi);
-    t = { el, marker: new maplibregl.Marker({ element: el, rotationAlignment: 'map' }).setLngLat([m.lon, m.lat]).addTo(map) };
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const d = t.data, age = Math.round((Date.now() - t.seen) / 1000);
-      const rows = [['Name', d.name || '-'], ['MMSI', d.mmsi], ['SOG', d.sog_kn != null ? `${d.sog_kn} kn` : '-'],
-        ['COG', d.cog_deg != null ? `${d.cog_deg}°` : '-'], ['HDG', d.hdg_deg != null ? `${d.hdg_deg}°` : '-'],
-        ['Class', d.class || '-'], ['Type', d.ship_type ?? '-'], ['Age', `${age} s`]];
-      new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(t.marker.getLngLat())
-        .setHTML(`<div class="inspect"><h3>AIS target</h3><table>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table><div class="nfn">Not for navigation</div></div>`)
-        .addTo(map);
-    });
-    pos.ais.set(m.mmsi, t);
-  }
-  t.data = m;
-  t.seen = Date.now();
-  t.marker.setLngLat([m.lon, m.lat]);
-  t.marker.setRotation(m.cog_deg ?? m.hdg_deg ?? 0);
-}
-function sweepAis() {
-  const cutoff = Date.now() - CONFIG.aisMaxAgeS * 1000;
-  for (const [k, t] of pos.ais) if (t.seen < cutoff) { t.marker.remove(); pos.ais.delete(k); }
-}
-
-function setPosMode(mode) {
-  pos.mode = mode;
-  pref('possrc', mode);
-  stopPhone(); stopNmea();
-  pos.usingFallback = false; pos.nmeaGoodAt = 0;
+export function stopGps() {
+  if (pos.watch != null) navigator.geolocation.clearWatch(pos.watch);
+  pos.watch = null; pos.on = false;
+  $('gps').setAttribute('aria-pressed', 'false');
+  pref('gps', 'off');
   showFix(null);
-  $('posinfo').textContent = '';
-  delete document.body.dataset.posSource;
-  if (mode === 'phone') startPhone();
-  if (mode === 'nmea') startNmea();
 }
+window.gisnav.startGps = startGps;
+
+// ----------------------------------------------------------------------------------------------- storage screen
+
+function openStorage() {
+  $('storage').hidden = false;
+  renderStorage();
+}
+function closeStorage() { $('storage').hidden = true; }
+
+function log(msg) {
+  const d = document.createElement('div');
+  d.textContent = msg;
+  $('st-log').prepend(d);
+}
+
+function showProgress(done, total, path) {
+  $('st-progress').hidden = false;
+  $('st-bar').max = total || 1;
+  $('st-bar').value = done;
+  $('st-progress-text').textContent = `${mb(done)} of ${mb(total)}${path ? ' · ' + path : ''}`;
+}
+
+async function renderQuota(request) {
+  const q = await store.persistence(request);
+  const pct = q.quota ? ` (${(100 * q.usage / q.quota).toFixed(1)} %)` : '';
+  $('st-quota').innerHTML = `Persisted: <b data-persisted="${q.persisted}">${q.persisted ? 'yes' : 'no'}</b>` +
+    `${q.persisted ? '' : ' <button type="button" id="st-persist">Ask again</button>'}` +
+    ` · used ${mb(q.usage)} of ${mb(q.quota)}${pct}`;
+  const b = $('st-persist');
+  if (b) b.addEventListener('click', () => renderQuota(true));
+  return q;
+}
+
+async function renderStorage() {
+  const shell = (await caches.keys().catch(() => [])).filter((k) => k.startsWith('gisnav-shell-')).join(', ');
+  $('st-version').textContent = `Viewer: ${shell || 'not stored offline yet'}. Packs and tracks are stored only on this device.`;
+  $('st-server').value = $('st-server').value || pref('server') || (state.serverHere ? location.origin : '');
+  await renderQuota(false);
+  const ul = $('st-packs');
+  ul.innerHTML = '';
+  let packs = [];
+  try { packs = store.opfsSupported() ? await store.listPacks() : []; } catch (e) { log('Storage: ' + e.message); }
+  if (!store.opfsSupported()) ul.innerHTML = '<li>This browser cannot store packs (no Origin Private File System).</li>';
+  else if (!packs.length) ul.innerHTML = '<li class="small">None yet.</li>';
+  for (const p of packs) {
+    const li = document.createElement('li');
+    li.dataset.pack = p.id;
+    const inc = p.missing && p.missing.length ? ` · <b>incomplete: ${p.missing.length} file(s) missing</b>` : '';
+    li.innerHTML = `<div><b>${esc(p.name)}</b> <span class="small">v${esc(p.pack_version)} · ${mb(p.total_bytes)}` +
+      ` · from ${p.source && p.source.kind === 'url' ? esc(p.source.base) : 'Files'}${inc}</span></div>
+      <div class="row">
+        <button type="button" data-act="open">Open</button>
+        <button type="button" data-act="verify">Verify</button>
+        <button type="button" data-act="update"${p.source && p.source.kind === 'url' ? '' : ' disabled title="Imported from Files: import the new files to update"'}>Check for updates</button>
+        <button type="button" data-act="delete">Delete</button>
+      </div><div class="small result"></div>`;
+    const out = li.querySelector('.result');
+    li.querySelector('[data-act="open"]').addEventListener('click', async () => {
+      closeStorage(); await refreshPacks(); await loadPack('device', p.id, true);
+    });
+    li.querySelector('[data-act="verify"]').addEventListener('click', async () => {
+      out.textContent = 'Checking ...';
+      const problems = await packio.verifyPack(p);
+      out.textContent = problems.length ? 'Problems: ' + problems.slice(0, 5).join('; ') : 'OK: every file present, a tile read from each archive.';
+      li.dataset.verify = problems.length ? 'bad' : 'ok';
+    });
+    li.querySelector('[data-act="update"]').addEventListener('click', async () => {
+      out.textContent = 'Checking ...';
+      try {
+        const u = await packio.checkUpdate(p);
+        if (u.same) { out.textContent = `Up to date (v${p.pack_version}).`; return; }
+        out.innerHTML = `v${esc(u.version)} available: ${u.files} changed file(s), ${mb(u.bytes)}. <button type="button">Download changes</button>`;
+        out.querySelector('button').addEventListener('click', () => downloadPack(p.source.base));
+      } catch (e) { out.textContent = 'Cannot reach the pack server: ' + e.message; }
+    });
+    li.querySelector('[data-act="delete"]').addEventListener('click', () => {
+      out.innerHTML = `Delete ${esc(p.name)} from this device? <button type="button" data-yes>Delete</button> <button type="button" data-no>Keep</button>`;
+      out.querySelector('[data-no]').addEventListener('click', () => { out.textContent = ''; });
+      out.querySelector('[data-yes]').addEventListener('click', async () => {
+        if (packio.isBusy()) { out.textContent = 'Wait for the running download or import to finish.'; return; }
+        const freed = await store.deletePack(p.id);
+        log(`Deleted ${p.name} (${mb(freed)} freed).`);
+        await refreshPacks();
+        renderStorage();
+        if (state.packId === p.id && state.packWhere === 'device') start();
+      });
+    });
+    ul.appendChild(li);
+  }
+}
+
+async function listRemote() {
+  const ul = $('st-remote');
+  ul.innerHTML = '<li class="small">Listing ...</li>';
+  try {
+    const { base, packs } = await packio.listServer($('st-server').value);
+    pref('server', base);
+    $('st-server').value = base;
+    const local = new Map((await store.listPacks()).map((p) => [p.id, p]));
+    ul.innerHTML = packs.length ? '' : '<li class="small">The server has no packs.</li>';
+    for (const p of packs) {
+      const li = document.createElement('li');
+      const have = local.get(p.id);
+      const note = !have ? '' : have.manifest_sha256 === p.manifest_sha256 && !(have.missing || []).length
+        ? ' · on this device, up to date' : ' · on this device, update available';
+      li.innerHTML = `<b>${esc(p.name)}</b> <span class="small">v${esc(p.pack_version)} · ${mb(p.total_bytes)}${note}</span>
+        <button type="button">${have ? 'Download changes' : 'Download'}</button>`;
+      li.querySelector('button').addEventListener('click', () => downloadPack(`${base}/packs/${encodeURIComponent(p.id)}`));
+      ul.appendChild(li);
+    }
+  } catch (e) {
+    ul.innerHTML = '';
+    log(`Cannot list ${$('st-server').value}: ${e.message}. Is the laptop server running, on the same network, ` +
+      'and is its certificate trusted on this device?');
+  }
+}
+
+async function finishInstall(res, verb) {
+  const p = res.pack;
+  if (res.failures.length) log(`${res.failures.length} file(s) failed: ${res.failures.slice(0, 3).join('; ')}`);
+  log(p.missing.length ? `${p.name}: ${verb}, but ${p.missing.length} file(s) are still missing.`
+    : `${p.name} v${p.pack_version}: ${verb}, every file checked against the manifest.`);
+  const q = await renderQuota(true);
+  log(`Persistent storage: ${q.persisted ? 'granted' : 'not granted (the browser may clear packs when space is low)'}.`);
+  await refreshPacks();
+  await renderStorage();
+  if (!p.missing.length && (state.packId === p.id || state.packWhere !== 'device' || !$('packmsg').hidden)) {
+    await loadPack('device', p.id, state.packId !== p.id);
+  }
+}
+
+async function downloadPack(packBase) {
+  try {
+    log('Downloading ' + packBase + ' ...');
+    const res = await packio.installFromServer(packBase, showProgress);
+    await finishInstall(res, 'downloaded');
+  } catch (e) {
+    log('Download failed: ' + e.message + ' (run it again to resume)');
+  }
+}
+
+$('st-import').addEventListener('change', async (e) => {
+  const files = e.target.files;
+  if (!files || !files.length) return;
+  try {
+    log(`Importing ${files.length} file(s) ...`);
+    const res = await packio.importFiles(files, showProgress);
+    await finishInstall(res, 'imported');
+  } catch (err) {
+    log('Import failed: ' + err.message);
+  } finally {
+    e.target.value = '';
+  }
+});
+$('st-list').addEventListener('click', listRemote);
+$('open-storage').addEventListener('click', openStorage);
+$('close-storage').addEventListener('click', closeStorage);
 
 // ----------------------------------------------------------------------------------------------- UI wiring
 
@@ -407,7 +573,10 @@ $('panel-toggle').addEventListener('click', () => {
   $('panel-toggle').setAttribute('aria-expanded', String(!p.hidden));
 });
 if (window.matchMedia('(min-width: 601px)').matches) { $('panel').hidden = false; $('panel-toggle').setAttribute('aria-expanded', 'true'); }
-$('pack').addEventListener('change', (e) => loadPack(e.target.value, true).catch((err) => status(err.message)));
+$('pack').addEventListener('change', (e) => {
+  const [where, ...rest] = e.target.value.split(':');
+  loadPack(where, rest.join(':'), true).catch((err) => status(err.message));
+});
 $('level').addEventListener('change', (e) => { state.level = e.target.value; pref('level', state.level); applyToMap(); });
 for (const b of document.querySelectorAll('[data-palette]')) {
   b.addEventListener('click', () => {
@@ -417,17 +586,21 @@ for (const b of document.querySelectorAll('[data-palette]')) {
     loadStyle().catch((err) => status(err.message));
   });
 }
-$('possrc').addEventListener('change', (e) => setPosMode(e.target.value));
+$('gps').addEventListener('click', () => (pos.on ? stopGps() : startGps()));
 $('centre').addEventListener('click', () => {
   if (own.fix) map.easeTo({ center: [own.fix.lon, own.fix.lat], zoom: Math.max(map.getZoom(), 13) });
-  else status('No position yet.', 3000);
+  else status(pos.on ? 'No position yet.' : 'Turn GPS on first.', 3000);
 });
-map.on('error', (e) => { if (e && e.error) console.warn('map:', e.error.message || e.error); });
 
-loadIndex().catch((e) => status(e.message));
-const startMode = params.get('pos') || pref('possrc');
-if (startMode && startMode !== 'off') { $('possrc').value = startMode; setPosMode(startMode); }
+start().catch((e) => { status(e.message); showPackMessage(null, 'Could not open a pack: ' + e.message); });
+if ((params.get('pos') || pref('gps')) === 'on' || params.get('pos') === 'phone') startGps();
+
+// First run: ask for persistent storage once, so the browser does not evict packs under storage pressure.
+if (store.opfsSupported() && !pref('persist-asked')) {
+  pref('persist-asked', '1');
+  store.persistence(true).catch(() => {});
+}
 
 if ('serviceWorker' in navigator && window.isSecureContext && params.get('sw') !== '0') {
-  navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((e) => console.warn('service worker:', e.message));
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((e) => console.warn('service worker:', e.message));
 }

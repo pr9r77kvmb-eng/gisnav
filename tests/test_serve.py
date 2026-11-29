@@ -113,7 +113,7 @@ def test_ca_pem_serves_public_cert_only(client):
 
 def test_viewer_served_with_js_mime(client):
     r = client.get("/")
-    assert r.status_code == 200 and b"NOT FOR NAVIGATION" in r.content
+    assert r.status_code == 200 and b'id="map"' in r.content and b"NOT FOR NAVIGATION" not in r.content
     assert client.get("/app.js").headers["content-type"].startswith("text/javascript")
     assert client.get("/vendor/maplibre-gl/maplibre-gl.mjs").headers["content-type"].startswith("text/javascript")
     assert client.get("/sw.js").status_code == 200
@@ -126,6 +126,21 @@ def test_cors_exposes_range_headers(client):
     assert "content-range" in r.headers["access-control-expose-headers"].lower()
     r = client.get(f"/packs/{PACK}/{TILE}", headers={"Origin": "https://evil.example", "Range": "bytes=0-3"})
     assert "access-control-allow-origin" not in r.headers
+
+
+def test_cors_allows_the_viewer_pages_origin_and_pna_preflight(client):
+    """The viewer installed from GitHub Pages downloads packs from the LAN server (decision 0011)."""
+    pages = "https://pr9r77kvmb-eng.github.io"
+    r = client.get(f"/packs/{PACK}/{TILE}", headers={"Origin": pages, "Range": "bytes=0-3"})
+    assert r.status_code == 206 and r.headers["access-control-allow-origin"] == pages
+    r = client.get(f"/packs/{PACK}/{TILE}", headers={"Origin": "https://other.github.io", "Range": "bytes=0-3"})
+    assert "access-control-allow-origin" not in r.headers
+    r = client.options(f"/packs/{PACK}/{TILE}", headers={
+        "Origin": pages, "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "range",
+        "Access-Control-Request-Private-Network": "true"})
+    assert r.status_code == 200
+    assert r.headers["access-control-allow-origin"] == pages
+    assert r.headers["access-control-allow-private-network"] == "true"
 
 
 def test_public_clients_refused(packs):
