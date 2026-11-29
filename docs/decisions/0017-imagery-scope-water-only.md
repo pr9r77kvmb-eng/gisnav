@@ -18,9 +18,13 @@ item O1 asked for imagery over the lakes around Jackson and Yellowstone.
 - greater-yellowstone: lake imagery (Jackson, Jenny, Yellowstone, Leigh, String, Phelps, Lewis, Shoshone, Heart,
   Palisades and the other lakes in the inland-water layer). NAIP clipped to the lake polygons, with alpha outside
   the water.
-- Defaults until the owner says otherwise:
-  - lake imagery uses the shallow cap, z17 WebP q85;
-  - lakes smaller than a minimum area are skipped (threshold set with the size estimate);
+- Zoom and quality (owner, 2026-11-29: "closer zoom", "WebP q90 should do it"):
+  - max zoom = the source's native detail, replacing the 0007 shallow cap of z17. NAIP Florida 2025 is 0.3 m, so
+    SF shallow water and lakes go to z19 (0.27 m/px at 25 N). NAIP Wyoming 2024 is 0.6 m, so GY lakes go to z18
+    (0.43 m/px at 44 N). Gap-fill sources stop at their own native zoom (Sentinel-2 10 m: z14); MapLibre overzooms
+    above.
+  - encoding WebP q90 with alpha for all water imagery (0007 had q85).
+  - lakes smaller than a minimum area are skipped (threshold set with the size estimate).
   - before any download, the next session reports area, estimated download and pack size, and gets a go-ahead
     (budget guard).
 - Both layers ship through GISNAV_OPTIONAL_LAYERS / the Imagery group, off by default in the style.
@@ -30,6 +34,9 @@ item O1 asked for imagery over the lakes around Jackson and Yellowstone.
   Rejected by the owner.
 
 ## Consequences
-- Pack sizes drop well below the 0007 targets (SF about 1.1 GB, GY about 1.8 GB). New estimates come at the C
-  checkpoint.
+- Size: each zoom step costs about 3.3-4x (0007), so z19 makes SF water imagery several GB. A rough guess, not
+  measured: the NAIP-covered shallow area alone is about 8 GB at q85; q90 is perhaps 1.3-1.5x that. A Biscayne Bay
+  pilot at z18/z19 q90 measures the real density before the full estimate, and the budget-guard checkpoint follows.
+  Layers over 1.9 GiB are split by zoom band or sub-area (C1).
+- The phone download grows accordingly; Storage shows usage and quota before and after.
 - The imagery group needs a lake mask (from the inland-water `water` polygons) beside the shallow mask.

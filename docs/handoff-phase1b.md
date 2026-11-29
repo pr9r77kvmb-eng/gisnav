@@ -66,8 +66,9 @@ docs/decisions/0011, 0013-0016.
    after acceptance), 0015, 0016.
 5. A3 answered by the owner on 2026-11-29: "shallow water imagery and lakes only on both packs. No need for land
    sat imagery at all." Recorded in decision 0017 (PROPOSED). Build no land imagery.
-6. O1 (lake imagery) is now part of 0017. Still open: the lake zoom (default z17 WebP q85, as shallow) and the
-   minimum lake size. Bring both with the size estimate to the C checkpoint.
+6. O1 (lake imagery) is now part of 0017. Owner set: max zoom = native source detail (SF z19, GY lakes z18) and
+   WebP q90. Still open: the minimum lake size. Run a Biscayne Bay pilot at z18/z19 q90 first, then bring the
+   measured sizes to the C checkpoint (budget guard).
 
 ## Next tasks (numbered; each ends at a natural break with its check)
 1. **B4 web tracking**, in src/gisnav/viewer/tracks.js. Add it to the sw.js SHELL list and run
