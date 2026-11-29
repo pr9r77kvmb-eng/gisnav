@@ -111,3 +111,7 @@ Times are local (Windows laptop clock), taken from the matching commit times. De
   a partial GeoTIFF that was cached as complete (exceptions now on, every window checksum-decoded before the atomic
   rename). The resumed SF build then finished (pack 104.8 MB, same size as the main pack). A fresh run into an empty
   D:\gisnav-clean2 started 19:05 for the acceptance check.
+- 19:25 Independent hazard completeness check (raw ENC, own code): 3316 finest-band hazards. Present at z10-14: 3315
+  (1 WRECKS missing at -80.1444, 25.65, US4FL2AI). Missing at z8: 1017; z6: 2828; z4: 2948. This breaks the owner rule
+  "hazards visible at every zoom": the earlier test was circular. A fix agent is working on it. Also 321 hazards exist
+  only in a coarser band inside finer coverage where the finer cell shows none within 100 m (dropped by design).
