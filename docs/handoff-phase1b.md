@@ -64,10 +64,10 @@ docs/decisions/0011, 0013-0016.
    expires about 2026-12-06. Remind the owner.
 4. Decisions to accept, edit or reject: 0011, 0013, 0014 (hosting; CLAUDE.md data-quarantine wording changes only
    after acceptance), 0015, 0016.
-5. A3 question: build land z15 imagery for both regions (about 0.4 GB SF, 1.4 GB GY) or shallow imagery only?
-   Default: build per 0007 as an optional layer, off by default.
-6. Owner list item O1: GY lake imagery (NAIP clipped to lakes at a higher zoom). Agree the zoom and size before
-   building.
+5. A3 answered by the owner on 2026-11-29: "shallow water imagery and lakes only on both packs. No need for land
+   sat imagery at all." Recorded in decision 0017 (PROPOSED). Build no land imagery.
+6. O1 (lake imagery) is now part of 0017. Still open: the lake zoom (default z17 WebP q85, as shallow) and the
+   minimum lake size. Bring both with the size estimate to the C checkpoint.
 
 ## Next tasks (numbered; each ends at a natural break with its check)
 1. **B4 web tracking**, in src/gisnav/viewer/tracks.js. Add it to the sw.js SHELL list and run
@@ -89,8 +89,9 @@ docs/decisions/0011, 0013-0016.
    - O2 offline search, from a per-pack name index written by the pipeline. Tell the owner what it can and cannot
      find.
    - The iOS StyleResolver needs the presets too. Ask before pushing ios/.
-4. **C full packs and complete shallow imagery**: the size, source and coverage checkpoint comes before any
-   download (budget guard). Gap-fill order:
+4. **C full packs and water imagery (decision 0017: no land imagery)**:
+   - SF: shallow mask plus lakes. GY: lakes only. Build a lake mask from the inland-water `water` polygons.
+   - The size, source and coverage checkpoint comes before any download (budget guard). Gap-fill order:
    1. NOAA NGS/OCM ortho mosaics;
    2. USGS coastal orthomosaics;
    3. a Sentinel-2 composite.
