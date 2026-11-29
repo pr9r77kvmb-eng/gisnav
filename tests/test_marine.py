@@ -80,6 +80,31 @@ def test_clip_no_double_drawing_synthetic():
     assert abs(c.geometry.iloc[0].area - 96) < 1e-9
 
 
+def test_seam_hazard_on_finer_cell_edge_is_kept():
+    """A band-4 wreck exactly on the seam between two band-5 cells that neither charts must survive (real case:
+    US4FL2AI wreck at -80.144444 25.65 on the US5FL5MO / US5MIABC edge); one strictly inside a band-5 cell, or
+    duplicated by a band-5 hazard within 10 m, must not. (A point on the OUTER edge of finer coverage is already kept
+    by the clip: the coarser band's region is closed.)"""
+    import geopandas as gpd
+    import pandas as pd
+    covr = gpd.GeoDataFrame({"cell": ["C4", "C5a", "C5b"], "band": [4, 5, 5], "CATCOV": [1, 1, 1]},
+                            geometry=[box(-1, -1, 3, 3), box(0, 0, 1, 1), box(0, 1, 1, 2)], crs="EPSG:4326")
+    clipbox = box(-2, -2, 4, 4)
+    cov = bands.coverage(covr, clipbox)
+    cells = bands.cell_coverage(covr, clipbox)
+    pts = [shapely.Point(0.5, 1.0),        # 0 band 4 on the 5a/5b seam, no band-5 copy  -> keep
+           shapely.Point(0.5, 0.5),        # 1 band 4 inside 5a                           -> drop
+           shapely.Point(0.3, 1.0),        # 2 band 4 on the seam, band-5 copy 5 m away    -> drop (duplicate)
+           shapely.Point(2.0, 2.0),        # 3 band 4 outside band 5                       -> kept by the clip
+           shapely.Point(0.3, 1.0 - 4.5e-5)]   # 4 band 5 copy of #2
+    raw = gpd.GeoDataFrame({"band": [4, 4, 4, 4, 5], "cell": ["C4"] * 4 + ["C5a"]}, geometry=pts, crs="EPSG:4326")
+    finest = bands.show_regions(cov, sorted(cov, reverse=True))
+    fine = pd.concat([bands.clip(raw[raw["band"] == b], reg) for b, reg in finest.items()])
+    assert sorted(fine.index) == [3, 4]               # the clip alone loses the seam wreck
+    seam = bands.seam_hazards(raw, fine, cells, clipbox)
+    assert list(seam.index) == [0]
+
+
 def test_overscale_zoom():
     # lat 25: z13 ~1:31k, z14 ~1:15.5k, z15 ~1:7.7k
     assert bands.overscale_zoom(12000, 25) == 15
@@ -236,30 +261,150 @@ def test_no_lnam_from_two_bands_at_any_zoom():
             assert not two, f"{name} z{z}: {len(two)} LNAMs drawn from two bands"
 
 
+RAW_CELLS = paths.DATA / "raw" / "noaa-enc" / "cells"
+HAZ_CLASSES = ("WRECKS", "OBSTRN", "UWTROC")
+HAZ_MERGE_M = 30.0
+_RAW_HAZ: list = []
+R_MERC = 6378137.0
+
+
+def _merc(c):
+    """(N, 2) lon/lat -> EPSG:3857 metres."""
+    c = np.asarray(c, dtype=float)
+    return np.c_[R_MERC * np.radians(c[:, 0]), R_MERC * np.log(np.tan(np.pi / 4 + np.radians(c[:, 1]) / 2))]
+
+
+def _raw_hazards() -> list:
+    """Expected hazards, read straight from the raw .000 cells with OGR (independent of gisnav.marine):
+    every WRECKS / OBSTRN / UWTROC whose representative point lies in the region box and is not strictly inside
+    the M_COVR CATCOV=1 coverage of a cell of a finer band; then merged within 30 m, finest band first.
+    Returns [(class, band, cell, geometry_lonlat, rep_point)]."""
+    if _RAW_HAZ:
+        return _RAW_HAZ
+    import math
+    from collections import defaultdict
+
+    from osgeo import gdal
+    from shapely import wkb
+    gdal.UseExceptions()
+    w, s, e, n = regions.get(REGION).box.bbox
+    reg = box(w, s, e, n)
+    cov, haz = [], []
+    for f in sorted(RAW_CELLS.glob("*/ENC_ROOT/*/*.000")):
+        name, band = f.stem, int(f.stem[2])
+        ds = gdal.OpenEx(str(f), gdal.OF_VECTOR, open_options=["SPLIT_MULTIPOINT=ON", "RETURN_PRIMITIVES=OFF",
+                                                                "UPDATES=APPLY"])
+        polys = []
+        lyr = ds.GetLayerByName("M_COVR")
+        for ft in (lyr or []):
+            if ft.GetField("CATCOV") == 1 and ft.GetGeometryRef() is not None:
+                polys.append(wkb.loads(bytes(ft.GetGeometryRef().ExportToWkb())))
+        if polys:
+            u = shapely.union_all(shapely.make_valid(np.asarray(polys, dtype=object)))
+            shapely.prepare(u)
+            cov.append((band, u))
+        for cls in HAZ_CLASSES:
+            lyr = ds.GetLayerByName(cls)
+            for ft in (lyr or []):
+                g = ft.GetGeometryRef()
+                if g is None:
+                    continue
+                geom = wkb.loads(bytes(g.ExportToWkb()))
+                if geom.is_empty:
+                    continue
+                rep = geom if geom.geom_type == "Point" else geom.representative_point()
+                if reg.covers(rep):
+                    haz.append((cls, band, name, geom, rep))
+        del ds
+    assert len(cov) > 100 and haz, f"raw ENC cells not found under {RAW_CELLS}"
+    kept = [h for h in haz if not any(cb > h[1] and cg.contains(h[4]) for cb, cg in cov)]
+    kept.sort(key=lambda h: -h[1])
+    grid, out = defaultdict(list), []
+    for h in kept:
+        kx = 111320.0 * math.cos(math.radians(h[4].y))
+        x, y = h[4].x * kx, h[4].y * 110574.0
+        k = (int(x // HAZ_MERGE_M), int(y // HAZ_MERGE_M))
+        near = [q for dx in (-1, 0, 1) for dy in (-1, 0, 1) for q in grid[(k[0] + dx, k[1] + dy)]]
+        if any(math.hypot(x - u, y - v) <= HAZ_MERGE_M for u, v in near):
+            continue
+        grid[k].append((x, y))
+        out.append(h)
+    _RAW_HAZ.extend(out)
+    return _RAW_HAZ
+
+
+def _hazard_tile_points(z: int, tiles_needed: set) -> dict:
+    """{layer: (N, 2) array of EPSG:3857 coordinates} of every vertex of wrecks/obstrn/uwtroc in the given tiles."""
+    import gzip
+
+    import mapbox_vector_tile as mvt
+    import mercantile
+    from pmtiles.reader import MmapSource, Reader
+    pts = {c.lower(): [] for c in HAZ_CLASSES}
+
+    def flat(c):
+        if c and isinstance(c[0], (int, float)):
+            yield c
+        else:
+            for q in c:
+                yield from flat(q)
+    with PM.open("rb") as f:
+        rd = Reader(MmapSource(f))
+        for x, y in tiles_needed:
+            d = rd.get(z, x, y)
+            if not d:
+                continue
+            d = gzip.decompress(d) if d[:2] == b"\x1f\x8b" else d
+            t = mvt.decode(d, default_options={"y_coord_down": True})
+            b = mercantile.xy_bounds(x, y, z)
+            for name in pts:
+                L = t.get(name)
+                if not L:
+                    continue
+                ext = L.get("extent", 4096)
+                for feat in L["features"]:
+                    for px, py in flat(feat["geometry"]["coordinates"]):
+                        pts[name].append((b.left + (b.right - b.left) * px / ext,
+                                          b.top - (b.top - b.bottom) * py / ext))
+    return {k: np.asarray(v, dtype=float).reshape(-1, 2) for k, v in pts.items()}
+
+
 @pytest.mark.slow
 @needs_pack
-@pytest.mark.parametrize("layer", ["wrecks", "obstrn", "uwtroc"])
-def test_hazards_present_at_every_zoom(layer):
-    """Every hazard of the inspect GeoPackage is in the tile that contains it, at every zoom z3-z14."""
+@pytest.mark.skipif(not RAW_CELLS.exists(), reason="raw ENC cells not downloaded")
+@pytest.mark.parametrize("z", [4, 6, 8, 10, 12, 14])
+def test_hazards_from_raw_cells_present_at_zoom(z):
+    """Owner rule: rocks, wrecks and obstructions visible at every zoom. Every hazard from the raw cells (finest
+    band by M_COVR coverage, merged within 30 m) has a feature of its class in the tiles within max(50 m, 2 tile
+    units) of its charted geometry (exact Web-Mercator decoding of tile coordinates)."""
+    import math
+
     import mercantile
-    import pyogrio
-    cfg = bands.config()
-    feats = pyogrio.read_dataframe(WORK / "marine-full.gpkg", layer=layer,
-                                   columns=["lnam"])
-    d = _decoded()
-    for z in range(cfg["tile_minzoom"], cfg["tile_maxzoom"] + 1):
-        got = d.get(z, {}).get(layer, {})
-        missing = []
-        for lnam, g in zip(feats["lnam"], feats.geometry):
-            rec = got.get(lnam)
-            if rec is None:
-                missing.append(lnam)
-                continue
-            q = g if g.geom_type == "Point" else g.representative_point()   # area/line hazards carry a rep point
-            t = mercantile.tile(q.x, q.y, z)
-            if (t.x, t.y) not in rec[1]:
-                missing.append(lnam)
-        assert not missing, f"{layer} z{z}: {len(missing)} of {len(feats)} hazards missing, e.g. {missing[:3]}"
+    from scipy.spatial import cKDTree
+    haz = _raw_hazards()
+    unit = 2 * math.pi * R_MERC / 2 ** z / bands.config()["mvt_extent"]
+    need = set()
+    for h in haz:
+        t = mercantile.tile(h[4].x, h[4].y, z)
+        need |= {(t.x + dx, t.y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    pts = _hazard_tile_points(z, need)
+    trees = {k: cKDTree(v) if len(v) else None for k, v in pts.items()}
+    missing = []
+    for cls, band, cell, geom, rep in haz:
+        tol = max(50.0 / math.cos(math.radians(rep.y)), 2 * unit)      # Mercator metres
+        gm = shapely.transform(geom, _merc)
+        rm = _merc([[rep.x, rep.y]])[0]
+        tree = trees[cls.lower()]
+        ok = False
+        if tree is not None:
+            reach = tol + (0 if geom.geom_type == "Point" else shapely.hausdorff_distance(gm, shapely.Point(rm)))
+            for i in tree.query_ball_point(rm, reach):
+                if gm.distance(shapely.Point(pts[cls.lower()][i])) <= tol:
+                    ok = True
+                    break
+        if not ok:
+            missing.append((cls, band, cell, round(rep.x, 7), round(rep.y, 7)))
+    assert not missing, f"z{z}: {len(missing)} of {len(haz)} raw-cell hazards missing from the tiles: {missing[:5]}"
 
 
 @pytest.mark.slow

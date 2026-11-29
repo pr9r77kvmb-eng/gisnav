@@ -20,6 +20,21 @@ South Florida has 176 active cells: band 1: 1, band 2: 2, band 3: 8, band 4: 55,
 - Isolated dangers (WRECKS, OBSTRN, UWTROC) ignore the band map: at every zoom (z3-z14) they come from the finest
   band at each location, so a rock charted only in a harbour cell still shows at overview zooms. Still one band per
   location, so no duplicates. The style draws them with allow-overlap and no maxzoom, small at overview zooms.
+  Seam rule: the clip gives a location to the finest band whose coverage covers it, so a point exactly on the edge
+  between two finer cells is "covered" by the finer band even if neither finer cell charts it (south-florida: one
+  WRECKS of US4FL2AI at -80.144444 25.65, on the US5FL5MO / US5MIABC seam, was missing at every zoom). A point
+  hazard dropped by the clip comes back from its own band when no finer cell contains it in its interior and no
+  kept hazard of the same class lies within 10 m (`bands.seam_hazards`).
+- Coarse-band-only hazards: a hazard strictly inside a finer cell's coverage is not shown even where the finer cell
+  charts nothing near it; the finer cell is authoritative (as in ECDIS, which shows the larger-scale cell's
+  objects only). South-florida: 321 such hazards (146 OBSTRN, 113 WRECKS, 62 UWTROC; band 1: 26, 2: 44, 3: 118,
+  4: 133) have no finer-band hazard within 100 m; the nearest finer hazard is a median 337 m away (80 are over
+  1 km), i.e. mostly generalised or superseded positions. Not drawn, by design.
+- Hazard test (`tests/test_marine.py::test_hazards_from_raw_cells_present_at_zoom`, slow): reads WRECKS / OBSTRN /
+  UWTROC straight from the raw .000 cells with OGR, keeps those not strictly inside a finer cell's M_COVR
+  CATCOV=1, merges within 30 m, and requires 100 % present in the tiles at z4, 6, 8, 10, 12, 14 (same class,
+  within max(50 m, 2 tile units), tile coordinates decoded in Web Mercator; decoding them linearly in latitude
+  is off by ~160 m at z8 and gives false misses).
 - Soundings are not thinned in the data. Each zoom carries every sounding of the band shown there (bands are
   compiled for their scale). The style places shoaler soundings first (`symbol-sort-key` = depth) and drying heights
   before ordinary soundings (layer above), so sounding-vs-sounding collisions hide only deeper soundings. Labels drawn
