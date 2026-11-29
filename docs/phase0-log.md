@@ -122,3 +122,7 @@ Times are local (Windows laptop clock), taken from the matching commit times. De
   (bands.seam_hazards), +429 bytes. New slow test reads hazards from the raw .000 cells and requires 100 % presence at
   z4/6/8/10/12/14: passes. SF pack 0.1.6, 104.8 MB. The 321 coarse-only hazards stay dropped (finer cell authoritative,
   as in ECDIS; documented in 0003).
+- 19:47 Acceptance: fresh clean-cache build into empty D:\gisnav-clean2, one command per region: SF exit 0 in 1178 s,
+  GY exit 0 in 1556 s; 4.16 GB downloaded; manifests validate; layer sizes match the working packs (SF identical except
+  the later 429-byte marine seam fix; GY inland/land within 2 kB from later OSM/agency fetches).
+- 19:50 Full suite: 170 passed, 1 expected skip (GY has no marine layer), 124 s. Phase 0 report finalised.

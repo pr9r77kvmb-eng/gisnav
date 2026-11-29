@@ -8,8 +8,8 @@ number: docs/phase0-log.md (timeline, defaults), docs/phase0-size-report.md (siz
 
 | goal | verdict | evidence |
 | --- | --- | --- |
-| 1. Free data fetched, clipped, processed, packaged | **GO** | Both packs built and schema-valid: south-florida 0.1.5, 104.8 MB, 6 layers; greater-yellowstone 0.1.3, 380.5 MB, 6 layers. 23 sources, all keyless for what is used. 12.6 GB downloaded in total. CLEAN_BUILD_RESULT |
-| 2. NOAA S-57 rendered with a usable chart style | **GO** | 176 ENC cells (bands 1-5), best band per zoom, hazards always drawn, US lateral/cardinal symbols, light labels, overscale and CATZOC overlays, day/night. marine.pmtiles 31.6 MB. Screenshots: Key West harbor day/night, Biscayne Bay. HAZARD_CHECK_RESULT |
+| 1. Free data fetched, clipped, processed, packaged | **GO** | Both packs built and schema-valid: south-florida 0.1.6, 104.8 MB, 6 layers; greater-yellowstone 0.1.3, 380.5 MB, 6 layers. 23 sources, all keyless for what is used. 12.6 GB downloaded in total. From an empty cache on D: with one command each: SF 19.6 min, GY 25.9 min, 4.2 GB downloaded; layer sizes identical to the working packs (within 2 kB from OSM/agency data fetched later). That run found and fixed two clean-cache bugs. |
+| 2. NOAA S-57 rendered with a usable chart style | **GO** | 176 ENC cells (bands 1-5), best band per zoom, hazards always drawn, US lateral/cardinal symbols, light labels, overscale and CATZOC overlays, day/night. marine.pmtiles 31.6 MB. Screenshots: Key West harbor day/night, Biscayne Bay. Independent check from the raw cells: all 3316 finest-band hazards present at z4, z6, z8, z10, z12, z14 after one seam fix; now a permanent test. |
 | 3. Packs display on the iPhone over Wi-Fi from this laptop | **GO on desktop, phone untested** | LAN server with Range/ETag, HTTPS (mkcert); real packs render in Chromium over HTTPS with no style errors; service worker keeps viewed tiles offline (desktop). The iPhone steps (trust the CA, GPS dot, Wi-Fi-off test) are owner steps in docs/iphone-setup.md. |
 | 4. Native app built in the cloud, installed with a free Apple ID | **READY, not proven** | ios/ (SwiftUI + MapLibre Native 7.1.0, reads pmtiles://file:// per its source), XcodeGen spec, Actions workflow producing an unsigned IPA, install guide. Never compiled: the first workflow run is the compile check. |
 
@@ -22,7 +22,8 @@ number: docs/phase0-log.md (timeline, defaults), docs/phase0-size-report.md (siz
 - Web viewer: layer toggle and reorder, base/standard/full levels, day/night, tap-to-inspect, GPS dot, boat NMEA
   position and AIS targets over a WebSocket bridge, "Not for navigation" banner.
 - NMEA 0183/AIS codecs, LAN simulator (Biscayne Bay track + AIS targets), bridge; docs/nmea-input.md.
-- Tests: 166 passed, 1 expected skip (GY has no marine layer), including a 59 s end-to-end run on a tiny Biscayne box.
+- Tests: full suite passes with one expected skip (GY has no marine layer), including a 59 s end-to-end run on a tiny
+  Biscayne box and the raw-ENC hazard completeness test.
 
 ## Measured numbers that drive decisions
 
@@ -58,7 +59,8 @@ number: docs/phase0-log.md (timeline, defaults), docs/phase0-size-report.md (siz
 1. Owner: push to a private GitHub repo, run the iOS workflow, fix compile errors until an IPA installs via Sideloadly.
 2. On the phone: render one real pack offline in the native app (checks PMTiles + WebP), GPS dot, sync from laptop.
 3. Decide the caps (size report section 4) and build full-region imagery at the chosen caps (land z15 first).
-4. Hazard and duplicate-band checks from raw ENC as permanent tests (an independent check already ran in Phase 0).
+4. A duplicate-band test from raw ENC for lines and aids (hazards are covered; the LNAM test cannot see one object
+   charted in two bands).
 5. Robustness: all-water tiny bbox in terrain, Planetiler for OSM land tiles (8x faster), per-region style tuning
    (POI clutter, duplicated peak elevations from NPS labels).
 6. NMEA in the native app against the simulator; Bluetooth GNSS later.
