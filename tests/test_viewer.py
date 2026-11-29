@@ -401,7 +401,7 @@ def test_cross_origin_download_and_partial_update_keeps_old_version(browser, tmp
         page.locator("#st-remote button").first.click()
         page.wait_for_function("document.querySelector('#st-log').innerText.includes('the map keeps using v0.0.1')",
                                timeout=20000)
-        assert page.locator('#st-packs li[data-pack="fixture-tiny"] [data-pending]').is_visible()
+        page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"] [data-pending]', timeout=10000)
         page.click("#close-storage")
         page.reload()
         wait_ready(page)
@@ -414,6 +414,6 @@ def test_cross_origin_download_and_partial_update_keeps_old_version(browser, tmp
         page.wait_for_function("document.querySelector('#st-log').innerText.includes('v0.0.2: downloaded, every file checked')",
                                timeout=20000)
         page.wait_for_function("window.gisnav.state.manifest.pack_version === '0.0.2'", timeout=10000)
-        assert not page.locator('#st-packs li[data-pack="fixture-tiny"] [data-pending]').count()
+        page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"] [data-pending]', state="detached", timeout=10000)
         assert not [e for e in errors if "sha256" not in e], errors
         ctx.close()
