@@ -17,5 +17,5 @@ build. Work order follows docs/handoff-phase1.md section F; "Step" is the F step
 | A2 | Remove all disclaimers, both apps | owner (addendum) | viewer UI + pack style | Includes the manifest key `not_for_navigation`, removed now (owner, 2026-11-29); format 0.2.0; iOS reads 0.1.x and 0.2.x (decision 0013) | 2 | done in code and packs (SF 0.1.9, GY 0.1.4); iOS build needs push + re-sign |
 | B | Web viewer blank offline ("Response served by service worker is an error") | iPhone, 2026-11-29 | viewer UI | OPFS pack storage, shell-only service worker, stable GitHub Pages origin (addendum B, decision 0011) | 1 | built and tested headless (Chromium); WebKit full run on macOS CI after push; iPhone test (docs/iphone-setup.md G) open |
 | B4 | Web viewer tracking | owner (addendum) | viewer UI | Toggle, breadcrumbs, track list, GPX export (addendum B4) | 3 | open |
-| C2 | Trails on top, USGS topographic style | owner (addendum) | pack style | Addendum C2 | 2 | open |
+| C2 | Trails on top, USGS topographic style | owner (addendum) | pack style | Trail band 880-899, black dashes on light casing, difficulty by dash; US Topo colours (decision 0015) | 2 | done; packs SF 0.1.10, GY 0.1.5; screenshots *-before/*-after |
 | R1 | All-water tiny bbox fails in terrain instead of skipping | Phase 0 report | pipeline | Skip terrain when the land mask is empty | 6 | open |

@@ -189,8 +189,8 @@
     ]
    ],
    "paint": {
-    "line-color": "#b0835a",
-    "line-opacity": 0.7,
+    "line-color": "#b38659",
+    "line-opacity": 0.9,
     "line-width": [
      "interpolate",
      [
@@ -199,10 +199,12 @@
      [
       "zoom"
      ],
-     12,
+     11,
      0.4,
-     15,
-     0.8
+     14,
+     0.7,
+     16,
+     1.0
     ]
    },
    "metadata": {
@@ -221,8 +223,8 @@
     "index"
    ],
    "paint": {
-    "line-color": "#9a6b3f",
-    "line-opacity": 0.85,
+    "line-color": "#915828",
+    "line-opacity": 1,
     "line-width": [
      "interpolate",
      [
@@ -232,11 +234,11 @@
       "zoom"
      ],
      9,
-     0.5,
+     0.6,
      12,
-     0.9,
+     1.1,
      15,
-     1.5
+     1.8
     ]
    },
    "metadata": {
@@ -269,7 +271,7 @@
      " ft"
     ],
     "text-font": [
-     "Open Sans Regular"
+     "Open Sans Italic"
     ],
     "text-size": 10,
     "symbol-spacing": 350,
@@ -277,8 +279,8 @@
     "text-padding": 2
    },
    "paint": {
-    "text-color": "#7a5230",
-    "text-halo-color": "rgba(255,255,255,0.8)",
+    "text-color": "#834225",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1.2
    },
    "metadata": {

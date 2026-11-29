@@ -47,7 +47,7 @@
       30,
       "#f4f8fc"
      ],
-     "#c6dcef"
+     "#aecbf8"
     ],
     "fill-antialias": true
    },
@@ -96,7 +96,7 @@
     "charted"
    ],
    "paint": {
-    "line-color": "#6f95b8",
+    "line-color": "#89ace0",
     "line-width": [
      "interpolate",
      [
@@ -232,7 +232,7 @@
     ]
    ],
    "paint": {
-    "line-color": "#93b7d8",
+    "line-color": "#89ace0",
     "line-width": [
      "interpolate",
      [
@@ -283,7 +283,7 @@
     ]
    ],
    "paint": {
-    "line-color": "#93b7d8",
+    "line-color": "#89ace0",
     "line-dasharray": [
      3,
      2
@@ -340,8 +340,8 @@
       "class"
      ],
      "canal",
-     "#6f9cc8",
-     "#7fa9d0"
+     "#89ace0",
+     "#89ace0"
     ],
     "line-width": [
      "interpolate",
@@ -483,7 +483,7 @@
    },
    "paint": {
     "text-color": "#c62828",
-    "text-halo-color": "#ffffff",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1.2
    },
    "metadata": {
@@ -575,7 +575,7 @@
    },
    "paint": {
     "text-color": "#c62828",
-    "text-halo-color": "#ffffff",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1.2
    },
    "metadata": {
@@ -618,8 +618,8 @@
     "text-max-width": 8
    },
    "paint": {
-    "text-color": "#2d5a85",
-    "text-halo-color": "#ffffff",
+    "text-color": "#4f76b0",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1.2
    },
    "metadata": {
@@ -662,8 +662,8 @@
     "symbol-spacing": 400
    },
    "paint": {
-    "text-color": "#2d5a85",
-    "text-halo-color": "#ffffff",
+    "text-color": "#4f76b0",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1.2
    },
    "metadata": {
@@ -748,7 +748,7 @@
    },
    "paint": {
     "text-color": "#5a1f00",
-    "text-halo-color": "#ffffff",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1.4
    },
    "metadata": {
@@ -827,7 +827,7 @@
    },
    "paint": {
     "text-color": "#20303f",
-    "text-halo-color": "#ffffff",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1
    },
    "metadata": {
@@ -898,7 +898,7 @@
    },
    "paint": {
     "text-color": "#20303f",
-    "text-halo-color": "#ffffff",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1
    },
    "metadata": {
@@ -940,7 +940,7 @@
    },
    "paint": {
     "text-color": "#20303f",
-    "text-halo-color": "#ffffff",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1
    },
    "metadata": {

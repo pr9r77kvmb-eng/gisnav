@@ -240,3 +240,26 @@ def test_no_duplicate_campsites(region):
             if merge.is_dup("campsites", recs[a], recs[b], float(np.hypot(*(xy[a] - xy[b]))))
             or merge.is_dup("campsites", recs[b], recs[a], float(np.hypot(*(xy[a] - xy[b]))))]
     assert not dups, dups[:10]
+
+
+def test_trails_draw_above_every_non_label_layer():
+    """Addendum C2 / decision 0015: trail lines sit in their own z-order band (880-899), above every fill and line
+    of every fragment (land cover, hillshade, contours, imagery, ownership, boundaries, roads, rail, marine areas and
+    lines), below hazard/aid symbols (900+) and labels (1000+). No other layer shares the band, so the web viewer's
+    group reorder (which only reorders within a band) cannot move trails under anything."""
+    from gisnav import style as gstyle
+    frags = gstyle.load_fragments()
+    every = [(lyr["id"], lyr["metadata"]["gisnav:order"], lyr["type"]) for f in frags for lyr in f["layers"]]
+    trails = {i: o for i, o, _ in every if i in ("land-trail", "land-trail-casing", "land-trail-urban")}
+    assert set(trails) == {"land-trail", "land-trail-casing", "land-trail-urban"}
+    assert all(880 <= o < 900 for o in trails.values()), trails
+    others = [(i, o, t) for i, o, t in every if i not in trails]
+    assert not [x for x in others if 880 <= x[1] < 900], "another layer shares the trail band"
+    above = [(i, o, t) for i, o, t in others if o >= 900]
+    assert all(t == "symbol" or i in ("marine-overscale", "marine-m-qual", "inland-hazards-line") for i, o, t in above), above
+    # The composed style (what both apps load, in order) puts trails after every lower-band layer.
+    srcs = {s for f in frags for s in f["sources"]}
+    st = gstyle.compose("t", "day", srcs)
+    idx = {lyr["id"]: n for n, lyr in enumerate(st["layers"])}
+    lowest_trail = min(idx[i] for i in trails)
+    assert all(idx[i] < lowest_trail for i, o, _ in others if o < 880 and i in idx)

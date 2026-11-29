@@ -20,8 +20,10 @@ FONT = ["Open Sans Regular"]
 FONT_I = ["Open Sans Italic"]
 FONT_B = ["Open Sans Semibold"]
 
-DAY = {"water": "#c6dcef", "shore": "#6f95b8", "river": "#7fa9d0", "stream": "#93b7d8", "canal": "#6f9cc8",
-       "route": "#7a4fa3", "label_water": "#2d5a85", "halo": "#ffffff", "text": "#20303f",
+# Water colours from the USGS US Topo hydrography specification (stream line 137,172,224; area fill 174,203,248;
+# label 101,137,191, halo 240,240,240). Depth-shaded lakes keep the depth bands.
+DAY = {"water": "#aecbf8", "shore": "#89ace0", "river": "#89ace0", "stream": "#89ace0", "canal": "#89ace0",
+       "route": "#7a4fa3", "label_water": "#4f76b0", "halo": "#f0f0f0", "text": "#20303f",
        "manatee": "#e08a1e", "closed": "#c62828", "park": "#7a4fa3", "restricted": "#d4a017",
        "bridge_text": "#5a1f00", "hazard": "#c62828"}
 NIGHT = {"water": "#14222f", "shore": "#3a5670", "river": "#2c4a66", "stream": "#28425b", "canal": "#2f5575",

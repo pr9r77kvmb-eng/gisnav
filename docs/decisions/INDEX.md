@@ -14,3 +14,4 @@
 | 0010 | [Position source priority](0010-position-source-priority.md) | ACCEPTED | 2026-11-28 |
 | 0011 | [Web viewer offline: packs in OPFS, shell-only service worker, GitHub Pages origin](0011-web-viewer-offline-storage.md) | PROPOSED | 2026-11-29 |
 | 0013 | [Remove "Not for navigation" disclaimers; pack format 0.2.0](0013-remove-disclaimers.md) | PROPOSED | 2026-11-29 |
+| 0015 | [USGS topo visual style and trail priority](0015-usgs-topo-style-and-trail-priority.md) | PROPOSED | 2026-11-29 |

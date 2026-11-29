@@ -26,26 +26,26 @@
       "class"
      ],
      "forest",
-     "#cfe2bf",
+     "#dcedcc",
      "scrub",
-     "#dde8c6",
+     "#e6f1da",
      "grass",
-     "#e7efcf",
+     "#eef4e3",
      "rock",
-     "#e3ddd4",
+     "#ecebe6",
      "ice",
-     "#eef6fa",
+     "#f2f8fb",
      "wetland",
-     "#d4e5dc",
+     "#dfeee8",
      "sand",
-     "#f1e8cc",
+     "#f4efdc",
      "farmland",
-     "#eeeddc",
+     "#f3f3ea",
      "developed",
-     "#e6e0da",
-     "#e9ecdc"
+     "#efedea",
+     "#f1f3ea"
     ],
-    "fill-opacity": 0.85,
+    "fill-opacity": 1,
     "fill-antialias": false
    }
   },
@@ -673,7 +673,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#9a8f80",
+    "line-color": "#fbfaf6",
     "line-gap-width": [
      "interpolate",
      [
@@ -742,7 +742,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#ffffff",
+    "line-color": "#2e2e2e",
     "line-width": [
      "interpolate",
      [
@@ -752,10 +752,12 @@
      [
       "zoom"
      ],
+     11,
+     0.5,
      13,
-     0.4,
-     14,
-     2
+     0.9,
+     16,
+     2.2
     ],
     "line-opacity": [
      "case",
@@ -818,7 +820,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#9a8f80",
+    "line-color": "#fbfaf6",
     "line-gap-width": [
      "interpolate",
      [
@@ -889,7 +891,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#ffffff",
+    "line-color": "#2e2e2e",
     "line-width": [
      "interpolate",
      [
@@ -902,9 +904,9 @@
      11,
      0.5,
      13,
-     1.4,
-     14,
-     3.5
+     0.9,
+     16,
+     2.2
     ],
     "line-opacity": [
      "case",
@@ -967,7 +969,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#9a8f80",
+    "line-color": "#2e2e2e",
     "line-gap-width": [
      "interpolate",
      [
@@ -1116,7 +1118,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#9a8f80",
+    "line-color": "#822929",
     "line-gap-width": [
      "interpolate",
      [
@@ -1187,7 +1189,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#fbe4a6",
+    "line-color": "#c96767",
     "line-width": [
      "interpolate",
      [
@@ -1265,7 +1267,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#9a8f80",
+    "line-color": "#822929",
     "line-gap-width": [
      "interpolate",
      [
@@ -1336,7 +1338,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#f6d185",
+    "line-color": "#c96767",
     "line-width": [
      "interpolate",
      [
@@ -1414,7 +1416,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#9a8f80",
+    "line-color": "#822929",
     "line-gap-width": [
      "interpolate",
      [
@@ -1485,7 +1487,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#f0b86e",
+    "line-color": "#af4b4c",
     "line-width": [
      "interpolate",
      [
@@ -1563,7 +1565,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#9a8f80",
+    "line-color": "#822929",
     "line-gap-width": [
      "interpolate",
      [
@@ -1634,7 +1636,7 @@
     "line-join": "round"
    },
    "paint": {
-    "line-color": "#e8a25a",
+    "line-color": "#af4b4c",
     "line-width": [
      "interpolate",
      [
@@ -1696,7 +1698,7 @@
     1
    ],
    "paint": {
-    "line-color": "#b8ada0",
+    "line-color": "#6e6e6e",
     "line-width": 2,
     "line-dasharray": [
      2,
@@ -1785,8 +1787,8 @@
        ]
       ]
      ],
-     "#6b3f1d",
-     "#8f6a3e"
+     "#1f1f1f",
+     "#3d3d3d"
     ],
     "line-width": [
      "interpolate",
@@ -1916,7 +1918,7 @@
     "rail"
    ],
    "paint": {
-    "line-color": "#8a8a8a",
+    "line-color": "#2e2e2e",
     "line-width": [
      "interpolate",
      [
@@ -1943,7 +1945,7 @@
    "source": "land",
    "source-layer": "trails",
    "metadata": {
-    "gisnav:order": 740,
+    "gisnav:order": 885,
     "gisnav:group": "trails",
     "gisnav:display": "full"
    },
@@ -1964,8 +1966,20 @@
    ],
    "minzoom": 13,
    "paint": {
-    "line-color": "#8c7f73",
-    "line-width": 1,
+    "line-color": "#4d4d4d",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     0.8,
+     16,
+     1.6
+    ],
     "line-dasharray": [
      2,
      1.5
@@ -1973,12 +1987,12 @@
    }
   },
   {
-   "id": "land-trail",
+   "id": "land-trail-casing",
    "type": "line",
    "source": "land",
    "source-layer": "trails",
    "metadata": {
-    "gisnav:order": 745,
+    "gisnav:order": 880,
     "gisnav:group": "trails",
     "gisnav:display": "base"
    },
@@ -2000,80 +2014,86 @@
      ]
     ]
    ],
-   "minzoom": 10,
+   "minzoom": 9,
    "layout": {
-    "line-join": "round"
+    "line-join": "round",
+    "line-cap": "round"
    },
    "paint": {
-    "line-color": [
-     "case",
-     [
-      ">=",
-      [
-       "to-number",
-       [
-        "get",
-        "difficulty"
-       ],
-       0
-      ],
-      4
-     ],
-     "#1a1a1a",
-     [
-      "==",
-      [
-       "to-number",
-       [
-        "get",
-        "difficulty"
-       ],
-       0
-      ],
-      3
-     ],
-     "#7a1111",
-     [
-      "==",
-      [
-       "to-number",
-       [
-        "get",
-        "difficulty"
-       ],
-       0
-      ],
-      2
-     ],
-     "#b8231b",
-     [
-      "==",
-      [
-       "to-number",
-       [
-        "get",
-        "difficulty"
-       ],
-       0
-      ],
-      1
-     ],
-     "#c8551d",
-     "#a4471f"
-    ],
+    "line-color": "#f6f4ec",
+    "line-opacity": 0.8,
     "line-width": [
      "interpolate",
      [
       "exponential",
-      1.5
+      1.4
      ],
      [
       "zoom"
      ],
-     10,
-     0.8,
+     9,
+     2.6,
+     11,
+     3.6,
      14,
-     2.2
+     5.6,
+     16,
+     7.6
+    ]
+   }
+  },
+  {
+   "id": "land-trail",
+   "type": "line",
+   "source": "land",
+   "source-layer": "trails",
+   "metadata": {
+    "gisnav:order": 890,
+    "gisnav:group": "trails",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "!",
+    [
+     "in",
+     [
+      "get",
+      "subclass"
+     ],
+     [
+      "literal",
+      [
+       "footway",
+       "cycleway",
+       "steps"
+      ]
+     ]
+    ]
+   ],
+   "minzoom": 9,
+   "layout": {
+    "line-join": "round",
+    "line-cap": "butt"
+   },
+   "paint": {
+    "line-color": "#141414",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.4
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     0.8,
+     11,
+     1.5,
+     14,
+     2.8,
+     16,
+     4.2
     ],
     "line-dasharray": [
      "case",
@@ -2092,15 +2112,53 @@
      [
       "literal",
       [
-       1,
-       1.5
+       0.4,
+       1.6
+      ]
+     ],
+     [
+      "==",
+      [
+       "to-number",
+       [
+        "get",
+        "difficulty"
+       ],
+       0
+      ],
+      3
+     ],
+     [
+      "literal",
+      [
+       1.1,
+       1.3
+      ]
+     ],
+     [
+      "==",
+      [
+       "to-number",
+       [
+        "get",
+        "difficulty"
+       ],
+       0
+      ],
+      2
+     ],
+     [
+      "literal",
+      [
+       2.2,
+       1.4
       ]
      ],
      [
       "literal",
       [
-       3,
-       1.5
+       3.4,
+       1.4
       ]
      ]
     ]
@@ -2152,8 +2210,8 @@
     "text-max-angle": 30
    },
    "paint": {
-    "text-color": "#555",
-    "text-halo-color": "#ffffff",
+    "text-color": "#1a1a1a",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1.5
    }
   },
@@ -2220,7 +2278,7 @@
     "has",
     "name"
    ],
-   "minzoom": 13,
+   "minzoom": 12,
    "layout": {
     "symbol-placement": "line",
     "text-field": [
@@ -2228,14 +2286,20 @@
      "name"
     ],
     "text-font": [
-     "Open Sans Italic"
+     "Open Sans Regular"
     ],
-    "text-size": 10.5
+    "text-size": 11,
+    "symbol-spacing": 300,
+    "text-max-angle": 30,
+    "text-offset": [
+     0,
+     0.9
+    ]
    },
    "paint": {
-    "text-color": "#7a2a12",
-    "text-halo-color": "#ffffff",
-    "text-halo-width": 1.5
+    "text-color": "#1a1a1a",
+    "text-halo-color": "#f0f0f0",
+    "text-halo-width": 1.6
    }
   },
   {
@@ -2960,10 +3024,10 @@
       "island",
       "islet"
      ],
-     "#5b5040",
-     "#2b2620"
+     "#3a3a3a",
+     "#111111"
     ],
-    "text-halo-color": "#ffffff",
+    "text-halo-color": "#f0f0f0",
     "text-halo-width": 1.8
    }
   }
@@ -3045,16 +3109,16 @@
    "line-color": "#4f4a57"
   },
   "land-road-service-casing": {
-   "line-color": "#1a1917"
+   "line-color": "#101418"
   },
   "land-road-service": {
-   "line-color": "#38352f"
+   "line-color": "#4a4741"
   },
   "land-road-minor-casing": {
-   "line-color": "#1a1917"
+   "line-color": "#101418"
   },
   "land-road-minor": {
-   "line-color": "#403d39"
+   "line-color": "#57534c"
   },
   "land-road-tertiary-casing": {
    "line-color": "#1a1917"
@@ -3066,25 +3130,25 @@
    "line-color": "#1a1917"
   },
   "land-road-secondary": {
-   "line-color": "#5c513f"
+   "line-color": "#6e3838"
   },
   "land-road-primary-casing": {
    "line-color": "#1a1917"
   },
   "land-road-primary": {
-   "line-color": "#6d5a3b"
+   "line-color": "#7d3e3e"
   },
   "land-road-trunk-casing": {
    "line-color": "#1a1917"
   },
   "land-road-trunk": {
-   "line-color": "#7d5a33"
+   "line-color": "#8a4444"
   },
   "land-road-motorway-casing": {
    "line-color": "#1a1917"
   },
   "land-road-motorway": {
-   "line-color": "#8a5a2e"
+   "line-color": "#8a4444"
   },
   "land-road-tunnel": {
    "line-color": "#4a4640"
@@ -3153,68 +3217,13 @@
    ]
   },
   "land-rail": {
-   "line-color": "#555555"
+   "line-color": "#6a6a6a"
   },
   "land-trail-urban": {
-   "line-color": "#5a524a"
+   "line-color": "#8a857c"
   },
   "land-trail": {
-   "line-color": [
-    "case",
-    [
-     ">=",
-     [
-      "to-number",
-      [
-       "get",
-       "difficulty"
-      ],
-      0
-     ],
-     4
-    ],
-    "#c9c9c9",
-    [
-     "==",
-     [
-      "to-number",
-      [
-       "get",
-       "difficulty"
-      ],
-      0
-     ],
-     3
-    ],
-    "#c46a5f",
-    [
-     "==",
-     [
-      "to-number",
-      [
-       "get",
-       "difficulty"
-      ],
-      0
-     ],
-     2
-    ],
-    "#b5584c",
-    [
-     "==",
-     [
-      "to-number",
-      [
-       "get",
-       "difficulty"
-      ],
-      0
-     ],
-     1
-    ],
-    "#a8673e",
-    "#9a6043"
-   ]
+   "line-color": "#e2ddd2"
   },
   "land-road-label": {
    "text-color": "#aaa",
@@ -3225,7 +3234,7 @@
    "text-halo-color": "#101418"
   },
   "land-trail-label": {
-   "text-color": "#c08a70",
+   "text-color": "#d8d2c4",
    "text-halo-color": "#101418"
   },
   "land-protected-label": {
@@ -3261,6 +3270,10 @@
   "land-place": {
    "text-color": "#d6cfc4",
    "text-halo-color": "#101418"
+  },
+  "land-trail-casing": {
+   "line-color": "#101418",
+   "line-opacity": 0.6
   }
  }
 }

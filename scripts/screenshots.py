@@ -29,6 +29,9 @@ VIEWS = {
     "gy-z8-region": ("greater-yellowstone", 8, 43.95, -110.25, "day", "standard"),
     "gy-z11-tetons": ("greater-yellowstone", 11, 43.74, -110.80, "day", "standard"),
     "gy-z14-jenny-lake": ("greater-yellowstone", 14, 43.755, -110.73, "day", "full"),
+    # C2 (USGS topo style) before/after set; "+img" = the Imagery group switched on.
+    "sf-z13-key-largo+img": ("south-florida", 13, 25.10, -80.43, "day", "full"),
+    "gy-z11-tetons-night": ("greater-yellowstone", 11, 43.74, -110.80, "night", "standard"),
 }
 
 
@@ -40,8 +43,10 @@ def free_port() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only")
+    ap.add_argument("--only", help="one view name, or a comma list")
+    ap.add_argument("--suffix", default="", help="appended to file names, e.g. -before")
     a = ap.parse_args()
+    only = set(a.only.split(",")) if a.only else None
     OUT.mkdir(parents=True, exist_ok=True)
     port = free_port()
     server = uvicorn.Server(uvicorn.Config(create_app(), host="127.0.0.1", port=port, log_level="warning"))
@@ -52,9 +57,11 @@ def main() -> int:
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         for name, (pack, z, lat, lon, palette, level) in VIEWS.items():
-            if a.only and a.only != name:
+            if only and name not in only:
                 continue
             page = browser.new_page(viewport={"width": 1280, "height": 860})
+            if name.endswith("+img"):     # switch the Imagery group on before the app reads its prefs
+                page.add_init_script(f"localStorage.setItem('gisnav:groups:{pack}', JSON.stringify({{Imagery: true}}))")
             msgs = []
             page.on("console", lambda m, msgs=msgs: (m.type == "error" or "layers[" in m.text) and msgs.append(m.text))
             page.on("pageerror", lambda e, msgs=msgs: msgs.append(str(e)))
@@ -64,7 +71,7 @@ def main() -> int:
             page.wait_for_function("window.gisnav.map.loaded() && window.gisnav.map.areTilesLoaded()",
                                    timeout=120_000)
             time.sleep(1.5)
-            page.screenshot(path=str(OUT / f"{name}.png"))
+            page.screenshot(path=str(OUT / f"{name.replace('+', '-')}{a.suffix}.png"))
             errors[name] = msgs
             print(f"{name}: saved, console errors: {len(msgs)}", *msgs[:3], sep="\n  ")
             page.close()

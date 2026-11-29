@@ -20,7 +20,7 @@ def load_fragments(groups: list[str] | None = None) -> list[dict]:
 def compose(name: str, palette: str, available_sources: set[str], groups: list[str] | None = None,
             center: list[float] | None = None, zoom: float = 8) -> dict:
     """Merge fragments; keep only layers whose source is in available_sources; apply night overrides."""
-    bg = {"day": "#f2efe6", "night": "#101418"}[palette]
+    bg = {"day": "#fbfaf6", "night": "#101418"}[palette]
     style = {
         "version": 8, "name": f"{name} ({palette})",
         "metadata": {"gisnav:palette": palette},
