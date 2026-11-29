@@ -67,7 +67,8 @@ docs/decisions/0011, 0013-0016.
 5. A3 answered by the owner on 2026-11-29: "shallow water imagery and lakes only on both packs. No need for land
    sat imagery at all." Recorded in decision 0017 (PROPOSED). Build no land imagery.
 6. O1 (lake imagery) is now part of 0017. Owner set: max zoom = native source detail (SF z19, GY lakes z18) and
-   WebP q90. Still open: the minimum lake size. Run a Biscayne Bay pilot at z18/z19 q90 first, then bring the
+   WebP q90, falling back to q85 if a pack does not fit within 80 % of the web app quota the iPhone reports
+   (Storage screen); ask if q85 does not fit either. Still open: the minimum lake size. Run a Biscayne Bay pilot at z18/z19 q90 first, then bring the
    measured sizes to the C checkpoint (budget guard).
 
 ## Next tasks (numbered; each ends at a natural break with its check)

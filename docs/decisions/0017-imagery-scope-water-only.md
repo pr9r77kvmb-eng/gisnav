@@ -24,6 +24,10 @@ item O1 asked for imagery over the lakes around Jackson and Yellowstone.
     (0.43 m/px at 44 N). Gap-fill sources stop at their own native zoom (Sentinel-2 10 m: z14); MapLibre overzooms
     above.
   - encoding WebP q90 with alpha for all water imagery (0007 had q85).
+  - fallback (owner, 2026-11-29): if a pack at q90 is too big to live in the web app's local storage, use q85.
+    Test: the pack's total size must fit within 80 % of the quota the iPhone Home Screen app reports (Storage
+    screen, "used X of Y", from the owner's iPhone test), together with the other pack. If not, rebuild that
+    pack's water imagery at q85. If q85 does not fit either, stop and ask.
   - lakes smaller than a minimum area are skipped (threshold set with the size estimate).
   - before any download, the next session reports area, estimated download and pack size, and gets a go-ahead
     (budget guard).
