@@ -6,7 +6,7 @@
 //   readable page.
 // BUILD is the sha256 (first 12 hex) of the shell files below except this one; scripts/stamp_sw.py updates it and
 // tests/test_viewer.py checks it, so any shell change ships a new cache.
-const BUILD = 'dfb2465d596e';
+const BUILD = '0ba314fa21f8';
 const CACHE = 'gisnav-shell-' + BUILD;
 const SHELL = [
   'index.html', 'offline.html', 'app.js', 'store.js', 'packio.js', 'packworker.js', 'style.css',
@@ -21,10 +21,21 @@ const SHELL_SET = new Set(SHELL.map(shellUrl));
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    // cache: 'reload' so the browser's HTTP cache cannot hand back an older file under the new version.
-    await cache.addAll(SHELL.map((rel) => new Request(shellUrl(rel), { cache: 'reload' })));
-    await self.skipWaiting();
+    // ?v=BUILD plus cache: 'reload': neither the browser cache nor the Pages CDN (max-age 600) can hand back an older
+    // file under the new version. Stored under the bare URL. Any failure fails the install; the old version stays.
+    await Promise.all(SHELL.map(async (rel) => {
+      const r = await fetch(new Request(`${shellUrl(rel)}?v=${BUILD}`, { cache: 'reload' }));
+      if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`);
+      await cache.put(shellUrl(rel), r);
+    }));
+    // First install: take over at once. An update waits until no page uses the old version (or the user taps
+    // "Update now" in Storage), so a running page never mixes old and new files.
+    if (!(await self.clients.matchAll({ includeUncontrolled: false })).length) await self.skipWaiting();
   })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'skipWaiting') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

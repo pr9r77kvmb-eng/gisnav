@@ -85,6 +85,28 @@ const deviceIndex = new Map();   // pack id -> {files: Map(path -> manifest entr
 
 // ----------------------------------------------------------------------------------------------- pack list
 
+// The page's own server is asked for packs only where one can exist (not on GitHub Pages), with a short timeout:
+// a weak or captive network must never hold up the stored packs.
+const SERVER_PROBE_MS = 1500;
+let serverPacks = [];
+async function probeServer() {
+  if (params.get('server') === '0' || /\.github\.io$/.test(location.hostname)) return [];
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), SERVER_PROBE_MS);
+  try {
+    const r = await fetch(new URL('packs', location.href).href, { cache: 'no-cache', signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const idx = await r.json();
+    state.serverHere = true;
+    return idx.packs || [];
+  } catch (e) {
+    state.serverHere = false;
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function refreshPacks() {
   const list = [];
   let local = [];
@@ -94,14 +116,8 @@ async function refreshPacks() {
   for (const r of local) {
     list.push({ id: r.id, name: r.name, pack_version: r.pack_version, total_bytes: r.total_bytes, where: 'device', record: r });
   }
-  if (params.get('server') !== '0') {
-    try {
-      const idx = await getJSON(new URL('packs', location.href).href);
-      state.serverHere = true;
-      for (const p of idx.packs || []) {
-        if (!list.some((x) => x.id === p.id && x.where === 'device')) list.push({ ...p, where: 'server' });
-      }
-    } catch (e) { state.serverHere = false; }
+  for (const p of serverPacks) {
+    if (!list.some((x) => x.id === p.id && x.where === 'device')) list.push({ ...p, where: 'server' });
   }
   state.packs = list;
   const sel = $('pack');
@@ -115,16 +131,28 @@ async function refreshPacks() {
   return list;
 }
 
+// iOS keeps a Home Screen app's storage apart from Safari's: packs stored in a Safari tab are invisible to the icon.
+const IOS_TAB = navigator.standalone === false;
+const TAB_NOTE = 'You are in a Safari tab. Add gisnav to the Home Screen first (Share > Add to Home Screen) and ' +
+  'store packs from the Home Screen app: it has its own storage, separate from Safari.';
+
 async function start() {
+  const want = params.get('pack') || pref('pack');
   await refreshPacks();
-  if (!state.packs.length) {
-    showPackMessage(null, 'No packs on this device yet. Download one from a pack server or import its files.');
+  // A stored pack opens at once, with no network; the server list (desktop checks) is merged in afterwards.
+  let pick = state.packs.find((p) => p.id === want) || state.packs[0];
+  const probe = probeServer().then((list) => { serverPacks = list; return refreshPacks(); });
+  if (!pick || (want && pick.id !== want && params.get('pack'))) {
+    await probe;
+    pick = state.packs.find((p) => p.id === want) || state.packs.find((p) => p.where === 'device') || state.packs[0];
+  }
+  if (!pick) {
+    showPackMessage(null, 'No packs on this device yet. Download one from a pack server or import its files.' +
+      (IOS_TAB ? ' ' + TAB_NOTE : ''));
     return;
   }
-  const want = params.get('pack') || pref('pack');
-  const pick = state.packs.find((p) => p.id === want && (p.where === 'device' || !params.get('pack')))
-    || state.packs.find((p) => p.id === want) || state.packs.find((p) => p.where === 'device') || state.packs[0];
   await loadPack(pick.where, pick.id, !HAD_CAMERA);
+  probe.then(() => { $('pack').value = `${state.packWhere}:${state.packId}`; });
 }
 
 // ----------------------------------------------------------------------------------------------- packs + style
@@ -146,9 +174,20 @@ function showPackMessage(pack, text) {
   document.body.dataset.packError = pack ? pack.id : 'none';
 }
 
+// A stored archive that cannot be read even after a fresh File handle: say which pack, offer fixes (once per load).
+let readErrorShown = false;
+function onArchiveReadError(packId, err) {
+  if (readErrorShown || state.packId !== packId || state.packWhere !== 'device') return;
+  readErrorShown = true;
+  store.getPack(packId).then((rec) => showPackMessage(rec,
+    `Pack "${(rec && rec.name) || packId}" cannot be read from storage (${err && (err.name || err.message)}). ` +
+    'Verify it in Storage, download it again or import its files.'));
+}
+
 async function loadPack(where, id, fit) {
   status('Loading ' + id + ' ...');
   hidePackMessage();
+  readErrorShown = false;
   delete document.body.dataset.packError;
   state.packId = id;
   state.packWhere = where;
@@ -168,8 +207,7 @@ async function loadPack(where, id, fit) {
     // Register every archive with the pmtiles protocol, backed by its OPFS file.
     for (const f of rec.manifest.files.filter((x) => x.path.endsWith('.pmtiles'))) {
       const key = `opfs/${id}/${f.path}`;
-      const src = new packio.BlobSource(key, await store.blobFile(f.sha256));
-      protocol.add(new pmtiles.PMTiles(src));
+      protocol.add(new pmtiles.PMTiles(new packio.BlobSource(key, f.sha256, (e) => onArchiveReadError(id, e))));
     }
     state.packUrl = null;
   } else {
@@ -205,6 +243,18 @@ async function loadStyle() {
   const m = state.manifest;
   const entry = m.styles.find((s) => s.palette === state.palette) || m.styles[0];
   const style = JSON.parse(await styleText(entry));
+  if (state.packWhere === 'device') {
+    // Every archive the style names must be in the pack: pmtiles would otherwise fall back to a network fetch.
+    const prefix = `pmtiles://opfs/${state.packId}/`;
+    const have = new Set(state.manifest.files.map((f) => f.path));
+    const lost = Object.values(style.sources).map((s) => s.url || '')
+      .filter((u) => u.startsWith(prefix) && !have.has(u.slice(prefix.length)));
+    if (lost.length) {
+      const rec = await store.getPack(state.packId);
+      showPackMessage(rec, `Pack "${state.packId}" style names files the pack does not have: ${lost.join(', ')}.`);
+      return;
+    }
+  }
   delete style.center; delete style.zoom; delete style.bearing; delete style.pitch;
   readLayers(style);
   arrange(style);
@@ -294,17 +344,20 @@ function moveGroup(from, to) {
   renderLayerList();
 }
 
-// An archive that fails to read while the map is open (blob removed, storage evicted): name the pack, offer fixes.
-let tileErrors = 0;
+// Storage read failures are reported by BlobSource (onArchiveReadError). Other map errors are only logged.
 map.on('error', (e) => {
   const msg = e && e.error ? (e.error.message || String(e.error)) : '';
   if (msg) console.warn('map:', msg);
-  if (state.packWhere === 'device' && e && e.sourceId && /NotFound|NotReadable|not in the pack|could not be found/i.test(msg)) {
-    if (++tileErrors === 3) {
-      store.getPack(state.packId).then((rec) => showPackMessage(rec,
-        `Pack "${(rec && rec.name) || state.packId}" cannot be read from storage (${msg}).`));
-    }
-  }
+});
+
+// iOS can drop the WebGL context of a suspended app; MapLibre normally restores it. If it does not, say so.
+map.getCanvas().addEventListener('webglcontextlost', () => {
+  const t = setTimeout(() => {
+    $('packmsg').innerHTML = '<p>The map display was reset by the system.</p><div class="row">' +
+      '<button type="button" onclick="location.reload()">Reload the map</button></div>';
+    $('packmsg').hidden = false;
+  }, 3000);
+  map.getCanvas().addEventListener('webglcontextrestored', () => clearTimeout(t), { once: true });
 });
 
 // ----------------------------------------------------------------------------------------------- tap-to-inspect
@@ -444,6 +497,9 @@ async function renderStorage() {
   const shell = (await caches.keys().catch(() => [])).filter((k) => k.startsWith('gisnav-shell-')).join(', ');
   $('st-version').textContent = `Viewer: ${shell || 'not stored offline yet'}. Packs and tracks are stored only on this device.`;
   $('st-server').value = $('st-server').value || pref('server') || (state.serverHere ? location.origin : '');
+  $('st-tabnote').hidden = !IOS_TAB;
+  $('st-tabnote').textContent = TAB_NOTE;
+  renderShellUpdate();
   await renderQuota(false);
   const ul = $('st-packs');
   ul.innerHTML = '';
@@ -455,11 +511,16 @@ async function renderStorage() {
     const li = document.createElement('li');
     li.dataset.pack = p.id;
     const inc = p.missing && p.missing.length ? ` · <b>incomplete: ${p.missing.length} file(s) missing</b>` : '';
+    const pend = p.pending ? `<div class="small" data-pending="1"><b>Update to v${esc(p.pending.pack_version)} not finished:</b> ` +
+      `${p.pending.missing.length} file(s) still missing. The map keeps using v${esc(p.pack_version)} until it is complete. ` +
+      (p.pending.source && p.pending.source.kind === 'url' ? '<button type="button" data-act="resume">Resume download</button>'
+        : 'Import the remaining files.') + '</div>' : '';
     li.innerHTML = `<div><b>${esc(p.name)}</b> <span class="small">v${esc(p.pack_version)} · ${mb(p.total_bytes)}` +
-      ` · from ${p.source && p.source.kind === 'url' ? esc(p.source.base) : 'Files'}${inc}</span></div>
+      ` · from ${p.source && p.source.kind === 'url' ? esc(p.source.base) : 'Files'}${inc}</span></div>${pend}
       <div class="row">
         <button type="button" data-act="open">Open</button>
         <button type="button" data-act="verify">Verify</button>
+        <button type="button" data-act="deep">Deep check</button>
         <button type="button" data-act="update"${p.source && p.source.kind === 'url' ? '' : ' disabled title="Imported from Files: import the new files to update"'}>Check for updates</button>
         <button type="button" data-act="delete">Delete</button>
       </div><div class="small result"></div>`;
@@ -473,6 +534,16 @@ async function renderStorage() {
       out.textContent = problems.length ? 'Problems: ' + problems.slice(0, 5).join('; ') : 'OK: every file present, a tile read from each archive.';
       li.dataset.verify = problems.length ? 'bad' : 'ok';
     });
+    li.querySelector('[data-act="deep"]').addEventListener('click', async () => {
+      if (packio.isBusy()) { out.textContent = 'Wait for the running download or import to finish.'; return; }
+      out.textContent = 'Re-reading every stored file and checking its sha256 ...';
+      const problems = await packio.verifyPack(p, true, showProgress);
+      out.textContent = problems.length ? 'Damaged: ' + problems.slice(0, 5).join('; ') +
+        '. Download again or import to repair.' : 'OK: every stored file matches its sha256.';
+      li.dataset.verify = problems.length ? 'bad' : 'ok';
+    });
+    const resume = li.querySelector('[data-act="resume"]');
+    if (resume) resume.addEventListener('click', () => downloadPack(p.pending.source.base));
     li.querySelector('[data-act="update"]').addEventListener('click', async () => {
       out.textContent = 'Checking ...';
       try {
@@ -527,15 +598,41 @@ async function listRemote() {
 async function finishInstall(res, verb) {
   const p = res.pack;
   if (res.failures.length) log(`${res.failures.length} file(s) failed: ${res.failures.slice(0, 3).join('; ')}`);
-  log(p.missing.length ? `${p.name}: ${verb}, but ${p.missing.length} file(s) are still missing.`
-    : `${p.name} v${p.pack_version}: ${verb}, every file checked against the manifest.`);
+  if (res.kept) {
+    log(`${p.name}: update to v${p.pending.pack_version} ${verb} only in part (${p.pending.missing.length} file(s) ` +
+      `still missing); the map keeps using v${p.pack_version}.`);
+  } else {
+    log(p.missing.length ? `${p.name}: ${verb}, but ${p.missing.length} file(s) are still missing.`
+      : `${p.name} v${p.pack_version}: ${verb}, every file checked against the manifest.`);
+  }
   const q = await renderQuota(true);
   log(`Persistent storage: ${q.persisted ? 'granted' : 'not granted (the browser may clear packs when space is low)'}.`);
   await refreshPacks();
-  await renderStorage();
-  if (!p.missing.length && (state.packId === p.id || state.packWhere !== 'device' || !$('packmsg').hidden)) {
+  if (!res.kept && !p.missing.length && (state.packId === p.id || state.packWhere !== 'device' || !$('packmsg').hidden)) {
     await loadPack('device', p.id, state.packId !== p.id);
   }
+  // Old blobs go only after the map has switched to the new version.
+  if (!res.kept && !p.missing.length && !packio.isBusy()) {
+    const freed = await store.gcBlobs();
+    if (freed) log(`Freed ${mb(freed)} of files the new version no longer uses.`);
+  }
+  await renderStorage();
+}
+
+// A new viewer version waits until every gisnav window is closed (so a running page never mixes old and new files);
+// the Storage screen offers to switch now.
+let swReg = null;
+function renderShellUpdate() {
+  const el = $('st-update');
+  const waiting = swReg && swReg.waiting;
+  el.hidden = !waiting;
+  if (!waiting) return;
+  el.innerHTML = 'A new version of the viewer is ready. <button type="button">Update now</button>';
+  el.querySelector('button').addEventListener('click', () => {
+    if (packio.isBusy()) { log('Wait for the running download or import to finish.'); return; }
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    waiting.postMessage('skipWaiting');
+  });
 }
 
 async function downloadPack(packBase) {
@@ -602,5 +699,12 @@ if (store.opfsSupported() && !pref('persist-asked')) {
 }
 
 if ('serviceWorker' in navigator && window.isSecureContext && params.get('sw') !== '0') {
-  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((e) => console.warn('service worker:', e.message));
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
+    swReg = reg;
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      if (nw) nw.addEventListener('statechange', () => { if (nw.state === 'installed' && !$('storage').hidden) renderShellUpdate(); });
+    });
+  }).catch((e) => console.warn('service worker:', e.message));
 }
+window.gisnav.started = true;

@@ -38,6 +38,37 @@ function runJob(job, onProgress) {
 let busy = false;
 export const isBusy = () => busy;
 
+// Keep the screen on while a long copy runs: iOS suspends a locked Home Screen app mid-download.
+async function withJobGuards(fn) {
+  if (busy) throw new Error('another download or import is running');
+  busy = true;
+  let lock = null;
+  try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not granted */ }
+  try {
+    return await fn();
+  } finally {
+    busy = false;
+    if (lock) lock.release().catch(() => {});
+  }
+}
+
+// Record a finished install. A pack that is already complete keeps its working manifest until the new version has
+// every file; until then the new version waits in `pending`, so the map never switches to an incomplete version.
+async function recordInstall(manifest, manifestSha, source) {
+  const fresh = packRecord(manifest, { manifest_sha256: manifestSha, source });
+  fresh.missing = (await store.missingFiles(fresh, true)).map((f) => f.path);
+  const prev = await store.getPack(manifest.pack_id);
+  const prevComplete = !!prev && !(await store.missingFiles(prev, true)).length;
+  if (fresh.missing.length && prevComplete && prev.manifest_sha256 !== manifestSha) {
+    const rec = { ...prev, pending: { manifest, manifest_sha256: manifestSha, source, missing: fresh.missing,
+                                     pack_version: manifest.pack_version } };
+    await store.put('packs', rec);
+    return { pack: rec, kept: true };
+  }
+  await store.put('packs', fresh);
+  return { pack: fresh, kept: false };
+}
+
 // Copy every job, CONCURRENCY at a time, reporting total bytes done. Records each verified blob as it lands.
 async function runAll(jobs, report) {
   const total = jobs.reduce((s, j) => s + j.size, 0);
@@ -112,31 +143,25 @@ async function fetchManifest(packBase) {
 export async function checkUpdate(pack) {
   if (!pack.source || pack.source.kind !== 'url') return { canCheck: false };
   const { manifest, manifest_sha256 } = await fetchManifest(pack.source.base);
-  const have = new Set((await store.getAll('blobs')).filter((b) => b.verified).map((b) => b.sha256));
+  const have = await store.verifiedOnDisk();
   const need = uniqueBySha(manifest.files.filter((f) => !have.has(f.sha256)));
-  return { canCheck: true, manifest, manifest_sha256, same: manifest_sha256 === pack.manifest_sha256 && !need.length,
+  return { canCheck: true, manifest, manifest_sha256,
+           same: manifest_sha256 === pack.manifest_sha256 && !need.length && !pack.pending,
            files: need.length, bytes: need.reduce((s, f) => s + f.size_bytes, 0), version: manifest.pack_version };
 }
 
-export async function installFromServer(packBase, report) {
-  if (busy) throw new Error('another download or import is running');
-  busy = true;
-  try {
+export function installFromServer(packBase, report) {
+  return withJobGuards(async () => {
     const { manifest, manifest_sha256 } = await fetchManifest(packBase);
-    const have = new Set((await store.getAll('blobs')).filter((b) => b.verified).map((b) => b.sha256));
+    const have = await store.verifiedOnDisk();
     const jobs = uniqueBySha(manifest.files.filter((f) => !have.has(f.sha256))).map((f) => ({
       path: f.path, size: f.size_bytes, sha256: f.sha256,
       src: { kind: 'url', url: packBase + '/' + f.path.split('/').map(encodeURIComponent).join('/') },
     }));
     const failures = await runAll(jobs, report);
-    const rec = packRecord(manifest, { manifest_sha256, source: { kind: 'url', base: packBase } });
-    rec.missing = (await store.missingFiles(rec)).map((f) => f.path);
-    await store.put('packs', rec);
-    if (!rec.missing.length) await store.gcBlobs();
-    return { pack: rec, failures };
-  } finally {
-    busy = false;
-  }
+    const res = await recordInstall(manifest, manifest_sha256, { kind: 'url', base: packBase });
+    return { ...res, failures };
+  });
 }
 
 // ------------------------------------------------------------------------------------------------ files
@@ -189,10 +214,8 @@ export async function tarEntries(file) {
 
 // Picked files -> one pack. A manifest.json (picked, or inside a .tar) says what belongs to the pack; .pmtiles files
 // match tiles/<name>; tar entries match by path. Files already on the device are skipped.
-export async function importFiles(fileList, report) {
-  if (busy) throw new Error('another download or import is running');
-  busy = true;
-  try {
+export function importFiles(fileList, report) {
+  return withJobGuards(async () => {
     const files = [...fileList];
     let manifest = null, manifestBuf = null;
     const candidates = new Map();   // pack path -> {file, offset, size}
@@ -218,7 +241,7 @@ export async function importFiles(fileList, report) {
     }
     if (!manifest) throw new Error('no manifest.json among the picked files (pick the pack .tar, or its manifest.json too)');
     const prev = await store.getPack(manifest.pack_id);
-    const have = new Set((await store.getAll('blobs')).filter((b) => b.verified).map((b) => b.sha256));
+    const have = await store.verifiedOnDisk();
     const jobs = [];
     const skipped = [];
     for (const f of uniqueBySha(manifest.files)) {
@@ -229,30 +252,40 @@ export async function importFiles(fileList, report) {
       jobs.push({ path: f.path, size: f.size_bytes, sha256: f.sha256, src: { kind: 'file', file: c.file, offset: c.offset } });
     }
     const failures = await runAll(jobs, report);
-    const rec = packRecord(manifest, {
-      manifest_sha256: await sha256Hex(manifestBuf),
-      source: prev && prev.source && prev.source.kind === 'url' && prev.pack_version === manifest.pack_version ? prev.source : { kind: 'files' },
-    });
-    rec.missing = (await store.missingFiles(rec)).map((f) => f.path);
-    await store.put('packs', rec);
-    if (!rec.missing.length) await store.gcBlobs();
-    return { pack: rec, failures };
-  } finally {
-    busy = false;
-  }
+    const source = prev && prev.source && prev.source.kind === 'url' && prev.pack_version === manifest.pack_version
+      ? prev.source : { kind: 'files' };
+    const res = await recordInstall(manifest, await sha256Hex(manifestBuf), source);
+    return { ...res, failures, skipped };
+  });
 }
 
 // ------------------------------------------------------------------------------------------------ verify
 
 // Every file present with the right size, then one real tile read from each archive (header + a tile near the
-// archive's centre). Returns a list of problems (empty = good).
-export async function verifyPack(pack) {
+// archive's centre). deep = also re-read every stored file and check its sha256 (minutes for GB packs).
+// Returns a list of problems (empty = good).
+export async function verifyPack(pack, deep = false, report = () => {}) {
   const problems = (await store.missingFiles(pack, true)).map((f) => `missing: ${f.path}`);
   if (problems.length) return problems;
+  if (deep) {
+    const all = uniqueBySha(pack.manifest.files);
+    const total = all.reduce((s, f) => s + f.size_bytes, 0);
+    let done = 0;
+    for (const f of all) {
+      try {
+        await runJob({ path: f.path, size: f.size_bytes, sha256: f.sha256, src: { kind: 'rehash' } },
+          (b) => report(done + b, total, f.path));
+      } catch (e) {
+        problems.push(e.message);
+        await store.put('blobs', { sha256: f.sha256, size: f.size_bytes, verified: false });
+      }
+      done += f.size_bytes;
+    }
+    if (problems.length) return problems;
+  }
   for (const f of pack.manifest.files.filter((x) => x.path.endsWith('.pmtiles'))) {
     try {
-      const file = await store.blobFile(f.sha256);
-      const p = new pmtiles.PMTiles(new BlobSource('verify/' + f.sha256, file));
+      const p = new pmtiles.PMTiles(new BlobSource('verify/' + f.sha256, f.sha256));
       const h = await p.getHeader();
       const z = Math.min(Math.max(h.centerZoom || h.minZoom, h.minZoom), h.maxZoom);
       const n = 2 ** z;
@@ -267,12 +300,24 @@ export async function verifyPack(pack) {
   return problems;
 }
 
-// pmtiles Source over a File/Blob in OPFS: range reads are File.slice(), so tiles never touch the network or the
-// service worker.
+// pmtiles Source over a blob in OPFS: range reads are File.slice(), so tiles never touch the network or the service
+// worker. A File snapshot can go stale (app suspended, storage process restarted): on a failed read, take a fresh
+// File and retry once; if that fails too, report it so the viewer names the pack and offers fixes.
 export class BlobSource {
-  constructor(key, file) { this.key = key; this.file = file; }
+  constructor(key, sha, onReadError) { this.key = key; this.sha = sha; this.onReadError = onReadError; }
   getKey() { return this.key; }
   async getBytes(offset, length) {
-    return { data: await this.file.slice(offset, offset + length).arrayBuffer() };
+    try {
+      const f = await store.blobFile(this.sha);
+      return { data: await f.slice(offset, offset + length).arrayBuffer() };
+    } catch (e1) {
+      try {
+        const f = await store.blobFile(this.sha, true);
+        return { data: await f.slice(offset, offset + length).arrayBuffer() };
+      } catch (e2) {
+        if (this.onReadError) this.onReadError(e2);
+        throw e2;
+      }
+    }
   }
 }

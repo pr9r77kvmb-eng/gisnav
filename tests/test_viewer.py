@@ -219,7 +219,7 @@ def webkit_ctx(pw, tmp_path):
 def test_offline_from_device_storage(packs, browser):
     """Download the pack into OPFS, stop the server, go offline: reload and close/reopen still render every layer.
     Plain HTTP on 127.0.0.1 (a secure context) because Chromium refuses SW scripts with certificate errors."""
-    ctx = browser.new_context(viewport={"width": 900, "height": 700})
+    ctx = browser.new_context(viewport={"width": 900, "height": 700}, device_scale_factor=3)   # iPhone density
     offline_check(packs, ctx)
 
 
@@ -242,6 +242,8 @@ def offline_check(packs, ctx):
     app = serve.create_app(packs_dir=packs)
     page = ctx.new_page()
     errors = watch_console(page)
+    warnings = []
+    page.on("console", lambda m: warnings.append(m.text) if m.type == "warning" else None)
     with Server(app) as srv:
         page.goto(srv.url + "/?level=full")
         wait_ready(page)
@@ -256,6 +258,12 @@ def offline_check(packs, ctx):
         page.wait_for_function("document.querySelector('#st-packs .result').innerText.includes('Up to date')")
         page.click("#close-storage")
         url = page.url
+        # A server probe that never answers (captive portal, one bar of signal) must not hold up the stored pack.
+        page.route("**/packs", lambda route: None)
+        page.reload()
+        wait_ready(page, timeout=6000)
+        assert page.evaluate("window.gisnav.state.packWhere") == "device"
+        page.unroute("**/packs")
     ctx.set_offline(True)
     for label in ("reload", "reopen"):
         if label == "reopen":
@@ -277,10 +285,27 @@ def offline_check(packs, ctx):
     page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="verify"]').click()
     page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"][data-verify="ok"]', timeout=10000)
     assert "Persisted:" in page.locator("#st-quota").inner_text()
-    # A pack file gone from storage: a message naming the pack, not a blank map.
+    # Deep check re-hashes every stored file.
+    page.evaluate("document.querySelector('#st-packs li[data-pack=\"fixture-tiny\"]').removeAttribute('data-verify')")
+    page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="deep"]').click()
+    page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"][data-verify="ok"]', timeout=10000)
+    assert "matches its sha256" in page.locator('#st-packs li[data-pack="fixture-tiny"] .result').inner_text()
+    page.click("#close-storage")
+    assert not [w for w in warnings if "not in the pack" in w], warnings     # glyphs/sprites (incl. @2x) all found
+    # An archive deleted while the map is open: the next tile reads fail and the pack is named, not a blank map.
     page.evaluate("""async () => {
         const rec = await window.gisnav.store.getPack('fixture-tiny');
         const f = rec.manifest.files.find((x) => x.path.endsWith('.pmtiles'));
+        const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('blobs');
+        await dir.removeEntry(f.sha256);
+        window.gisnav.map.jumpTo({ zoom: window.gisnav.map.getZoom() + 1.5 });
+    }""")
+    page.wait_for_selector("#packmsg:not([hidden])", timeout=10000)
+    assert "cannot be read" in page.locator("#packmsg").inner_text()
+    # A pack file gone from storage at start: a message naming the pack, not a blank map.
+    page.evaluate("""async () => {
+        const rec = await window.gisnav.store.getPack('fixture-tiny');
+        const f = rec.manifest.files.find((x) => x.path.endsWith('.json'));
         await window.gisnav.store.removeBlob(f.sha256);
     }""")
     page.reload()
@@ -331,3 +356,64 @@ def test_webkit_shell_offline_never_blank(packs, webkit_ctx):
     page.wait_for_selector("#packmsg:not([hidden])", timeout=15000)
     assert "No packs on this device" in page.locator("#packmsg").inner_text()
     assert page.locator("#panel-toggle").is_visible()
+
+
+def _bump_fixture(pack_dir, version, style_sha=None):
+    """New pack version on the server: day.json changes; style_sha overrides its manifest hash (a broken file)."""
+    import hashlib
+    import json as _json
+    day = pack_dir / "styles" / "day.json"
+    body = day.read_bytes()
+    if not body.endswith(b"\r\n\r\n"):
+        day.write_bytes(body + b"\r\n")
+    m = _json.loads((pack_dir / "manifest.json").read_text(encoding="utf-8"))
+    m["pack_version"] = version
+    for f in m["files"]:
+        if f["path"] == "styles/day.json":
+            b = day.read_bytes()
+            f["size_bytes"], f["sha256"] = len(b), style_sha or hashlib.sha256(b).hexdigest()
+    m["total_bytes"] = sum(f["size_bytes"] for f in m["files"])
+    (pack_dir / "manifest.json").write_text(_json.dumps(m, indent=2), encoding="utf-8")
+
+
+def test_cross_origin_download_and_partial_update_keeps_old_version(browser, tmp_path):
+    """As on the phone: the viewer (origin A, like GitHub Pages) downloads from a separate pack server (origin B).
+    An update whose download fails part-way must leave the complete old version in use; resuming completes it."""
+    packs_b = tmp_path / "packs-b"
+    shutil.copytree(FIXTURE, packs_b)
+    empty = tmp_path / "packs-a"
+    empty.mkdir()
+    pack_dir = packs_b / "fixture-tiny"
+    with Server(serve.create_app(packs_dir=empty)) as a, Server(serve.create_app(packs_dir=packs_b)) as b:
+        ctx = browser.new_context(viewport={"width": 900, "height": 700})
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(a.url + "/?sw=0")
+        page.wait_for_selector("#packmsg:not([hidden])")
+        store_pack_from_server(page, b.url)                       # cross-origin: CORS from the pack server
+        wait_ready(page)
+        assert page.evaluate("window.gisnav.state.manifest.pack_version") == "0.0.1"
+        # v0.0.2 with a broken file: the download fails verification for that file.
+        _bump_fixture(pack_dir, "0.0.2", style_sha="0" * 64)
+        page.click("#open-storage")
+        page.fill("#st-server", b.url)
+        page.click("#st-list")
+        page.locator("#st-remote button").first.click()
+        page.wait_for_function("document.querySelector('#st-log').innerText.includes('the map keeps using v0.0.1')",
+                               timeout=20000)
+        assert page.locator('#st-packs li[data-pack="fixture-tiny"] [data-pending]').is_visible()
+        page.click("#close-storage")
+        page.reload()
+        wait_ready(page)
+        assert page.evaluate("window.gisnav.state.manifest.pack_version") == "0.0.1"
+        assert page.locator("#packmsg").is_hidden()
+        # Server fixed: resume completes the update and the map switches to it.
+        _bump_fixture(pack_dir, "0.0.2")
+        page.click("#open-storage")
+        page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="resume"]').click()
+        page.wait_for_function("document.querySelector('#st-log').innerText.includes('v0.0.2: downloaded, every file checked')",
+                               timeout=20000)
+        page.wait_for_function("window.gisnav.state.manifest.pack_version === '0.0.2'", timeout=10000)
+        assert not page.locator('#st-packs li[data-pack="fixture-tiny"] [data-pending]').count()
+        assert not [e for e in errors if "sha256" not in e], errors
+        ctx.close()

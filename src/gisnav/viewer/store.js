@@ -2,7 +2,9 @@
 // the catalog in IndexedDB. Nothing here goes through the service worker.
 //
 // OPFS:      blobs/<sha256>          one file per distinct pack file (content-addressed, immutable once verified)
-// IndexedDB: packs  {id, name, pack_version, manifest, manifest_sha256, source, installed, missing[]}
+// IndexedDB: packs  {id, name, pack_version, manifest, manifest_sha256, source, installed, missing[], pending?}
+//                   pending = a newer version whose download/import is not complete yet; the pack keeps using
+//                   its complete manifest until pending has every file, then pending replaces it.
 //            blobs  {sha256, size, verified}
 //            kv     {k, v}           small settings (pack servers used, etc.)
 //            tracks {id, ...}        web tracking (tracks.js)
@@ -28,9 +30,15 @@ export function db() {
         d.createObjectStore('points', { keyPath: 'id', autoIncrement: true }).createIndex('track', 'track');
       }
     };
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-    r.onblocked = () => reject(new Error('storage is open in an older copy of the viewer; close other tabs'));
+    r.onsuccess = () => {
+      const d = r.result;
+      // WebKit can drop the connection while the app is suspended: reopen on next use.
+      d.onclose = () => { dbp = null; };
+      d.onversionchange = () => { d.close(); dbp = null; };
+      resolve(d);
+    };
+    r.onerror = () => { dbp = null; reject(r.error); };
+    r.onblocked = () => { dbp = null; reject(new Error('storage is open in an older copy of the viewer; close other tabs')); };
   });
   return dbp;
 }
@@ -38,8 +46,15 @@ export function db() {
 function req(r) {
   return new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
 }
-export async function tx(stores, mode, fn) {
-  const d = await db();
+export async function tx(stores, mode, fn, retried = false) {
+  let d = await db();
+  try {
+    d.transaction(stores, mode).abort();   // probe: throws InvalidStateError if the connection was lost
+  } catch (e) {
+    if (retried) throw e;
+    dbp = null;
+    return tx(stores, mode, fn, true);
+  }
   return new Promise((resolve, reject) => {
     const t = d.transaction(stores, mode);
     let out;
@@ -70,8 +85,8 @@ export function blobDir() {
   return blobDirP;
 }
 const fileCache = new Map();   // sha256 -> File (immutable blobs, so the snapshot stays valid)
-export async function blobFile(sha) {
-  let f = fileCache.get(sha);
+export async function blobFile(sha, fresh = false) {
+  let f = fresh ? null : fileCache.get(sha);
   if (f) return f;
   const h = await (await blobDir()).getFileHandle(sha);
   f = await h.getFile();
@@ -89,15 +104,25 @@ export async function removeBlob(sha) {
 export const listPacks = () => getAll('packs');
 export const getPack = (id) => get('packs', id);
 
-// Files of a pack whose blob is not verified (or not present in OPFS with the right size).
-export async function missingFiles(pack, checkDisk = false) {
+// Verified blobs that are really on disk with their recorded size (the catalog alone can be stale).
+export async function verifiedOnDisk() {
+  const out = new Set();
+  for (const b of await getAll('blobs')) {
+    if (!b.verified) continue;
+    try { if ((await blobFile(b.sha256, true)).size === b.size) out.add(b.sha256); } catch (e) { /* gone */ }
+  }
+  return out;
+}
+
+// Files of a manifest whose blob is not verified (or not present in OPFS with the right size).
+export async function missingFiles(pack, checkDisk = false, manifest = pack.manifest) {
   const blobs = new Map((await getAll('blobs')).map((b) => [b.sha256, b]));
   const out = [];
-  for (const f of pack.manifest.files) {
+  for (const f of manifest.files) {
     const b = blobs.get(f.sha256);
     let ok = b && b.verified && b.size === f.size_bytes;
     if (ok && checkDisk) {
-      try { ok = (await blobFile(f.sha256)).size === f.size_bytes; } catch (e) { ok = false; }
+      try { ok = (await blobFile(f.sha256, true)).size === f.size_bytes; } catch (e) { ok = false; }
     }
     if (!ok) out.push(f);
   }
@@ -108,10 +133,14 @@ export function packFileIndex(pack) {
   return new Map(pack.manifest.files.map((f) => [f.path, f]));
 }
 
-// Delete blobs that no pack references. Never call while an install is running (its blobs are not referenced yet).
+// Delete blobs that no pack (or pending update) references. Never call while an install is running (its blobs are
+// not referenced yet), nor before the map has switched to a new version (the old blobs are still being read).
 export async function gcBlobs() {
   const keep = new Set();
-  for (const p of await listPacks()) for (const f of p.manifest.files) keep.add(f.sha256);
+  for (const p of await listPacks()) {
+    for (const f of p.manifest.files) keep.add(f.sha256);
+    if (p.pending) for (const f of p.pending.manifest.files) keep.add(f.sha256);
+  }
   let freed = 0;
   for (const b of await getAll('blobs')) if (!keep.has(b.sha256)) { await removeBlob(b.sha256); freed += b.size || 0; }
   // Files on disk with no catalog record (an install killed before it recorded them).

@@ -129,3 +129,4 @@ body.night .maplibregl-ctrl-attrib a { color: #c8b898; }
 body.night .maplibregl-ctrl-group { background: #1b2026; }
 body.night .maplibregl-ctrl-group button span { filter: invert(0.8); }
 body.night .maplibregl-ctrl-scale { background: rgba(18, 22, 26, 0.7); color: #c8c0b0; border-color: #c8c0b0; }
+#storage .note { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--accent); }

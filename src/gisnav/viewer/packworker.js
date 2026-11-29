@@ -1,6 +1,8 @@
 // Dedicated worker: copies one pack file into OPFS (blobs/<sha256>) while hashing it, then checks size and sha256.
-// Sources: {kind: 'url', url} (resumes a partial blob with a Range request) or {kind: 'file', file, offset}
-// (a File from the picker, optionally an entry inside a .tar). Never holds a whole file in memory.
+// Sources: {kind: 'url', url} or {kind: 'file', file, offset} (a File from the picker, optionally an entry inside a
+// .tar). Blobs are content-addressed, so bytes already on disk from an interrupted copy are a valid prefix whatever
+// their source: both kinds resume after re-hashing that prefix (the final sha256 check catches anything wrong).
+// {kind: 'rehash'} re-reads a stored blob and checks its sha256 (deep verify). Never holds a whole file in memory.
 importScripts('vendor/js-sha256/sha256.min.js');
 
 const CHUNK = 4 << 20;
@@ -13,13 +15,21 @@ self.onmessage = (e) => {
   if (m.cancel != null) { const c = jobs.get(m.cancel); if (c) c.abort(); return; }
   const ctl = new AbortController();
   jobs.set(m.id, ctl);
-  copy(m.id, m.job, ctl.signal).then(
+  (m.job.src.kind === 'rehash' ? rehash(m.id, m.job) : copy(m.id, m.job, ctl.signal)).then(
     (r) => self.postMessage({ id: m.id, ok: true, ...r }),
     (err) => self.postMessage({ id: m.id, ok: false, error: (err && err.message) || String(err), name: err && err.name }),
   ).finally(() => jobs.delete(m.id));
 };
 
 function progress(id, done) { self.postMessage({ id, progress: done }); }
+
+async function writeAll(h, u8, at, path) {
+  const n = await h.write(u8, { at });
+  if (n !== u8.byteLength) {
+    throw Object.assign(new Error(`${path}: short write (${n} of ${u8.byteLength} bytes); storage full?`),
+      { name: 'QuotaExceededError' });
+  }
+}
 
 async function copy(id, job, signal) {
   const fh = await (await dir()).getFileHandle(job.sha256, { create: true });
@@ -28,10 +38,10 @@ async function copy(id, job, signal) {
   let hash = sha256.create();
   let lastPost = 0;
   const tick = () => { const now = Date.now(); if (now - lastPost > 200) { lastPost = now; progress(id, pos); } };
+  const restart = async () => { await h.truncate(0); pos = 0; hash = sha256.create(); };
   try {
     const have = await h.getSize();
-    if (job.src.kind === 'url' && have > 0 && have <= job.size) {
-      // Resume: hash what is already on disk, then ask only for the rest.
+    if (have > 0 && have <= job.size) {
       const buf = new Uint8Array(CHUNK);
       while (pos < have) {
         const n = await h.read(buf.subarray(0, Math.min(CHUNK, have - pos)), { at: pos });
@@ -40,21 +50,33 @@ async function copy(id, job, signal) {
         pos += n;
         tick();
       }
+      if (pos === job.size && hash.hex() !== job.sha256) await restart();   // complete but wrong: start again
+      else if (pos === job.size) { progress(id, pos); return { bytes: pos, resumed: true }; }
     } else if (have) {
-      await h.truncate(0);
+      await restart();
     }
     if (job.src.kind === 'url') {
       if (pos < job.size) {
         const headers = pos ? { Range: `bytes=${pos}-` } : {};
         const r = await fetch(job.src.url, { headers, cache: 'no-store', signal });
-        if (pos && r.status === 200) { await h.truncate(0); pos = 0; hash = sha256.create(); }
-        else if (!r.ok) throw new Error(`HTTP ${r.status} for ${job.path}`);
+        if (pos && r.status === 206) {
+          const cr = r.headers.get('Content-Range') || '';
+          if (!cr.startsWith(`bytes ${pos}-`)) {
+            await restart();
+            throw new Error(`${job.path}: server resumed at the wrong offset (${cr || 'no Content-Range'}); retry`);
+          }
+        } else if (pos && r.status === 200) {
+          await restart();                     // server ignored Range: take the whole file
+        } else if (!r.ok) {
+          if (pos) await restart();            // e.g. 416: the partial blob cannot be resumed
+          throw new Error(`HTTP ${r.status} for ${job.path}`);
+        }
         const reader = r.body.getReader();
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
-          if (pos + value.byteLength > job.size) throw new Error(`${job.path}: more bytes than the manifest lists`);
-          await h.write(value, { at: pos });
+          if (pos + value.byteLength > job.size) { await restart(); throw new Error(`${job.path}: more bytes than the manifest lists`); }
+          await writeAll(h, value, pos, job.path);
           hash.update(value);
           pos += value.byteLength;
           tick();
@@ -67,12 +89,15 @@ async function copy(id, job, signal) {
         const ab = await f.slice(off + pos, off + Math.min(job.size, pos + CHUNK)).arrayBuffer();
         if (!ab.byteLength) throw new Error(`${job.path}: file ends early`);
         const u8 = new Uint8Array(ab);
-        await h.write(u8, { at: pos });
+        await writeAll(h, u8, pos, job.path);
         hash.update(u8);
         pos += u8.byteLength;
         tick();
       }
     }
+    await h.flush();
+    const onDisk = await h.getSize();
+    if (onDisk < pos) throw new Error(`${job.path}: ${onDisk} bytes on disk, ${pos} written`);
     await h.truncate(pos);
     await h.flush();
     if (pos !== job.size) throw new Error(`${job.path}: ${pos} bytes, manifest says ${job.size}`);
@@ -83,4 +108,22 @@ async function copy(id, job, signal) {
   } finally {
     await h.close();
   }
+}
+
+async function rehash(id, job) {
+  const fh = await (await dir()).getFileHandle(job.sha256);
+  const f = await fh.getFile();
+  if (f.size !== job.size) throw new Error(`${job.path}: ${f.size} bytes on disk, manifest says ${job.size}`);
+  const hash = sha256.create();
+  let pos = 0, lastPost = 0;
+  while (pos < f.size) {
+    const u8 = new Uint8Array(await f.slice(pos, Math.min(f.size, pos + CHUNK)).arrayBuffer());
+    hash.update(u8);
+    pos += u8.byteLength;
+    const now = Date.now();
+    if (now - lastPost > 200) { lastPost = now; progress(id, pos); }
+  }
+  if (hash.hex() !== job.sha256) throw new Error(`${job.path}: stored copy is damaged (sha256 differs)`);
+  progress(id, pos);
+  return { bytes: pos };
 }
