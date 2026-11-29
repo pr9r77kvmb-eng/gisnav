@@ -115,7 +115,7 @@ Times are local (Windows laptop clock), taken from the matching commit times. De
   (1 WRECKS missing at -80.1444, 25.65, US4FL2AI). Missing at z8: 1017; z6: 2828; z4: 2948. This breaks the owner rule
   "hazards visible at every zoom": the earlier test was circular. A fix agent is working on it. Also 321 hazards exist
   only in a coarser band inside finer coverage where the finer cell shows none within 100 m (dropped by design).
-- 19:40 Hazard finding resolved. The low-zoom losses were a checker error: its script decoded tile y linearly in latitude
+- 19:26 Hazard finding resolved. The low-zoom losses were a checker error: its script decoded tile y linearly in latitude
   inside Mercator tiles (chk.py line 59), off by ~160 m mid-tile at z8 and km at z4-6. Re-checked with Mercator
   decoding by the fix agent and by me (3 example wrecks present z4-z14, within one tile unit). The one real miss was a
   wreck on the seam between two band-5 cells that do not chart it (-80.1444, 25.65, US4FL2AI); fixed
