@@ -190,6 +190,7 @@ def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpk
     clipbox = shapely.box(*bbox)
     covr = s57.load(all_gpkg, "M_COVR")
     cov = bands.coverage(covr, clipbox)
+    cell_cov = bands.cell_coverage(covr, clipbox)
     ranges = bands.zranges(cfg)
     present = sorted(cov)
     show = {r: bands.show_regions(cov, r.stack(present)) for r in ranges}
@@ -227,6 +228,12 @@ def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpk
             raw = raw[raw["CATCOV"].astype(str) == "1"]
         # inspect GeoPackage: finest band per location, full attributes, plus m/ft companions
         fine = pd.concat([bands.clip(raw[raw["band"] == b], reg) for b, reg in finest.items()])
+        if cls in hazards:
+            seam = bands.seam_hazards(raw, fine, cell_cov, clipbox)
+            if not seam.empty:
+                log(f"  {cls.lower()}: {len(seam)} hazard(s) on a finer cell's coverage edge kept from the "
+                    f"coarser band: {', '.join(seam['cell'].astype(str))}")
+                fine = pd.concat([fine, seam])
         if not fine.empty:
             full = shape(cls, fine, dates, of)
             extra = fine.drop(columns=[c for c in fine.columns if c.lower() in full.columns or c == "geometry"
