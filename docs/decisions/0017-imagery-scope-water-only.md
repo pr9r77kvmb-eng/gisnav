@@ -12,8 +12,8 @@ item O1 asked for imagery over the lakes around Jackson and Yellowstone.
 - No land imagery in either pack. The land z15 cap of 0007 is not built. The `imagery-<subbox>-z<N>` sizing
   archives stay only as the sizing study.
 - south-florida:
-  - shallow-water imagery over the whole 0-20 ft shallow mask, z17 WebP q85 with alpha (0007), gap-filled per
-    addendum C;
+  - shallow-water imagery over the whole 0-20 ft shallow mask, WebP with alpha (zoom and quality below),
+    gap-filled per addendum C;
   - plus lakes and other inland water bodies inside the region.
 - greater-yellowstone: lake imagery (Jackson, Jenny, Yellowstone, Leigh, String, Phelps, Lewis, Shoshone, Heart,
   Palisades and the other lakes in the inland-water layer). NAIP clipped to the lake polygons, with alpha outside
