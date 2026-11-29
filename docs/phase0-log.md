@@ -106,3 +106,8 @@ Times are local (Windows laptop clock), taken from the matching commit times. De
   shallow imagery, when switched on, covers depth shading (it is off by default); 1 ft SF land contours use NAVD88 while
   chart depths use MLLW (labelled differently: contours "ft" elevation, soundings bare numbers).
 - 18:55 Full suite: 166 passed, 1 skipped (GY has no marine layer: expected), 107 s, with both packs present.
+- 19:05 Clean-cache build (GISNAV_DATA/PACKS on D:) found two real bugs, both fixed: inland read an ENC cell list that
+  only existed in the development cache (now reads marine.cells output); a network error during a 3DEP window read left
+  a partial GeoTIFF that was cached as complete (exceptions now on, every window checksum-decoded before the atomic
+  rename). The resumed SF build then finished (pack 104.8 MB, same size as the main pack). A fresh run into an empty
+  D:\gisnav-clean2 started 19:05 for the acceptance check.
