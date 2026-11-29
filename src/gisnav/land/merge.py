@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import shapely
 
-from .common import SOURCE_LAYERS, TILE_ATTRS, approx_area_m2, area_minzoom, cfg, norm_name
+from .common import DERIVED_LAYERS, SOURCE_LAYERS, TILE_ATTRS, approx_area_m2, area_minzoom, cfg, norm_name
 
 M_CRS = 5070  # CONUS Albers, metres (both regions)
 _DIGITS = re.compile(r"\d+")
@@ -72,9 +72,33 @@ def id_kind(r) -> str:
     return rest.split("-")[0] if rest else ""
 
 
+PEAK_ELE = re.compile(r"^(?P<name>.*?\D)\s*(?P<ft>\d{3,5})\s*['’]?\s*(ft|feet)?$", re.I)
+
+
+def clean_peak_name(name, ele_ft):
+    """NPS peak names carry the elevation ("Mount Moran 12605'"), so labels showed two elevations. Returns the name
+    without it, and the elevation in feet when the record has none. Names that are only a number ("Peak 10696")
+    keep it: there the number is the name."""
+    if not isinstance(name, str):
+        return name, ele_ft
+    m = PEAK_ELE.match(name.strip())
+    if not m or not norm_name(m.group("name")) or norm_name(m.group("name")) in ("peak", "point", "hill", "mount"):
+        return name, ele_ft
+    if _empty(ele_ft):
+        ele_ft = float(m.group("ft"))
+    return m.group("name").strip(), ele_ft
+
+
+def radius_for(layer: str, r) -> float:
+    d = cfg()["dedupe"]
+    if layer == "poi" and r.get("class") in ("peak", "pass") and norm_name(r.get("name")):
+        return d.get("peak_radius_m", d["radius_m"])
+    return d["radius_m"]
+
+
 def is_dup(layer: str, ra, rb, dist: float) -> bool:
     """Same-object test used by dedupe and by the test suite."""
-    r = cfg()["dedupe"]["radius_m"]
+    r = min(radius_for(layer, ra), radius_for(layer, rb))
     if dist > r or not _compatible(layer, ra, rb):
         return False
     ka, kb = id_kind(ra), id_kind(rb)
@@ -123,7 +147,7 @@ def dedupe_points(layer: str, g: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, di
     g["_p"] = _prio(layer, g["id"])
     g = g.sort_values(["_p", "id"]).reset_index(drop=True)
     gm = g.to_crs(M_CRS)
-    r = cfg()["dedupe"]["radius_m"]
+    r = max(cfg()["dedupe"]["radius_m"], cfg()["dedupe"].get("peak_radius_m", 0))
     tree = shapely.STRtree(gm.geometry.values)
     pairs = tree.query(gm.geometry.values, predicate="dwithin", distance=r)
     cand: dict[int, list[int]] = {}
@@ -323,7 +347,7 @@ def _explode_mixed(g: gpd.GeoDataFrame, kind: str) -> gpd.GeoDataFrame:
 
 
 KIND = {"transportation": "line", "trails": "line", "poi": "point", "campsites": "point", "protected": "polygon",
-        "boundaries": "line", "landcover": "polygon", "places": "point"}
+        "boundaries": "line", "landcover": "polygon", "places": "point", "protected_label": "point"}
 
 
 def merge(osm_gpkg, agency_rows: dict[str, list], bbox: list[float], mask=None,
@@ -335,6 +359,8 @@ def merge(osm_gpkg, agency_rows: dict[str, list], bbox: list[float], mask=None,
         mask = MaskClipper(mask.geometry.values if hasattr(mask, "geometry") else mask)
     layers = {}
     for lyr in SOURCE_LAYERS:
+        if lyr in DERIVED_LAYERS:
+            continue
         o = gpd.read_file(osm_gpkg, layer=lyr) if lyr in have else gpd.GeoDataFrame(geometry=[], crs=4326)
         ags = [a for a in agency_rows.get(lyr, []) if len(a)]
         ag = pd.concat(ags, ignore_index=True) if ags else gpd.GeoDataFrame(geometry=[], crs=4326)
@@ -351,6 +377,11 @@ def merge(osm_gpkg, agency_rows: dict[str, list], bbox: list[float], mask=None,
             stats["dedupe"][lyr] = {"agency_lines_dropped": n, "agency_lines_kept": len(ag)}
         g = pd.concat([x for x in (o, ag) if len(x)], ignore_index=True) if len(o) or len(ag) else o
         g = gpd.GeoDataFrame(g, geometry="geometry", crs=4326)
+        if lyr == "poi" and not g.empty and "ele_ft" in g:
+            fixed = [clean_peak_name(n, e) if c == "peak" else (n, e)
+                     for n, e, c in zip(g["name"], g["ele_ft"], g["class"])]
+            g["name"] = [f[0] for f in fixed]
+            g["ele_ft"] = [f[1] for f in fixed]
         if lyr in ("campsites", "poi"):
             g["geometry"] = g.geometry.representative_point() if not g.empty else g.geometry
             g, n = dedupe_points(lyr, g)
@@ -371,7 +402,48 @@ def merge(osm_gpkg, agency_rows: dict[str, list], bbox: list[float], mask=None,
         layers[lyr] = g
         stats["counts"][lyr] = {"total": len(g), **g["src"].value_counts().to_dict()} if len(g) else {"total": 0}
         log(f"  {lyr}: {stats['counts'][lyr]}")
+    layers["protected_label"] = label_points(layers.get("protected"))
+    stats["counts"]["protected_label"] = {"total": len(layers["protected_label"])}
+    log(f"  protected_label: {stats['counts']['protected_label']}")
     return layers, stats
+
+
+def label_points(g: gpd.GeoDataFrame | None) -> gpd.GeoDataFrame:
+    """One label point per named protected unit (same name + manager), at the pole of inaccessibility of its largest
+    part. Another point only for a part at least label_min_part of the largest and label_spacing_m from every point
+    already placed. Polygon labels repeated per part and per tile ("Cutler Wetlands" x3) are replaced by these."""
+    cols = ["id", "src", "src_date", "class", "subclass", "name", "manager", "designation", "feat_class", "mz"]
+    if g is None or g.empty or "name" not in g:
+        return gpd.GeoDataFrame({c: [] for c in cols}, geometry=[], crs=4326)
+    from shapely.ops import polylabel
+    d = cfg()["dedupe"]
+    spacing, share = d.get("label_spacing_m", 8000), d.get("label_min_part", 0.05)
+    named = g[g["name"].map(lambda n: bool(norm_name(n)))]
+    if named.empty:
+        return gpd.GeoDataFrame({c: [] for c in cols}, geometry=[], crs=4326)
+    gm = named.to_crs(M_CRS).explode(index_parts=False)
+    gm = gm[gm.geometry.geom_type == "Polygon"]
+    gm["_a"] = gm.geometry.area
+    key = gm["name"].map(norm_name) + "|" + gm.get("manager", pd.Series("", index=gm.index)).fillna("").astype(str)
+    rows = []
+    for _, grp in gm.groupby(key, sort=True):
+        grp = grp.sort_values("_a", ascending=False)
+        largest = float(grp["_a"].iloc[0])
+        placed = []
+        for _, r in grp.iterrows():
+            if placed and r["_a"] < share * largest:
+                break
+            try:
+                p = polylabel(r.geometry, tolerance=max(10.0, (r["_a"] ** 0.5) / 50))
+            except Exception:  # noqa: BLE001 - invalid ring: fall back to a point surely inside
+                p = r.geometry.representative_point()
+            if any(p.distance(q) < spacing for q in placed):
+                continue
+            placed.append(p)
+            rows.append({**{c: r.get(c) for c in cols if c not in ("id", "mz")},
+                         "id": f"{r['id']}-label{len(placed)}", "mz": int(r.get("mz", 12) or 12), "geometry": p})
+    out = gpd.GeoDataFrame(rows, geometry="geometry", crs=M_CRS).to_crs(4326)
+    return out[cols + ["geometry"]]
 
 
 def write_full(layers: dict[str, gpd.GeoDataFrame], path) -> None:

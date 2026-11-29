@@ -102,6 +102,9 @@ ridb:
 
 dedupe:
   radius_m: 100                # point features: OSM vs agency
+  peak_radius_m: 300           # named peaks/passes: agency and OSM summits are often 100-300 m apart (decision 0016)
+  label_spacing_m: 8000        # protected_label: another point for the same unit only this far from the others
+  label_min_part: 0.05         # ... and only for parts with at least this share of the unit's largest part area
   name_ratio: 0.6              # difflib ratio on normalised names; empty name on one side counts as a match
                                # only when both are campsites of a compatible subclass and within radius_m / 2
   line_buffer_m: 20            # line conflation: agency segment dropped when >= line_cover of it lies within

@@ -12,7 +12,10 @@ from .. import paths
 CFG_PATH = paths.REPO / "src" / "gisnav" / "config" / "land.yaml"
 GROUP = "land"
 LAYER_ID = "land"
-SOURCE_LAYERS = ["transportation", "trails", "poi", "campsites", "protected", "boundaries", "landcover", "places"]
+SOURCE_LAYERS = ["transportation", "trails", "poi", "campsites", "protected", "boundaries", "landcover", "places",
+                 "protected_label"]
+# Derived in merge (not read from sources): one label point per named protected unit (decision 0016).
+DERIVED_LAYERS = {"protected_label"}
 
 # Common columns on every feature (docs/land-schema.md). `mz` is the per-feature minimum zoom (thinning rule);
 # it is used by the tiler and not shipped as a tile attribute.
@@ -33,6 +36,7 @@ TILE_ATTRS = {
     "boundaries": COMMON + ["agency", "unit_code", "admin_level"],
     "landcover": COMMON,
     "places": COMMON + ["population", "rank"],
+    "protected_label": COMMON + ["manager", "designation", "feat_class"],
 }
 
 

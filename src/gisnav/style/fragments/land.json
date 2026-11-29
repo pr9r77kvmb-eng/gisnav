@@ -2306,7 +2306,7 @@
    "id": "land-protected-label",
    "type": "symbol",
    "source": "land",
-   "source-layer": "protected",
+   "source-layer": "protected_label",
    "metadata": {
     "gisnav:order": 1003,
     "gisnav:group": "labels",

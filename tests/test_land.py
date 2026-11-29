@@ -263,3 +263,44 @@ def test_trails_draw_above_every_non_label_layer():
     idx = {lyr["id"]: n for n, lyr in enumerate(st["layers"])}
     lowest_trail = min(idx[i] for i in trails)
     assert all(idx[i] < lowest_trail for i, o, _ in others if o < 880 and i in idx)
+
+
+def test_peak_names_lose_embedded_elevation():
+    """NPS peak names carry the elevation; labels showed it twice ("Rockchuck Peak 11144'" + "11,122 ft")."""
+    from gisnav.land.merge import clean_peak_name
+    assert clean_peak_name("Mount Moran 12605'", 12582.0) == ("Mount Moran", 12582.0)
+    assert clean_peak_name("Mount Berry 8951'", None) == ("Mount Berry", 8951.0)
+    assert clean_peak_name("Peak 10696", None) == ("Peak 10696", None)       # the number is the name
+    assert clean_peak_name("Grand Teton", 13775.0) == ("Grand Teton", 13775.0)
+
+
+def test_named_peaks_dedupe_over_a_wider_radius():
+    from gisnav.land.merge import is_dup
+    nps = {"id": "nps-arcgis-poi-1", "src": "nps-arcgis", "class": "peak", "subclass": None, "name": "Rockchuck Peak"}
+    osm = {"id": "geofabrik-osm-n5", "src": "geofabrik-osm", "class": "peak", "subclass": None, "name": "Rockchuck Peak"}
+    assert is_dup("poi", nps, osm, 250)                       # summit points 250 m apart: same peak
+    assert not is_dup("poi", nps, {**osm, "name": "Mount St. John"}, 250)
+    fuel = {**osm, "class": "fuel", "name": "Shell"}
+    assert not is_dup("poi", {**nps, "class": "fuel", "name": "Shell"}, fuel, 250)   # other classes keep 100 m
+
+
+def test_protected_label_points_one_per_unit():
+    import geopandas as gpd
+    from shapely.geometry import MultiPolygon, box
+    from gisnav.land.merge import label_points
+    # Cutler Wetlands: a big part, a sliver next to it, and a real second part 20 km away.
+    d = 0.009   # ~1 km
+    mp = MultiPolygon([box(-80.40, 25.50, -80.40 + 3 * d, 25.50 + 3 * d), box(-80.37, 25.50, -80.369, 25.501),
+                       box(-80.20, 25.50, -80.20 + 2 * d, 25.50 + 2 * d)])
+    g = gpd.GeoDataFrame([
+        {"id": "padus-1", "src": "usgs-padus", "src_date": "2024-01-01", "class": "loc", "subclass": "lca",
+         "name": "Cutler Wetlands", "manager": "CNTY", "designation": "lca", "feat_class": "fee", "mz": 9, "geometry": mp},
+        {"id": "padus-2", "src": "usgs-padus", "src_date": "2024-01-01", "class": "loc", "subclass": "lca",
+         "name": "Cutler Wetlands", "manager": "CNTY", "designation": "lca", "feat_class": "fee", "mz": 10,
+         "geometry": box(-80.40 + 3 * d, 25.50, -80.40 + 3.5 * d, 25.50 + 3 * d)},     # touching record, same unit
+        {"id": "padus-3", "src": "usgs-padus", "src_date": "2024-01-01", "class": "fed", "subclass": "np",
+         "name": None, "manager": "NPS", "designation": "np", "feat_class": "fee", "mz": 6, "geometry": box(-80, 25, -79.9, 25.1)},
+    ], geometry="geometry", crs=4326)
+    pts = label_points(g)
+    assert list(pts["name"]) == ["Cutler Wetlands", "Cutler Wetlands"]      # big part + the far part; no sliver
+    assert all(g.geometry.iloc[0].buffer(1e-9).union(g.geometry.iloc[1]).contains(p) for p in pts.geometry)

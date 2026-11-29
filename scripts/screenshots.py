@@ -32,6 +32,7 @@ VIEWS = {
     # C2 (USGS topo style) before/after set; "+img" = the Imagery group switched on.
     "sf-z13-key-largo+img": ("south-florida", 13, 25.10, -80.43, "day", "full"),
     "gy-z11-tetons-night": ("greater-yellowstone", 11, 43.74, -110.80, "night", "standard"),
+    "sf-z12-cutler-bay": ("south-florida", 12.5, 25.58, -80.34, "day", "standard"),
 }
 
 
