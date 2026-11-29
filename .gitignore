@@ -22,3 +22,8 @@ Thumbs.db
 # Agent worktrees
 .claude/worktrees/
 *.egg-info/
+
+# iOS build artifacts downloaded from Actions
+*.ipa
+*.ipa.sha256
+GisNav-unsigned-ipa*.zip

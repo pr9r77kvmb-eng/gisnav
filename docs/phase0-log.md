@@ -126,3 +126,28 @@ Times are local (Windows laptop clock), taken from the matching commit times. De
   GY exit 0 in 1556 s; 4.16 GB downloaded; manifests validate; layer sizes match the working packs (SF identical except
   the later 429-byte marine seam fix; GY inland/land within 2 kB from later OSM/agency fetches).
 - 19:50 Full suite: 170 passed, 1 expected skip (GY has no marine layer), 124 s. Phase 0 report finalised.
+
+## 2026-11-28 / 29: owner actions (chat session with the owner)
+
+- 22:30 Decisions 0001-0010 ACCEPTED by the owner (0004 kept as is after discussion; rulings appended to 0002, 0003,
+  0006, 0007). Repo is public: github.com/pr9r77kvmb-eng/gisnav. Pushed 769 objects (10.1 MiB); safety check: no
+  *.pem, *.key, data/ or packs/ tracked.
+- 22:36 `mkcert -install` (CAROOT=data/certs/ca): CA in the Windows trust store. keytool error for the conda JDK
+  trust store is harmless (only Java clients use it). Server bound 192.168.1.154; Chrome loaded /packs over HTTPS
+  with no warning.
+- 22:40 iPhone 17 Pro Max, iOS 27.2.1: CA profile installed and fully trusted; web viewer opened over HTTPS with no
+  warning, banner shown, GPS dot shown (owner: accuracy "pretty good", number not recorded). Wi-Fi-off test (Home
+  Screen app, Airplane Mode): previously viewed areas/zooms render from cache; unviewed zooms blank (as expected).
+- 22:37 First iOS CI run (#1, workflow_dispatch; push to a new branch did not trigger the paths filter): success in
+  3 min 48 s, unit tests on simulator pass, IPA 3.52 MB, sha256 c22596d0...b19a. Risk 1 (never compiled) closed.
+- 2026-11-29 16:57 Installed with Sideloadly 0.72 (needed a reboot for the Apple Mobile Device USB driver; Bonjour
+  mdnsNSP.dll blocked by LSA protection, harmless). Bundle id local.gisnav.offline. SideStore not yet set up: the
+  app expires 7 days after signing.
+- 17:08 Wi-Fi sync to the native app works (laptop on the iPhone hotspot, 172.20.10.10; cert re-issued for the new
+  IP from the same CA, no prompt). south-florida renders from local PMTiles: chart soundings in ft, US lateral
+  marks, light labels, BNP boundary, land layers, GPS dot, "Not for navigation" banner.
+- 17:11 imagery-shallow (Biscayne Bay demo, WebP with alpha, z15) shipped via GISNAV_OPTIONAL_LAYERS and renders on
+  the iPhone: **WebP decoding in MapLibre Native iOS confirmed** (risk 2 closed). Observed for Phase 1: banner
+  overlaps the scale bar; duplicate POI labels (Cutler Wetlands x3, Mangrove Preserve x2); dense run of lateral
+  marks on the Goulds Canal channel to check against SEAiq for band duplicates; a rectangular no-imagery block
+  south of Cutler Bay (likely NAIP footprint gap, unverified).

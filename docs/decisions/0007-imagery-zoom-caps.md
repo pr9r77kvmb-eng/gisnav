@@ -126,3 +126,5 @@ the owner's call and is unverified against the phone's free space).
 ## Owner ruling (2026-11-28)
 Accepted: land z15, shallow z17, WebP q85. Condition: build full-region imagery only after the native app shows
 WebP raster tiles decoding on the iPhone (risk 2 in docs/phase0-report.md); if not, switch encodings before building.
+Condition met 2026-11-29: WebP raster tiles (imagery-shallow, alpha) render in the native app on iPhone 17 Pro Max,
+iOS 27.2.1. Full-region imagery can be built at these caps.
