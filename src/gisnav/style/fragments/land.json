@@ -4,7 +4,7 @@
   "land": {
    "type": "vector",
    "url": "pmtiles://{PACK}/tiles/land.pmtiles",
-   "attribution": "Not for navigation. (c) OpenStreetMap contributors (ODbL); USFS, NPS, BLM, USGS PAD-US, Recreation.gov (public domain)"
+   "attribution": "(c) OpenStreetMap contributors (ODbL); USFS, NPS, BLM, USGS PAD-US, Recreation.gov (public domain)"
   }
  },
  "layers": [

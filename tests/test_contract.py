@@ -42,11 +42,13 @@ def _minimal(tmp_path):
 
 def test_minimal_manifest_validates(tmp_path):
     m = manifest.write(tmp_path, _minimal(tmp_path))
-    assert m["total_bytes"] == 3 and m["not_for_navigation"] is True
+    assert m["total_bytes"] == 3 and m["format_version"] == "0.2.0"
+    assert "not_for_navigation" not in m          # removed in format 0.2.0 (owner, 2026-11-29; decision 0013)
 
 
-def test_manifest_rejects_missing_label(tmp_path):
+def test_format_010_packs_still_validate(tmp_path):
+    """Packs built before 0.2.0 carry not_for_navigation: true; the server keeps serving them until rebuilt."""
     m = manifest.write(tmp_path, _minimal(tmp_path))
-    m["not_for_navigation"] = False
+    manifest.validate({**m, "format_version": "0.1.0", "not_for_navigation": True})
     with pytest.raises(jsonschema.ValidationError):
-        manifest.validate(m)
+        manifest.validate({**m, "format_version": "0.3.0"})

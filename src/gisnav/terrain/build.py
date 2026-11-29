@@ -15,7 +15,6 @@ from .grid import TILE, zoom_grid
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "terrain.yaml"
 ATTR_3DEP = "USGS 3D Elevation Program (3DEP), public domain"
-NFN = "Not for navigation"
 
 
 def config(region: str) -> dict:
@@ -117,8 +116,8 @@ def _write(ctx, layer: str, tiles: dict, fmt: str, kind: str, desc: str, extra_m
            extra_info: dict | None = None) -> dict:
     out = tiles_dir(ctx) / f"{layer}.pmtiles"
     bb = [round(v, 6) for v in (bbox or data_bbox(ctx))]
-    md = {"name": layer, "description": f"{desc}. {NFN}.", "attribution": attribution, "type": "overlay",
-          "format": raster.MANIFEST_ENCODING.get(fmt, fmt), "gisnav:not_for_navigation": True, **(extra_md or {})}
+    md = {"name": layer, "description": f"{desc}.", "attribution": attribution, "type": "overlay",
+          "format": raster.MANIFEST_ENCODING.get(fmt, fmt), **(extra_md or {})}
     stats = raster.write_pmtiles(out, tiles, raster.TILE_TYPE[fmt], bb, md)
     zs = sorted(int(z) for z in stats)
     info = {"layer": layer, "file": f"tiles/{layer}.pmtiles", "kind": kind,
@@ -222,7 +221,7 @@ def step_contours(ctx) -> None:
         counts[z] = {"lines": int(len(g)), "vertices": int(shapely.get_num_coordinates(g.geometry.values).sum())}
     out = tiles_dir(ctx) / "contours.pmtiles"
     contours.to_pmtiles(gp, layers, "contours", out, extent=cfg.get("extent", 1024), buffer=cfg.get("buffer", 20),
-                        description=f"Contours {cfg['interval_ft']} ft, index {cfg['index_ft']} ft. {NFN}.")
+                        description=f"Contours {cfg['interval_ft']} ft, index {cfg['index_ft']} ft.")
     stats = {}
     for z, _, _, b in raster.iter_pmtiles(out):
         s = stats.setdefault(str(z), {"tiles": 0, "bytes": 0, "max_tile": 0})
@@ -264,7 +263,7 @@ def step_manifest(ctx) -> None:
         srcs = s.get("sources", ["usgs-3dep"])
         e = {"id": s["layer"], "file": s["file"], "kind": s["kind"], "encoding": s["encoding"],
              "minzoom": int(s["minzoom"]), "maxzoom": int(s["maxzoom"]), "bounds": s["bounds"], "sources": srcs,
-             "description": descr.get(s["layer"], s["layer"]) + ". Not for navigation."}
+             "description": descr.get(s["layer"], s["layer"]) + "."}
         if s.get("vector_layers"):
             e["vector_layers"] = s["vector_layers"]
         if s["layer"] == "terrain-rgb":

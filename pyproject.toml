@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gisnav"
 version = "0.1.0"
-description = "Offline GIS + marine region packs (planning only, not for navigation)"
+description = "Offline GIS + marine region packs (charts, topo, trails, imagery)"
 requires-python = ">=3.12"
 
 [tool.setuptools.packages.find]

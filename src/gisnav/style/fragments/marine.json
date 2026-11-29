@@ -1,12 +1,11 @@
 {
  "group": "marine",
- "description": "NOAA ENC S-57 chart, simplified S-52-inspired style. Not for navigation.",
- "not_for_navigation": true,
+ "description": "NOAA ENC S-57 chart, simplified S-52-inspired style.",
  "sources": {
   "marine": {
    "type": "vector",
    "url": "pmtiles://{PACK}/tiles/marine.pmtiles",
-   "attribution": "NOAA ENC (public domain). Not for navigation."
+   "attribution": "NOAA ENC (public domain)."
   }
  },
  "layers": [

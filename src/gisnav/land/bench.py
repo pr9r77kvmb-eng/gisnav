@@ -62,7 +62,7 @@ def planetiler_schema(src, tuned: bool) -> dict:
         if tuned and lyr in ("landcover", "protected"):
             layer["tile_post_process"] = {"merge_polygons": {"min_area": 1}}
         layers.append(layer)
-    return {"schema_name": "gisnav land bench", "schema_description": "Not for navigation",
+    return {"schema_name": "gisnav land bench", "schema_description": "land bench",
             "attribution": "(c) OpenStreetMap contributors; USFS, NPS, BLM, USGS PAD-US, Recreation.gov",
             "sources": {"land": {"type": "geopackage", "local_path": str(src)}}, "layers": layers}
 

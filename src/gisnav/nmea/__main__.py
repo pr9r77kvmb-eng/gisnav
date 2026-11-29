@@ -16,7 +16,7 @@ BISCAYNE_LOOP = [(25.7262, -80.2300), (25.7150, -80.2250), (25.7040, -80.2150),
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m gisnav.nmea",
-                                 description="NMEA 0183 / AIS test tools. LAN only. Not for navigation.")
+                                 description="NMEA 0183 / AIS test tools. LAN only.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sim", help="replay a track + AIS targets over UDP and/or a TCP server")
     s.add_argument("--track", required=True, help="CSV t,lat,lon,sog_kn,cog_deg,hdg_deg (1 Hz)")

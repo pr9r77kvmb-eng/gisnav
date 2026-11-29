@@ -1,6 +1,6 @@
 """Marine spike: NOAA ENC S-57 -> marine.pmtiles (MVT, best band per zoom) + features/marine.gpkg.
 
-Not for navigation. Steps (python -m gisnav build --region south-florida --layers marine):
+Steps (python -m gisnav build --region south-florida --layers marine):
   marine.cells     catalog, per-cell download, DSID editions, all-band per-class GeoPackage
   marine.prepare   band-per-zoom clipping, attributes (m + ft), light labels and sectors
   marine.tiles     PMTiles via GDAL, size per zoom
@@ -67,7 +67,7 @@ def run_manifest(ctx: Ctx) -> None:
              "vector_layers": sorted(vl),
              "description": "NOAA ENC S-57 chart features, one usage band per location per zoom range "
                             "(band_zoom " + json.dumps(cfg["band_zoom"]) + "); hazards from the finest band at "
-                            "every zoom. Not for navigation.",
+                            "every zoom.",
              "notes": f"features/marine.gpkg: finest band per location, tile attributes, geometry simplified "
                       f"~0.5 m and quantised 1e-6 deg (full copy on the laptop: "
                       f"data/work/<region>/marine/marine-full.gpkg); "

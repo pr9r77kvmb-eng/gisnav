@@ -70,7 +70,7 @@ def write_manifest_part(ctx: Ctx, sub: str, bbox: list[float], m: dict, st: dict
         layers.append({"id": f"imagery-{sub}-z{cap}", "file": f"tiles/imagery-{sub}-z{cap}.pmtiles", "kind": "raster",
                        "encoding": enc, "minzoom": S.MINZOOM, "maxzoom": int(cap), "bounds": bbox, "sources": ["naip"],
                        "optional": True,
-                       "description": f"NAIP {sub} sizing build, max zoom {cap}. Not for navigation.",
+                       "description": f"NAIP {sub} sizing build, max zoom {cap}.",
                        "notes": "z16/z17 archives cover sampled blocks only (sizing build)" if int(cap) >= 16 else
                                 "whole sub-box (sizing build, not shipped by default)"})
     part = paths.work(rid, "imagery") / "manifest-part.json"
@@ -119,12 +119,12 @@ def shallow_layer(ctx: Ctx) -> None:
         layers.append({"id": f"imagery-shallow-{sub}-z{cap}", "file": f"tiles/imagery-shallow-{sub}-z{cap}.pmtiles",
                        "kind": "raster", "encoding": "webp", "minzoom": S.MINZOOM, "maxzoom": int(cap), "bounds": bbox,
                        "sources": ["naip", "noaa-enc"], "optional": True,
-                       "description": f"NAIP over 0-20 ft water, {sub}, max zoom {cap}. Not for navigation.",
+                       "description": f"NAIP over 0-20 ft water, {sub}, max zoom {cap}.",
                        "notes": "masked with alpha (WebP); z16/z17 cover sampled blocks only"
                        if int(cap) >= 16 else "masked with alpha (WebP); whole sub-box"})
     layers.append({"id": "imagery-shallow", "file": "tiles/imagery-shallow.pmtiles", "kind": "raster", "encoding": "webp",
                    "minzoom": S.MINZOOM, "maxzoom": 15, "bounds": bbox, "sources": ["naip", "noaa-enc"], "optional": True,
-                   "description": "NAIP imagery over 0-20 ft water (biscayne-bay demo, max zoom 15). Not for navigation."})
+                   "description": "NAIP imagery over 0-20 ft water (biscayne-bay demo, max zoom 15)."})
     cur["layers"] = [l for l in cur["layers"] if not l["id"].startswith("imagery-shallow")] + layers
     S.write_json(part, cur)
 

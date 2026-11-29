@@ -9,7 +9,7 @@ from . import bands
 
 
 def write_pmtiles(tiling_gpkg: Path, conf: dict, out: Path, name: str = "marine",
-                  description: str = "NOAA ENC S-57, best band per zoom. Not for navigation.") -> Path:
+                  description: str = "NOAA ENC S-57, best band per zoom.") -> Path:
     from osgeo import gdal
     gdal.UseExceptions()
     cfg = bands.config()

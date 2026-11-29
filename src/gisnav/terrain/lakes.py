@@ -109,7 +109,7 @@ def step_lake_bathy(ctx) -> None:
         conf = {"depare": {"target_name": "depare", "minzoom": cfg["minzoom"], "maxzoom": cfg["maxzoom"]},
                 "depcnt": {"target_name": "depcnt", "minzoom": cfg["minzoom"], "maxzoom": cfg["maxzoom"]}}
         contours.to_pmtiles(gp, {}, "lake-bathy", out, extra=conf, extent=1024, buffer=20,
-                            description="Lake depth areas and contours (metres, positive down). Not for navigation.")
+                            description="Lake depth areas and contours (metres, positive down).")
         stats = {}
         for zz, _, _, b in raster.iter_pmtiles(out):
             s = stats.setdefault(str(zz), {"tiles": 0, "bytes": 0})

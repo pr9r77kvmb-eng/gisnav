@@ -1,4 +1,4 @@
-"""Inland waterways (group "inland", pack layer `inland-water`). Not for navigation.
+"""Inland waterways (group "inland", pack layer `inland-water`).
 
 Steps (python -m gisnav build --region <id> --layers inland):
   inland.fetch   agency REST layers (NHD, SFWMD, FWC, NPS, USFS, WGFD, IDFG, eHydro) -> agency.gpkg (bbox queries)

@@ -46,10 +46,6 @@ struct PackListView: View {
                     }
                 }
             }
-            Section {
-                Text("Not for navigation. Packs are for planning only.")
-                    .font(.footnote).foregroundColor(.secondary)
-            }
         }
         .navigationTitle("GisNav packs")
         .toolbar {

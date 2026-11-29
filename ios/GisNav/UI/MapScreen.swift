@@ -50,7 +50,6 @@ struct MapScreen: View {
                 ProgressView("Preparing style…")
             }
             VStack {
-                NotForNavigationBanner().padding(.top, 6)
                 Spacer()
                 VStack(spacing: 2) {
                     Text(source.label).font(.caption.weight(.semibold))
@@ -124,7 +123,7 @@ struct LayerSheet: View {
 
     var body: some View {
         List {
-            Section(footer: Text("Groups come from gisnav:group in the pack style. Not for navigation.")) {
+            Section(footer: Text("Groups come from gisnav:group in the pack style.")) {
                 ForEach(groups) { g in
                     Toggle(isOn: Binding(get: { !hiddenGroups.contains(g.name) },
                                          set: { on in

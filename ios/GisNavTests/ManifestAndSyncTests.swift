@@ -1,7 +1,7 @@
 import XCTest
 @testable import GisNav
 
-/// A manifest shaped like schemas/manifest.schema.json 0.1.0, with extra keys the app ignores.
+/// A manifest shaped like schemas/manifest.schema.json 0.2.0, with extra keys the app ignores.
 enum Fixtures {
     static let hashA = String(repeating: "a", count: 64)
     static let hashB = String(repeating: "b", count: 64)
@@ -11,7 +11,7 @@ enum Fixtures {
     static func manifestJSON(version: String = "1.0.0", files: [(String, Int, String)]) -> String {
         let fileList = files.map { #"{"path":"\#($0.0)","size_bytes":\#($0.1),"sha256":"\#($0.2)"}"# }.joined(separator: ",")
         return """
-        {"format_version":"0.1.0","pack_id":"south-florida","pack_version":"\(version)",
+        {"format_version":"0.2.0","pack_id":"south-florida","pack_version":"\(version)",
          "created":"2026-11-28T12:00:00Z",
          "generator":{"name":"gisnav","version":"0.1.0","git_commit":"abc123","tools":{"gdal":"3.13.3"}},
          "region":{"id":"south-florida","name":"South Florida","bbox":[-83.2,24.3,-79.8,27.3],
@@ -25,8 +25,7 @@ enum Fixtures {
                      "cells":[{"name":"US5FL14M","band":5,"cscale":20000,"edition":"12","update":"3","issue_date":"2026-10-01"}]}],
          "styles":[{"id":"day","file":"styles/day.json","palette":"day"},{"id":"night","file":"styles/night.json","palette":"night"}],
          "files":[\(fileList)],
-         "total_bytes":\(files.reduce(0) { $0 + $1.1 }),
-         "not_for_navigation":true}
+         "total_bytes":\(files.reduce(0) { $0 + $1.1 })}
         """
     }
 }
@@ -44,14 +43,22 @@ final class ManifestTests: XCTestCase {
         XCTAssertEqual(m.files.count, 2)
         XCTAssertEqual(m.files[1], .init(path: "styles/day.json", sizeBytes: 10, sha256: Fixtures.hashB))
         XCTAssertEqual(m.totalBytes, 1244)
-        XCTAssertTrue(m.notForNavigation)
         XCTAssertTrue(m.isSupportedFormat)
         XCTAssertEqual(m.style(palette: "night")?.file, "styles/night.json")
     }
 
     func testUnsupportedFormat() throws {
-        let json = Fixtures.manifestJSON(files: []).replacingOccurrences(of: #""format_version":"0.1.0""#, with: #""format_version":"0.2.0""#)
+        let json = Fixtures.manifestJSON(files: []).replacingOccurrences(of: #""format_version":"0.2.0""#, with: #""format_version":"0.9.0""#)
         XCTAssertFalse(try PackManifest.decode(Data(json.utf8)).isSupportedFormat)
+    }
+
+    /// Packs built before 2026-11-29 (format 0.1.0, with "not_for_navigation": true) still load.
+    func testFormat010StillSupported() throws {
+        let json = Fixtures.manifestJSON(files: [])
+            .replacingOccurrences(of: #""format_version":"0.2.0""#, with: #""format_version":"0.1.0""#)
+            .replacingOccurrences(of: #""total_bytes":0}"#, with: #""total_bytes":0,"not_for_navigation":true}"#)
+        XCTAssertTrue(json.contains("not_for_navigation"))
+        XCTAssertTrue(try PackManifest.decode(Data(json.utf8)).isSupportedFormat)
     }
 
     func testDecodePackIndex() throws {

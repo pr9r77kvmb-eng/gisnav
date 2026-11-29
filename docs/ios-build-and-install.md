@@ -1,7 +1,7 @@
 # iPhone app: cloud build and install (owner steps)
 
 Reader: the owner. Goal: build the GisNav iPhone app on GitHub's Macs from this Windows laptop, install it with a free
-Apple ID, and keep it from expiring. **Not for navigation**: the app is a planning aid; every map view says so.
+Apple ID, and keep it from expiring.
 
 Facts below were checked on 2026-11-28 (sources at the end). Claude Code does not create accounts or repos and does
 not push; you run every step here.
@@ -126,8 +126,7 @@ Sideloadly can re-sign from the PC, but only with the laptop at hand. SideStore 
      ```
      Trust only if they match. The server makes a new certificate when the laptop's IP changes; then approve again
      (option 1 or 2 avoids this). Settings > **Forget approved server certificates** removes approvals.
-- **Map**: day/night toggle (moon/sun), **Layers** (groups from the style's `gisnav:group`), **Locate**. The red
-  "Not for navigation" label is always on screen.
+- **Map**: day/night toggle (moon/sun), **Layers** (groups from the style's `gisnav:group`), **Locate**.
 - **NMEA over Wi-Fi** (Settings): host, port (default 10110), TCP or UDP. TCP connects to the gateway. UDP listens for
   datagrams sent to the iPhone's own IP; UDP broadcast does not reach the app, because iOS requires the multicast
   entitlement, which a free Apple ID cannot get (docs/nmea-input.md). The dot follows NMEA after 10 s of continuous

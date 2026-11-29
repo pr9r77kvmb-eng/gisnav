@@ -32,17 +32,3 @@ struct GisNavApp: App {
     }
 }
 
-/// Permanent label on every chart view (CLAUDE.md hard rule).
-struct NotForNavigationBanner: View {
-    var body: some View {
-        Text("Not for navigation · planning only")
-            .font(.caption.weight(.bold))
-            .foregroundColor(.white)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Color.red.opacity(0.85))
-            .clipShape(Capsule())
-            .accessibilityLabel("Not for navigation. Planning only.")
-            .allowsHitTesting(false)
-    }
-}

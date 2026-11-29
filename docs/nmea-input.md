@@ -1,6 +1,6 @@
 # NMEA over Wi-Fi: position, heading, speed and AIS from the boat
 
-Status: design plus working test tools (src/gisnav/nmea/). Not for navigation.
+Status: design plus working test tools (src/gisnav/nmea/).
 Verified = run in this repo's tests or on the laptop. Unverified = from documentation or forums only.
 
 ## 1. Transport: NMEA 0183 over TCP or UDP

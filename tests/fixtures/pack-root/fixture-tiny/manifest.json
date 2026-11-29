@@ -1,5 +1,5 @@
 {
-  "format_version": "0.1.0",
+  "format_version": "0.2.0",
   "pack_id": "fixture-tiny",
   "pack_version": "0.0.1",
   "region": {
@@ -116,13 +116,13 @@
     },
     {
       "path": "styles/day.json",
-      "size_bytes": 2501,
-      "sha256": "e8a18a1c85bdeac951611b8b9477408cfb6bb2bdb510762c9729ec9bb1759a7d"
+      "size_bytes": 2442,
+      "sha256": "2eecca344d86559d92b408adf4be50e34c2ad72f79d0c487798dde261c8de0e4"
     },
     {
       "path": "styles/night.json",
-      "size_bytes": 2505,
-      "sha256": "84706a337f0a3bf8e9611c2a80e015a6392b4395bc315c8aae7166965e97b470"
+      "size_bytes": 2446,
+      "sha256": "6593fc9016ba41661b4957ad4427715294e934111843301f1553ac5b6d8567b0"
     },
     {
       "path": "tiles/fixture.pmtiles",
@@ -130,6 +130,5 @@
       "sha256": "959f7522977b9fa5996627fa20620b7b8139424161cb8c5174e70f49f9a4fff5"
     }
   ],
-  "total_bytes": 98134,
-  "not_for_navigation": true
+  "total_bytes": 98016
 }

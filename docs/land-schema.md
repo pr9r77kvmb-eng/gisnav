@@ -2,7 +2,6 @@
 
 Readers: the style author, the viewer / app inspect panel, QField users of `features/land.gpkg`, and anyone adding
 a source. Producer: `gisnav.land` (config `src/gisnav/config/land.yaml`). Linked from docs/pack-format.md.
-**Not for navigation.**
 
 Files per pack: `tiles/land.pmtiles` (MVT, z4-13, overzoom above 13) and `features/land.gpkg` (one table per
 source-layer, same attributes as the tiles). The laptop also keeps `data/work/<region>/land/land-full.gpkg` with

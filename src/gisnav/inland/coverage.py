@@ -84,7 +84,7 @@ def render(covs: list[dict]) -> str:
            f"({dt.date.today().isoformat()}). Classes: **charted** = inside NOAA ENC depth areas (DEPARE/DRGARE, "
            "bands 3-6); **surveyed** = depth survey exists but no ENC (USACE eHydro outline in south-florida, a lake "
            "listed in workstream C's lake-coverage.json in greater-yellowstone); **shape only** = outline from "
-           "NHD/OSM, no depth data (the style hatches it). Not for navigation.",
+           "NHD/OSM, no depth data (the style hatches it).",
            ""]
     for c in covs:
         out += [f"## {c['region']}", "", "| class | polygons | area km2 |", "| --- | ---: | ---: |"]

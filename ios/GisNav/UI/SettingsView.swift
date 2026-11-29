@@ -10,7 +10,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section(header: Text("NMEA 0183 over Wi-Fi"),
-                    footer: Text("Drives the position dot from the boat's GPS when a fix is newer than 5 s; otherwise the phone GPS is used. TCP is recommended. UDP receives only datagrams sent to this iPhone's address: iOS blocks UDP broadcast for apps without Apple's multicast entitlement. Not for navigation.")) {
+                    footer: Text("Drives the position dot from the boat's GPS when a fix is newer than 5 s; otherwise the phone GPS is used. TCP is recommended. UDP receives only datagrams sent to this iPhone's address: iOS blocks UDP broadcast for apps without Apple's multicast entitlement.")) {
                 Toggle("Use NMEA position", isOn: $settings.nmeaEnabled)
                 Picker("Transport", selection: $settings.nmeaTransport) {
                     ForEach(NMEATransport.allCases) { t in Text(t.label).tag(t) }
@@ -43,10 +43,6 @@ struct SettingsView: View {
                     trustMessage = "Imported root CAs removed."
                 }
                 if let m = trustMessage { Text(m).font(.caption) }
-            }
-
-            Section {
-                Text("GisNav is a planning tool. Not for navigation.").font(.footnote)
             }
         }
         .navigationTitle("Settings")

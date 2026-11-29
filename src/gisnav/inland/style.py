@@ -205,7 +205,7 @@ def fragment() -> dict:
     return {"group": "inland",
             "sources": {SRC: {"type": "vector", "url": "pmtiles://{PACK}/tiles/inland-water.pmtiles",
                               "attribution": "USGS NHD, USGS NWIS, NOAA ENC, SFWMD, FWC, NPS, USFS, WGFD, IDFG, "
-                                             "USACE, (c) OpenStreetMap contributors. Not for navigation."}},
+                                             "USACE, (c) OpenStreetMap contributors."}},
             "layers": layers, "night": night}
 
 

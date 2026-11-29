@@ -41,15 +41,14 @@ enum PackValidator {
     enum ValidationError: Error, LocalizedError {
         case noManifest
         case unsupportedFormat(String)
-        case notLabelled
         case badPackID(String)
         case missingStyle(String)
 
         var errorDescription: String? {
             switch self {
             case .noManifest: return "No manifest.json found in the pack."
-            case .unsupportedFormat(let v): return "Pack format \(v) is not supported by this app (needs \(PackManifest.supportedFormatPrefix)x)."
-            case .notLabelled: return "Pack manifest lacks not_for_navigation: true."
+            case .unsupportedFormat(let v):
+                return "Pack format \(v) is not supported by this app (reads \(PackManifest.supportedFormatsText))."
             case .badPackID(let id): return "Invalid pack_id: \(id)"
             case .missingStyle(let s): return "Style not listed in files[]: \(s)"
             }
@@ -63,7 +62,6 @@ enum PackValidator {
         guard let data = try? Data(contentsOf: manifestURL) else { throw ValidationError.noManifest }
         let manifest = try PackManifest.decode(data)
         guard manifest.isSupportedFormat else { throw ValidationError.unsupportedFormat(manifest.formatVersion) }
-        guard manifest.notForNavigation else { throw ValidationError.notLabelled }
         guard PackID.isValid(manifest.packId) else { throw ValidationError.badPackID(manifest.packId) }
         _ = try SyncPlanner.plan(remote: manifest.files, local: nil) // path safety, duplicates, hash syntax
         let listed = Set(manifest.files.map(\.path))

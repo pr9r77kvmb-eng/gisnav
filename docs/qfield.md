@@ -1,7 +1,7 @@
 # QField as a fallback viewer for packs
 
 Reader: the owner, if the GisNav app is unavailable (e.g. expired after 7 days). QField (free, iOS App Store) is a
-QGIS-based field app. **Not for navigation.** Checked 2026-11-28.
+QGIS-based field app. Checked 2026-11-28.
 
 ## What QField opens directly
 

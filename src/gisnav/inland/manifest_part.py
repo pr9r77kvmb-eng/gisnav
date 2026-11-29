@@ -54,7 +54,7 @@ def make(ctx, layers: dict, info: dict, counts: dict) -> dict:
              "bounds": [round(v, 6) for v in info["bounds"]], "sources": used,
              "description": "Inland water: water bodies classified charted/surveyed/uncharted, waterways, "
                             "structures, bridges (clearance m and ft), access, zones, USGS gauges, hazards. "
-                            "Not for navigation.",
+                            "",
              "vector_layers": vl,
              "notes": "water_class counts " + ", ".join(f"{k} {v}" for k, v in sorted(wc.items())) +
                       ". Full attributes: features/inland-water.gpkg."}

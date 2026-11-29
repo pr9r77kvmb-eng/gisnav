@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 FRAGMENTS = Path(__file__).parent / "fragments"
-NFN = "Not for navigation"
 
 
 def load_fragments(groups: list[str] | None = None) -> list[dict]:
@@ -23,8 +22,8 @@ def compose(name: str, palette: str, available_sources: set[str], groups: list[s
     """Merge fragments; keep only layers whose source is in available_sources; apply night overrides."""
     bg = {"day": "#f2efe6", "night": "#101418"}[palette]
     style = {
-        "version": 8, "name": f"{name} ({palette}) - {NFN}",
-        "metadata": {"gisnav:palette": palette, "gisnav:not_for_navigation": True},
+        "version": 8, "name": f"{name} ({palette})",
+        "metadata": {"gisnav:palette": palette},
         "glyphs": "{PACK}/assets/glyphs/{fontstack}/{range}.pbf",
         "sprite": "{PACK}/assets/sprites/sprite",
         "sources": {},

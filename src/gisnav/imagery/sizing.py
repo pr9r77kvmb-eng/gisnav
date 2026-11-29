@@ -317,7 +317,7 @@ def write_archives(region_id: str, subbox: str, bbox: list[float], enc: str, tag
         b = {(z, x, y): d for z in blobs if z <= cap for (x, y), d in blobs[z].items()}
         p = paths.pack(region_id) / "tiles" / f"{prefix}-{subbox}-z{cap}.pmtiles"
         meta = {"name": f"NAIP {subbox} z{cap}", "format": T.EXT[fmt], "attribution": "USDA FSA NAIP via Microsoft Planetary Computer",
-                "description": "Not for navigation. Sizing build." + (" z16/z17 cover sampled blocks only." if cap >= 16 else "")}
+                "description": "Sizing build." + (" z16/z17 cover sampled blocks only." if cap >= 16 else "")}
         size = T.write_pmtiles(p, b, fmt, bbox, meta)
         out[cap] = {"file": str(p), "bytes": size, "tiles": len(b),
                     "sample_only": cap >= 16}

@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gisnav.local/schemas/manifest-0.1.0.json",
+  "$id": "https://gisnav.local/schemas/manifest-0.2.0.json",
   "title": "gisnav region pack manifest",
-  "description": "Format 0.1.0. See docs/pack-format.md.",
+  "description": "Format 0.2.0 (also validates 0.1.0 packs). See docs/pack-format.md.",
   "type": "object",
   "required": ["format_version", "pack_id", "pack_version", "created", "generator", "region", "units",
-               "layers", "sources", "styles", "files", "total_bytes", "not_for_navigation"],
+               "layers", "sources", "styles", "files", "total_bytes"],
   "additionalProperties": false,
   "properties": {
-    "format_version": {"const": "0.1.0"},
+    "format_version": {"enum": ["0.1.0", "0.2.0"]},
     "pack_id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
     "pack_version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
     "created": {"type": "string", "format": "date-time"},
@@ -96,7 +96,7 @@
                                "sha256": {"$ref": "#/$defs/sha256"}}}
     },
     "total_bytes": {"type": "integer", "minimum": 0},
-    "not_for_navigation": {"const": true},
+    "not_for_navigation": {"type": "boolean", "description": "format 0.1.0 only; removed in 0.2.0 and ignored"},
     "notes": {"type": "string"}
   },
   "$defs": {

@@ -115,7 +115,7 @@ def write(layers: dict, out: Path, tmp_dir: Path) -> dict:
             "SIMPLIFICATION=4", f"SIMPLIFICATION_MAX_ZOOM={zc['max'] - 1}", "MAX_SIZE=5000000",
             "MAX_FEATURES=1000000", "NAME=inland-water",
             "DESCRIPTION=Inland water: classification, waterways, structures, bridges, access, zones, gauges, "
-            "hazards. Not for navigation."]
+            "hazards."]
     gdal.VectorTranslate(str(part_out), str(src), format="PMTiles", datasetCreationOptions=opts,
                          dstSRS="EPSG:3857", reproject=True)
     out.unlink(missing_ok=True)

@@ -2,7 +2,7 @@
 
 Needs GDAL (PMTiles driver), spreet, and the cached Open Sans glyphs (gisnav.assets). Run:
     python tests/fixtures/make_fixture.py
-Synthetic features near Biscayne Bay; not real chart data. Not for navigation.
+Synthetic features near Biscayne Bay; not real chart data.
 """
 from __future__ import annotations
 
@@ -61,8 +61,8 @@ def meta(order, group, display):
 def style(palette: str) -> dict:
     night = palette == "night"
     return {
-        "version": 8, "name": f"fixture-tiny ({palette}) - Not for navigation",
-        "metadata": {"gisnav:palette": palette, "gisnav:not_for_navigation": True},
+        "version": 8, "name": f"fixture-tiny ({palette})",
+        "metadata": {"gisnav:palette": palette},
         "center": [-80.25, 25.55], "zoom": 11,
         "glyphs": "{PACK}/assets/glyphs/{fontstack}/{range}.pbf",
         "sprite": "{PACK}/assets/sprites/sprite",

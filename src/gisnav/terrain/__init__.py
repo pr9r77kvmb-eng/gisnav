@@ -9,7 +9,6 @@ Steps (python -m gisnav build --region <id> --layers terrain):
   terrain.lake_bathy  GY only: published lake surveys -> depth areas + depth contours
   terrain.topobathy   SF only: NCEI CUDEM 1/9" topobathy for the biscayne-bay sub-box
   terrain.manifest    data/work/<region>/terrain/manifest-part.json
-Chart output is for planning only. Not for navigation.
 """
 from ..pipeline import Step
 from . import build

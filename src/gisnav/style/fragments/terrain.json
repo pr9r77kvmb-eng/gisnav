@@ -1,6 +1,6 @@
 {
  "group": "terrain",
- "notes": "Workstream C. Not for navigation. Source ids = layer ids. topobathy-hillshade is drawn at order 100 after the depth-area fills and must stay below the opaque land fills (marine lndare must sort after it; land fills are at 300), so on land the only relief is the land-clipped hillshade raster (order 400): no double shading over land except inside the 200 m seam. terrain-rgb has no visible layer (3D terrain / elevation queries only). Lake depth fills use the band edges of config/depth_bands.yaml converted to metres (0, 0.9144, 1.8288, 3.6576, 9.144) and are keyed on drval1 like S-57 DEPARE.",
+ "notes": "Workstream C. Source ids = layer ids. topobathy-hillshade is drawn at order 100 after the depth-area fills and must stay below the opaque land fills (marine lndare must sort after it; land fills are at 300), so on land the only relief is the land-clipped hillshade raster (order 400): no double shading over land except inside the 200 m seam. terrain-rgb has no visible layer (3D terrain / elevation queries only). Lake depth fills use the band edges of config/depth_bands.yaml converted to metres (0, 0.9144, 1.8288, 3.6576, 9.144) and are keyed on drval1 like S-57 DEPARE.",
  "sources": {
   "hillshade": {
    "type": "raster",

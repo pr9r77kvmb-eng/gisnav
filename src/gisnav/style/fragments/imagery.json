@@ -7,7 +7,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 15,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-shallow-biscayne-bay-z14": {
    "type": "raster",
@@ -15,7 +15,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 14,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-shallow-biscayne-bay-z15": {
    "type": "raster",
@@ -23,7 +23,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 15,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-shallow-biscayne-bay-z16": {
    "type": "raster",
@@ -31,7 +31,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 16,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-shallow-biscayne-bay-z17": {
    "type": "raster",
@@ -39,7 +39,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 17,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-teton-jackson-z14": {
    "type": "raster",
@@ -47,7 +47,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 14,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-teton-jackson-z15": {
    "type": "raster",
@@ -55,7 +55,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 15,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-teton-jackson-z16": {
    "type": "raster",
@@ -63,7 +63,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 16,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-teton-jackson-z17": {
    "type": "raster",
@@ -71,7 +71,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 17,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-biscayne-bay-z14": {
    "type": "raster",
@@ -79,7 +79,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 14,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-biscayne-bay-z15": {
    "type": "raster",
@@ -87,7 +87,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 15,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-biscayne-bay-z16": {
    "type": "raster",
@@ -95,7 +95,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 16,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   },
   "imagery-biscayne-bay-z17": {
    "type": "raster",
@@ -103,7 +103,7 @@
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 17,
-   "attribution": "NAIP (USDA FSA). Not for navigation"
+   "attribution": "NAIP (USDA FSA)"
   }
  },
  "layers": [
@@ -122,8 +122,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery over shallow water (0-20 ft)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Imagery over shallow water (0-20 ft)"
    }
   },
   {
@@ -141,8 +140,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 14 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 14 (sizing build)"
    }
   },
   {
@@ -160,8 +158,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 15 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 15 (sizing build)"
    }
   },
   {
@@ -179,8 +176,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 16 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 16 (sizing build)"
    }
   },
   {
@@ -198,8 +194,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 17 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Shallow-water imagery Biscayne Bay, max zoom 17 (sizing build)"
    }
   },
   {
@@ -217,8 +212,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery Teton / Jackson, max zoom 14 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Imagery Teton / Jackson, max zoom 14 (sizing build)"
    }
   },
   {
@@ -236,8 +230,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery Teton / Jackson, max zoom 15 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Imagery Teton / Jackson, max zoom 15 (sizing build)"
    }
   },
   {
@@ -255,8 +248,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery Teton / Jackson, max zoom 16 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Imagery Teton / Jackson, max zoom 16 (sizing build)"
    }
   },
   {
@@ -274,8 +266,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery Teton / Jackson, max zoom 17 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Imagery Teton / Jackson, max zoom 17 (sizing build)"
    }
   },
   {
@@ -293,8 +284,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery Biscayne Bay, max zoom 14 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Imagery Biscayne Bay, max zoom 14 (sizing build)"
    }
   },
   {
@@ -312,8 +302,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery Biscayne Bay, max zoom 15 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Imagery Biscayne Bay, max zoom 15 (sizing build)"
    }
   },
   {
@@ -331,8 +320,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery Biscayne Bay, max zoom 16 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Imagery Biscayne Bay, max zoom 16 (sizing build)"
    }
   },
   {
@@ -350,8 +338,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery Biscayne Bay, max zoom 17 (sizing build)",
-    "gisnav:note": "Imagery is for planning only. Not for navigation."
+    "gisnav:title": "Imagery Biscayne Bay, max zoom 17 (sizing build)"
    }
   }
  ],

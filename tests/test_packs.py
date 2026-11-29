@@ -42,12 +42,12 @@ def test_pmtiles_bounds_inside_region(mpath):
 
 @pytest.mark.skipif(not PACKS, reason="no built packs")
 @pytest.mark.parametrize("mpath", PACKS, ids=[p.parent.name for p in PACKS])
-def test_styles_label_not_for_navigation_and_sources_exist(mpath):
+def test_style_sources_exist_and_no_disclaimer(mpath):
     m = json.loads(mpath.read_text(encoding="utf-8"))
     files = {f["path"] for f in m["files"]}
     for st in m["styles"]:
         style = json.loads((mpath.parent / st["file"]).read_text(encoding="utf-8"))
-        assert "Not for navigation" in style["name"]
+        assert "not for navigation" not in json.dumps(style).lower()     # owner ruling 2026-11-29
         for sid, src in style["sources"].items():
             url = src.get("url", "")
             if url.startswith("pmtiles://{PACK}/"):

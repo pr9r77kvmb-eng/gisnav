@@ -1,7 +1,7 @@
 """Generate src/gisnav/style/fragments/marine.json (S-52-inspired, simplified; owner marine style rules, Nov 2026).
 
 Run: python -m gisnav.marine.style   (output is committed). Depth band edges and colours come from
-src/gisnav/config/depth_bands.yaml; never edit them in the JSON. Not for navigation.
+src/gisnav/config/depth_bands.yaml; never edit them in the JSON.
 """
 from __future__ import annotations
 
@@ -208,10 +208,9 @@ def fragment() -> dict:
             night[x["id"]] = diff
     return {
         "group": "marine",
-        "description": "NOAA ENC S-57 chart, simplified S-52-inspired style. Not for navigation.",
-        "not_for_navigation": True,
+        "description": "NOAA ENC S-57 chart, simplified S-52-inspired style.",
         "sources": {SRC: {"type": "vector", "url": "pmtiles://{PACK}/tiles/marine.pmtiles",
-                          "attribution": "NOAA ENC (public domain). Not for navigation."}},
+                          "attribution": "NOAA ENC (public domain)."}},
         "layers": day,
         "night": night,
         "depth_bands_ft": bands.depth_config()["edges_ft"],

@@ -457,7 +457,7 @@ def main(host: str | None = None, port: int = 8443, tls: bool = True) -> int:
         scheme = "https"
     app = create_app()
     store: PackStore = app.state.store
-    print("gisnav pack server - NOT FOR NAVIGATION (planning only)")
+    print("gisnav pack server")
     print(f"packs dir: {store.root}  packs: {', '.join(store.ids()) or '(none yet)'}")
     for h in hosts:
         hh = f"[{h}]" if ":" in h else h

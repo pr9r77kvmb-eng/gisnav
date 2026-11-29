@@ -65,8 +65,7 @@ def write(pack_dir: Path, base: dict) -> dict:
         gen["tools"] = tools
     m = {"format_version": FORMAT_VERSION, **base,
          "created": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-         "generator": gen, "files": files, "total_bytes": sum(f["size_bytes"] for f in files),
-         "not_for_navigation": True}
+         "generator": gen, "files": files, "total_bytes": sum(f["size_bytes"] for f in files)}
     validate(m)
     (pack_dir / "manifest.json").write_text(json.dumps(m, indent=2), encoding="utf-8")
     return m

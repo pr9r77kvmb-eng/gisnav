@@ -38,7 +38,7 @@
 
 	<!-- Location: GPS dot (when in use only). -->
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Shows your position on the offline map. Planning only, not for navigation.</string>
+	<string>Shows your position on the offline map.</string>
 
 	<!-- Local network: "Sync from laptop" (HTTPS to the LAN pack server) and NMEA over Wi-Fi (TCP/UDP). -->
 	<key>NSLocalNetworkUsageDescription</key>

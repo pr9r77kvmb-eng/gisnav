@@ -105,7 +105,7 @@ def _tiles(ctx: Ctx) -> None:
     conf = json.loads((w / "land-tiles-input.conf.json").read_text(encoding="utf-8"))
     out = out_dir(ctx) / "tiles" / f"{LAYER_ID}.pmtiles"
     secs = tiles.gdal_pmtiles(w / "land-tiles-input.gpkg", out, conf,
-                              f"gisnav land vectors {ctx.region.id}. Not for navigation.", ctx.log)
+                              f"gisnav land vectors {ctx.region.id}.", ctx.log)
     st = tiles.stats(out)
     st["build_seconds"] = round(secs, 1)
     (w / "tile-stats.json").write_text(json.dumps(st, indent=1), encoding="utf-8")

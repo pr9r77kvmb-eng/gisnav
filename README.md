@@ -2,7 +2,6 @@
 
 Personal offline map platform for iPhone: land topo, hillshade, trails, campsites, land ownership, NOAA charts and depths, built from free public data. No paid SDKs, no subscriptions.
 
-**Not for navigation.** Chart layers are for planning only.
 
 ## How it fits together
 

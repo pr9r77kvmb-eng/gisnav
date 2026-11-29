@@ -1,9 +1,8 @@
 {
  "version": 8,
- "name": "fixture-tiny (day) - Not for navigation",
+ "name": "fixture-tiny (day)",
  "metadata": {
-  "gisnav:palette": "day",
-  "gisnav:not_for_navigation": true
+  "gisnav:palette": "day"
  },
  "center": [
   -80.25,

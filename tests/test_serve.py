@@ -40,7 +40,7 @@ def test_packs_index_lists_fixture_with_manifest_sha(client, packs):
     r = client.get("/packs")
     assert r.status_code == 200
     body = r.json()
-    assert body["format_version"] == "0.1.0"
+    assert body["format_version"] == "0.2.0"
     (p,) = body["packs"]
     raw = (packs / PACK / "manifest.json").read_bytes()
     assert p["id"] == PACK and p["manifest_sha256"] == hashlib.sha256(raw).hexdigest()

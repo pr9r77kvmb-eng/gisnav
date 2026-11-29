@@ -65,12 +65,14 @@ struct PackManifest: Codable, Equatable {
     var styles: [Style]
     var files: [FileEntry]
     var totalBytes: Int64
-    var notForNavigation: Bool
 
-    /// The app reads format 0.1.x (docs/pack-format.md). A minor or major bump may change the layout.
-    static let supportedFormatPrefix = "0.1."
+    /// The app reads formats 0.1.x and 0.2.x (docs/pack-format.md). 0.2.0 only dropped the 0.1.0
+    /// `not_for_navigation` key, which the app ignores. A later bump may change the layout.
+    static let supportedFormatPrefixes = ["0.1.", "0.2."]
 
-    var isSupportedFormat: Bool { formatVersion.hasPrefix(Self.supportedFormatPrefix) }
+    static var supportedFormatsText: String { supportedFormatPrefixes.map { $0 + "x" }.joined(separator: ", ") }
+
+    var isSupportedFormat: Bool { Self.supportedFormatPrefixes.contains { formatVersion.hasPrefix($0) } }
 
     func style(palette: String) -> Style? { styles.first { $0.palette == palette } }
 

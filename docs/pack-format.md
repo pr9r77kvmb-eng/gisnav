@@ -1,9 +1,7 @@
 # Region pack format (contract)
 
-Format version: **0.1.0**. Readers: every pipeline workstream, the web viewer, the LAN server, the iOS app.
+Format version: **0.2.0** (0.1.0 packs still validate; 0.2.0 removed `not_for_navigation`, decision 0013). Readers: every pipeline workstream, the web viewer, the LAN server, the iOS app.
 Machine-checkable part: `schemas/manifest.schema.json`. A change to this file bumps the format version.
-
-**Not for navigation.** Every chart view built from a pack shows that label.
 
 ## 1. Directory layout
 
@@ -92,7 +90,8 @@ change), `created` (ISO datetime), `generator` (`name`, `version`, `git_commit`)
 [W,S,E,N], `sub_boxes`), `units`, `layers[]` (`id`, `file`, `kind`, `encoding`, `minzoom`, `maxzoom`, `bounds`,
 `size_bytes`, `sha256`, `sources[]`), `sources[]` (`id`, `name`, `url`, `licence`, `edition`, `edition_date`,
 `retrieved`; marine adds `cells[]` with `name`, `band`, `cscale`, `edition`, `update`, `issue_date`), `styles[]`,
-`files[]` (every file in the pack except manifest.json: `path`, `size_bytes`, `sha256`), `total_bytes`, `not_for_navigation: true`.
+`files[]` (every file in the pack except manifest.json: `path`, `size_bytes`, `sha256`), `total_bytes`. Format 0.1.0
+also had `not_for_navigation: true`; readers ignore it.
 
 ## 5. Delivery API (LAN server, read by the viewer and the app)
 
