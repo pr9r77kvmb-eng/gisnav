@@ -80,9 +80,14 @@ def fetch_usgs13(bbox, margin: float, region: str, log=print, clip=None) -> list
             log(f"  3DEP tile {t} does not exist (ocean or outside coverage)")
             continue
         log(f"  window {t} {win}")
+        gdal.UseExceptions()   # a network error must raise, not leave a partial window that is then cached
         with network_stats() as st:
-            gdal.Translate(str(tmp), "/vsicurl/" + url, projWin=[win[0], win[3], win[2], win[1]],
-                           creationOptions=CO_F32)
+            ds = gdal.Translate(str(tmp), "/vsicurl/" + url, projWin=[win[0], win[3], win[2], win[1]],
+                                creationOptions=CO_F32)
+            ds = None
+        check = gdal.Open(str(tmp))
+        check.GetRasterBand(1).Checksum()   # full decode: raises on a truncated or corrupt file
+        check = None
         tmp.replace(dest)
         fetch.log_download("usgs-3dep", url, st["bytes"], "vsicurl-window", region,
                            note=f"window {win}; bytes from GDAL CPL network stats")

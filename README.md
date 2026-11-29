@@ -17,4 +17,9 @@ See `regions/regions.yaml`: `south-florida` (marine-heavy) and `greater-yellowst
 
 ## Status
 
-Phase 0 (prove the hard parts) not started. Start it with `docs/phase0-prompt.md`.
+Phase 0 (prove the hard parts) done: see `docs/phase0-report.md` (verdicts, risks, owner actions) and
+`docs/phase0-size-report.md`.
+
+Quick start (Windows, Git Bash): `. scripts/env.sh`, then `python -m gisnav build --region south-florida --layers all`
+and `python -m gisnav serve` (HTTPS on the LAN; phone setup in `docs/iphone-setup.md`). Tests: `python -m pytest`
+(`-m "not slow"` for the fast set).
