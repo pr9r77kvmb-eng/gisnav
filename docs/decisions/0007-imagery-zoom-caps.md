@@ -1,5 +1,5 @@
 # 0007 Imagery zoom caps and encoding
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-28)
 Date: 2026-11-28
 
 ## Context
@@ -122,3 +122,7 @@ the owner's call and is unverified against the phone's free space).
   second GY area (Yellowstone plateau) and an Everglades block if z16 is ever adopted.
 - Mixed NAIP vintages (2025, 2023, older) appear within one region; edition dates are in the manifest source entry
   (latest only).
+
+## Owner ruling (2026-11-28)
+Accepted: land z15, shallow z17, WebP q85. Condition: build full-region imagery only after the native app shows
+WebP raster tiles decoding on the iPhone (risk 2 in docs/phase0-report.md); if not, switch encodings before building.

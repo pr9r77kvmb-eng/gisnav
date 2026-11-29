@@ -1,5 +1,5 @@
 # 0005 PMTiles read directly by MapLibre Native iOS
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-28)
 Date: 2026-11-28
 
 ## Context

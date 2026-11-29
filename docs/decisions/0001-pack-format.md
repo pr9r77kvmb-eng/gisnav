@@ -1,5 +1,5 @@
 # 0001 Region pack format: PMTiles + GeoPackage + MapLibre style + manifest
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-28)
 Date: 2026-11-28
 
 ## Context

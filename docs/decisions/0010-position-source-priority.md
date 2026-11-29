@@ -1,5 +1,5 @@
 # 0010 Position source priority
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-28)
 Date: 2026-11-28
 
 ## Context

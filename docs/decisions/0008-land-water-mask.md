@@ -1,5 +1,5 @@
 # 0008 Land / water mask from NOAA ENC (best band per location)
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-28)
 Date: 2026-11-28
 
 ## Context

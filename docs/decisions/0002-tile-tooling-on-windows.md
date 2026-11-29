@@ -1,5 +1,5 @@
 # 0002 Vector tile tooling on Windows: GDAL PMTiles writer (Planetiler as the fast alternative)
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-28)
 Date: 2026-11-28
 
 ## Context
@@ -53,3 +53,6 @@ generator. Do not install WSL2/Tippecanoe for Phase 0.
 - The weakest point is GDAL's MAX_SIZE behaviour (it lowers precision or drops features in an over-full tile without
   an error); the size stats record the largest tile per zoom so a near-limit tile is visible.
 - If the owner later approves WSL2, rerun the same input through Tippecanoe and compare with this table.
+
+## Owner ruling (2026-11-28)
+No WSL2/Tippecanoe. GeoPackages stay off the phone pack by default (GISNAV_SHIP_FEATURES=1 to include later).

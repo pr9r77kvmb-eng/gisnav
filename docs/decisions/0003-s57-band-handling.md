@@ -1,5 +1,5 @@
 # 0003 S-57 usage bands: one band per location per zoom range
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-28)
 Date: 2026-11-28
 
 ## Context
@@ -65,3 +65,7 @@ South Florida has 176 active cells: band 1: 1, band 2: 2, band 3: 8, band 4: 55,
 - features/marine.gpkg (pack): finest band, tile attributes, geometry simplified ~0.5 m and snapped to 1e-6 deg:
   81 MB; the full-attribute, full-precision copy stays on the laptop (`data/work/<region>/marine/marine-full.gpkg`,
   101 MB). Size is geometry-bound (depth areas 22 MB, contours 10 MB).
+
+## Follow-ups noted at acceptance (2026-11-28, not decided)
+- Phase 4: consider a rule that text labels never displace soundings shoaler than about 6 ft.
+- Feet snapping can show up to 0.17 ft deeper than the stored metric depth; chart convention rounds shoaler. Revisit in Phase 4.

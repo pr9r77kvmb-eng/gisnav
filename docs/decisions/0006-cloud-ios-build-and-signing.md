@@ -1,5 +1,5 @@
 # 0006 Cloud iOS build on GitHub Actions, signing with a free Apple ID (Sideloadly, SideStore)
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-28)
 Date: 2026-11-28
 
 ## Context
@@ -26,7 +26,8 @@ Facts checked 2026-11-28:
   the project, unit tests run on an iPhone simulator, an unsigned Release `.app` (CODE_SIGNING_ALLOWED=NO) is zipped
   as `Payload/GisNav.app` into `GisNav-unsigned.ipa` and uploaded as an artifact (14-day retention).
 - Triggers: push touching `ios/**` or the workflow, and manual `workflow_dispatch`, to save macOS minutes.
-- Repo private by default (the owner's choice; public would make the minutes free).
+- Repo public (owner, 2026-11-28): github.com/pr9r77kvmb-eng/gisnav. Standard macOS runners are free and unlimited
+  for a public repo, which covers the compile-fix loop. Only code is public: data/, packs/ and *.pem stay git-ignored.
 - Sign and install on Windows with Sideloadly and the free Apple ID; set up SideStore (iloader + LocalDevVPN) for
   on-phone 7-day refresh. Owner steps: docs/ios-build-and-install.md.
 
