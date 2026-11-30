@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   viewer-webkit:
-    runs-on: macos-26
+    runs-on: macos-26-intel    # was macos-26 (arm64); that pool acquired no runner on 2026-11-30 (runs 1-2)
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
