@@ -681,8 +681,9 @@ def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, b
     """PMTiles parts of a finished store -> out_dir, and their layers + their source -> the imagery manifest part.
     Replaces earlier parts of the same layer (and the SF Biscayne demo `imagery-shallow`); sizing layers are kept.
 
-    spec (gap-fill layers, decision 0019): {layer, head, attribution, notes}; the layer cites source["id"] plus the
-    region's mask sources. Without spec: the region's NAIP layer from BUILDS."""
+    spec (SF layers, decision 0019): {layer, head, attribution, notes, sources?}; the layer cites source["id"], the
+    ids of spec["sources"] (more source entries, also written) and the region's mask sources. Without spec: the
+    region's NAIP layer from BUILDS."""
     cfg = BUILDS[region_id]
     if spec is None:
         spec = {"layer": cfg["layer"], "head": f"NAIP imagery over {cfg['what']}", "attribution": ATTRIBUTION,
@@ -693,6 +694,7 @@ def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, b
         if rx.match(f.name):
             f.unlink()
     meta = {"attribution": spec["attribution"], "description": spec["head"]}
+    extra = spec.get("sources", [])
     parts = write_parts(db_path, lid, out_dir, bounds, meta, limit=limit, log=log)
     layers = []
     for n, p in enumerate(parts, 1):
@@ -700,11 +702,13 @@ def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, b
                 f"z{p['minzoom']}-{p['maxzoom']}" + (f" (part {n} of {len(parts)})" if len(parts) > 1 else "") + ".")
         layers.append({"id": p["id"], "file": p["file"], "kind": "raster", "encoding": "webp",
                        "minzoom": p["minzoom"], "maxzoom": p["maxzoom"], "bounds": p["bounds"],
-                       "sources": [source["id"], *cfg["mask_sources"]], "optional": True, "description": desc,
+                       "sources": [source["id"], *(s["id"] for s in extra), *cfg["mask_sources"]],
+                       "optional": True, "description": desc,
                        "notes": spec["notes"]})
     cur = S.read_json(part_json, {"layers": [], "sources": []})
     cur["layers"] = [l for l in cur["layers"] if not rx.match(f"{l['id']}.pmtiles")] + layers
-    set_source(cur, source)
+    for s in (source, *extra):
+        set_source(cur, s)
     S.write_json(part_json, cur)
     return layers
 

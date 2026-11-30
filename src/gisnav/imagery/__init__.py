@@ -147,10 +147,11 @@ def water_layer(ctx: Ctx) -> None:
     if ctx.tiny_bbox:
         ctx.log("imagery.water skipped: tiny-bbox runs never touch packs/")
         return
-    W.package(ctx.region.id, ctx.region.box.bbox, ctx.log)
-    if ctx.region.id == "south-florida":       # gap-fill layers, decision 0019
+    if ctx.region.id == "south-florida":       # aerial (NAIP 2025 + fills, merged) and Sentinel-2: decision 0019
         from . import gapfill as G
-        G.package_fills(ctx.region.box.bbox, ctx.log)
+        G.package_sf(ctx.region.box.bbox, ctx.log)
+    else:
+        W.package(ctx.region.id, ctx.region.box.bbox, ctx.log)
 
 
 STEPS = [

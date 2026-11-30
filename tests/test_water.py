@@ -1,6 +1,7 @@
 """Water imagery build (decision 0017): block rendering with the water mask as alpha, PMTiles part splitting."""
 import json
 import sqlite3
+from pathlib import Path
 
 import numpy as np
 import geopandas as gpd
@@ -203,16 +204,86 @@ def test_fill_layers_coexist_with_the_naip_layer(tmp_path):
     assert not shipped_optional("imagery-shallow-naip2021", {"imagery-shallow"})
 
 
-def test_compose_draws_fills_below_naip_2025():
+def test_compose_two_sf_imagery_layers_satellite_below():
+    """Decision 0019 amendment 1: SF ships the merged aerial layer (imagery-shallow) and the Sentinel-2 layer."""
     from gisnav import style as gstyle
-    avail = {k: {"minzoom": 10, "maxzoom": 17} for k in
-             ("imagery-shallow", "imagery-shallow-naip2021", "imagery-shallow-noaa2019", "imagery-shallow-s2")}
+    avail = {"imagery-shallow": {"minzoom": 10, "maxzoom": 17}, "imagery-shallow-s2": {"minzoom": 10, "maxzoom": 14}}
     st = gstyle.compose("t", "night", avail, groups=["imagery"])
     ids = [l["id"] for l in st["layers"] if l["id"] != "background"]
-    assert ids == ["imagery-shallow-s2", "imagery-shallow-noaa2019", "imagery-shallow-naip2021", "imagery-shallow"]
+    assert ids == ["imagery-shallow-s2", "imagery-shallow"]
     assert all(l["layout"]["visibility"] == "none" and l["paint"]["raster-brightness-max"] == 0.55
                for l in st["layers"][1:])
     assert st["sources"]["imagery-shallow-s2"]["attribution"].startswith("Contains modified Copernicus Sentinel data")
+    assert "NOAA" in st["sources"]["imagery-shallow"]["attribution"]
+    frag = json.loads((Path(gstyle.__file__).parent / "fragments" / "imagery.json").read_text(encoding="utf-8"))
+    assert not [k for k in frag["sources"] if k.endswith(("naip2021", "noaa2019"))]
+
+
+def test_combine_fills_only_what_the_higher_source_leaves():
+    from gisnav.imagery import gapfill as G
+    hi = np.zeros((2, 2, 4), np.uint8)
+    lo = np.zeros((2, 2, 4), np.uint8)
+    hi[0, 0] = (200, 0, 0, 255)          # hi only
+    lo[0, 1] = (0, 200, 0, 255)          # lo only
+    hi[1, 0] = (200, 0, 0, 255)          # both opaque: hi wins
+    lo[1, 0] = (0, 200, 0, 255)
+    hi[1, 1] = (200, 0, 0, 128)          # complementary anti-aliased edge: opaque, weighted colour
+    lo[1, 1] = (0, 200, 0, 127)
+    out = G.combine(hi, lo)
+    assert tuple(out[0, 0]) == (200, 0, 0, 255) and tuple(out[0, 1]) == (0, 200, 0, 255)
+    assert tuple(out[1, 0]) == (200, 0, 0, 255)
+    assert out[1, 1, 3] == 255 and abs(int(out[1, 1, 0]) - 100) <= 1 and abs(int(out[1, 1, 1]) - 100) <= 1
+
+
+def test_merge_stores_copies_single_tiles_and_combines_shared(tmp_path):
+    import io
+    from PIL import Image
+    from gisnav.imagery import gapfill as G
+
+    def store(path, tiles):
+        db = sqlite3.connect(path)
+        db.execute("CREATE TABLE tiles (z INT, x INT, y INT, data BLOB, PRIMARY KEY (z, x, y))")
+        db.executemany("INSERT INTO tiles VALUES (?, ?, ?, ?)", [(*k, v) for k, v in tiles.items()])
+        db.commit()
+        db.close()
+
+    left = np.zeros((256, 256, 4), np.uint8)
+    left[:, :128] = (200, 0, 0, 255)
+    right = np.zeros((256, 256, 4), np.uint8)
+    right[:, 128:] = (0, 200, 0, 255)
+    store(tmp_path / "a.sqlite", {(15, 1, 1): W.encode(left, 90), (15, 2, 2): b"only-a"})
+    store(tmp_path / "b.sqlite", {(15, 1, 1): W.encode(right, 90), (15, 3, 3): b"only-b"})
+    out = tmp_path / "m.sqlite"
+    r = G.merge_stores([tmp_path / "a.sqlite", tmp_path / "b.sqlite"], out, log=lambda m: None)
+    assert (r["copied"], r["combined"]) == (2, 1)
+    db = sqlite3.connect(out)
+    got = dict(((z, x, y), d) for z, x, y, d in db.execute("SELECT z, x, y, data FROM tiles"))
+    db.close()
+    assert got[(15, 2, 2)] == b"only-a" and got[(15, 3, 3)] == b"only-b"
+    t = np.asarray(Image.open(io.BytesIO(got[(15, 1, 1)])).convert("RGBA"))
+    assert t[..., 3].min() == 255 and t[10, 10, 0] > 150 and t[10, 250, 1] > 150
+    assert G.merge_stores([tmp_path / "a.sqlite", tmp_path / "b.sqlite"], out)["rebuilt"] is False
+
+
+def test_write_layer_extra_sources_and_drop_old_layers(tmp_path):
+    from gisnav.imagery import gapfill as G
+    n = _tiny_store(tmp_path / "s.sqlite")
+    out, part = tmp_path / "tiles", tmp_path / "manifest-part.json"
+    out.mkdir()
+    for f in ("imagery-shallow-naip2021.pmtiles", "imagery-shallow-noaa2019.pmtiles", "imagery-shallow-s2.pmtiles"):
+        (out / f).write_bytes(b"old")
+    part.write_text(json.dumps({"layers": [{"id": "imagery-shallow-naip2021"}, {"id": "imagery-shallow-noaa2019"},
+                                           {"id": "imagery-shallow-s2"}], "sources": []}), encoding="utf-8")
+    G.drop_layers(out, part, G.OLD_LAYERS)
+    assert sorted(f.name for f in out.iterdir()) == ["imagery-shallow-s2.pmtiles"]
+    spec = {"layer": "imagery-shallow", "head": "Aerial imagery", "attribution": "NAIP; NOAA", "notes": "n",
+            "sources": [{"id": "noaa-ngs-2019-keys", "edition": "2019"}]}
+    lay = W.write_layer("south-florida", tmp_path / "s.sqlite", out, part, [-80.3, 25.5, -80.2, 25.6],
+                        {"id": "naip", "edition": "x"}, 0, 0, log=lambda m: None, spec=spec)
+    assert lay[0]["sources"] == ["naip", "noaa-ngs-2019-keys", "noaa-enc"]
+    cur = json.loads(part.read_text(encoding="utf-8"))
+    assert [l["id"] for l in cur["layers"]] == ["imagery-shallow-s2", "imagery-shallow"]
+    assert sorted(s["id"] for s in cur["sources"]) == ["naip", "noaa-ngs-2019-keys"]
 
 
 def test_s2_source_entry_and_attribution():

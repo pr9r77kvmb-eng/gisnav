@@ -59,3 +59,18 @@ to about 105 GB, past the 100 GB guard: approved).
   read in this session; confirm before shipping.
 - The water.py block renderer gains a source abstraction (NAIP year, NOAA COG list, Sentinel-2 median); the
   imagery.water step writes four layers for SF.
+
+## Amendment 1 (owner, 2026-11-30): two layers instead of four (PROPOSED)
+The owner asked for fewer layers, with the source of each area recorded in the documentation for later updates.
+Replaces item 4 above:
+- `imagery-shallow` (z10-17): NAIP 2025, NAIP 2021 and the NOAA 2019 Keys mosaic merged in priority order into one
+  layer. Where several stores have a tile (mask edges, z10-14), the higher source keeps its coverage and the lower
+  fills only what is left (gapfill.combine). The layer cites `naip` (both years in its edition) and
+  `noaa-ngs-2019-keys`; its notes give km2 per source.
+- `imagery-shallow-s2` (z10-14): Sentinel-2 stays separate. It stops at z14 and MapLibre overzooms a layer only
+  above its own maxzoom; inside a z17 layer its area would be blank at z15-17 unless upsampled tiles were stored
+  (very roughly 0.5-1 GB of blurred 10 m imagery, an estimate).
+- Which source covers which area: docs/imagery-coverage-sf.md (map and table), generated from the masks in
+  data/work/south-florida/imagery/gapfill-masks.gpkg.
+Lost: the map no longer tells which aerial source and year a place shows (2019 NOAA or 2025 NAIP); the coverage
+doc and the layer notes do. Item 4's per-area coverage file remains possible later.

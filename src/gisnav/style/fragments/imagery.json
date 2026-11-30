@@ -21,29 +21,13 @@
    "maxzoom": 14,
    "attribution": "Contains modified Copernicus Sentinel data 2024-2026"
   },
-  "imagery-shallow-noaa2019": {
-   "type": "raster",
-   "url": "pmtiles://{PACK}/tiles/imagery-shallow-noaa2019.pmtiles",
-   "tileSize": 256,
-   "minzoom": 10,
-   "maxzoom": 17,
-   "attribution": "NOAA National Geodetic Survey"
-  },
-  "imagery-shallow-naip2021": {
-   "type": "raster",
-   "url": "pmtiles://{PACK}/tiles/imagery-shallow-naip2021.pmtiles",
-   "tileSize": 256,
-   "minzoom": 10,
-   "maxzoom": 17,
-   "attribution": "NAIP (USDA FSA)"
-  },
   "imagery-shallow": {
    "type": "raster",
    "url": "pmtiles://{PACK}/tiles/imagery-shallow.pmtiles",
    "tileSize": 256,
    "minzoom": 10,
    "maxzoom": 17,
-   "attribution": "NAIP (USDA FSA)"
+   "attribution": "NAIP (USDA FSA); NOAA National Geodetic Survey"
   },
   "imagery-shallow-biscayne-bay-z14": {
    "type": "raster",
@@ -176,43 +160,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery over shallow water, Sentinel-2 2024-2026 (10 m, fills the rest)"
-   }
-  },
-  {
-   "id": "imagery-shallow-noaa2019",
-   "type": "raster",
-   "source": "imagery-shallow-noaa2019",
-   "layout": {
-    "visibility": "none"
-   },
-   "paint": {
-    "raster-opacity": 1.0,
-    "raster-fade-duration": 0
-   },
-   "metadata": {
-    "gisnav:order": 200,
-    "gisnav:group": "Imagery",
-    "gisnav:display": "full",
-    "gisnav:title": "Imagery over shallow water, NOAA 2019 Florida Keys (fills NAIP gaps)"
-   }
-  },
-  {
-   "id": "imagery-shallow-naip2021",
-   "type": "raster",
-   "source": "imagery-shallow-naip2021",
-   "layout": {
-    "visibility": "none"
-   },
-   "paint": {
-    "raster-opacity": 1.0,
-    "raster-fade-duration": 0
-   },
-   "metadata": {
-    "gisnav:order": 200,
-    "gisnav:group": "Imagery",
-    "gisnav:display": "full",
-    "gisnav:title": "Imagery over shallow water, NAIP 2021 (fills NAIP 2025 gaps)"
+    "gisnav:title": "Imagery over shallow water, satellite (Sentinel-2 2024-2026, 10 m)"
    }
   },
   {
@@ -230,7 +178,7 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery over shallow water (0-20 ft, NAIP 2025)"
+    "gisnav:title": "Imagery over shallow water, aerial (NAIP 2025, NAIP 2021, NOAA 2019)"
    }
   },
   {
@@ -456,14 +404,6 @@
    "raster-saturation": -0.3
   },
   "imagery-shallow-s2": {
-   "raster-brightness-max": 0.55,
-   "raster-saturation": -0.3
-  },
-  "imagery-shallow-noaa2019": {
-   "raster-brightness-max": 0.55,
-   "raster-saturation": -0.3
-  },
-  "imagery-shallow-naip2021": {
    "raster-brightness-max": 0.55,
    "raster-saturation": -0.3
   },
