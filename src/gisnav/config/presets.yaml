@@ -1,0 +1,27 @@
+# Layer presets (owner item O4). Written into every composed style as metadata "gisnav:presets" so the web viewer
+# and the iOS app read the same list (docs/pack-format.md section 3). A preset turns ON exactly the groups listed
+# (those the pack has) and turns every other group OFF; the user can still toggle groups afterwards.
+# A preset is written only if the pack has at least one of its `requires` groups.
+# Group names are the gisnav:group values of the fragments (case matters).
+presets:
+  - id: boating
+    name: Boating
+    requires: [Depths, Aids to navigation, Lake depths]
+    groups: [base, inland, Depths, Lake depths, Topobathy relief, Chart land, Imagery, Regulated areas, Routes,
+             Cables and pipelines, Bridges, Hazards, Lights, Aids to navigation, inland-hazards, inland-bridges,
+             inland-structures, inland-access, inland-gauges, labels, Chart labels, Overscale]
+  - id: hiking
+    name: Hiking
+    requires: [trails]
+    groups: [base, inland, land cover, Relief, Contours, boundaries, roads, trails, inland-hazards, inland-bridges,
+             labels, points of interest, campsites]
+  - id: ownership
+    name: Ownership
+    requires: [ownership]
+    groups: [base, inland, ownership, boundaries, roads, trails, labels]
+  - id: imagery
+    name: Imagery
+    requires: [Imagery]
+    # Imagery draws at order 200: fills and relief above it (land cover, hillshade, depth contours) stay off.
+    groups: [base, Chart land, Imagery, Hazards, Lights, Aids to navigation, Bridges, inland-hazards, roads, trails,
+             labels, Chart labels]

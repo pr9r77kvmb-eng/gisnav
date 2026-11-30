@@ -1,10 +1,26 @@
 import Foundation
 
+/// One legend line from layer metadata `gisnav:legend`: a swatch with a label, or a text note (no colour).
+struct LegendItem: Equatable, Hashable {
+    var label: String
+    var color: String?
+}
+
 /// A toggle group in the layer sheet: every style layer whose metadata has the same `gisnav:group`.
 struct LayerGroup: Identifiable, Equatable {
     var name: String
     var layerIDs: [String]
+    /// On in the pack's own style: at least one of its layers is not `"visibility": "none"`.
+    var defaultOn: Bool = true
+    var legend: [LegendItem] = []
     var id: String { name }
+}
+
+/// A layer preset from style metadata `gisnav:presets` (docs/pack-format.md section 3): exactly these groups on.
+struct LayerPreset: Identifiable, Equatable {
+    var id: String
+    var name: String
+    var groups: [String]
 }
 
 /// Rewrites a pack style for local display and reads its layer groups (docs/pack-format.md section 3).
@@ -52,27 +68,79 @@ enum StyleResolver {
             throw CocoaError(.propertyListReadCorrupt)
         }
         var order: [String] = []
-        var byName: [String: [String]] = [:]
+        var byName: [String: LayerGroup] = [:]
         for layer in layers {
             guard let id = layer["id"] as? String else { continue }
             let meta = layer["metadata"] as? [String: Any]
             let group = (meta?["gisnav:group"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? defaultGroup
+            let visible = ((layer["layout"] as? [String: Any])?["visibility"] as? String) != "none"
             if byName[group] == nil {
                 order.append(group)
-                byName[group] = []
+                byName[group] = LayerGroup(name: group, layerIDs: [], defaultOn: false, legend: [])
             }
-            byName[group]?.append(id)
+            byName[group]?.layerIDs.append(id)
+            if visible { byName[group]?.defaultOn = true }
+            for item in legendItems(meta?["gisnav:legend"]) where !(byName[group]?.legend.contains(item) ?? false) {
+                byName[group]?.legend.append(item)
+            }
         }
-        return order.map { LayerGroup(name: $0, layerIDs: byName[$0] ?? []) }
+        return order.compactMap { byName[$0] }
     }
 
-    /// Layer ids to hide for a set of hidden group names.
-    static func hiddenLayerIDs(groups: [LayerGroup], hiddenGroups: Set<String>) -> Set<String> {
-        var out = Set<String>()
-        for g in groups where hiddenGroups.contains(g.name) {
-            out.formUnion(g.layerIDs)
+    /// `gisnav:legend`: swatches [{"label", "color"}] or one text note.
+    static func legendItems(_ value: Any?) -> [LegendItem] {
+        if let note = value as? String, !note.isEmpty { return [LegendItem(label: note, color: nil)] }
+        guard let items = value as? [[String: Any]] else { return [] }
+        return items.compactMap { d in
+            guard let label = d["label"] as? String, !label.isEmpty else { return nil }
+            return LegendItem(label: label, color: d["color"] as? String)
         }
+    }
+
+    /// Presets from the style metadata, in style order; entries without an id or groups are skipped.
+    static func presets(styleData: Data) throws -> [LayerPreset] {
+        guard let root = try JSONSerialization.jsonObject(with: styleData) as? [String: Any] else {
+            throw CocoaError(.propertyListReadCorrupt)
+        }
+        let list = (root["metadata"] as? [String: Any])?["gisnav:presets"] as? [[String: Any]] ?? []
+        return list.compactMap { d in
+            guard let id = d["id"] as? String, !id.isEmpty, let groups = d["groups"] as? [String] else { return nil }
+            return LayerPreset(id: id, name: (d["name"] as? String) ?? id, groups: groups)
+        }
+    }
+
+    /// A group is on when the user said so (overrides), else as the pack's style ships it.
+    static func isOn(_ group: LayerGroup, overrides: [String: Bool]) -> Bool {
+        overrides[group.name] ?? group.defaultOn
+    }
+
+    /// Layer ids of groups that are off.
+    static func hiddenLayerIDs(groups: [LayerGroup], overrides: [String: Bool]) -> Set<String> {
+        var out = Set<String>()
+        for g in groups where !isOn(g, overrides: overrides) { out.formUnion(g.layerIDs) }
         return out
+    }
+
+    /// Layer ids to force visible: groups the style ships entirely hidden (slope, imagery) that are turned on.
+    /// A group the style ships on keeps its own per-layer visibility.
+    static func shownLayerIDs(groups: [LayerGroup], overrides: [String: Bool]) -> Set<String> {
+        var out = Set<String>()
+        for g in groups where !g.defaultOn && isOn(g, overrides: overrides) { out.formUnion(g.layerIDs) }
+        return out
+    }
+
+    /// Overrides that apply a preset: exactly its groups on, every other group off.
+    static func overrides(for preset: LayerPreset, groups: [LayerGroup]) -> [String: Bool] {
+        var out: [String: Bool] = [:]
+        for g in groups { out[g.name] = preset.groups.contains(g.name) }
+        return out
+    }
+
+    /// "#rrggbb" -> components 0...1, nil for anything else.
+    static func rgb(_ hex: String) -> (Double, Double, Double)? {
+        let h = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard h.count == 6, let v = UInt32(h, radix: 16) else { return nil }
+        return (Double((v >> 16) & 0xff) / 255, Double((v >> 8) & 0xff) / 255, Double(v & 0xff) / 255)
     }
 }
 

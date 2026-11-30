@@ -5,6 +5,7 @@ import * as maplibregl from './vendor/maplibre-gl/maplibre-gl.mjs';
 import * as store from './store.js';
 import * as packio from './packio.js';
 import * as tracks from './tracks.js';
+import * as padus from './padus.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -22,6 +23,10 @@ const state = {
   layers: [],          // [{id, order, group, display, idx}] in the pack's style order
   groups: [],          // group names, index 0 = top of the list = drawn on top within a band
   groupOn: {},
+  groupDefault: {},    // group -> on in the pack's own style
+  presets: [],         // style metadata gisnav:presets [{id, name, groups}]
+  preset: 'custom',    // 'custom' | 'default' | a preset id
+  legend: {},          // group -> [{label, color?}] from layer metadata gisnav:legend
   serverHere: false,   // this page is served by a gisnav pack server (GET ./packs works)
 };
 
@@ -218,6 +223,7 @@ async function loadPack(where, id, fit) {
   state.groupOn = {};
   state.groups = [];
   try { Object.assign(state.groupOn, JSON.parse(pref('groups:' + id) || '{}')); } catch (e) { /* ignore */ }
+  state.preset = pref('preset:' + id) || 'custom';
   await loadStyle();
   if (fit) {
     const [w, s, e, n] = state.manifest.region.bbox;
@@ -282,8 +288,46 @@ function readLayers(style) {
   state.groups = saved.filter((g) => g in top).concat(fresh);
   // A group starts off when every one of its layers ships with visibility "none" (e.g. the CATZOC overlay).
   for (const g of state.groups) {
-    if (!(g in state.groupOn)) state.groupOn[g] = state.layers.some((l) => l.group === g && !l.off);
+    state.groupDefault[g] = state.layers.some((l) => l.group === g && !l.off);
+    if (!(g in state.groupOn)) state.groupOn[g] = state.groupDefault[g];
   }
+  state.presets = ((style.metadata || {})['gisnav:presets'] || []).filter((p) => p && p.id && Array.isArray(p.groups));
+  // gisnav:legend on a layer: swatches [{label, color}] or a text note; shown under its group while it is on.
+  state.legend = {};
+  for (const l of style.layers) {
+    const md = l.metadata || {};
+    const leg = md['gisnav:legend'];
+    const items = Array.isArray(leg) ? leg.filter((x) => x && x.label) : typeof leg === 'string' && leg ? [{ label: leg }] : [];
+    if (items.length) (state.legend[md['gisnav:group'] || 'other'] ||= []).push(...items);
+  }
+  if (state.preset !== 'custom' && state.preset !== 'default' && !state.presets.some((p) => p.id === state.preset)) {
+    state.preset = 'custom';
+  }
+  renderPresets();
+}
+
+// Presets (owner item O4): defined once in the style metadata, read by both viewers. A preset turns on exactly its
+// groups; toggling a group afterwards makes the choice "Custom".
+function renderPresets() {
+  const sel = $('preset');
+  sel.innerHTML = '<option value="custom">Custom</option><option value="default">Pack default</option>' +
+    state.presets.map((p) => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`).join('');
+  sel.value = state.preset;
+}
+function applyPreset(id) {
+  const p = state.presets.find((x) => x.id === id);
+  for (const g of state.groups) {
+    if (id === 'default') state.groupOn[g] = state.groupDefault[g];
+    else if (p) state.groupOn[g] = p.groups.includes(g);
+  }
+  setPreset(id);
+  applyToMap();
+  renderLayerList();
+}
+function setPreset(id) {
+  state.preset = id;
+  pref('preset:' + state.packId, id);
+  $('preset').value = id;
 }
 
 function layerVisible(l) {
@@ -326,8 +370,12 @@ function renderLayerList() {
     const n = state.layers.filter((l) => l.group === g).length;
     li.innerHTML = `<label><input type="checkbox" ${state.groupOn[g] !== false ? 'checked' : ''}> ${esc(g)} <span class="small">(${n})</span></label>
       <button type="button" class="up" aria-label="Move ${esc(g)} up" ${i === 0 ? 'disabled' : ''}>&#9650;</button>
-      <button type="button" class="down" aria-label="Move ${esc(g)} down" ${i === state.groups.length - 1 ? 'disabled' : ''}>&#9660;</button>`;
-    li.querySelector('input').addEventListener('change', (e) => { state.groupOn[g] = e.target.checked; applyToMap(); });
+      <button type="button" class="down" aria-label="Move ${esc(g)} down" ${i === state.groups.length - 1 ? 'disabled' : ''}>&#9660;</button>` +
+      (state.legend[g] && state.groupOn[g] !== false ? `<ul class="legend" aria-label="${esc(g)} legend">${state.legend[g].map((it) =>
+        `<li>${it.color ? `<span class="sw" style="background:${esc(it.color)}"></span>` : ''}${esc(it.label)}</li>`).join('')}</ul>` : '');
+    li.querySelector('input').addEventListener('change', (e) => {
+      state.groupOn[g] = e.target.checked; setPreset('custom'); applyToMap(); renderLayerList();
+    });
     li.querySelector('.up').addEventListener('click', () => moveGroup(i, i - 1));
     li.querySelector('.down').addEventListener('click', () => moveGroup(i, i + 1));
     li.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', String(i)); li.classList.add('dragging'); });
@@ -375,6 +423,12 @@ map.on('click', (e) => {
     if (seen.has(key)) continue;
     seen.add(key);
     const rows = Object.entries(f.properties).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+    const sum = padus.summary(f.sourceLayer, f.properties);
+    if (sum) {
+      // Ownership first, in words; the raw PAD-US fields stay below for reference.
+      parts.unshift(`<h3>${esc(f.properties.name || 'Protected area')}</h3><table class="summary" data-summary="padus">` +
+        sum.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</table>');
+    }
     parts.push(`<h3>${esc(f.sourceLayer || f.source)} <span class="small">(${esc(f.layer.id)})</span></h3><table>${rows}</table>`);
     if (parts.length >= 12) break;
   }
@@ -685,6 +739,7 @@ $('pack').addEventListener('change', (e) => {
   const [where, ...rest] = e.target.value.split(':');
   loadPack(where, rest.join(':'), true).catch((err) => status(err.message));
 });
+$('preset').addEventListener('change', (e) => applyPreset(e.target.value));
 $('level').addEventListener('change', (e) => { state.level = e.target.value; pref('level', state.level); applyToMap(); });
 for (const b of document.querySelectorAll('[data-palette]')) {
   b.addEventListener('click', () => {

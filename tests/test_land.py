@@ -265,6 +265,36 @@ def test_trails_draw_above_every_non_label_layer():
     assert all(idx[i] < lowest_trail for i, o, _ in others if o < 880 and i in idx)
 
 
+def test_presets_and_legend_in_composed_style():
+    """O3/O4: the composed style carries gisnav:presets (groups the pack has only; a preset whose `requires`
+    groups are all absent is left out) and the ownership legend, for both viewers."""
+    import yaml
+
+    from gisnav import style as gstyle
+    frags = gstyle.load_fragments()
+    cfg = yaml.safe_load(gstyle.PRESETS.read_text(encoding="utf-8"))["presets"]
+    every_group = {lyr["metadata"]["gisnav:group"] for f in frags for lyr in f["layers"]} | {"base"}
+    missing = {p["id"]: [g for g in p["groups"] + p["requires"] if g not in every_group] for p in cfg}
+    assert not any(missing.values()), f"presets name groups no fragment has (typo?): {missing}"
+    srcs = {s for f in frags for s in f["sources"]}
+    full = gstyle.compose("t", "day", srcs)["metadata"]["gisnav:presets"]
+    assert [p["id"] for p in full] == ["boating", "hiking", "ownership", "imagery"]
+    # A land-only pack (no marine, no imagery, no lake bathymetry): no Boating, no Imagery preset.
+    land_only = gstyle.compose("t", "night", {s for s in srcs if s not in ("marine", "lake-bathy", "imagery-shallow")
+                                              and not s.startswith("imagery")})
+    groups = {lyr["metadata"].get("gisnav:group") for lyr in land_only["layers"]}
+    pres = {p["id"]: p for p in land_only["metadata"]["gisnav:presets"]}
+    assert set(pres) == {"hiking", "ownership"}
+    assert all(g in groups for p in pres.values() for g in p["groups"])
+    # gisnav:legend is either swatches [{label, color}] (ownership, slope) or a text note (inland).
+    for lyr in land_only["layers"]:
+        leg = lyr.get("metadata", {}).get("gisnav:legend")
+        assert leg is None or isinstance(leg, str) or all(re.fullmatch(r"#[0-9a-f]{6}", i["color"]) and i["label"]
+                                                          for i in leg), lyr["id"]
+    own = [lyr["metadata"]["gisnav:legend"] for lyr in land_only["layers"] if lyr["id"] == "land-protected-fee"]
+    assert len(own[0]) >= 10
+
+
 def test_peak_names_lose_embedded_elevation():
     """NPS peak names carry the elevation; labels showed it twice ("Rockchuck Peak 11144'" + "11,122 ft")."""
     from gisnav.land.merge import clean_peak_name

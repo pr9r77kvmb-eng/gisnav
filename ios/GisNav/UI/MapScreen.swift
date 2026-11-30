@@ -10,7 +10,9 @@ struct MapScreen: View {
     @State private var night = false
     @State private var resolved: [String: URL] = [:]        // palette -> resolved style file
     @State private var groupsByPalette: [String: [LayerGroup]] = [:]
-    @State private var hiddenGroups: Set<String> = []
+    @State private var presetsByPalette: [String: [LayerPreset]] = [:]
+    /// Group on/off chosen in the layer sheet; a group not in here is as the pack's style ships it.
+    @State private var groupOverrides: [String: Bool] = [:]
     @State private var showLayers = false
     @State private var errorText: String?
     @State private var recenter = 0
@@ -22,6 +24,7 @@ struct MapScreen: View {
 
     private var palette: String { night && resolved["night"] != nil ? "night" : "day" }
     private var groups: [LayerGroup] { groupsByPalette[palette] ?? [] }
+    private var presets: [LayerPreset] { presetsByPalette[palette] ?? [] }
 
     /// `fix` is passed in because @Published emits before the property changes.
     private func updateSource(_ t: Date, fix: NMEAFixState? = nil) {
@@ -38,7 +41,8 @@ struct MapScreen: View {
             if let url = resolved[palette] {
                 MapLibreMapView(styleURL: url,
                                 initialBounds: pack.manifest.region.bbox,
-                                hiddenLayerIDs: StyleResolver.hiddenLayerIDs(groups: groups, hiddenGroups: hiddenGroups),
+                                hiddenLayerIDs: StyleResolver.hiddenLayerIDs(groups: groups, overrides: groupOverrides),
+                                shownLayerIDs: StyleResolver.shownLayerIDs(groups: groups, overrides: groupOverrides),
                                 showPhoneLocation: source != .nmea,
                                 externalPosition: nmeaCoordinate,
                                 recenterRequest: recenter,
@@ -85,7 +89,7 @@ struct MapScreen: View {
             }
         }
         .sheet(isPresented: $showLayers) {
-            NavigationStack { LayerSheet(groups: groups, hiddenGroups: $hiddenGroups) }
+            NavigationStack { LayerSheet(groups: groups, presets: presets, overrides: $groupOverrides) }
         }
         .onReceive(tick) { updateSource($0) }
         .onReceive(nmea.$fix) { f in updateSource(Date(), fix: f) }
@@ -96,6 +100,7 @@ struct MapScreen: View {
     private func prepareStyles() {
         var urls: [String: URL] = [:]
         var groupMap: [String: [LayerGroup]] = [:]
+        var presetMap: [String: [LayerPreset]] = [:]
         for style in pack.manifest.styles {
             let out = PackLocations.resolvedStyles
                 .appendingPathComponent("\(pack.id)-\(pack.manifest.packVersion)-\(style.palette).json")
@@ -103,6 +108,7 @@ struct MapScreen: View {
                 let data = try StyleResolver.writeResolvedStyle(packDirectory: pack.directory, styleFile: style.file, to: out)
                 urls[style.palette] = out
                 groupMap[style.palette] = (try? StyleResolver.layerGroups(styleData: data)) ?? []
+                presetMap[style.palette] = (try? StyleResolver.presets(styleData: data)) ?? []
             } catch {
                 errorText = "Style \(style.file): \(error.localizedDescription)"
             }
@@ -110,28 +116,39 @@ struct MapScreen: View {
         if urls["day"] == nil, let first = pack.manifest.styles.first(where: { urls[$0.palette] != nil }) {
             urls["day"] = urls[first.palette]
             groupMap["day"] = groupMap[first.palette]
+            presetMap["day"] = presetMap[first.palette]
         }
         resolved = urls
         groupsByPalette = groupMap
+        presetsByPalette = presetMap
     }
 }
 
 struct LayerSheet: View {
     let groups: [LayerGroup]
-    @Binding var hiddenGroups: Set<String>
+    let presets: [LayerPreset]
+    @Binding var overrides: [String: Bool]
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         List {
-            Section(footer: Text("Groups come from gisnav:group in the pack style.")) {
+            Section(header: Text("Presets"),
+                    footer: Text("A preset turns on its layer groups and turns the others off. Toggle groups below to adjust.")) {
+                ForEach(presets) { p in
+                    Button(p.name) { overrides = StyleResolver.overrides(for: p, groups: groups) }
+                }
+                Button("Pack default") { overrides = [:] }
+            }
+            Section(header: Text("Layer groups"), footer: Text("Groups come from gisnav:group in the pack style.")) {
                 ForEach(groups) { g in
-                    Toggle(isOn: Binding(get: { !hiddenGroups.contains(g.name) },
-                                         set: { on in
-                                             if on { hiddenGroups.remove(g.name) } else { hiddenGroups.insert(g.name) }
-                                         })) {
-                        VStack(alignment: .leading) {
+                    Toggle(isOn: Binding(get: { StyleResolver.isOn(g, overrides: overrides) },
+                                         set: { on in overrides[g.name] = on })) {
+                        VStack(alignment: .leading, spacing: 2) {
                             Text(g.name)
                             Text("\(g.layerIDs.count) style layers").font(.caption).foregroundColor(.secondary)
+                            if StyleResolver.isOn(g, overrides: overrides) {
+                                ForEach(g.legend, id: \.self) { item in LegendRow(item: item) }
+                            }
                         }
                     }
                 }
@@ -139,5 +156,21 @@ struct LayerSheet: View {
         }
         .navigationTitle("Layers")
         .toolbar { Button("Done") { dismiss() } }
+    }
+}
+
+/// One `gisnav:legend` line: a colour swatch and its label, or a text note.
+struct LegendRow: View {
+    let item: LegendItem
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let hex = item.color, let c = StyleResolver.rgb(hex) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(Color(red: c.0, green: c.1, blue: c.2).opacity(0.75))
+                    .frame(width: 14, height: 10)
+            }
+            Text(item.label).font(.caption2).foregroundColor(.secondary)
+        }
     }
 }

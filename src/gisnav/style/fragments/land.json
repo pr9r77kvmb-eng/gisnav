@@ -81,7 +81,61 @@
    "metadata": {
     "gisnav:order": 310,
     "gisnav:group": "ownership",
-    "gisnav:display": "standard"
+    "gisnav:display": "standard",
+    "gisnav:legend": [
+     {
+      "label": "Forest Service (USFS)",
+      "color": "#4f9a3a"
+     },
+     {
+      "label": "National Park Service (NPS)",
+      "color": "#7d8b2e"
+     },
+     {
+      "label": "Bureau of Land Management (BLM)",
+      "color": "#e5c04a"
+     },
+     {
+      "label": "Fish and Wildlife Service, NOAA (FWS)",
+      "color": "#4f8fbf"
+     },
+     {
+      "label": "Bureau of Reclamation (USBR)",
+      "color": "#8fb0c9"
+     },
+     {
+      "label": "Defense (DOD)",
+      "color": "#b07a7a"
+     },
+     {
+      "label": "Other federal",
+      "color": "#6aa36a"
+     },
+     {
+      "label": "Tribal",
+      "color": "#b58a5a"
+     },
+     {
+      "label": "State",
+      "color": "#8e7cc3"
+     },
+     {
+      "label": "County, city, local",
+      "color": "#c59a6d"
+     },
+     {
+      "label": "Non-profit (NGO)",
+      "color": "#c27ba0"
+     },
+     {
+      "label": "Private, joint, district, unknown",
+      "color": "#a0a0a0"
+     },
+     {
+      "label": "Closed to the public (red tint)",
+      "color": "#c0392b"
+     }
+    ]
    },
    "filter": [
     "==",

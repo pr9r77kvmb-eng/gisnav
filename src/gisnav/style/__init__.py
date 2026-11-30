@@ -6,6 +6,18 @@ import json
 from pathlib import Path
 
 FRAGMENTS = Path(__file__).parent / "fragments"
+PRESETS = Path(__file__).resolve().parents[1] / "config" / "presets.yaml"
+
+
+def presets(groups_present: set[str]) -> list[dict]:
+    """Layer presets for a style with these groups (config/presets.yaml): [{id, name, groups}], groups in the
+    pack only, presets whose `requires` groups are all absent left out."""
+    import yaml
+    out = []
+    for p in yaml.safe_load(PRESETS.read_text(encoding="utf-8"))["presets"]:
+        if any(g in groups_present for g in p["requires"]):
+            out.append({"id": p["id"], "name": p["name"], "groups": [g for g in p["groups"] if g in groups_present]})
+    return out
 
 
 def load_fragments(groups: list[str] | None = None) -> list[dict]:
@@ -46,6 +58,7 @@ def compose(name: str, palette: str, available_sources: set[str], groups: list[s
                 lyr.setdefault("paint", {}).update(night[lyr["id"]])
             layers.append((lyr.get("metadata", {}).get("gisnav:order", 500), len(layers), lyr))
     style["layers"] += [lyr for _, _, lyr in sorted(layers, key=lambda t: (t[0], t[1]))]
+    style["metadata"]["gisnav:presets"] = presets({l["metadata"].get("gisnav:group", "other") for l in style["layers"]})
     return style
 
 

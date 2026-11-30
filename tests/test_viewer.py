@@ -583,3 +583,60 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
         assert track_features(page) == []
         assert not errors, errors
         ctx.close()
+
+
+def _with_presets(route):
+    """Serve the fixture style with gisnav:presets and a gisnav:legend, as compose() writes them for real packs."""
+    import json as _json
+    st = route.fetch().json()
+    st["metadata"]["gisnav:presets"] = [{"id": "chart", "name": "Chart", "groups": ["base", "areas", "points"]},
+                                        {"id": "lines", "name": "Lines only", "groups": ["base", "lines"]}]
+    for lyr in st["layers"]:
+        if lyr["id"] == "fx-areas":
+            lyr["metadata"]["gisnav:legend"] = [{"label": "Shoal", "color": "#a0c8f0"},
+                                                {"label": "Deep", "color": "#ffffff"}]
+    route.fulfill(body=_json.dumps(st), content_type="application/json")
+
+
+def test_presets_legend_and_ownership_summary(packs, browser):
+    """O4: presets from the style metadata switch groups, a manual toggle makes the view Custom, the choice persists;
+    O3: a group's legend shows under it while it is on; PAD-US codes read as words in the tap popup."""
+    app = serve.create_app(packs_dir=packs)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700})
+        ctx.route("**/packs/fixture-tiny/styles/*.json", _with_presets)
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0&level=full")
+        wait_ready(page)
+        opts = page.eval_on_selector_all("#preset option", "els => els.map(e => e.value)")
+        assert opts == ["custom", "default", "chart", "lines"], opts
+        page.select_option("#preset", "lines")
+        page.wait_for_timeout(400)
+        by = rendered(page)
+        assert by.get("fx-lines") and not by.get("fx-areas") and not by.get("fx-points"), by
+        assert page.locator("#layers ul.legend").count() == 0                 # areas off: no legend
+        page.select_option("#preset", "chart")
+        page.wait_for_timeout(400)
+        by = rendered(page)
+        assert by.get("fx-areas") and by.get("fx-points") and not by.get("fx-lines"), by
+        legend = page.locator('#layers > li[data-group="areas"] ul.legend')
+        assert legend.inner_text().split("\n") == ["Shoal", "Deep"]
+        # Persists across a reload; a manual toggle turns the view into Custom.
+        page.reload()
+        wait_ready(page)
+        assert page.input_value("#preset") == "chart"
+        page.locator('#layers > li[data-group="lines"] input').first.check()
+        assert page.input_value("#preset") == "custom"
+        page.select_option("#preset", "default")
+        page.wait_for_timeout(400)
+        assert all(page.eval_on_selector_all("#layers > li > label input", "els => els.map(e => e.checked)"))
+        # PAD-US codes in words (owner item O3).
+        rows = page.evaluate("""async () => (await import('./padus.js')).summary('protected', {name: 'Grand Teton National Park',
+            owner: 'NPS', own_type: 'FED', manager: 'NPS', mang_type: 'FED', designation: 'NP',
+            access: 'OA', feat_class: 'fee'})""")
+        assert dict(rows) == {"Type": "National Park", "Owner": "National Park Service (federal)",
+                              "Manager": "National Park Service (federal)", "Access": "Open to the public"}, rows
+        assert page.evaluate("async () => (await import('./padus.js')).summary('poi', {name: 'x'})") is None
+        assert not errors, errors
+        ctx.close()

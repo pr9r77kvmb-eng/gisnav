@@ -12,6 +12,8 @@ struct MapLibreMapView: UIViewRepresentable {
     var initialBounds: [Double]
     /// Layers hidden by the layer sheet (on top of the style's own visibility).
     var hiddenLayerIDs: Set<String>
+    /// Layers of groups turned on in the layer sheet, shown even where the style ships them hidden.
+    var shownLayerIDs: Set<String> = []
     /// Phone GPS dot (MapLibre's user location) on or off.
     var showPhoneLocation: Bool
     /// NMEA position drawn as our own dot when NMEA is the active source.
@@ -97,7 +99,7 @@ struct MapLibreMapView: UIViewRepresentable {
             for layer in style.layers {
                 let id = layer.identifier
                 guard let original = originalVisibility[id] else { continue } // our own layers
-                let visible = original && !parent.hiddenLayerIDs.contains(id)
+                let visible = !parent.hiddenLayerIDs.contains(id) && (original || parent.shownLayerIDs.contains(id))
                 if layer.isVisible != visible { layer.isVisible = visible }
             }
         }

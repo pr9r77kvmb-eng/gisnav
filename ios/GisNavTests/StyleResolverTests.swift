@@ -58,8 +58,61 @@ final class StyleResolverTests: XCTestCase {
 
     func testHiddenLayerIDs() throws {
         let groups = try StyleResolver.layerGroups(styleData: Data(style.utf8))
-        XCTAssertEqual(StyleResolver.hiddenLayerIDs(groups: groups, hiddenGroups: ["marine", "nope"]), ["depare", "soundg"])
-        XCTAssertEqual(StyleResolver.hiddenLayerIDs(groups: groups, hiddenGroups: []), [])
+        XCTAssertEqual(StyleResolver.hiddenLayerIDs(groups: groups, overrides: ["marine": false, "nope": false]), ["depare", "soundg"])
+        XCTAssertEqual(StyleResolver.hiddenLayerIDs(groups: groups, overrides: [:]), [])
+    }
+
+    /// A pack style with presets, legends and a group the style ships hidden (as compose() writes them).
+    let presetStyle = """
+    {"version":8,"name":"t",
+     "metadata":{"gisnav:palette":"day","gisnav:presets":[
+        {"id":"boating","name":"Boating","groups":["base","Depths"]},
+        {"id":"imagery","name":"Imagery","groups":["base","Imagery"]},
+        {"name":"no id","groups":["base"]}]},
+     "sources":{},
+     "layers":[
+       {"id":"background","type":"background","metadata":{"gisnav:group":"base"}},
+       {"id":"imagery-shallow","type":"raster","source":"i","layout":{"visibility":"none"},"metadata":{"gisnav:group":"Imagery"}},
+       {"id":"depare","type":"fill","source":"m","metadata":{"gisnav:group":"Depths",
+          "gisnav:legend":[{"label":"0-3 ft","color":"#a0c8f0"},{"label":"","color":"#000000"},{"label":"30+ ft","color":"#ffffff"}]}},
+       {"id":"lake-depare","type":"fill","source":"m","metadata":{"gisnav:group":"Depths","gisnav:legend":"Blank is not deep."}},
+       {"id":"own","type":"fill","source":"l","metadata":{"gisnav:group":"ownership"}}
+     ]}
+    """
+
+    func testPresetsParsedAndApplied() throws {
+        let data = Data(presetStyle.utf8)
+        let presets = try StyleResolver.presets(styleData: data)
+        XCTAssertEqual(presets.map(\.id), ["boating", "imagery"])                 // the entry with no id is skipped
+        let groups = try StyleResolver.layerGroups(styleData: data)
+        let imagery = try XCTUnwrap(groups.first { $0.name == "Imagery" })
+        XCTAssertFalse(imagery.defaultOn)                                         // shipped hidden
+        XCTAssertTrue(try XCTUnwrap(groups.first { $0.name == "Depths" }).defaultOn)
+
+        // Pack default: the hidden group stays hidden, nothing is forced on beyond the style.
+        XCTAssertEqual(StyleResolver.hiddenLayerIDs(groups: groups, overrides: [:]), ["imagery-shallow"])
+
+        // Imagery preset: imagery forced on, everything else but base off.
+        let o = StyleResolver.overrides(for: presets[1], groups: groups)
+        XCTAssertEqual(o, ["base": true, "Imagery": true, "Depths": false, "ownership": false])
+        XCTAssertEqual(StyleResolver.shownLayerIDs(groups: groups, overrides: o), ["imagery-shallow"])
+        XCTAssertEqual(StyleResolver.shownLayerIDs(groups: groups, overrides: [:]), [])
+        XCTAssertEqual(StyleResolver.hiddenLayerIDs(groups: groups, overrides: o), ["depare", "lake-depare", "own"])
+        XCTAssertTrue(try StyleResolver.presets(styleData: Data(style.utf8)).isEmpty) // older packs: no presets
+    }
+
+    func testLegendSwatchesAndNotes() throws {
+        let groups = try StyleResolver.layerGroups(styleData: Data(presetStyle.utf8))
+        let depths = try XCTUnwrap(groups.first { $0.name == "Depths" })
+        XCTAssertEqual(depths.legend, [LegendItem(label: "0-3 ft", color: "#a0c8f0"),
+                                       LegendItem(label: "30+ ft", color: "#ffffff"),
+                                       LegendItem(label: "Blank is not deep.", color: nil)])
+        let c = try XCTUnwrap(StyleResolver.rgb("#4f9a3a"))
+        XCTAssertEqual(c.0, 0x4f / 255.0, accuracy: 1e-9)
+        XCTAssertEqual(c.1, 0x9a / 255.0, accuracy: 1e-9)
+        XCTAssertEqual(c.2, 0x3a / 255.0, accuracy: 1e-9)
+        XCTAssertNil(StyleResolver.rgb("red"))
+        XCTAssertNil(StyleResolver.rgb("#12345"))
     }
 
     func testWriteResolvedStyleFromPackFolder() throws {
