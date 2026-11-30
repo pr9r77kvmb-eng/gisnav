@@ -26,3 +26,4 @@
 | 0022 | [Bahamas: free imagery only, licensing per layer](0022-bahamas-free-imagery-and-licensing.md) | ACCEPTED | 2026-11-30 |
 | 0023 | [Bahamas land/water mask without ENC](0023-bahamas-mask-without-enc.md) | ACCEPTED | 2026-11-30 |
 | 0024 | [Bahamas imagery compaction](0024-bahamas-imagery-compaction.md) | ACCEPTED | 2026-11-30 |
+| 0025 | [Drop native app support; the HTML web viewer is the only app](0025-drop-native-app-html-only.md) | ACCEPTED | 2026-11-30 |

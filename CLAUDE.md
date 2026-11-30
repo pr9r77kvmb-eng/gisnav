@@ -2,8 +2,8 @@
 
 ## Machine and platform
 - Windows 11 laptop (Lenovo Legion), PowerShell. This laptop is the master data store and runs the pipeline and the LAN pack server.
-- The owner also has an Intel MacBook (2020). Do not rely on it: current Xcode needs Apple silicon. iOS builds run on GitHub Actions macOS runners.
-- iPhone; free Apple ID only (no paid Apple Developer Program). App installs via Sideloadly (first install from Windows) and SideStore (7-day auto-refresh).
+- The owner also has an Intel MacBook (2020). Do not rely on it: current Xcode needs Apple silicon.
+- iPhone. The HTML web viewer (src/gisnav/viewer) is the only supported app; the native app is frozen (decision 0025).
 
 ## Hard rules
 - Free only: no paid services, no paid SDKs, no paywalled data. Never create accounts or request API keys; tell the owner what to sign up for.
@@ -18,8 +18,8 @@
 ## Layout
 - regions/: region definitions (regions.yaml + GeoJSON)
 - src/gisnav/: pipeline package and CLI (python -m gisnav ...)
-- ios/: iPhone app sources (built in CI)
-- .github/workflows/: CI, including the iOS build
+- ios/: native iPhone app sources, frozen and unsupported (0025); do not change
+- .github/workflows/: CI, including the frozen iOS build
 - docs/: pack format, sources, decisions, reports
 - tests/: pytest
 

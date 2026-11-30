@@ -1,5 +1,8 @@
 # iPhone app: cloud build and install (owner steps)
 
+**Unsupported since decision 0025 (2026-11-30).** The native app is frozen; the HTML web viewer is the only supported
+app. This guide is kept for reference: anyone may build and sideload the app at their own effort.
+
 Reader: the owner. Goal: build the GisNav iPhone app on GitHub's Macs from this Windows laptop, install it with a free
 Apple ID, and keep it from expiring.
 
