@@ -15,6 +15,7 @@ import urllib.request
 from pathlib import Path
 
 import geopandas as gpd
+import numpy as np
 import pandas as pd
 
 from .. import fetch, paths
@@ -230,9 +231,17 @@ def normalise(metas: dict[str, dict]) -> dict[str, list[gpd.GeoDataFrame]]:
 
     if (k := m("usfs-edw/trails")) and k["count"]:
         g, d = _read(k), _date(k)
-        yes = lambda c: g[c].isin(["1", 1, "Y", "YES", "Yes"]).astype("Int64") if c in g else None  # noqa: E731
-        motor = (yes("motorcycle_managed").fillna(0) | yes("atv_managed").fillna(0)).astype("Int64") \
-            if "motorcycle_managed" in g else None
+        # EDW *_managed fields hold the managed season ("05/01-10/31"), not Y/N. A season = managed for that use
+        # (1); empty = not managed, which is not a prohibition, so it stays unknown (empty), never 0.
+        def yes(c):
+            if c not in g:
+                return None
+            v = g[c].astype("string").str.strip()
+            return pd.Series(np.where(v.notna() & (v != ""), 1, pd.NA), index=g.index, dtype="Int64")
+        motor = None
+        if "motorcycle_managed" in g:
+            mm = [s for s in (yes("motorcycle_managed"), yes("atv_managed")) if s is not None]
+            motor = pd.concat(mm, axis=1).max(axis=1).astype("Int64")
         out["trails"].append(_frame(
             g, "usfs-edw", d, "usfs-edw-trl-" + g["trail_cn"].astype(str) + "-" + _bmp(g), "trail",
             "path", _s(g["trail_name"]), 10, ref=_s(g["trail_no"]), surface=_s(g["trail_surface"]),
