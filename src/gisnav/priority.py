@@ -10,6 +10,8 @@ best (lowest-numbered) class that covers it; the layers do not overlap.
   P3  coastal band (COAST_M from land) + route corridors (ROUTE_M either side)
   P4  everything else at most the depth cap inside the coverage area
   coverage = land + COVER_M, route corridors, P1, P2 (owner: open water ~30 mi offshore off any route needs none)
+  outside = imagery water outside coverage: Sentinel-2 only (owner ruling 2026-11-30, decision 0020)
+The Sentinel-2 layer covers P1-P4 + outside, which is all imagery water (s2_area); high-res stays on P1-P3.
 Imagery water = `shallow` (at most the cap) + tidal seam, minus land farther than SEAM_M from the coast.
 """
 from __future__ import annotations
@@ -32,7 +34,7 @@ BUFFER_M = {"P1": {"high": 1000, "med": 1000, "low": 2000}, "P2": {"high": 1000,
 COAST_M = 8047.0          # 5 statute miles
 ROUTE_M = 3000.0          # either side of a route line
 COVER_M = 48280.0         # 30 statute miles
-LAYERS = ["P1", "P2", "P3", "P4", "coverage"]
+LAYERS = ["P1", "P2", "P3", "P4", "coverage", "outside"]
 
 
 def out_path() -> Path:
@@ -77,7 +79,8 @@ def build(poi: gpd.GeoDataFrame, shallow=None, log=print) -> dict:
     land = read_layer(REGION, "land").union(read_layer(REGION, "inland_water"))
     coast = buffer_m(land, COAST_M, simplify_m=20, crs=c)
     coverage = _union([buffer_m(land, COVER_M, simplify_m=50, crs=c), corridors, p1, p2])
-    water = imagery_water(shallow).intersection(coverage)
+    all_water = imagery_water(shallow)
+    water = all_water.intersection(coverage)
     shapely.prepare(water)
     out, taken = {}, shapely.Polygon()
     for name, g in (("P1", p1), ("P2", p2), ("P3", coast.union(corridors)), ("P4", coverage)):
@@ -86,6 +89,8 @@ def build(poi: gpd.GeoDataFrame, shallow=None, log=print) -> dict:
         taken = taken.union(g)
         log(f"  {name}: {area_km2(out[name], c):,.0f} km2")
     out["coverage"] = coverage
+    out["outside"] = shapely.make_valid(all_water.difference(coverage))
+    log(f"  outside: {area_km2(out['outside'], c):,.0f} km2")
     p = out_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp.gpkg")
@@ -106,3 +111,15 @@ def build(poi: gpd.GeoDataFrame, shallow=None, log=print) -> dict:
 
 def read(name: str) -> shapely.Geometry:
     return _union(list(pyogrio.read_dataframe(out_path(), layer=name).geometry))
+
+
+def outside() -> shapely.Geometry:
+    """Imagery water outside coverage; computed from the mask for a classes.gpkg built before the layer existed."""
+    if "outside" in pyogrio.list_layers(out_path())[:, 0]:
+        return read("outside")
+    return imagery_water().difference(read("coverage"))
+
+
+def s2_area() -> shapely.Geometry:
+    """Where the Sentinel-2 layer draws: every class plus the water outside coverage."""
+    return _union([read(k) for k in ("P1", "P2", "P3", "P4")] + [outside()])

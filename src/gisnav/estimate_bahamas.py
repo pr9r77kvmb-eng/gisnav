@@ -12,7 +12,8 @@ Math, per layer, sub-pack and zoom z:
                x NOAA_DATA_SHARE for the high-res layer (footprint boxes are only partly flown)
 density(z, c) = bench bytes / bench covered km2 (sum of alpha x tile ground area), at the class's quality; a class
 with fewer than MIN_TILES bench tiles or MIN_KM2 covered at z falls back to the zoom-wide figure ("all").
-Layers: S2 z8-14 on every class (P1-P4); high-res z15-17 on P1-P3 and z18-19 on P1-P2, only inside the NOAA
+Layers: S2 z8-14 on every class (P1-P4) and on the imagery water outside coverage (owner ruling 2026-11-30;
+priced at the P4 figure); high-res z15-17 on P1-P3 and z18-19 on P1-P2, only inside the NOAA
 Dorian footprint (the only free high-res source with real coverage, docs/bahamas-research.md / research F).
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ from shapely.geometry import shape
 from . import paths
 from . import priority as P
 from .bench_bahamas import BENCH
-from .mask import area_km2, read_layer
+from .mask import area_km2
 from .regions import get
 
 GROUPS = ["north", "central", "south", "caysal"]
@@ -72,12 +73,12 @@ def noaa_footprint() -> shapely.Geometry:
 
 
 def areas(log=print) -> dict:
-    """km2 of each class per zone, and inside the NOAA footprint; plus shallow water outside coverage."""
+    """km2 of each class per zone, and inside the NOAA footprint; plus imagery water outside coverage."""
     c = P.crs()
     z = zones()
     foot = noaa_footprint()
     cls = {k: P.read(k) for k in CLASSES}
-    outside = read_layer("bahamas", "shallow").difference(P.read("coverage"))
+    outside = P.outside()
     res = {}
     for gname, zg in z.items():
         r = {"lat": round(zg.intersection(shapely.union_all(list(cls.values()))).centroid.y, 2), "all": {},
@@ -86,7 +87,7 @@ def areas(log=print) -> dict:
             gi = g.intersection(zg)
             r["all"][k] = round(area_km2(gi, c), 1)
             r["noaa"][k] = round(area_km2(gi.intersection(foot), c), 1)
-        r["outside_coverage_shallow"] = round(area_km2(outside.intersection(zg), c), 1)
+        r["outside"] = round(area_km2(outside.intersection(zg), c), 1)
         res[gname] = r
         log(f"  {gname}: {r}")
     gpd.GeoDataFrame({"group": list(z)}, geometry=list(z.values()), crs=4326).to_file(
@@ -142,11 +143,12 @@ def estimate(log=print) -> dict:
             # range: every high-res class priced at the smoothest (P2) or the busiest (P1) Hope Town class figure
             lo = layer_bytes(noaa, a["lat"], _only(rep["noaa"][dkey], "P2"), HR_ZOOMS, dedup["noaa"])
             hi = layer_bytes(noaa, a["lat"], _only(rep["noaa"][dkey], "P1"), HR_ZOOMS, dedup["noaa"])
-            out_s2 = layer_bytes({"P4": a["outside_coverage_shallow"]}, a["lat"], rep["s2"][dkey],
-                                 {"P4": S2_ZOOMS}, dedup["s2"])
+            out_s2 = layer_bytes({"P4": a["outside"]}, a["lat"], rep["s2"][dkey], {"P4": S2_ZOOMS}, dedup["s2"])
+            s2_all = {z: s2[z] + out_s2[z] for z in s2}
             res["packs"].setdefault(combo, {})[gname] = {
-                "s2_mb": round(sum(s2.values()) / 1e6, 1),
-                "s2_by_zoom_mb": {z: round(v / 1e6, 2) for z, v in s2.items()},
+                "s2_mb": round(sum(s2_all.values()) / 1e6, 1),
+                "s2_by_zoom_mb": {z: round(v / 1e6, 2) for z, v in s2_all.items()},
+                "s2_in_coverage_mb": round(sum(s2.values()) / 1e6, 1),
                 "highres_mb": round(sum(hr.values()) / 1e6, 1),
                 "highres_by_zoom_mb": {z: round(v / 1e6, 1) for z, v in hr.items()},
                 "highres_no_z19_mb": round(sum(v for z, v in hr.items() if z <= 18) / 1e6, 1),
@@ -154,9 +156,10 @@ def estimate(log=print) -> dict:
                 "highres_high_mb": round(sum(hi.values()) / 1e6, 1),
                 "outside_coverage_s2_mb": round(sum(out_s2.values()) / 1e6, 1),
             }
+            res["packs"][combo][gname]["imagery_mb"] = round((sum(s2_all.values()) + sum(hr.values())) / 1e6, 1)
         tot = {k: round(sum(p[k] for p in res["packs"][combo].values()), 1)
-               for k in ("s2_mb", "highres_mb", "highres_no_z19_mb", "highres_low_mb", "highres_high_mb",
-                         "outside_coverage_s2_mb")}
+               for k in ("s2_mb", "s2_in_coverage_mb", "outside_coverage_s2_mb", "highres_mb", "highres_no_z19_mb",
+                         "highres_low_mb", "highres_high_mb", "imagery_mb")}
         res["packs"][combo]["total"] = tot
         log(f"{combo}: {tot}")
     with P.out_path().with_name("estimate.json").open("w", encoding="utf-8", newline="\n") as f:
@@ -178,9 +181,7 @@ def figure(out) -> None:
     cols = {"P4": "#c6dbef", "P3": "#4292c6", "P2": "#fd8d3c", "P1": "#d7301f"}
     for k, col in cols.items():
         pyogrio.read_dataframe(gp, layer=k).plot(ax=ax, color=col, lw=0)
-    out_cov = gp.with_name("outside-coverage.gpkg")
-    if out_cov.exists():
-        gpd.read_file(out_cov).plot(ax=ax, facecolor="none", edgecolor="#7a0177", hatch="///", lw=0.6)
+    gpd.GeoSeries([P.outside()], crs=4326).plot(ax=ax, facecolor="none", edgecolor="#7a0177", hatch="///", lw=0.6)
     pyogrio.read_dataframe(mk, layer="land").plot(ax=ax, color="#8c8c6c", lw=0)
     pyogrio.read_dataframe(gp, layer="coverage").boundary.plot(ax=ax, color="#555555", lw=0.5)
     gpd.GeoSeries([noaa_footprint()], crs=4326).boundary.plot(ax=ax, color="#00a000", lw=1.2)

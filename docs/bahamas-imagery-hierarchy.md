@@ -105,7 +105,8 @@ Totals, recommended compaction (MB):
 - Range: the high-res figure is priced with each class's own Hope Town density. Low = every class at the P2 density
   (smoothest seen), high = every class at the P1 harbour density.
 - Owner rulings 2026-11-30: S2 outside coverage yes, z19 kept, one pack. Imagery to build: 702.6 + 37.4 = **740.0 MB**
-  (range 565-1,191).
+  (range 565-1,191). The S2 layer draws on P1-P4 plus the water outside coverage, i.e. all imagery water
+  (`priority.s2_area`): 187.1 MB (estimate.json `s2_mb`).
 - Without z19: 149.7 + 232.6 = 382.3 MB. With per-class quality (option c) instead: 545.2 MB.
 - Not in these figures: vector and other layers (the OSM vector bench layer is 6.3 MB), styles, sprites, search.
 - Biggest unknowns: P2/P3 high-res density away from Hope Town (one pilot), and the NOAA data share outside Hope
@@ -117,9 +118,9 @@ Constraints: release assets under 1.9 GiB per volume (0014, `gisnav bundle`); a 
 band (pack-format section 2); iPhone quota 41.23 GB (0017 amendment), so size on the phone is not the limit.
 
 Recommendation: **one pack `bahamas`**, imagery in one file per source (0022):
-- `imagery-s2` (z8-14, about 150 MB, whole country) and `imagery-noaa` (z15-19, about 0.55 GB, Abaco and Grand
+- `imagery-s2` (z8-14, about 190 MB, all imagery water) and `imagery-noaa` (z15-19, about 0.55 GB, Abaco and Grand
   Bahama), both optional layers like SF.
-- The whole imagery set is about 0.7 GB (at most about 1.2 GB at the high end of the range), so one pack fits in one
+- The whole imagery set is about 0.74 GB (at most about 1.2 GB at the high end of the range), so one pack fits in one
   release volume. No layer needs splitting.
 
 Why not sub-packs (north, central, south, caysal): 85 % of the imagery bytes are in the north zone (79 % are NOAA
