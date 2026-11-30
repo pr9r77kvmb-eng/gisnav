@@ -31,6 +31,27 @@ Then on the laptop, in QGIS desktop: add the `.mbtiles` and `.gpkg` layers, styl
 properties > Symbology > Style > Load style from the pack's `styles/day.json`; expect partial results), save the
 project in one folder with the data, and copy the folder to the iPhone (Files app, QField's folder) or use QFieldSync.
 
+## Tested in QGIS 4.4 (Phase 1 gate, 2026-11-29)
+
+QGIS 4.4.0 desktop libraries, user-level conda env `qgis` (no admin), run headless by `scripts/qgis_check.py`
+(convert with the gisnav env, check with the qgis env; results in data/work/qgis/<region>/report.json).
+
+greater-yellowstone 0.1.9:
+- GeoPackage features: all 17 layers of land.gpkg and inland-water.gpkg open with their attributes and feature counts.
+- PMTiles straight from the pack: no vector-tile layer (no PMTiles provider); GDAL/OGR opens the vector archives as
+  plain vector layers (8 / 9 / 1 / 2 sublayers); raster archives (hillshade, slope) do not open.
+- After `pmtiles_to_mbtiles`: every archive opens (vector as vector-tile layers, rasters through GDAL MBTiles, WebP
+  tiles included). The pack's MapLibre style converts onto each vector-tile layer with no converter warnings: lake
+  blues, black trail dashes, brown contours, hillshade and slope render as in the web viewer
+  (docs/screenshots/qgis-greater-yellowstone.png).
+- Labels draw as boxes in the headless render: the style asks for Open Sans, not a Windows font; the script maps it
+  to Segoe UI but the offscreen Qt platform still found no glyphs. Not checked in desktop QGIS with a screen.
+- Project: data/work/qgis/greater-yellowstone/greater-yellowstone.qgz with relative paths, MBTiles and GeoPackages
+  in the same folder (the GeoPackage layers are in it, unstyled and hidden). Copying that folder to QField is the
+  test still to do on the iPhone.
+
+south-florida 0.1.15: see report.json once the check finishes (the run is slower: marine layers).
+
 ## Recommendation
 
 Use QField only as a fallback: GeoPackage features work as they are; terrain and imagery need the MBTiles conversion
