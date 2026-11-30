@@ -1,12 +1,24 @@
 {
  "group": "imagery",
+ "parts": [
+  "imagery-lakes",
+  "imagery-shallow"
+ ],
  "sources": {
+  "imagery-lakes": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-lakes.pmtiles",
+   "tileSize": 256,
+   "minzoom": 10,
+   "maxzoom": 18,
+   "attribution": "NAIP (USDA FSA)"
+  },
   "imagery-shallow": {
    "type": "raster",
    "url": "pmtiles://{PACK}/tiles/imagery-shallow.pmtiles",
    "tileSize": 256,
    "minzoom": 10,
-   "maxzoom": 15,
+   "maxzoom": 17,
    "attribution": "NAIP (USDA FSA)"
   },
   "imagery-shallow-biscayne-bay-z14": {
@@ -108,11 +120,11 @@
  },
  "layers": [
   {
-   "id": "imagery-shallow",
+   "id": "imagery-lakes",
    "type": "raster",
-   "source": "imagery-shallow",
+   "source": "imagery-lakes",
    "layout": {
-    "visibility": "visible"
+    "visibility": "none"
    },
    "paint": {
     "raster-opacity": 1.0,
@@ -122,7 +134,25 @@
     "gisnav:order": 200,
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
-    "gisnav:title": "Imagery over shallow water (0-20 ft)"
+    "gisnav:title": "Lake imagery (NAIP)"
+   }
+  },
+  {
+   "id": "imagery-shallow",
+   "type": "raster",
+   "source": "imagery-shallow",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery over shallow water (0-20 ft, NAIP)"
    }
   },
   {
@@ -343,6 +373,10 @@
   }
  ],
  "night": {
+  "imagery-lakes": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
   "imagery-shallow": {
    "raster-brightness-max": 0.55,
    "raster-saturation": -0.3

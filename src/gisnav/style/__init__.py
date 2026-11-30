@@ -29,9 +29,57 @@ def load_fragments(groups: list[str] | None = None) -> list[dict]:
     return out
 
 
-def compose(name: str, palette: str, available_sources: set[str], groups: list[str] | None = None,
+def _part_no(pid: str, base: str) -> int | None:
+    """imagery-lakes -> 0, imagery-lakes-2 -> 2 for base imagery-lakes; None if pid is not a part of base."""
+    if pid == base:
+        return 0
+    rest = pid[len(base) + 1:] if pid.startswith(base + "-") else ""
+    return int(rest) if rest.isdigit() else None
+
+
+def _expand_parts(frag: dict, available) -> dict:
+    """A fragment's `parts` sources may ship split into `<id>-1`, `<id>-2`, ... (layers over 1.9 GiB, decision 0017).
+    Return the fragment with one source and one style layer per part present, zoom range and bounds from the manifest
+    layer when `available` maps ids to manifest layers. Higher parts (higher zooms) draw on top."""
+    bases = [b for b in frag.get("parts", []) if b in frag.get("sources", {})]
+    if not bases:
+        return frag
+    frag = copy.deepcopy(frag)
+    meta = available if isinstance(available, dict) else {}
+    for base in bases:
+        found = sorted((n, pid) for pid in available if (n := _part_no(pid, base)) is not None)
+        tmpl = frag["sources"].pop(base)
+        for n, pid in found:
+            src = copy.deepcopy(tmpl)
+            src["url"] = src["url"].replace(f"/{base}.pmtiles", f"/{pid}.pmtiles")
+            m = meta.get(pid, {})
+            for k in ("minzoom", "maxzoom", "bounds"):
+                if k in m:
+                    src[k] = m[k]
+            frag["sources"][pid] = src
+        layers = []
+        for lyr in frag.get("layers", []):
+            if lyr.get("source") != base:
+                layers.append(lyr)
+                continue
+            for n, pid in found:
+                ly = copy.deepcopy(lyr)
+                ly["id"], ly["source"] = lyr["id"].replace(base, pid, 1), pid
+                if len(found) > 1:
+                    md = ly.setdefault("metadata", {})
+                    md["gisnav:title"] = f"{md.get('gisnav:title', base)}, part {n} of {len(found)}"
+                if lyr["id"] in frag.get("night", {}):
+                    frag["night"][ly["id"]] = frag["night"][lyr["id"]]
+                layers.append(ly)
+        frag["layers"] = layers
+    return frag
+
+
+def compose(name: str, palette: str, available_sources, groups: list[str] | None = None,
             center: list[float] | None = None, zoom: float = 8) -> dict:
-    """Merge fragments; keep only layers whose source is in available_sources; apply night overrides."""
+    """Merge fragments; keep only layers whose source is in available_sources; apply night overrides.
+    available_sources: the pack's layer ids, or a dict {id: manifest layer} (then split parts take their zoom range
+    and bounds from the manifest)."""
     bg = {"day": "#fbfaf6", "night": "#101418"}[palette]
     style = {
         "version": 8, "name": f"{name} ({palette})",
@@ -46,6 +94,7 @@ def compose(name: str, palette: str, available_sources: set[str], groups: list[s
         style["center"], style["zoom"] = center, zoom
     layers = []
     for frag in load_fragments(groups):
+        frag = _expand_parts(frag, available_sources)
         for sid, src in frag.get("sources", {}).items():
             if sid in available_sources:
                 style["sources"][sid] = copy.deepcopy(src)

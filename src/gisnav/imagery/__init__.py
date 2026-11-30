@@ -1,4 +1,4 @@
-"""Imagery sizing (workstream E): NAIP sub-box builds, encoding comparison, extrapolation, shallow-water layer."""
+"""Imagery (workstream E): NAIP sizing study (sub-box builds, encodings, extrapolation) and the water imagery layers."""
 from __future__ import annotations
 
 import datetime as dt
@@ -139,8 +139,21 @@ def run_extrapolation(ctx: Ctx) -> None:
     S.write_json(SIZING_JSON, cur)
 
 
+def water_layer(ctx: Ctx) -> None:
+    """Package the finished water-imagery store (decision 0017) into the pack: imagery-lakes (GY) or imagery-shallow
+    (SF). The store itself is built by water.build_full as a detached job; this step never reads NAIP."""
+    from . import water as W
+
+    if ctx.tiny_bbox:
+        ctx.log("imagery.water skipped: tiny-bbox runs never touch packs/")
+        return
+    W.package(ctx.region.id, ctx.region.box.bbox, ctx.log)
+
+
 STEPS = [
     Step("imagery.download", download),
     Step("imagery.measure", measure_and_pack, requires=["imagery.download"]),
     Step("imagery.shallow", shallow_layer, regions={"south-florida"}, requires=["imagery.measure"]),
+    # After imagery.shallow, which would otherwise put the Biscayne demo layer back. always: a new store repackages.
+    Step("imagery.water", water_layer, regions={"south-florida", "greater-yellowstone"}, always=True),
 ]

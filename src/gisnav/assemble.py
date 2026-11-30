@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 from . import manifest, paths, style
 from .pipeline import Ctx, Step
@@ -27,6 +28,12 @@ def _bump(prev: dict | None, files: list[dict], sources: list[dict] | None = Non
     return prev["pack_version"] if old == new else f"{major}.{minor}.{patch + 1}"
 
 
+def shipped_optional(layer_id: str, wanted: set[str]) -> bool:
+    """Optional layers (imagery, terrain-rgb) ship only when named in GISNAV_OPTIONAL_LAYERS. Naming a split layer
+    (imagery-lakes) ships all its parts (imagery-lakes-1, -2, ...)."""
+    return layer_id in wanted or re.sub(r"-\d+$", "", layer_id) in wanted
+
+
 def _center(r: Region) -> list[float]:
     b = r.box
     return [round((b.west + b.east) / 2, 4), round((b.south + b.north) / 2, 4)]
@@ -38,8 +45,8 @@ def assemble(region: Region) -> dict:
     wanted = set(filter(None, os.environ.get("GISNAV_OPTIONAL_LAYERS", "").split(",")))
     for part in _parts(region.id):
         for lyr in part.get("layers", []):
-            if lyr.get("optional") and lyr["id"] not in wanted:
-                continue   # optional layers (imagery, terrain-rgb) ship only when named in GISNAV_OPTIONAL_LAYERS
+            if lyr.get("optional") and not shipped_optional(lyr["id"], wanted):
+                continue
             if (pack / lyr["file"]).exists():
                 layers.append({k: v for k, v in lyr.items() if k not in ("size_bytes", "sha256")})
         for s in part.get("sources", []):
@@ -52,7 +59,7 @@ def assemble(region: Region) -> dict:
                 sources[s["id"]] = {**s, **cur}
     used = {sid for lyr in layers for sid in lyr.get("sources", [])}
     sources = {k: v for k, v in sources.items() if k in used}
-    layer_ids = {lyr["id"] for lyr in layers}
+    layer_ids = {lyr["id"]: lyr for lyr in layers}
     for palette in ("day", "night"):
         st = style.compose(region.name, palette, layer_ids, center=_center(region), zoom=8)
         style.write(st, pack / "styles" / f"{palette}.json")

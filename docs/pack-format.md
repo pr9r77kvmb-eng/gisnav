@@ -49,10 +49,14 @@ Paths in the manifest and styles are relative to the pack root, forward slashes 
 | `lake-bathy` | vector | lake depth areas + contours, same bands as marine | C | GY (where surveys exist) |
 | `land` | vector | OSM outdoors + USFS/NPS/BLM/PAD-US/RIDB | D | both |
 | `inland-water` | vector | NHD/OSM water, classification, bridges, locks, dams, ramps, gauges | D | both |
-| `imagery-shallow` | raster | imagery masked to 0-20 ft water | E | SF |
+| `imagery-shallow` | raster | NAIP masked to 0-20 ft water, WebP with alpha (decision 0017) | E | SF |
+| `imagery-lakes` | raster | NAIP masked to lakes and inland water bodies of at least 0.5 km2, WebP with alpha (0017) | E | GY |
 | `imagery-<subbox>-z<N>` | raster | sizing builds only, not shipped by default | E | sub-boxes |
 
-A layer may be absent from a pack; the manifest lists what is present. Vector tiles are MVT (gzip) in PMTiles v3 with the
+A layer may be absent from a pack; the manifest lists what is present. A layer over 1.9 GiB ships split into
+`<id>-1`, `<id>-2`, ... (consecutive zoom bands; a single zoom over the limit is split into column ranges). Each part is
+an ordinary layer with its own `minzoom`, `maxzoom` and `bounds`; the style draws one layer per part, higher zooms on
+top. The imagery layers are `optional`: they ship when `GISNAV_OPTIONAL_LAYERS` names the base id. Vector tiles are MVT (gzip) in PMTiles v3 with the
 `vector_layers` metadata filled. Raster tiles: encoding is recorded per layer (`png`, `webp`, `jpg`, `terrarium`/`mapbox` for DEM).
 
 ### Vector source-layer names and attributes
@@ -91,7 +95,9 @@ Marine and lake bathymetry both read it. Darker/bluer = shallower.
 - Sources use the placeholder `{PACK}` for the pack root: `"url": "pmtiles://{PACK}/tiles/marine.pmtiles"`, glyphs
   `"{PACK}/assets/glyphs/{fontstack}/{range}.pbf"`, sprite `"{PACK}/assets/sprites/sprite"`. The viewer and the app replace
   `{PACK}` with an absolute URL (`https://<laptop>:8443/packs/<id>` or a local `file://` path) before loading.
-- Fragment file: `{"group": str, "sources": {...}, "layers": [...], "night": {"<layer id>": {paint overrides}}}`.
+- Fragment file: `{"group": str, "sources": {...}, "layers": [...], "night": {"<layer id>": {paint overrides}}}`,
+  optionally `"parts": [source id, ...]`: sources that may ship split (section 2); `compose()` writes one source and one
+  layer per part present, zoom range and bounds from the manifest.
 - Every layer has `metadata`:
   - `gisnav:order`: z-order band. 100 base fills (background, depth areas, land area) · 200 imagery · 300 land cover and
     ownership fills · 400 hillshade, slope · 500 inland water · 600 contours · 700 roads and trails · 800 marine lines ·

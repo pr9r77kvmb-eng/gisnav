@@ -449,10 +449,8 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     wd = workdir(region_id)
     name = f"water-{region_id}{tag}-q{quality}"
     db = _store(wd / f"{name}.sqlite")
-    mask = water_mask(region_id, bbox, min_km2, log, inland=inland)
-    g4326 = mask.intersection(naip_footprint(region_id, bbox))
+    g4326, todo_all = plan(region_id, bbox, min_km2, inland, log)
     g3857 = Pieces(to3857(g4326))
-    todo_all = blocks(g4326)
     done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
     todo = [b for b in todo_all if b not in done][:max_blocks]
     log(f"{name}: {len(todo_all)} blocks, {len(done)} done, {len(todo)} to render")
@@ -485,8 +483,16 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     remaining = len(todo_all) - db.execute("SELECT COUNT(*) FROM done").fetchone()[0]
     if remaining:
         return {"name": name, "remaining_blocks": remaining}
-    pyramid(db, quality, log)
+    if todo or not db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (BLOCK_Z - 1,)).fetchone():
+        pyramid(db, quality, log)     # a resumed build that rendered nothing new keeps its z10-z14
     return {"name": name, "remaining_blocks": 0, "db": str(wd / f"{name}.sqlite")}
+
+
+def plan(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2, inland: bool = True, log=print):
+    """(mask inside the newest NAIP footprints, EPSG:4326; the z15 blocks it touches)."""
+    mask = water_mask(region_id, bbox, min_km2, log, inland=inland)
+    g4326 = mask.intersection(naip_footprint(region_id, bbox))
+    return g4326, blocks(g4326)
 
 
 def pyramid(db: sqlite3.Connection, quality: int, log=print) -> None:
@@ -576,6 +582,123 @@ def write_parts(db_path: Path, layer_id: str, out_dir: Path, bbox: list[float], 
 
 def stamp() -> str:
     return dt.datetime.now().isoformat(timespec="seconds")
+
+
+# ---------------------------------------------------------------- packaging (pipeline step imagery.water)
+
+# Per-region settings (decision 0017 and its owner amendment). build_full fills the store as a detached job (hours, tens
+# of GB of NAIP reads under the budget guard); the pipeline step only packages a finished store and never reads NAIP.
+BUILDS = {
+    "greater-yellowstone": {"layer": "imagery-lakes", "zmax": 18, "min_km2": 0.5, "inland": True, "ovr": None,
+                            "mask_sources": ["usgs-nhd", "geofabrik-osm"],
+                            "what": "lakes and other inland water bodies of at least 0.5 km2"},
+    "south-florida": {"layer": "imagery-shallow", "zmax": 17, "min_km2": MIN_WATER_KM2, "inland": False, "ovr": "1",
+                      "mask_sources": ["noaa-enc"],
+                      "what": "water under 20 ft (Biscayne Bay, the Keys, the Dry Tortugas, the west coast)",
+                      "note": "z17 read from NAIP's 1.2 m overview"},
+}
+ATTRIBUTION = "NAIP (USDA FSA)"
+
+
+def store_path(region_id: str, quality: int = QUALITY, tag: str = "") -> Path:
+    return workdir(region_id) / f"water-{region_id}{tag}-q{quality}.sqlite"
+
+
+def part_file_re(layer: str):
+    import re
+    return re.compile(rf"^{re.escape(layer)}(-\d+)?\.pmtiles$")
+
+
+def _acq_date(item_id: str) -> str | None:
+    """NAIP item ids end in the acquisition date: fl_m_2408002_ne_17_030_20251115 -> 2025-11-15."""
+    d = [t for t in item_id.split("_") if len(t) == 8 and t.isdigit()]
+    return f"{d[0][:4]}-{d[0][4:6]}-{d[0][6:]}" if d else None
+
+
+def naip_source(features: list[dict], retrieved: str | None = None) -> dict:
+    """Manifest source entry for the newest NAIP quads used (footprint-cache features: properties id, year, gsd)."""
+    groups: dict[tuple[str, int], set[float]] = {}
+    dates = []
+    for f in features:
+        p = f["properties"]
+        groups.setdefault((p["id"][:2].upper(), int(p["year"])), set()).add(float(p["gsd"]))
+        dates.append(_acq_date(p["id"]))
+    ed = ", ".join(f"{st} {yr} ({'/'.join(f'{g:g}' for g in sorted(gs))} m)" for (st, yr), gs in
+                   sorted(groups.items(), key=lambda kv: (kv[0][1], kv[0][0])))
+    return {"id": "naip", "name": "USDA FSA NAIP imagery (via Microsoft Planetary Computer COGs)",
+            "url": "https://planetarycomputer.microsoft.com/dataset/naip",
+            "licence": "Public domain (USDA FSA); no account; anonymous SAS token",
+            "edition": f"NAIP {ed}", "edition_date": max(filter(None, dates), default=None),
+            "retrieved": retrieved or dt.date.today().isoformat()}
+
+
+def _km2(g) -> float:
+    return 0.0 if g.is_empty else round(float(gpd.GeoSeries([g], crs=4326).to_crs(5070).area.iloc[0] / 1e6), 1)
+
+
+def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, bounds: list[float], source: dict,
+                covered_km2: float, gap_km2: float, log=print, limit: int = PART_LIMIT) -> list[dict]:
+    """PMTiles parts of a finished store -> out_dir, and their layers + the NAIP source -> the imagery manifest part.
+    Replaces earlier parts of the same layer (and the SF Biscayne demo `imagery-shallow`); sizing layers are kept."""
+    cfg = BUILDS[region_id]
+    lid, rx = cfg["layer"], part_file_re(cfg["layer"])
+    for f in out_dir.glob(f"{lid}*.pmtiles"):
+        if rx.match(f.name):
+            f.unlink()
+    meta = {"attribution": ATTRIBUTION, "description": f"NAIP imagery over {cfg['what']}"}
+    parts = write_parts(db_path, lid, out_dir, bounds, meta, limit=limit, log=log)
+    notes = (f"{covered_km2:g} km2 of water imaged; {gap_km2:g} km2 of the water mask lies outside the newest NAIP "
+             f"quads and has no imagery" + (f"; {cfg['note']}" if cfg.get("note") else ""))
+    layers = []
+    for n, p in enumerate(parts, 1):
+        desc = (f"NAIP imagery over {cfg['what']}, WebP q{QUALITY} with alpha outside the water, "
+                f"z{p['minzoom']}-{p['maxzoom']}" + (f" (part {n} of {len(parts)})" if len(parts) > 1 else "") + ".")
+        layers.append({"id": p["id"], "file": p["file"], "kind": "raster", "encoding": "webp",
+                       "minzoom": p["minzoom"], "maxzoom": p["maxzoom"], "bounds": p["bounds"],
+                       "sources": ["naip", *cfg["mask_sources"]], "optional": True, "description": desc,
+                       "notes": notes})
+    cur = S.read_json(part_json, {"layers": [], "sources": []})
+    keep = part_file_re(lid)
+    cur["layers"] = [l for l in cur["layers"] if not keep.match(f"{l['id']}.pmtiles")] + layers
+    cur["sources"] = [s for s in cur["sources"] if s["id"] != "naip"] + [source]
+    S.write_json(part_json, cur)
+    return layers
+
+
+def package(region_id: str, bbox: list[float], log=print, quality: int = QUALITY) -> list[dict] | None:
+    """The imagery.water step: check the store is complete, then write_layer into the pack. Returns None when the
+    pack's parts are already newer than the store."""
+    cfg = BUILDS[region_id]
+    db_path = store_path(region_id, quality)
+    out_dir = paths.pack(region_id) / "tiles"
+    part_json = paths.work(region_id, "imagery") / "manifest-part.json"
+    if not db_path.exists():
+        raise RuntimeError(f"{db_path} missing: run build_full for {region_id} first (detached job, budget guard)")
+    rx = part_file_re(cfg["layer"])
+    have = [f for f in out_dir.glob(f"{cfg['layer']}*.pmtiles") if rx.match(f.name)]
+    listed = [l for l in S.read_json(part_json, {"layers": []})["layers"] if rx.match(f"{l['id']}.pmtiles")]
+    if have and len(have) == len(listed) and min(f.stat().st_mtime for f in have) > db_path.stat().st_mtime:
+        log(f"{cfg['layer']}: {len(have)} part(s) newer than {db_path.name}; nothing to do")
+        return None
+    mask = water_mask(region_id, bbox, cfg["min_km2"], log, inland=cfg["inland"])
+    foot = naip_footprint(region_id, bbox)
+    covered = mask.intersection(foot)
+    todo = set(blocks(covered))
+    db = sqlite3.connect(db_path)
+    done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
+    has_pyramid = db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (MINZOOM,)).fetchone()
+    db.close()
+    if todo - done or not has_pyramid:
+        raise RuntimeError(f"{db_path.name}: {len(todo - done)} of {len(todo)} blocks not rendered"
+                           f"{'' if has_pyramid else ', no z10 pyramid'}; finish build_full first")
+    fc = json.loads((workdir(region_id) / f"naip-footprints-{region_id}.geojson").read_text(encoding="utf-8"))
+    box = shapely.box(*bbox)
+    used = [f for f in fc["features"] if shape(f["geometry"]).intersects(box)]
+    b = covered.bounds
+    bounds = [round(max(bbox[0], b[0] - 1e-4), 5), round(max(bbox[1], b[1] - 1e-4), 5),
+              round(min(bbox[2], b[2] + 1e-4), 5), round(min(bbox[3], b[3] + 1e-4), 5)]
+    return write_layer(region_id, db_path, out_dir, part_json, bounds, naip_source(used), _km2(covered),
+                       _km2(mask.difference(foot)), log)
 
 
 # ---------------------------------------------------------------- full-region estimate (budget-guard checkpoint)

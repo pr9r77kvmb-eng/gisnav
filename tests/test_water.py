@@ -52,3 +52,77 @@ def test_write_parts_from_store(tmp_path):
         r = Reader(MmapSource(f))
         assert r.get(16, 18141, 27940) == blob + b"\0"
         assert json.loads(json.dumps(r.metadata()))["name"] == "imagery-water-2"
+
+
+def test_naip_source_editions_and_date():
+    feats = [{"properties": {"id": i, "year": y, "gsd": g}} for i, y, g in [
+        ("wy_m_4411001_ne_12_060_20240804", 2024, 0.6), ("id_m_4211106_ne_12_030_20250728", 2025, 0.3),
+        ("mt_m_4511001_se_12_030_20250911_20251201", 2025, 0.3)]]
+    s = W.naip_source(feats, retrieved="2026-11-29")
+    assert s["edition"] == "NAIP WY 2024 (0.6 m), ID 2025 (0.3 m), MT 2025 (0.3 m)"
+    assert s["edition_date"] == "2025-09-11" and s["id"] == "naip" and s["retrieved"] == "2026-11-29"
+
+
+def _tiny_store(path):
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE tiles (z INT, x INT, y INT, data BLOB, PRIMARY KEY (z, x, y))")
+    t = np.zeros((256, 256, 4), np.uint8)
+    t[..., 2], t[..., 3] = 180, 255
+    blob = W.encode(t, 90)
+    db.executemany("INSERT INTO tiles VALUES (?, ?, ?, ?)",
+                   [(10, 283, 437, blob), (15, 9070, 13970, blob), (16, 18140, 27940, blob), (16, 18141, 27940, blob)])
+    db.commit()
+    db.close()
+    return len(blob)
+
+
+def test_write_layer_replaces_demo_and_keeps_sizing(tmp_path):
+    """SF: the new imagery-shallow parts replace the Biscayne demo layer and stale part files; sizing layers stay."""
+    n = _tiny_store(tmp_path / "s.sqlite")
+    out = tmp_path / "tiles"
+    out.mkdir()
+    for f in ("imagery-shallow.pmtiles", "imagery-shallow-7.pmtiles", "imagery-shallow-biscayne-bay-z14.pmtiles"):
+        (out / f).write_bytes(b"old")
+    part = tmp_path / "manifest-part.json"
+    part.write_text(json.dumps({"layers": [{"id": "imagery-shallow"}, {"id": "imagery-shallow-7"},
+                                           {"id": "imagery-shallow-biscayne-bay-z14"}],
+                                "sources": [{"id": "naip", "edition": "NAIP 2023 (fl)"}]}), encoding="utf-8")
+    src = {"id": "naip", "edition": "NAIP FL 2025 (0.3 m)"}
+    lay = W.write_layer("south-florida", tmp_path / "s.sqlite", out, part, [-80.3, 25.5, -80.2, 25.6], src,
+                        1234.5, 7024.0, log=lambda m: None, limit=n * 2 + 10)
+    assert [l["id"] for l in lay] == ["imagery-shallow-1", "imagery-shallow-2"]
+    assert lay[0]["minzoom"] == 10 and lay[0]["maxzoom"] == 15 and lay[1]["minzoom"] == 16
+    assert all(l["optional"] and l["encoding"] == "webp" and l["sources"] == ["naip", "noaa-enc"] for l in lay)
+    assert "7024 km2" in lay[0]["notes"] and "1.2 m overview" in lay[0]["notes"] and "part 2 of 2" in lay[1]["description"]
+    assert sorted(f.name for f in out.iterdir()) == ["imagery-shallow-1.pmtiles", "imagery-shallow-2.pmtiles",
+                                                      "imagery-shallow-biscayne-bay-z14.pmtiles"]
+    cur = json.loads(part.read_text(encoding="utf-8"))
+    assert [l["id"] for l in cur["layers"]] == ["imagery-shallow-biscayne-bay-z14", "imagery-shallow-1",
+                                                "imagery-shallow-2"]
+    assert cur["sources"] == [src]
+
+
+def test_compose_expands_split_parts():
+    """One style layer per part, off by default, zoom range and bounds from the manifest; higher zooms on top."""
+    from gisnav import style as gstyle
+    avail = {"imagery-lakes-1": {"minzoom": 10, "maxzoom": 17, "bounds": [-111, 43, -110, 44]},
+             "imagery-lakes-2": {"minzoom": 18, "maxzoom": 18, "bounds": [-111, 43, -110.5, 44]}, "land": {}}
+    st = gstyle.compose("t", "night", avail, groups=["imagery"])
+    ids = [l["id"] for l in st["layers"] if l["id"] != "background"]
+    assert ids == ["imagery-lakes-1", "imagery-lakes-2"]
+    s2 = st["sources"]["imagery-lakes-2"]
+    assert s2["url"] == "pmtiles://{PACK}/tiles/imagery-lakes-2.pmtiles" and s2["minzoom"] == 18
+    assert s2["bounds"] == [-111, 43, -110.5, 44] and "imagery-lakes" not in st["sources"]
+    lyr = st["layers"][2]
+    assert lyr["layout"]["visibility"] == "none" and lyr["paint"]["raster-brightness-max"] == 0.55
+    assert lyr["metadata"]["gisnav:title"].endswith("part 2 of 2")
+    one = gstyle.compose("t", "day", {"imagery-shallow": {"minzoom": 10, "maxzoom": 17}}, groups=["imagery"])
+    assert [l["id"] for l in one["layers"]] == ["background", "imagery-shallow"]
+    assert one["sources"]["imagery-shallow"]["maxzoom"] == 17
+
+
+def test_optional_parts_ship_with_their_base_name():
+    from gisnav.assemble import shipped_optional
+    w = {"imagery-lakes"}
+    assert shipped_optional("imagery-lakes", w) and shipped_optional("imagery-lakes-3", w)
+    assert not shipped_optional("imagery-lakes-z17", w) and not shipped_optional("imagery-shallow-1", w)
