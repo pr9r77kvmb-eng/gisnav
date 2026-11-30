@@ -7,6 +7,7 @@ import * as packio from './packio.js';
 import * as tracks from './tracks.js';
 import * as padus from './padus.js';
 import * as search from './search.js';
+import * as plan from './plan.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -71,7 +72,7 @@ map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-ri
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-window.gisnav = { map, state, store, packio, tracks };
+window.gisnav = { map, state, store, packio, tracks, plan };
 
 // Glyphs, sprites and other small pack files of an on-device pack: gisnavpack://<pack id>/<path>.
 maplibregl.addProtocol('gisnavpack', async (p) => {
@@ -200,6 +201,7 @@ async function loadPack(where, id, fit) {
   state.packId = id;
   state.packWhere = where;
   state.searchIndex = null;
+  plan.onPack(id);
   pref('pack', id);
   if (where === 'device') {
     const rec = await store.getPack(id);
@@ -359,6 +361,7 @@ function applyToMap() {
   }
   for (const l of sortedLayers()) if (map.getLayer(l.id)) map.moveLayer(l.id);
   tracks.raise();
+  plan.raise();
   pref('groups:' + state.packId, state.groupOn);
   pref('order:' + state.packId, state.groups);
 }
@@ -416,6 +419,10 @@ map.getCanvas().addEventListener('webglcontextlost', () => {
 // ----------------------------------------------------------------------------------------------- tap-to-inspect
 
 map.on('click', (e) => {
+  if (plan.active()) {   // route planning: a tap adds a point instead of inspecting features
+    plan.add(e.lngLat.lng, e.lngLat.lat).catch((err) => status('Route: ' + err.message, 6000));
+    return;
+  }
   const p = e.point, r = 8;
   const feats = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]]);
   const seen = new Set();
@@ -530,6 +537,19 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ----------------------------------------------------------------------------------------------- search (O2)
+
+// Text of a pack file, from the device store or the pack server; null when the pack does not have it.
+async function packText(path) {
+  if (state.packWhere === 'device') {
+    const f = state.manifest.files.find((x) => x.path === path);
+    if (!f) return null;
+    return (await store.blobFile(f.sha256)).text();
+  }
+  const r = await fetch(`${state.packUrl}/${path}`, { cache: 'no-cache' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.text();
+}
 
 async function searchIndex() {
   if (state.searchIndex) return state.searchIndex;
@@ -843,4 +863,6 @@ if ('serviceWorker' in navigator && window.isSecureContext && params.get('sw') !
   }).catch((e) => console.warn('service worker:', e.message));
 }
 tracks.init({ map, pos, startGps, stopGps, status, $ }).catch((e) => status('Tracks: ' + e.message, 6000));
+plan.init({ map, $, status, packText, saveRoute: tracks.saveRoute, download: tracks.download })
+  .catch((e) => status('Route: ' + e.message, 6000));
 window.gisnav.started = true;

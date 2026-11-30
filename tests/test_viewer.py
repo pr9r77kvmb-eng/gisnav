@@ -490,6 +490,7 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
         def check_order():
             order = page.evaluate("""() => window.gisnav.map.getStyle().layers.map((l) => [l.id,
                 Number((l.metadata || {})['gisnav:order'] ?? 0)])""")
+            order = [x for x in order if not x[0].startswith("gisnav-plan-")]   # route plan: own test
             ids = [i for i, _ in order]
             k = ids.index("gisnav-track-casing")
             assert ids[k:k + 3] == ["gisnav-track-casing", "gisnav-track-line", "gisnav-track-gap"], ids
@@ -692,4 +693,91 @@ def test_offline_search_finds_and_shows_names(packs, browser):
         wait_ready(page)
         page.click("#open-search")
         page.wait_for_function("document.querySelector('#sr-note').innerText.includes('no search index')")
+        ctx.close()
+
+
+def test_route_planner_follows_trails_and_matches_scipy(packs, browser, tmp_path):
+    """O5 option A: Route mode snaps taps to routing/trails.json and fills each leg with the cheapest path. The leg
+    length equals scipy's Dijkstra on the same graph; points on networks that do not connect give a straight dashed
+    leg; undo, reload persistence, save as track and GPX work; a pack without the file says so."""
+    import json as _json
+
+    from test_routing import nearest_node, ramp_dem, scipy_shortest, synthetic
+
+    from gisnav import routing
+    g = routing.from_lines(synthetic(), ramp_dem, log=lambda m: None)
+    a, b = nearest_node(g, -80.28, 25.54), nearest_node(g, -80.255, 25.55)
+    _, want = scipy_shortest(g, a, b)
+    app = serve.create_app(packs_dir=packs)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700}, accept_downloads=True)
+        ctx.route("**/packs/fixture-tiny/routing/trails.json",
+                  lambda route: route.fulfill(body=_json.dumps(g), content_type="application/json"))
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0&level=full")
+        wait_ready(page)
+        page.evaluate("window.gisnav.map.jumpTo({center: [-80.28, 25.54], zoom: 14})")   # tap point clear of the panel
+        page.click("#route")
+        page.wait_for_function("window.gisnav.plan._state.graph")
+        assert page.locator("#plan").is_visible()
+        # first point by a real tap on the map (the click handler must add a point, not open a popup)
+        xy = page.evaluate("(() => { const p = window.gisnav.map.project([-80.28, 25.54]); return [p.x, p.y]; })()")
+        page.mouse.click(xy[0], xy[1])
+        page.wait_for_function("window.gisnav.plan._state.pts.length === 1")
+        assert page.locator(".maplibregl-popup").count() == 0
+        page.evaluate("window.gisnav.plan.add(-80.255, 25.55)")
+        got = page.evaluate("window.gisnav.plan.totals()")
+        assert abs(got["dist_m"] - want) < 1.5, (got, want)
+        assert got["off_m"] == 0
+        assert got["up_m"] > 0
+        stats = page.locator("#pl-stats").inner_text()
+        assert " mi " in stats and "up " in stats and "2 points" in stats, stats
+        legs = page.locator("#pl-legs").inner_text()
+        assert "Bravo Trail" in legs and "Delta Trail" in legs, legs
+        # a point on the Foxtrot network: no connection -> straight dashed leg and a note
+        page.evaluate("window.gisnav.plan.add(-80.225, 25.58)")
+        assert "do not connect" in page.locator("#pl-note").inner_text()
+        assert page.evaluate("window.gisnav.plan._state.legs[1].offTrail") is True
+        page.click("#pl-undo")
+        assert page.evaluate("window.gisnav.plan._state.pts.length") == 2
+        # GPX export
+        with page.expect_download() as dl:
+            page.click("#pl-gpx")
+        text = Path(dl.value.path()).read_text(encoding="utf-8")
+        assert text.count("<trkpt") >= 4 and "<ele>" in text
+        # save as track -> listed with the planned distance
+        page.click("#pl-save")
+        page.wait_for_function("document.querySelector('#status').innerText.includes('Saved')")
+        page.click("#open-tracks")
+        page.wait_for_function("document.querySelector('#tr-list').innerText.includes('planned route')")
+        page.click("#close-tracks")
+        # reload: the plan comes back when Route is opened again
+        page.reload()
+        wait_ready(page)
+        page.click("#route")
+        page.wait_for_function("window.gisnav.plan._state.pts.length === 2")
+        again = page.evaluate("window.gisnav.plan.totals()")
+        assert abs(again["dist_m"] - got["dist_m"]) < 0.01
+        # the route line draws below hazards, aids and labels (0003); only the numbered points sit on top
+        order = page.evaluate("""() => window.gisnav.map.getStyle().layers.map((l) => [l.id,
+            Number((l.metadata || {})['gisnav:order'] ?? 0)])""")
+        ids = [i for i, _ in order]
+        band = min(i for i, (lid, o) in enumerate(order) if o >= 900 and not lid.startswith("gisnav-"))
+        assert ids.index("gisnav-plan-line") < band < ids.index("gisnav-plan-pts"), order
+        page.screenshot(path=str(paths.DATA / "work" / "viewer-check-route.png"))
+        assert not errors, errors
+        ctx.close()
+        # the committed fixture pack has no routing file: a note, straight legs, no error
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700})
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0")
+        wait_ready(page)
+        page.click("#route")
+        page.wait_for_function("document.querySelector('#pl-note').innerText.includes('no route network')")
+        page.evaluate("window.gisnav.plan.add(-80.28, 25.54)")
+        page.evaluate("window.gisnav.plan.add(-80.27, 25.55)")
+        assert page.evaluate("window.gisnav.plan._state.legs[0].offTrail") is True
+        assert not [e for e in errors if "404" not in e], errors
         ctx.close()

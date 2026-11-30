@@ -77,6 +77,7 @@ export async function deleteTrack(id) {
 
 // Distance and duration over the solid segments plus the straight chord across each gap (a lower bound for it).
 function stats(rec) {
+  if (rec.kind === 'route') return `planned route · ${(rec.dist_m / 1609.344).toFixed(2)} mi`;
   const dur = rec.end && rec.start ? (rec.end - rec.start) / 1000 : 0;
   const h = Math.floor(dur / 3600), m = Math.floor((dur % 3600) / 60);
   return `${(rec.dist_m / 1852).toFixed(2)} nm · ${h ? h + ' h ' : ''}${m} min`;
@@ -150,6 +151,25 @@ export async function setTracking(on) {
   if (!ctx.$('tracks').hidden) renderList();
 }
 export const tracking = () => !!T.active;
+
+// A planned route (plan.js) saved as a track: no times, so the points get 1 ms steps (never a gap) and the
+// list shows it like any other track (GPX, colour, rename, delete).
+export async function saveRoute(name, coords, distM) {
+  const now = Date.now();
+  const recs = await listTracks();
+  const used = new Set(recs.map((r) => r.color));
+  const rec = { name, start: now, end: now + coords.length, dist_m: distM, n: coords.length, visible: true, kind: 'route',
+                color: COLORS.find((c) => !used.has(c)) || COLORS[recs.length % COLORS.length] };
+  rec.id = await store.put('tracks', rec);
+  await store.tx(['points'], 'readwrite', (t) => {
+    const os = t.objectStore('points');
+    coords.forEach((c, i) => os.add({ track: rec.id, t: now + i, lat: c[1], lon: c[0], acc: null, spd: null,
+                                      ele: c[2] == null || Number.isNaN(c[2]) ? null : c[2] }));
+  });
+  await reloadPast();
+  if (!ctx.$('tracks').hidden) renderList();
+  return rec;
+}
 
 // ------------------------------------------------------------------------------------------------ drawing
 
@@ -235,7 +255,9 @@ export function gpx(rec, pts) {
     if (i && (p.t - pts[i - 1].t) / 1000 > CFG.gapS) segs.push([]);
     segs[segs.length - 1].push(p);
   });
-  const trkpt = (p) => `      <trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}"><time>${new Date(p.t).toISOString()}</time></trkpt>`;
+  const route = rec.kind === 'route';
+  const trkpt = (p) => `      <trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}">` +
+    (p.ele != null ? `<ele>${p.ele.toFixed(1)}</ele>` : '') + (route ? '' : `<time>${new Date(p.t).toISOString()}</time>`) + '</trkpt>';
   return '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<gpx version="1.1" creator="gisnav web viewer" xmlns="http://www.topografix.com/GPX/1/1">\n' +
     `  <metadata><name>${xml(rec.name)}</name><time>${new Date(rec.start).toISOString()}</time></metadata>\n` +
@@ -251,9 +273,12 @@ async function exportGpx(rec, share) {
     try { await navigator.share({ files: [file], title: rec.name }); } catch (e) { /* cancelled */ }
     return;
   }
+  download(file);
+}
+export function download(file) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file);
-  a.download = name;
+  a.download = file.name;
   document.body.appendChild(a);
   a.click();
   a.remove();

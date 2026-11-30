@@ -99,14 +99,16 @@ body.night .maplibregl-popup-tip { border-top-color: #1b2026; border-bottom-colo
 #rec { top: calc(var(--top) + 106px); }
 #open-tracks { top: calc(var(--top) + 154px); }
 #open-search { top: calc(var(--top) + 202px); }
+#route { top: calc(var(--top) + 250px); }
 .mapbtn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 #rec[aria-pressed="true"] { background: #c62828; border-color: #c62828; }
 @media (min-width: 601px) {
-  #gps, #rec, #open-tracks, #open-search { left: auto; right: 10px; }
+  #gps, #rec, #open-tracks, #open-search, #route { left: auto; right: 10px; }
   #gps { top: calc(var(--top) + 90px); }
   #rec { top: calc(var(--top) + 138px); }
   #open-tracks { top: calc(var(--top) + 186px); }
   #open-search { top: calc(var(--top) + 234px); }
+  #route { top: calc(var(--top) + 282px); }
 }
 
 /* Storage sheet and pack messages */
@@ -114,7 +116,7 @@ body.night .maplibregl-popup-tip { border-top-color: #1b2026; border-bottom-colo
   position: fixed; z-index: 1000; inset: 0; overflow: auto; padding: calc(var(--top) + 10px) 14px 24px;
   background: var(--panel-bg); color: var(--panel-fg);
 }
-#storage[hidden], #packmsg[hidden], #tracks[hidden], #search[hidden] { display: none; }
+#storage[hidden], #packmsg[hidden], #tracks[hidden], #search[hidden], #plan[hidden] { display: none; }
 #storage header { display: flex; align-items: center; justify-content: space-between; }
 #storage h2 { margin: 0; font-size: 18px; }
 #storage h3 { font-size: 14px; margin: 16px 0 6px; }
@@ -180,3 +182,20 @@ body.night .maplibregl-ctrl-scale { background: rgba(18, 22, 26, 0.7); color: #c
 #sr-list li { border-top: 1px solid var(--panel-border); }
 #sr-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
   padding: 8px 4px; font: inherit; color: inherit; background: transparent; border: none; min-height: 44px; }
+
+/* Route planner (O5, plan.js): a bottom sheet; the map above it stays usable for taps */
+#plan {
+  position: fixed; z-index: 950; left: 0; right: 0; bottom: 0; max-height: 40vh; overflow: auto;
+  padding: 8px 14px calc(env(safe-area-inset-bottom) + 10px); background: var(--panel-bg); color: var(--panel-fg);
+  border-top: 1px solid var(--panel-border); box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.2);
+}
+#plan header { display: flex; align-items: center; justify-content: space-between; }
+#plan h2 { margin: 0; font-size: 17px; }
+#plan p { margin: 6px 0; }
+#pl-stats { font-weight: 600; }
+#plan .row { flex-wrap: wrap; gap: 6px; }
+#plan button { font: inherit; color: inherit; background: transparent; min-height: 40px; padding: 0 12px;
+  border: 1px solid var(--panel-border); border-radius: 5px; }
+#plan button:disabled { opacity: 0.45; }
+#route[aria-pressed="true"] { background: #6a1b9a; border-color: #6a1b9a; }
+@media (min-width: 601px) { #plan { left: auto; right: 10px; bottom: 30px; width: 380px; border-radius: 8px; border: 1px solid var(--panel-border); } }

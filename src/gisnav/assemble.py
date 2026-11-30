@@ -60,6 +60,8 @@ def assemble(region: Region) -> dict:
     build_assets(region.id)
     from . import search
     search.write(region.id, pack, region.box.bbox)    # offline name search (O2): search/names.json
+    from . import routing
+    routing.write(region.id, pack, region.box.bbox)   # route planning (O5): routing/trails.json
     sources.setdefault(source_entry()["id"], source_entry())
     mpath = pack / "manifest.json"
     prev = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else None

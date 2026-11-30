@@ -26,6 +26,7 @@
 <button id="rec" class="mapbtn" type="button" aria-pressed="false" title="Start recording a track">Rec</button>
 <button id="open-tracks" class="mapbtn" type="button" aria-controls="tracks">Tracks</button>
 <button id="open-search" class="mapbtn" type="button" aria-controls="search">Find</button>
+<button id="route" class="mapbtn" type="button" aria-pressed="false" aria-controls="plan" title="Plan a route along trails">Route</button>
 <aside id="panel" hidden>
   <div class="row">
     <label for="pack">Pack</label>
@@ -97,6 +98,21 @@
     <label class="check"><input id="tr-wake" type="checkbox"> Keep screen awake</label>
   </div>
   <ul id="tr-list"></ul>
+</section>
+
+<section id="plan" hidden aria-labelledby="plan-h">
+  <header><h2 id="plan-h">Route</h2><button id="close-plan" type="button" aria-label="Stop planning">Done</button></header>
+  <p id="pl-stats" aria-live="polite"></p>
+  <p id="pl-legs" class="small"></p>
+  <p id="pl-note" class="small"></p>
+  <div class="row">
+    <button id="pl-undo" type="button">Undo</button>
+    <button id="pl-clear" type="button">Clear</button>
+    <button id="pl-save" type="button">Save as track</button>
+    <button id="pl-gpx" type="button">GPX</button>
+  </div>
+  <p class="small">Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way;
+    grey points are off the network and join with a straight dashed line.</p>
 </section>
 
 <div id="packmsg" role="alertdialog" aria-live="assertive" hidden></div>

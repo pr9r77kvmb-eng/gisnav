@@ -15,6 +15,7 @@ packs/<region-id>/
   assets/glyphs/<fontstack>/<start>-<end>.pbf
   assets/sprites/sprite.json, sprite.png, sprite@2x.json, sprite@2x.png
   search/names.json             # optional offline name index (below); listed in files[] like any other file
+  routing/trails.json           # optional route-planning network (below, decision 0018)
 ```
 
 `search/names.json` (owner item O2, written by `gisnav.search` in the assemble step):
@@ -23,6 +24,15 @@ their bbox: `[name, kind, lon, lat, w, s, e, n]`. One entry per name, kind and p
 (places 3 km) and same-name lines or areas within 5 km are merged. It holds only named features of the pack (places,
 peaks, lakes, rivers, sea areas, islands, protected areas, trails, trailheads, campsites, ramps and marinas, aids and
 lights, dams, bridges, some OSM points); no addresses. A pack without it simply has no search.
+
+`routing/trails.json` (owner item O5, decision 0018, written by `gisnav.routing` in the assemble step): a noded walking
+network. `{"version": 1, "scale": 100000, "classes": ["trail", "track", "road", "connector", "major"], "names": [...],
+"nodes": [lon0, lat0, lon1, lat1, ...], "edges": {...}, "stats": {...}}`. Coordinates are integers of 1/scale degree.
+`edges` is columnar, one entry per edge in every array: `u`, `v` (node indices), `len` (metres), `cls` (index into
+`classes`), `name` (index into `names`, -1 none), `diff` (0 unknown, 1-6 as the trails `difficulty`), `up`, `down`
+(metres of ascent and descent from u to v), `geom` (flat dx, dy deltas from node u through each further vertex; the last
+vertex is node v exactly) and `ele` (metres at each vertex including both ends, null where the DEM has no value).
+A pack without it simply has no route network: the planner then joins points with straight lines.
 
 Paths in the manifest and styles are relative to the pack root, forward slashes only.
 
