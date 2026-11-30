@@ -533,9 +533,10 @@ def plan(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2, inla
     return g4326, blocks(g4326)
 
 
-def pyramid(db: sqlite3.Connection, quality: int, log=print) -> None:
+def pyramid(db: sqlite3.Connection, quality: int, log=print, top: int = BLOCK_Z) -> None:
+    """Reduce the `base` tiles (zoom `top`) to top-1 .. MINZOOM."""
     lv = {(x, y): _unpng(p) for x, y, p in db.execute("SELECT x, y, png FROM base")}
-    for z in range(BLOCK_Z - 1, MINZOOM - 1, -1):
+    for z in range(top - 1, MINZOOM - 1, -1):
         lv = T.reduce_level(lv)
         db.executemany("INSERT OR REPLACE INTO tiles VALUES (?, ?, ?, ?)",
                        [(z, x, y, encode(t, quality)) for (x, y), t in lv.items()])
