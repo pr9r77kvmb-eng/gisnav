@@ -25,6 +25,7 @@
 <button id="gps" class="mapbtn" type="button" aria-pressed="false" title="Show my position">GPS</button>
 <button id="rec" class="mapbtn" type="button" aria-pressed="false" title="Start recording a track">Rec</button>
 <button id="open-tracks" class="mapbtn" type="button" aria-controls="tracks">Tracks</button>
+<button id="open-search" class="mapbtn" type="button" aria-controls="search">Find</button>
 <aside id="panel" hidden>
   <div class="row">
     <label for="pack">Pack</label>
@@ -78,6 +79,13 @@
   <div id="st-progress" hidden><progress id="st-bar" max="1" value="0"></progress><div id="st-progress-text" class="small"></div></div>
   <div id="st-log" class="small" aria-live="polite"></div>
   <p class="small" id="st-version"></p>
+</section>
+
+<section id="search" hidden aria-labelledby="search-h">
+  <header><h2 id="search-h">Find</h2><button id="close-search" type="button" aria-label="Close search">Close</button></header>
+  <input id="sr-q" type="search" placeholder="Place, peak, lake, trail, marker ..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search names in this pack">
+  <p id="sr-note" class="small"></p>
+  <ul id="sr-list"></ul>
 </section>
 
 <section id="tracks" hidden aria-labelledby="tracks-h">

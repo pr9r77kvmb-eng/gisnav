@@ -640,3 +640,56 @@ def test_presets_legend_and_ownership_summary(packs, browser):
         assert page.evaluate("async () => (await import('./padus.js')).summary('poi', {name: 'x'})") is None
         assert not errors, errors
         ctx.close()
+
+
+SEARCH_INDEX = {"version": 1, "kinds": [["place", "Place"], ["peak", "Peak"], ["sea", "Bay, sound, channel"],
+                                        ["aid", "Marker, light"]],
+                "names": [["Rock A", 3, -80.27, 25.53], ["Rockchuck Peak", 1, -80.21, 25.59],
+                          ["Test Channel", 2, -80.26, 25.56, -80.29, 25.52, -80.21, 25.57],
+                          ["Mount Centre", 1, -80.25, 25.55]]}
+
+
+def test_offline_search_finds_and_shows_names(packs, browser):
+    """O2: Find searches the pack's search/names.json on the device (prefix, typo, abbreviation, distance from the
+    map centre); a result moves the map and marks the place. A pack without an index says so."""
+    import json as _json
+    app = serve.create_app(packs_dir=packs)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700})
+        ctx.route("**/packs/fixture-tiny/search/names.json",
+                  lambda route: route.fulfill(body=_json.dumps(SEARCH_INDEX), content_type="application/json"))
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0&level=full")
+        wait_ready(page)
+        page.click("#open-search")
+        page.fill("#sr-q", "rokc")                                         # swapped letters: one typo
+        page.wait_for_function("document.querySelectorAll('#sr-list button').length === 2")
+        rows = page.eval_on_selector_all("#sr-list button", "els => els.map(e => e.innerText)")
+        assert rows[0].startswith("Rockchuck Peak"), rows                 # equal match: peaks rank before markers
+        assert rows[1].startswith("Rock A") and "Marker, light" in rows[1] and " nm " in rows[1], rows
+        page.fill("#sr-q", "mt centre")                                    # abbreviation
+        page.wait_for_function("document.querySelector('#sr-list button') && "
+                               "document.querySelector('#sr-list button').innerText.startsWith('Mount Centre')")
+        assert "4 names in this pack" in page.locator("#sr-note").inner_text()
+        page.fill("#sr-q", "channel")
+        page.wait_for_function("document.querySelector('#sr-list button') && "
+                               "document.querySelector('#sr-list button').innerText.startsWith('Test Channel')")
+        page.locator("#sr-q").press("Enter")                               # Enter opens the first result
+        assert page.locator("#search").is_hidden()
+        b = page.evaluate("window.gisnav.map.getBounds().toArray()")
+        assert b[0][0] <= -80.29 and b[1][0] >= -80.21 and b[0][1] <= 25.52 and b[1][1] >= 25.57, b
+        assert page.locator(".maplibregl-marker").count() >= 1
+        page.click("#open-search")
+        page.fill("#sr-q", "zzzz")
+        page.wait_for_function("document.querySelector('#sr-list').innerText.includes('No match')")
+        assert not errors, errors
+        ctx.close()
+        # The committed fixture pack has no index: a message, not an error.
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700})
+        page = ctx.new_page()
+        page.goto(srv.url + "/?sw=0")
+        wait_ready(page)
+        page.click("#open-search")
+        page.wait_for_function("document.querySelector('#sr-note').innerText.includes('no search index')")
+        ctx.close()

@@ -58,6 +58,8 @@ def assemble(region: Region) -> dict:
         style.write(st, pack / "styles" / f"{palette}.json")
     from .assets import build_assets, source_entry
     build_assets(region.id)
+    from . import search
+    search.write(region.id, pack, region.box.bbox)    # offline name search (O2): search/names.json
     sources.setdefault(source_entry()["id"], source_entry())
     mpath = pack / "manifest.json"
     prev = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else None

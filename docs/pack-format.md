@@ -14,7 +14,15 @@ packs/<region-id>/
   features/<name>.gpkg          # GeoPackage per layer group (marine, land, inland-water), trimmed attributes for inspect / QField
   assets/glyphs/<fontstack>/<start>-<end>.pbf
   assets/sprites/sprite.json, sprite.png, sprite@2x.json, sprite@2x.png
+  search/names.json             # optional offline name index (below); listed in files[] like any other file
 ```
+
+`search/names.json` (owner item O2, written by `gisnav.search` in the assemble step):
+`{"version": 1, "kinds": [[id, label], ...], "names": [[name, kind index, lon, lat], ...]}`. Lines and areas add
+their bbox: `[name, kind, lon, lat, w, s, e, n]`. One entry per name, kind and place: same-name points within 300 m
+(places 3 km) and same-name lines or areas within 5 km are merged. It holds only named features of the pack (places,
+peaks, lakes, rivers, sea areas, islands, protected areas, trails, trailheads, campsites, ramps and marinas, aids and
+lights, dams, bridges, some OSM points); no addresses. A pack without it simply has no search.
 
 Paths in the manifest and styles are relative to the pack root, forward slashes only.
 

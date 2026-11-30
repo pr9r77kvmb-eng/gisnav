@@ -98,13 +98,15 @@ body.night .maplibregl-popup-tip { border-top-color: #1b2026; border-bottom-colo
 #gps { top: calc(var(--top) + 58px); }
 #rec { top: calc(var(--top) + 106px); }
 #open-tracks { top: calc(var(--top) + 154px); }
+#open-search { top: calc(var(--top) + 202px); }
 .mapbtn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 #rec[aria-pressed="true"] { background: #c62828; border-color: #c62828; }
 @media (min-width: 601px) {
-  #gps, #rec, #open-tracks { left: auto; right: 10px; }
+  #gps, #rec, #open-tracks, #open-search { left: auto; right: 10px; }
   #gps { top: calc(var(--top) + 90px); }
   #rec { top: calc(var(--top) + 138px); }
   #open-tracks { top: calc(var(--top) + 186px); }
+  #open-search { top: calc(var(--top) + 234px); }
 }
 
 /* Storage sheet and pack messages */
@@ -112,7 +114,7 @@ body.night .maplibregl-popup-tip { border-top-color: #1b2026; border-bottom-colo
   position: fixed; z-index: 1000; inset: 0; overflow: auto; padding: calc(var(--top) + 10px) 14px 24px;
   background: var(--panel-bg); color: var(--panel-fg);
 }
-#storage[hidden], #packmsg[hidden], #tracks[hidden] { display: none; }
+#storage[hidden], #packmsg[hidden], #tracks[hidden], #search[hidden] { display: none; }
 #storage header { display: flex; align-items: center; justify-content: space-between; }
 #storage h2 { margin: 0; font-size: 18px; }
 #storage h3 { font-size: 14px; margin: 16px 0 6px; }
@@ -162,3 +164,19 @@ body.night .maplibregl-ctrl-scale { background: rgba(18, 22, 26, 0.7); color: #c
 #tracks input[type="text"] { flex: 1; min-width: 0; min-height: 34px; font: inherit; color: inherit; background: transparent;
   border: 1px solid var(--panel-border); border-radius: 5px; padding: 0 8px; }
 #tracks label.check { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+
+/* Search sheet (O2) */
+#search {
+  position: fixed; z-index: 1000; inset: 0; overflow: auto; padding: calc(var(--top) + 10px) 14px 24px;
+  background: var(--panel-bg); color: var(--panel-fg);
+}
+#search header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+#search h2 { margin: 0; font-size: 18px; }
+#search header button { font: inherit; color: inherit; background: transparent; min-height: 36px; padding: 0 10px;
+  border: 1px solid var(--panel-border); border-radius: 5px; }
+#sr-q { width: 100%; min-height: 44px; font-size: 17px; color: inherit; background: transparent; padding: 0 10px;
+  border: 1px solid var(--panel-border); border-radius: 6px; }
+#sr-list { list-style: none; margin: 0; padding: 0; }
+#sr-list li { border-top: 1px solid var(--panel-border); }
+#sr-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
+  padding: 8px 4px; font: inherit; color: inherit; background: transparent; border: none; min-height: 44px; }

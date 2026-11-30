@@ -6,6 +6,7 @@ import * as store from './store.js';
 import * as packio from './packio.js';
 import * as tracks from './tracks.js';
 import * as padus from './padus.js';
+import * as search from './search.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -28,6 +29,7 @@ const state = {
   preset: 'custom',    // 'custom' | 'default' | a preset id
   legend: {},          // group -> [{label, color?}] from layer metadata gisnav:legend
   serverHere: false,   // this page is served by a gisnav pack server (GET ./packs works)
+  searchIndex: null,   // search.makeIndex() of the open pack's search/names.json, loaded on first use
 };
 
 function pref(k, v) {
@@ -197,6 +199,7 @@ async function loadPack(where, id, fit) {
   delete document.body.dataset.packError;
   state.packId = id;
   state.packWhere = where;
+  state.searchIndex = null;
   pref('pack', id);
   if (where === 'device') {
     const rec = await store.getPack(id);
@@ -524,6 +527,72 @@ document.addEventListener('visibilitychange', () => {
   navigator.geolocation.clearWatch(pos.watch);
   pos.watch = null;
   startGps();
+});
+
+// ----------------------------------------------------------------------------------------------- search (O2)
+
+async function searchIndex() {
+  if (state.searchIndex) return state.searchIndex;
+  let text;
+  if (state.packWhere === 'device') {
+    const f = state.manifest.files.find((x) => x.path === 'search/names.json');
+    if (!f) return null;
+    text = await (await store.blobFile(f.sha256)).text();
+  } else {
+    const r = await fetch(`${state.packUrl}/search/names.json`, { cache: 'no-cache' });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    text = await r.text();
+  }
+  state.searchIndex = search.makeIndex(JSON.parse(text));
+  return state.searchIndex;
+}
+
+let searchMarker = null;
+let searchTimer = null;
+async function runSearch() {
+  const ul = $('sr-list');
+  const q = $('sr-q').value;
+  let idx;
+  try { idx = await searchIndex(); } catch (e) { $('sr-note').textContent = 'Search index unreadable: ' + e.message; return; }
+  if (!idx) {
+    $('sr-note').textContent = 'This pack has no search index. Download a newer version of the pack.';
+    ul.innerHTML = '';
+    return;
+  }
+  $('sr-note').textContent = `${idx.entries.length.toLocaleString()} names in this pack. Names only: no street addresses.`;
+  const center = map.getCenter();
+  const hits = search.query(idx, q, center);
+  ul.innerHTML = '';
+  if (q.trim() && !hits.length) ul.innerHTML = '<li class="small">No match in this pack.</li>';
+  for (const h of hits) {
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button"><b>${esc(h.e.name)}</b><span class="small">${esc(search.describe(h, center))}</span></button>`;
+    li.querySelector('button').addEventListener('click', () => showResult(h.e));
+    ul.appendChild(li);
+  }
+}
+function showResult(e) {
+  $('search').hidden = true;
+  if (searchMarker) searchMarker.remove();
+  if (e.bbox && (e.bbox[2] - e.bbox[0] > 1e-4 || e.bbox[3] - e.bbox[1] > 1e-4)) {
+    map.fitBounds([[e.bbox[0], e.bbox[1]], [e.bbox[2], e.bbox[3]]], { padding: 60, maxZoom: 15, animate: false });
+  } else {
+    map.jumpTo({ center: [e.lon, e.lat], zoom: Math.max(map.getZoom(), search.zoomFor(e.kindId)) });
+  }
+  searchMarker = new maplibregl.Marker({ color: '#c62828' }).setLngLat([e.lon, e.lat])
+    .setPopup(new maplibregl.Popup({ offset: 30 }).setText(`${e.name} (${e.kindLabel})`)).addTo(map);
+  searchMarker.togglePopup();
+}
+$('open-search').addEventListener('click', () => {
+  $('search').hidden = false;
+  $('sr-q').focus();
+  runSearch();
+});
+$('close-search').addEventListener('click', () => { $('search').hidden = true; });
+$('sr-q').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 120); });
+$('sr-q').addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') { const b = $('sr-list').querySelector('button'); if (b) b.click(); }
 });
 
 // ----------------------------------------------------------------------------------------------- storage screen
