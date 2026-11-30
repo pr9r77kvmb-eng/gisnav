@@ -42,6 +42,10 @@ VIEWS = {
     "gy-z15-yellowstone-lake+imgp": ("greater-yellowstone", 15, 44.5498, -110.4029, "day", "full"),
     "sf-z14-biscayne+imgp": ("south-florida", 14, 25.53, -80.31, "day", "full"),
     "sf-z17-biscayne+imgp": ("south-florida", 17, 25.5585, -80.2265, "day", "full"),
+    # Gap-fill layers (decision 0019): Looe Key reef from the NOAA 2019 Keys mosaic; western Florida Bay where
+    # NAIP 2025 meets the Sentinel-2 composite.
+    "sf-z16-looe-key+imgp": ("south-florida", 16, 24.545, -81.405, "day", "full"),
+    "sf-z11-florida-bay+imgp": ("south-florida", 11, 25.05, -80.9, "day", "full"),
 }
 
 
