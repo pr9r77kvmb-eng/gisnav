@@ -20,3 +20,4 @@
 | 0016 | [POI and label de-duplication thresholds](0016-poi-and-label-deduplication.md) | ACCEPTED | 2026-11-29 |
 | 0017 | [Imagery scope: shallow water and lakes only, no land imagery](0017-imagery-scope-water-only.md) | ACCEPTED | 2026-11-29 |
 | 0018 | [Route planning: a noded trail network per pack](0018-route-planning-network.md) | ACCEPTED | 2026-11-29 |
+| 0019 | [SF shallow-water imagery gap-fill: sources, order, per-source layers](0019-sf-imagery-gap-fill.md) | PROPOSED | 2026-11-30 |
