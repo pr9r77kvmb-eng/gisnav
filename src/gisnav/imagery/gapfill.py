@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import concurrent.futures as cf
 import sqlite3
+import time
 from pathlib import Path
 
 import geopandas as gpd
@@ -140,7 +141,7 @@ def combine(hi: np.ndarray, lo: np.ndarray) -> np.ndarray:
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
-def merge_stores(inputs: list[Path], out: Path, quality: int = W.QUALITY, log=print) -> dict:
+def merge_stores(inputs: list[Path], out: Path, quality: int = W.QUALITY, log=print, workers: int = 8) -> dict:
     """One tile store from several, in priority order: a tile only one store has is copied as stored; a tile several
     have is decoded, combined (`combine`) and encoded again. Rebuilt only when an input is newer than `out`."""
     if out.exists() and out.stat().st_mtime > max(p.stat().st_mtime for p in inputs):
@@ -155,26 +156,29 @@ def merge_stores(inputs: list[Path], out: Path, quality: int = W.QUALITY, log=pr
     def get(i, k):
         return srcs[i].execute("SELECT data FROM tiles WHERE z=? AND x=? AND y=?", k).fetchone()[0]
 
-    copied = combined = 0
-    batch = []
-    for k in sorted(set().union(*keys)):
-        have = [i for i in range(len(srcs)) if k in keys[i]]
-        if len(have) == 1:
-            data = get(have[0], k)
-            copied += 1
-        else:
-            acc = W._unpng(get(have[0], k))
-            for i in have[1:]:
-                acc = combine(acc, W._unpng(get(i, k)))
-            data = W.encode(acc, quality)
-            combined += 1
-        batch.append((*k, data))
-        if len(batch) >= 2000:
-            dst.executemany("INSERT INTO tiles VALUES (?, ?, ?, ?)", batch)
+    def mix(blobs):
+        acc = W._unpng(blobs[0])
+        for b in blobs[1:]:
+            acc = combine(acc, W._unpng(b))
+        return W.encode(acc, quality)        # WebP method 6: about 0.2 s a tile, so threads (Pillow drops the GIL)
+
+    allk = sorted(set().union(*keys))
+    have = {k: [i for i in range(len(srcs)) if k in keys[i]] for k in allk}
+    single = [k for k in allk if len(have[k]) == 1]
+    shared = [k for k in allk if len(have[k]) > 1]
+    for n in range(0, len(single), 2000):
+        dst.executemany("INSERT INTO tiles VALUES (?, ?, ?, ?)", [(*k, get(have[k][0], k)) for k in single[n:n + 2000]])
+        dst.commit()
+    t0 = time.time()
+    with cf.ThreadPoolExecutor(workers) as ex:
+        for n in range(0, len(shared), 1000):
+            chunk = shared[n:n + 1000]
+            blobs = [[get(i, k) for i in have[k]] for k in chunk]
+            dst.executemany("INSERT INTO tiles VALUES (?, ?, ?, ?)",
+                            [(*k, d) for k, d in zip(chunk, ex.map(mix, blobs))])
             dst.commit()
-            batch = []
-    dst.executemany("INSERT INTO tiles VALUES (?, ?, ?, ?)", batch)
-    dst.commit()
+            log(f"  merge: {n + len(chunk)}/{len(shared)} shared tiles, {(time.time() - t0) / 60:.1f} min")
+    copied, combined = len(single), len(shared)
     dst.close()
     for c in srcs:
         c.close()
