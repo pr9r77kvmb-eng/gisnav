@@ -27,6 +27,41 @@ def test_render_masks_cuts_and_reduces():
     assert abs(km2 - T.tile_area_km2(15, y) / 2) / km2 < 0.01
 
 
+def test_render_narrower_mask_from_a_cut_zoom():
+    """Bahamas high-res (decision 0024 b): z18-19 only in P1-P2, z15-17 in P1-P3, from one z19 read."""
+    x, y, zmax = 9300, 13850, 19
+    b = T.tile_bounds_3857(W.BLOCK_Z, x, y)
+    whole = shapely.box(*b)
+    west_quarter = shapely.box(b[0], b[1], b[0] + (b[2] - b[0]) / 4, b[3])
+    arr = np.full((4096, 4096, 4), 120, np.uint8)
+    arr[..., 3] = 255
+    lv = W.render(arr, x, y, zmax, W.Pieces(whole), hi=(18, W.Pieces(west_quarter)))
+    assert set(lv) == {15, 16, 17, 18, 19}
+    assert len(lv[17]) == 16 and len(lv[18]) == 8 * 2 and len(lv[19]) == 16 * 4
+    assert all(tx < (x << 3) + 2 for tx, _ in lv[18]) and all(tx < (x << 4) + 4 for tx, _ in lv[19])
+    assert lv[15][(x, y)][..., 3].min() == 255           # low zooms keep the wide mask
+    plain = W.render(arr, x, y, zmax, W.Pieces(whole))
+    assert np.array_equal(plain[16][(x << 1, y << 1)], lv[16][(x << 1, y << 1)])
+
+
+def test_encode_snaps_only_flat_opaque_tiles():
+    from gisnav.imagery import compact as K
+    rng = np.random.default_rng(0)
+    flat = np.zeros((256, 256, 4), np.uint8)
+    flat[..., :3] = 100 + rng.integers(0, 3, (256, 256, 3))
+    flat[..., 3] = 255
+    busy = flat.copy()
+    busy[:128, :, :3] = 30
+    edge = flat.copy()
+    edge[:, :10, 3] = 0
+    assert W.encode(flat, 90, snap=True) == W.encode(K.snap(flat), 90)
+    assert W.encode(busy, 90, snap=True) == W.encode(busy, 90)
+    assert W.encode(edge, 90, snap=True) == W.encode(edge, 90)
+    flat2 = flat.copy()
+    flat2[0, 0, :3] = 101                                # a near-identical neighbour snaps to the same bytes
+    assert W.encode(flat2, 90, snap=True) == W.encode(flat, 90, snap=True)
+
+
 def test_partition_by_zoom_band_then_columns():
     sizes = {10: 1, 11: 2, 12: 5, 13: 9}
     cols = {13: {0: 3, 1: 3, 2: 3}}

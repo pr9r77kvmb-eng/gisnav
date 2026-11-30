@@ -387,8 +387,21 @@ def render_block(arr: np.ndarray, x: int, y: int, pieces) -> dict[tuple[int, int
     return T.cut_tiles(arr, x << k, y << k)
 
 
+def median_bounds(medians: list[Path]) -> list[shapely.Polygon]:
+    """Each median's data extent in EPSG:3857 (corner transform; a little larger than the tile, never smaller)."""
+    import rasterio
+    from rasterio.warp import transform_bounds
+    out = []
+    for m in medians:
+        with rasterio.open(m) as ds:
+            out.append(shapely.box(*transform_bounds(ds.crs, "EPSG:3857", *ds.bounds, densify_pts=21)))
+    return out
+
+
 def render(mask4326, medians: list[Path], db_path: Path, quality: int = W.QUALITY, workers: int = 3,
-           log=print) -> dict:
+           log=print, zmin: int = W.MINZOOM, snap: bool = False) -> dict:
+    """Warp the medians (later ones drawn on top) into z12 blocks at z14, store, pyramid down to zmin. Each block
+    reads only the medians whose extent touches it (the Bahamas has about 60 MGRS tiles; SF a few)."""
     from . import sizing as S
     db = W._store(db_path)
     todo_all = W.blocks(mask4326, RENDER_Z)
@@ -396,6 +409,7 @@ def render(mask4326, medians: list[Path], db_path: Path, quality: int = W.QUALIT
     todo = [b for b in todo_all if b not in done]
     log(f"{db_path.stem}: {len(todo_all)} z{RENDER_Z} blocks, {len(done)} done, {len(todo)} to render")
     pieces = W.Pieces(W.to3857(mask4326))
+    ext = median_bounds(medians)
     lock = threading.Lock()
     tmp = Path(tempfile.mkdtemp(prefix="gisnav-s2-", dir=db_path.parent))
 
@@ -403,13 +417,14 @@ def render(mask4326, medians: list[Path], db_path: Path, quality: int = W.QUALIT
         x, y = b
         f = tmp / f"{x}-{y}.tif"
         t0 = time.time()
-        warp_block(medians, x, y, f)
+        bb = shapely.box(*T.tile_bounds_3857(RENDER_Z, x, y))
+        warp_block([m for m, e in zip(medians, ext) if e.intersects(bb)] or medians[:1], x, y, f)
         arr = S.read_rgba(f)
         f.unlink(missing_ok=True)
         with lock:                      # Pieces caches shapely intersections in a dict
             pieces.at(x, y, RENDER_Z)
         tt = render_block(arr, x, y, pieces)
-        enc = {(ZMAX, tx, ty): W.encode(t, quality) for (tx, ty), t in tt.items()}
+        enc = {(ZMAX, tx, ty): W.encode(t, quality, snap) for (tx, ty), t in tt.items()}
         base = {k: W._png(t) for k, t in tt.items()}
         return b, enc, base, W.covered_km2(tt, ZMAX), time.time() - t0
 
@@ -423,8 +438,8 @@ def render(mask4326, medians: list[Path], db_path: Path, quality: int = W.QUALIT
             if i % 25 == 0:
                 log(f"  {i + 1}/{len(todo)} blocks")
     tmp.rmdir()
-    if todo or not db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (W.MINZOOM,)).fetchone():
-        W.pyramid(db, quality, log, top=ZMAX)
+    if todo or not db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (zmin,)).fetchone():
+        W.pyramid(db, quality, log, top=ZMAX, zmin=zmin)
     km2 = db.execute("SELECT SUM(km2) FROM done").fetchone()[0] or 0.0
     db.close()
     return {"name": db_path.stem, "blocks": len(todo_all), "covered_km2": round(km2, 1), "db": str(db_path)}

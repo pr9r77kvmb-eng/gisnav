@@ -46,6 +46,7 @@ QUALITY = 90                  # owner 2026-11-29; q85 is the fallback (0017)
 MIN_WATER_KM2 = 0.05          # provisional: set with the size estimate (0017)
 PART_LIMIT = int(1.9 * 2 ** 30)
 VRT_MAX_AGE_S = 20 * 60       # the anonymous SAS token expires (a 403 came after about 45 min); rebuild before
+SNAP_TOL = 3.0                # decision 0024 d: opaque tiles with every channel's std under this become one flat colour
 
 
 def workdir(region_id: str) -> Path:
@@ -180,20 +181,37 @@ def warp_retry(vrt, x: int, y: int, *args, **kw) -> dict:
         return warp_block(get(True), x, y, *args, **kw)
 
 
-def render(arr: np.ndarray, x: int, y: int, zmax: int, geom3857) -> dict[int, dict]:
-    """RGBA block array at zmax -> {z: {(tx, ty): tile}} for z15..zmax, alpha = NAIP data x water coverage."""
+def render(arr: np.ndarray, x: int, y: int, zmax: int, geom3857, hi: tuple | None = None) -> dict[int, dict]:
+    """RGBA block array at zmax -> {z: {(tx, ty): tile}} for z15..zmax, alpha = NAIP data x water coverage.
+    hi = (zcut, narrower mask): zooms zcut..zmax are cut with the narrower mask instead (Bahamas high-res: z18-19 only
+    in P1-P2, decision 0024 b); the lower zooms are still reduced from the full mask."""
     n = arr.shape[0]
-    a = mask_alpha(piece(geom3857, x, y), T.tile_bounds_3857(BLOCK_Z, x, y), n).astype(np.uint16)
-    arr = arr.copy()
-    arr[..., 3] = (arr[..., 3].astype(np.uint16) * a // 255).astype(np.uint8)
     k = zmax - BLOCK_Z
-    levels = {zmax: T.cut_tiles(arr, x << k, y << k)}
+
+    def cut(g):
+        a = mask_alpha(piece(g, x, y), T.tile_bounds_3857(BLOCK_Z, x, y), n).astype(np.uint16)
+        m = arr.copy()
+        m[..., 3] = (m[..., 3].astype(np.uint16) * a // 255).astype(np.uint8)
+        return T.cut_tiles(m, x << k, y << k)
+
+    levels = {zmax: cut(geom3857)}
     for z in range(zmax - 1, BLOCK_Z - 1, -1):
         levels[z] = T.reduce_level(levels[z + 1])
+    if hi is not None:
+        zcut, g = hi
+        levels[zmax] = cut(g)
+        for z in range(zmax - 1, zcut - 1, -1):
+            levels[z] = T.reduce_level(levels[z + 1])
     return levels
 
 
-def encode(tile: np.ndarray, q: int) -> bytes:
+def encode(tile: np.ndarray, q: int, snap: bool = False) -> bytes:
+    """WebP, alpha dropped when fully opaque. snap: a near-uniform opaque tile is stored as its quantised mean colour,
+    so neighbouring flat tiles get identical bytes and PMTiles stores them once (decision 0024 d)."""
+    if snap:
+        from . import compact as K
+        if K.is_near_uniform(tile, SNAP_TOL):
+            tile = K.snap(tile)
     img = Image.fromarray(tile[..., :3] if bool((tile[..., 3] == 255).all()) else tile)
     b = io.BytesIO()
     img.save(b, "WEBP", quality=q, method=6)
@@ -493,13 +511,16 @@ def _unpng(b: bytes) -> np.ndarray:
 def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: int | None = None,
                min_km2: float = MIN_WATER_KM2, workers: int = 3, tag: str = "", log=print,
                max_blocks: int | None = None, ovr: str | None = None, inland: bool = True,
-               sample_seed: int | None = None, source: str = "naip", geom4326=None) -> dict:
+               sample_seed: int | None = None, source: str = "naip", geom4326=None, hi: tuple | None = None,
+               snap: bool = False, pyramid_to: int | None = MINZOOM) -> dict:
     """Render every water block in bbox into the SQLite store (resumable), then pyramid and PMTiles parts.
 
     ovr: NAIP overview level to read ("1" = 1.2 m for a z17 cap, decision 0017 amendment); None = GDAL's choice.
     sample_seed: render the blocks in a seeded random order, so a max_blocks run is a sample of the whole region
     (budget-guard rate check) rather than its northern strip.
-    source / geom4326: another block source and its own mask (gap-fill, decision 0019; the store is named by `tag`)."""
+    source / geom4326: another block source and its own mask (gap-fill, decision 0019; the store is named by `tag`).
+    hi = (zcut, mask EPSG:4326): zooms from zcut up drawn only inside that narrower mask (render); snap: encode with
+    the 0024 d snap; pyramid_to: lowest zoom reduced from the z15 tiles, None for none (Bahamas high-res: z15-19)."""
     zmax = zmax or ZMAX[region_id]
     wd = workdir(region_id)
     name = f"water-{region_id}{tag}-q{quality}"
@@ -509,6 +530,7 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     else:
         g4326, todo_all = geom4326, blocks(geom4326)
     g3857 = Pieces(to3857(g4326))
+    hi3857 = (hi[0], Pieces(to3857(hi[1]))) if hi is not None else None
     done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
     todo = [b for b in todo_all if b not in done]
     if sample_seed is not None:
@@ -522,10 +544,10 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
         x, y = b
         f = tmp / f"{x}-{y}.tif"
         w = warp_retry(vrt, x, y, zmax, f, region_id, ovr=ovr, source=source)
-        lv = render(S.read_rgba(f), x, y, zmax, g3857)
+        lv = render(S.read_rgba(f), x, y, zmax, g3857, hi3857)
         f.unlink(missing_ok=True)
         (tmp / f"{x}-{y}.vrt").unlink(missing_ok=True)
-        enc = {(z, tx, ty): encode(t, quality) for z, tt in lv.items() for (tx, ty), t in tt.items()}
+        enc = {(z, tx, ty): encode(t, quality, snap) for z, tt in lv.items() for (tx, ty), t in tt.items()}
         base = {k: _png(t) for k, t in lv[BLOCK_Z].items()}
         return b, w, enc, base, covered_km2(lv[zmax], zmax)
 
@@ -544,8 +566,9 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     remaining = len(todo_all) - db.execute("SELECT COUNT(*) FROM done").fetchone()[0]
     if remaining:
         return {"name": name, "remaining_blocks": remaining}
-    if todo or not db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (BLOCK_Z - 1,)).fetchone():
-        pyramid(db, quality, log)     # a resumed build that rendered nothing new keeps its z10-z14
+    if pyramid_to is not None and (
+            todo or not db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (BLOCK_Z - 1,)).fetchone()):
+        pyramid(db, quality, log, zmin=pyramid_to)   # a resumed build that rendered nothing new keeps its pyramid
     return {"name": name, "remaining_blocks": 0, "db": str(wd / f"{name}.sqlite")}
 
 
@@ -556,10 +579,10 @@ def plan(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2, inla
     return g4326, blocks(g4326)
 
 
-def pyramid(db: sqlite3.Connection, quality: int, log=print, top: int = BLOCK_Z) -> None:
-    """Reduce the `base` tiles (zoom `top`) to top-1 .. MINZOOM."""
+def pyramid(db: sqlite3.Connection, quality: int, log=print, top: int = BLOCK_Z, zmin: int = MINZOOM) -> None:
+    """Reduce the `base` tiles (zoom `top`) to top-1 .. zmin."""
     lv = {(x, y): _unpng(p) for x, y, p in db.execute("SELECT x, y, png FROM base")}
-    for z in range(top - 1, MINZOOM - 1, -1):
+    for z in range(top - 1, zmin - 1, -1):
         lv = T.reduce_level(lv)
         db.executemany("INSERT OR REPLACE INTO tiles VALUES (?, ?, ?, ?)",
                        [(z, x, y, encode(t, quality)) for (x, y), t in lv.items()])
@@ -658,6 +681,9 @@ BUILDS = {
                       "mask_sources": ["noaa-enc"],
                       "what": "water under 20 ft (Biscayne Bay, the Keys, the Dry Tortugas, the west coast)",
                       "note": "z17 read from NAIP's 1.2 m overview"},
+    # Bahamas (decisions 0021/0022/0024): two layers with their own specs, built and packaged by imagery/bahamas.py;
+    # write_layer reads only the mask sources from here.
+    "bahamas": {"layer": "imagery-noaa", "mask_sources": ["gebco", "geofabrik-osm"], "what": "water to 18 m"},
 }
 ATTRIBUTION = "NAIP (USDA FSA)"
 
@@ -780,11 +806,11 @@ def layer_bounds(bbox: list[float], g) -> list[float]:
             round(min(bbox[2], b[2] + 1e-4), 5), round(min(bbox[3], b[3] + 1e-4), 5)]
 
 
-def store_state(db_path: Path, todo: set) -> tuple[set, bool]:
-    """(blocks of `todo` not rendered, whether the z10 pyramid exists) for a store."""
+def store_state(db_path: Path, todo: set, zmin: int | None = MINZOOM) -> tuple[set, bool]:
+    """(blocks of `todo` not rendered, whether the pyramid down to zmin exists; always True for zmin None) for a store."""
     db = sqlite3.connect(db_path)
     done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
-    has_pyramid = bool(db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (MINZOOM,)).fetchone())
+    has_pyramid = zmin is None or bool(db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (zmin,)).fetchone())
     db.close()
     return todo - done, has_pyramid
 

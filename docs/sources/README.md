@@ -22,6 +22,8 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | naip | aerial imagery | GeoTIFF via STAC | public domain | n (anonymous token) | STAC bbox, range reads | sub-box only, ~400 MB/item | same | V |
 | noaa-ngs-2019-keys | Florida Keys aerial mosaic 2019, 0.3 m | COG tiles | public domain (US Gov work) | n | tile index, range reads | 1,534 km2 fill | none | V |
 | sentinel-2 | Sentinel-2 L2A, 10 m | COG via STAC (Earth Search) | Copernicus free and open, notice | n | STAC, block-table range reads | 0.86 GB read | none | V |
+| noaa-ngs-dorian-2019 | Bahamas aerial imagery 2019 (Hurricane Dorian), about 25 cm | COG tiles (NODD) | public domain (US Gov work) | n | key list, range reads | none (Bahamas only) | none | V |
+| gebco | GEBCO 2026 grid + TID, 15 arc-sec | netCDF byte ranges -> GeoTIFF | public domain, attribution requested | n | HTTP byte ranges | none (Bahamas only) | none | V |
 | census-tiger | county polygons | shapefile zip | public domain | n | none | 84 MB national | none | V |
 | osm-land-polygons | land mask | shapefile zip | ODbL | n | none | 932 MB global | none | V |
 | sfwmd-gis | canals, structures | FeatureServer | unstated | n | bbox | 44.6k canal lines, 417 structures | none | V |
