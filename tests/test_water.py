@@ -126,3 +126,18 @@ def test_optional_parts_ship_with_their_base_name():
     w = {"imagery-lakes"}
     assert shipped_optional("imagery-lakes", w) and shipped_optional("imagery-lakes-3", w)
     assert not shipped_optional("imagery-lakes-z17", w) and not shipped_optional("imagery-shallow-1", w)
+
+
+def test_items_cache_requeried_for_another_bbox(tmp_path, monkeypatch):
+    """A quad list cached by a tiny run must not be reused for the whole region (it held 1 quad for SF)."""
+    monkeypatch.setattr(W, "workdir", lambda r: tmp_path)
+    calls = []
+
+    def fake(bbox):
+        calls.append(bbox)
+        return [{"id": f"q{len(calls)}", "href": "h", "geometry": {}, "year": 2025}]
+
+    (tmp_path / "naip-items-r.json").write_text(json.dumps([{"id": "old", "href": "h", "geometry": {}}]))
+    assert W.cached_items("r", [0, 0, 1, 1], fake)[0]["id"] == "q1"          # old bare-list format: re-queried
+    assert W.cached_items("r", [0, 0, 1, 1], fake)[0]["id"] == "q1"          # same bbox: cached
+    assert W.cached_items("r", [0, 0, 2, 2], fake)[0]["id"] == "q2" and len(calls) == 2

@@ -222,6 +222,19 @@ class Vrt:
             return self.path
 
 
+def cached_items(region_id: str, bbox: list[float], fetch_items=None) -> list[dict]:
+    """Newest NAIP quads of bbox (id, href, geometry; no token), cached per region together with the bbox they were
+    queried for. A cache from another bbox (a tiny test run) or in the old bare-list format is queried again."""
+    cache = workdir(region_id) / f"naip-items-{region_id}.json"
+    cur = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else None
+    if isinstance(cur, dict) and cur.get("bbox") == list(bbox):
+        return cur["items"]
+    items = [{"id": i["id"], "href": i["href"], "geometry": i["geometry"]}
+             for i in (fetch_items or stac.latest_items)(list(bbox))]
+    cache.write_text(json.dumps({"bbox": list(bbox), "items": items}), encoding="utf-8")
+    return items
+
+
 class BlockSource:
     """Per-block NAIP VRTs for a whole region. A region-wide VRT (about 2,000 quads in GY) takes longer to build
     (one header read per quad) than the SAS token lives; a block needs only the 1-4 quads that touch it.
@@ -229,13 +242,7 @@ class BlockSource:
 
     def __init__(self, region_id: str, bbox: list[float], tmp: Path):
         self.region_id, self.tmp = region_id, tmp
-        cache = workdir(region_id) / f"naip-items-{region_id}.json"
-        if cache.exists():
-            items = json.loads(cache.read_text(encoding="utf-8"))
-        else:
-            items = [{"id": i["id"], "href": i["href"], "geometry": i["geometry"]} for i in stac.latest_items(bbox)]
-            cache.write_text(json.dumps(items), encoding="utf-8")
-        self.items = items
+        self.items = cached_items(region_id, bbox)
         self.geoms = [shape(i["geometry"]) for i in items]
         self.tree = shapely.STRtree(self.geoms)
         self.token, self.made = None, 0.0
@@ -441,10 +448,13 @@ def _unpng(b: bytes) -> np.ndarray:
 
 def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: int | None = None,
                min_km2: float = MIN_WATER_KM2, workers: int = 3, tag: str = "", log=print,
-               max_blocks: int | None = None, ovr: str | None = None, inland: bool = True) -> dict:
+               max_blocks: int | None = None, ovr: str | None = None, inland: bool = True,
+               sample_seed: int | None = None) -> dict:
     """Render every water block in bbox into the SQLite store (resumable), then pyramid and PMTiles parts.
 
-    ovr: NAIP overview level to read ("1" = 1.2 m for a z17 cap, decision 0017 amendment); None = GDAL's choice."""
+    ovr: NAIP overview level to read ("1" = 1.2 m for a z17 cap, decision 0017 amendment); None = GDAL's choice.
+    sample_seed: render the blocks in a seeded random order, so a max_blocks run is a sample of the whole region
+    (budget-guard rate check) rather than its northern strip."""
     zmax = zmax or ZMAX[region_id]
     wd = workdir(region_id)
     name = f"water-{region_id}{tag}-q{quality}"
@@ -452,7 +462,10 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     g4326, todo_all = plan(region_id, bbox, min_km2, inland, log)
     g3857 = Pieces(to3857(g4326))
     done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
-    todo = [b for b in todo_all if b not in done][:max_blocks]
+    todo = [b for b in todo_all if b not in done]
+    if sample_seed is not None:
+        random.Random(sample_seed).shuffle(todo)
+    todo = todo[:max_blocks]
     log(f"{name}: {len(todo_all)} blocks, {len(done)} done, {len(todo)} to render")
     tmp = Path(tempfile.mkdtemp(prefix="gisnav-water-", dir=wd))
     vrt = BlockSource(region_id, bbox, tmp)
