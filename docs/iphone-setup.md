@@ -129,7 +129,7 @@ Without this step the profile is installed but Safari still warns, and the Pages
    | Dry Tortugas: every zoom draws | |
    | labels (text) and symbols show | |
    | GPS dot offline, accuracy shown | |
-   | Storage: Persisted yes/no, used / quota | |
+   | Storage: Persisted yes/no, used / quota | owner 2026-11-29, Biscayne test pack: 490.7 MB used of 41.23 GB (0017 limit: 80 % = 32.98 GB for all packs) |
    | Verify result | |
    | same test the next day without opening the laptop | |
 

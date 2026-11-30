@@ -1,0 +1,587 @@
+"""Water imagery (decision 0017): NAIP clipped to water, WebP with alpha, built block by block.
+
+Masks:
+- south-florida: the 0-20 ft shallow mask (shallow.build_mask over the whole region) plus inland water bodies;
+- greater-yellowstone: inland water bodies (lakes, reservoirs, rivers mapped as areas).
+Inland water bodies come from the inland-water `water` polygons (data/work/<region>/inland/inland-full.gpkg); bodies
+smaller than MIN_WATER_KM2 are skipped.
+
+A block is one z15 tile. For each block, NAIP is warped once at the region's max zoom (SF z19, GY z18; the source's
+native detail), the water mask becomes the alpha channel, and the block is cut into tiles from max zoom down to z15.
+z10-z14 are reduced from the stored z15 tiles at the end. Encoded tiles go to a resumable SQLite store, then into
+PMTiles parts of at most PART_LIMIT bytes (split by zoom band, then by area within one zoom).
+
+The pilot (`pilot`) runs the same block renderer on a stratified sample of blocks and reports bytes per km2 per zoom
+and download bytes per km2, which the full-region estimate uses.
+"""
+from __future__ import annotations
+
+import concurrent.futures as cf
+import datetime as dt
+import io
+import json
+import random
+import sqlite3
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+import shapely
+from PIL import Image
+from shapely.geometry import shape
+from shapely.ops import unary_union
+
+from .. import fetch, paths
+from . import gdalio, stac
+from . import sizing as S
+from . import tiles as T
+
+BLOCK_Z = 15
+MINZOOM = 10
+ZMAX = {"south-florida": 19, "greater-yellowstone": 18}
+QUALITY = 90                  # owner 2026-11-29; q85 is the fallback (0017)
+MIN_WATER_KM2 = 0.05          # provisional: set with the size estimate (0017)
+PART_LIMIT = int(1.9 * 2 ** 30)
+VRT_MAX_AGE_S = 20 * 60       # the anonymous SAS token expires (a 403 came after about 45 min); rebuild before
+
+
+def workdir(region_id: str) -> Path:
+    return S.workdir(region_id)
+
+
+# ---------------------------------------------------------------- masks and footprints
+
+def inland_water(region_id: str, min_km2: float = MIN_WATER_KM2, bbox: list[float] | None = None):
+    f = paths.DATA / "work" / region_id / "inland" / "inland-full.gpkg"
+    w = gpd.read_file(f, layer="water", bbox=tuple(bbox) if bbox else None, engine="pyogrio")
+    w = w[w.geometry.notna()]
+    km2 = w.to_crs(5070).area / 1e6
+    w = w[km2 >= min_km2]
+    return shapely.make_valid(unary_union(w.geometry.values)) if len(w) else shapely.Polygon()
+
+
+def water_mask(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2, log=print):
+    """Union of the region's water imagery masks inside bbox (EPSG:4326)."""
+    parts = [inland_water(region_id, min_km2, bbox)]
+    if region_id == "south-florida":
+        from . import shallow as SH
+        full = workdir(region_id) / "shallow-mask-south-florida.gpkg"
+        if full.exists():
+            sh = gpd.read_file(full, layer="shallow", bbox=tuple(bbox), engine="pyogrio").geometry
+        else:
+            sh = SH.build_mask(region_id, bbox, None, log).geometry
+        parts.append(shapely.make_valid(unary_union(sh.values)))
+    g = shapely.make_valid(unary_union(parts)).intersection(shapely.box(*bbox))
+    return g
+
+
+def naip_footprint(region_id: str, bbox: list[float]):
+    """Union of the newest-year NAIP quad footprints (STAC metadata; cached per region, no token stored)."""
+    cache = workdir(region_id) / f"naip-footprints-{region_id}.geojson"
+    if cache.exists():
+        fc = json.loads(cache.read_text(encoding="utf-8"))
+        geoms = [shape(f["geometry"]) for f in fc["features"]]
+    else:
+        items = stac.latest_items(paths_region_bbox(region_id))
+        fc = {"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {"id": i["id"], "year": i["year"], "gsd": i["gsd"]},
+             "geometry": i["geometry"]} for i in items]}
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(fc), encoding="utf-8")
+        geoms = [shape(i["geometry"]) for i in items]
+    return unary_union(geoms).intersection(shapely.box(*bbox))
+
+
+def paths_region_bbox(region_id: str) -> list[float]:
+    from ..regions import get
+    return get(region_id).box.bbox
+
+
+def to3857(g):
+    return gpd.GeoSeries([g], crs=4326).to_crs(3857).iloc[0]
+
+
+def blocks(geom4326, z: int = BLOCK_Z) -> list[tuple[int, int]]:
+    """z-tiles whose square intersects the geometry (vectorised over the bbox's tile range)."""
+    if geom4326.is_empty:
+        return []
+    x0, y0, x1, y1 = T.tile_range(list(geom4326.bounds), z)
+    xs, ys = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+    xs, ys = xs.ravel(), ys.ravel()
+    boxes = shapely.box(*np.array([T.tile_lonlat_bbox(z, int(x), int(y)) for x, y in zip(xs, ys)]).T)
+    shapely.prepare(geom4326)
+    hit = shapely.intersects(geom4326, boxes)
+    return [(int(x), int(y)) for x, y, h in zip(xs, ys, hit) if h]
+
+
+# ---------------------------------------------------------------- block renderer
+
+class Pieces:
+    """The mask cut into z12 tiles (EPSG:3857), so a block clips a small piece, not the whole region's coastline."""
+    Z = 12
+
+    def __init__(self, geom3857):
+        self.geom = geom3857
+        self.cache: dict[tuple[int, int], object] = {}
+
+    def at(self, x: int, y: int, z: int = BLOCK_Z):
+        k = (x >> (z - self.Z), y >> (z - self.Z))
+        if k not in self.cache:
+            self.cache[k] = self.geom.intersection(shapely.box(*T.tile_bounds_3857(self.Z, *k)))
+        return self.cache[k]
+
+
+def piece(geom3857, x: int, y: int):
+    return geom3857.at(x, y) if isinstance(geom3857, Pieces) else geom3857
+
+
+def mask_alpha(geom3857, bounds: tuple, n: int, ss: int = 2) -> np.ndarray:
+    """Anti-aliased coverage (0..255) of a polygon over an n x n pixel window (ss x supersampling)."""
+    from rasterio.features import rasterize
+    from rasterio.transform import from_bounds
+    g = geom3857.intersection(shapely.box(*bounds))
+    if g.is_empty:
+        return np.zeros((n, n), np.uint8)
+    m = rasterize([(g, 1)], out_shape=(n * ss, n * ss), transform=from_bounds(*bounds, n * ss, n * ss), fill=0,
+                  dtype="uint8", all_touched=False)
+    return np.rint(m.reshape(n, ss, n, ss).mean(axis=(1, 3)) * 255).astype(np.uint8)
+
+
+def warp_block(vrt: Path, x: int, y: int, z: int, out: Path, region_id: str, ovr: str | None = None,
+               note: str = "") -> dict:
+    """Read NAIP for z15 block (x, y) at zoom z resolution. Resampling: average when the target pixel is coarser
+    than the source, bilinear otherwise. `ovr` is passed to gdalwarp -ovr (None = GDAL's AUTO choice)."""
+    te = T.tile_bounds_3857(BLOCK_Z, x, y)
+    r = T.res(z)
+    t0 = time.time()
+    extra = ["-ovr", ovr] if ovr is not None else []
+    nbytes, nreq = gdalio.run("gdalwarp", [
+        "-overwrite", "-q", *extra, "-t_srs", "EPSG:3857", "-te", *map(repr, te), "-tr", repr(r), repr(r),
+        "-r", "bilinear" if z >= 19 else "average", "-dstalpha", "-multi", "-wo", "NUM_THREADS=4",
+        "-co", "TILED=YES", "-co", "COMPRESS=DEFLATE", "-co", "PREDICTOR=2", "-co", "BIGTIFF=IF_SAFER",
+        str(vrt), str(out)])
+    fetch.log_download(S.SOURCE, "NAIP COG windows (Planetary Computer)", nbytes, "vsicurl-window", region_id,
+                       note or f"water block z{BLOCK_Z}/{x}/{y} at z{z}" + (f" ovr {ovr}" if ovr else ""))
+    return {"bytes": nbytes, "requests": nreq, "seconds": round(time.time() - t0, 1)}
+
+
+def warp_retry(vrt: "Vrt", *args, **kw) -> dict:
+    """warp_block; on HTTP 403 (expired SAS token) rebuild the VRT with a new token and try once more."""
+    try:
+        return warp_block(vrt.get(), *args, **kw)
+    except RuntimeError as e:
+        if "403" not in str(e):
+            raise
+        return warp_block(vrt.get(fresh=True), *args, **kw)
+
+
+def render(arr: np.ndarray, x: int, y: int, zmax: int, geom3857) -> dict[int, dict]:
+    """RGBA block array at zmax -> {z: {(tx, ty): tile}} for z15..zmax, alpha = NAIP data x water coverage."""
+    n = arr.shape[0]
+    a = mask_alpha(piece(geom3857, x, y), T.tile_bounds_3857(BLOCK_Z, x, y), n).astype(np.uint16)
+    arr = arr.copy()
+    arr[..., 3] = (arr[..., 3].astype(np.uint16) * a // 255).astype(np.uint8)
+    k = zmax - BLOCK_Z
+    levels = {zmax: T.cut_tiles(arr, x << k, y << k)}
+    for z in range(zmax - 1, BLOCK_Z - 1, -1):
+        levels[z] = T.reduce_level(levels[z + 1])
+    return levels
+
+
+def encode(tile: np.ndarray, q: int) -> bytes:
+    img = Image.fromarray(tile[..., :3] if bool((tile[..., 3] == 255).all()) else tile)
+    b = io.BytesIO()
+    img.save(b, "WEBP", quality=q, method=6)
+    return b.getvalue()
+
+
+def covered_km2(tiles: dict, z: int) -> float:
+    """Water area actually carrying pixels: sum of alpha / 255 x pixel ground area."""
+    return float(sum(t[..., 3].sum() / 255 / (T.TS * T.TS) * T.tile_area_km2(z, ty) for (tx, ty), t in tiles.items()))
+
+
+class Vrt:
+    """NAIP VRT over the newest quads of a bbox, rebuilt before the SAS token expires."""
+
+    def __init__(self, region_id: str, bbox: list[float], name: str):
+        self.region_id, self.bbox, self.name, self.made = region_id, bbox, name, 0.0
+        self.path: Path | None = None
+        self.meta: dict = {}
+        self.lock = threading.Lock()      # build_full's worker threads share one VRT
+
+    def get(self, fresh: bool = False) -> Path:
+        with self.lock:
+            if fresh or self.path is None or time.time() - self.made > VRT_MAX_AGE_S:
+                self.path, self.meta = S.build_vrt(self.region_id, self.name, self.bbox, "")
+                self.made = time.time()
+            return self.path
+
+
+# ---------------------------------------------------------------- pilot
+
+def pilot_pool(region_id: str, master: Path, tile_range: list[int], geom3857) -> dict[tuple[int, int], int]:
+    """z15 tiles of a z15 master raster that carry masked pixels -> z15 WebP q90 size (texture proxy for strata)."""
+    arr = S.read_rgba(master)
+    x0, y0 = tile_range[:2]
+    out = {}
+    for (x, y), t in T.cut_tiles(arr, x0, y0).items():
+        a = mask_alpha(geom3857, T.tile_bounds_3857(BLOCK_Z, x, y), T.TS).astype(np.uint16)
+        t = t.copy()
+        t[..., 3] = (t[..., 3].astype(np.uint16) * a // 255).astype(np.uint8)
+        if t[..., 3].max():
+            out[(x, y)] = len(encode(t, QUALITY))
+    return out
+
+
+def stratified(pool: dict, per_stratum: int, nstrata: int = 8, seed: int = 29) -> list[dict]:
+    order = sorted(pool, key=lambda k: (pool[k], k))
+    n = len(order)
+    rng = random.Random(seed)
+    out = []
+    for h in range(nstrata):
+        grp = order[h * n // nstrata:(h + 1) * n // nstrata]
+        for k in rng.sample(grp, min(per_stratum, len(grp))):
+            out.append({"x": k[0], "y": k[1], "stratum": h, "N_h": len(grp)})
+    return out
+
+
+def measure_block(arr: np.ndarray, x: int, y: int, zmax: int, geom3857, qs=(90, 85)) -> dict:
+    lv = render(arr, x, y, zmax, geom3857)
+    row = {"covered_km2": covered_km2(lv[zmax], zmax), "tiles": {z: len(t) for z, t in lv.items()}, "bytes": {}}
+    for q in qs:
+        row["bytes"][q] = {z: sum(len(encode(t, q)) for t in lv[z].values()) for z in lv}
+    return row, lv
+
+
+def pilot(region_id: str, subbox: str, per_stratum: int = 3, log=print, ovr_compare: bool = True) -> dict:
+    """Stratified sample of water blocks in a sub-box: bytes/km2 per zoom at q90 and q85, download bytes/km2.
+
+    SF also warps each block at z18 from the first NAIP overview (-ovr 0) to price the cheaper read."""
+    from ..regions import get
+    wd = workdir(region_id)
+    reg = get(region_id)
+    bbox = reg.sub_boxes[subbox].bbox
+    zmax = ZMAX[region_id]
+    out_json = wd / f"water-pilot-{subbox}.json"
+    res = S.read_json(out_json, {})
+    mask = water_mask(region_id, bbox, log=log)
+    foot = naip_footprint(region_id, bbox)
+    g4326 = mask.intersection(foot)
+    g3857 = to3857(g4326)
+    shapely.prepare(g3857)
+    st = S.read_json(wd / f"stageA-{subbox}.json")
+    if "samples" not in res:
+        pool = pilot_pool(region_id, wd / f"master-z{S.BASE_Z}-{subbox}.tif", st["tile_range_z15"], g3857)
+        res = {"region": region_id, "subbox": subbox, "bbox": bbox, "zmax": zmax, "pool_blocks": len(pool),
+               "mask_km2": round(float(gpd.GeoSeries([mask], crs=4326).to_crs(5070).area.iloc[0] / 1e6), 1),
+               "mask_in_naip_km2": round(float(gpd.GeoSeries([g4326], crs=4326).to_crs(5070).area.iloc[0] / 1e6), 1),
+               "min_water_km2": MIN_WATER_KM2, "samples": stratified(pool, per_stratum)}
+        S.write_json(out_json, res)
+    vrt = Vrt(region_id, bbox, f"water-{subbox}")
+    tmp = wd / "water-pilot-tmp"
+    tmp.mkdir(exist_ok=True)
+    for i, s in enumerate(res["samples"]):
+        if "read" in s.get("full", {}):
+            continue
+        x, y = s["x"], s["y"]
+        f = tmp / f"{x}-{y}-z{zmax}.tif"
+        w = warp_retry(vrt, x, y, zmax, f, region_id, note=f"water pilot {subbox} {x}/{y} z{zmax}")
+        t1 = time.time()
+        row, lv = measure_block(S.read_rgba(f), x, y, zmax, g3857)
+        s["full"] = {"read": w, **row, "render_encode_s": round(time.time() - t1, 1)}
+        if ovr_compare and zmax >= 19:
+            f2 = tmp / f"{x}-{y}-z18-ovr0.tif"
+            w2 = warp_retry(vrt, x, y, 18, f2, region_id, ovr="0",
+                            note=f"water pilot {subbox} {x}/{y} z18 ovr0")
+            row2, lv2 = measure_block(S.read_rgba(f2), x, y, 18, g3857)
+            f2.unlink(missing_ok=True)
+            opaque = [k for k, t in lv[18].items() if (t[..., 3] == 255).mean() > 0.9 and k in lv2[18]]
+            sims = [T.ssim(lv[18][k][..., :3], lv2[18][k][..., :3]) for k in opaque[:16]]
+            s["ovr0_z18"] = {"read": w2, **row2, "ssim_vs_full_mean": round(float(np.mean(sims)), 4) if sims else None,
+                             "ssim_n": len(sims)}
+            if i == 0 and opaque:
+                k = opaque[0]
+                Image.fromarray(np.concatenate([lv[18][k][..., :3], lv2[18][k][..., :3]], 1)).save(
+                    wd / f"water-pilot-{subbox}-z18-full-vs-ovr0.png")
+        if i == 0:
+            k = max(lv[zmax], key=lambda kk: lv[zmax][kk][..., 3].mean())
+            t = lv[zmax][k]
+            Image.open(io.BytesIO(encode(t, 90))).save(wd / f"water-pilot-{subbox}-z{zmax}-q90.png")
+            Image.open(io.BytesIO(encode(t, 85))).save(wd / f"water-pilot-{subbox}-z{zmax}-q85.png")
+        S.write_json(out_json, res)
+        log(f"pilot {subbox} {i + 1}/{len(res['samples'])}: block {x}/{y} {w['bytes'] / 1e6:.1f} MB read in "
+            f"{w['seconds']} s, render+encode {s['full']['render_encode_s']} s, "
+            f"{row['covered_km2']:.2f} km2 water, z{zmax} q90 {row['bytes'][90][zmax] / 1e6:.2f} MB")
+        f.unlink(missing_ok=True)
+    res["estimate"] = summarise(res)
+    S.write_json(out_json, res)
+    return res
+
+
+def _ratio(samples: list[dict], num, den) -> tuple[float, float]:
+    """Stratified ratio estimate sum_h N_h mean(num) / sum_h N_h mean(den), plus the spread of per-block ratios."""
+    by: dict[int, list[dict]] = {}
+    for s in samples:
+        by.setdefault(s["stratum"], []).append(s)
+    tn = td = 0.0
+    for h, ss in by.items():
+        N = ss[0]["N_h"]
+        tn += N * float(np.mean([num(s) for s in ss]))
+        td += N * float(np.mean([den(s) for s in ss]))
+    return tn, td
+
+
+def summarise(res: dict) -> dict:
+    res = json.loads(json.dumps(res))     # same key types (str) for blocks measured now and blocks read back
+    done = [s for s in res["samples"] if "read" in s.get("full", {})]
+    if not done:
+        return {}
+    zmax = res["zmax"]
+    est = {"blocks_measured": len(done), "per_km2": {}, "per_km2_spread": {}}
+    area = lambda s: s["full"]["covered_km2"]
+    for q in ("90", "85"):
+        dens = {}
+        for z in map(str, range(BLOCK_Z, zmax + 1)):
+            tn, td = _ratio(done, lambda s: s["full"]["bytes"][q][z], area)
+            dens[z] = tn / td
+        est["per_km2"][f"q{q}"] = dens
+        r = [s["full"]["bytes"][q][str(zmax)] / area(s) for s in done if area(s) > 0.05]
+        est["per_km2_spread"][f"q{q}_z{zmax}"] = {"p10": float(np.percentile(r, 10)), "p50": float(np.median(r)),
+                                                 "p90": float(np.percentile(r, 90))}
+    tn, td = _ratio(done, lambda s: s["full"]["read"]["bytes"], area)
+    est["download_per_km2_full"] = tn / td
+    tn, td = _ratio(done, lambda s: s["full"]["read"]["seconds"], area)
+    est["read_seconds_per_km2_full"] = tn / td
+    tn, td = _ratio(done, lambda s: s["full"]["render_encode_s"], area)
+    est["render_encode_seconds_per_km2_pilot"] = tn / td   # two qualities encoded: about 2x a one-quality build
+    ov = [s for s in done if "ovr0_z18" in s]
+    if ov:
+        tn, td = _ratio(ov, lambda s: s["ovr0_z18"]["read"]["bytes"], area)
+        est["download_per_km2_ovr0_z18"] = tn / td
+        tn, td = _ratio(ov, lambda s: s["ovr0_z18"]["read"]["seconds"], area)
+        est["seconds_per_km2_ovr0_z18"] = tn / td
+        sims = [s["ovr0_z18"]["ssim_vs_full_mean"] for s in ov if s["ovr0_z18"]["ssim_vs_full_mean"] is not None]
+        est["ovr0_z18_ssim_vs_full"] = float(np.mean(sims)) if sims else None
+        for q in ("90",):
+            tn, td = _ratio(ov, lambda s: s["ovr0_z18"]["bytes"][q]["18"], area)
+            est["per_km2"][f"q{q}_z18_from_ovr0"] = tn / td
+    # z10-z14: each level is about a quarter of the next; add the geometric tail of z15
+    for k, d in est["per_km2"].items():
+        if isinstance(d, dict):
+            d["10-14"] = d["15"] * sum(0.25 ** i for i in range(1, 6))
+    return est
+
+
+# ---------------------------------------------------------------- full build
+
+def _store(path: Path) -> sqlite3.Connection:
+    c = sqlite3.connect(path)
+    c.execute("CREATE TABLE IF NOT EXISTS tiles (z INT, x INT, y INT, data BLOB, PRIMARY KEY (z, x, y))")
+    c.execute("CREATE TABLE IF NOT EXISTS base (x INT, y INT, png BLOB, PRIMARY KEY (x, y))")
+    c.execute("CREATE TABLE IF NOT EXISTS done (x INT, y INT, bytes INT, seconds REAL, km2 REAL, PRIMARY KEY (x, y))")
+    return c
+
+
+def _png(t: np.ndarray) -> bytes:
+    b = io.BytesIO()
+    Image.fromarray(t).save(b, "PNG", compress_level=1)
+    return b.getvalue()
+
+
+def _unpng(b: bytes) -> np.ndarray:
+    return np.asarray(Image.open(io.BytesIO(b)).convert("RGBA"))
+
+
+def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: int | None = None,
+               min_km2: float = MIN_WATER_KM2, workers: int = 3, tag: str = "", log=print,
+               max_blocks: int | None = None) -> dict:
+    """Render every water block in bbox into the SQLite store (resumable), then pyramid and PMTiles parts."""
+    zmax = zmax or ZMAX[region_id]
+    wd = workdir(region_id)
+    name = f"water-{region_id}{tag}-q{quality}"
+    db = _store(wd / f"{name}.sqlite")
+    mask = water_mask(region_id, bbox, min_km2, log)
+    g4326 = mask.intersection(naip_footprint(region_id, bbox))
+    g3857 = Pieces(to3857(g4326))
+    todo_all = blocks(g4326)
+    done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
+    todo = [b for b in todo_all if b not in done][:max_blocks]
+    log(f"{name}: {len(todo_all)} blocks, {len(done)} done, {len(todo)} to render")
+    vrt = Vrt(region_id, bbox, name)
+    tmp = Path(tempfile.mkdtemp(prefix="gisnav-water-", dir=wd))
+
+    def one(b):
+        x, y = b
+        f = tmp / f"{x}-{y}.tif"
+        w = warp_retry(vrt, x, y, zmax, f, region_id)
+        lv = render(S.read_rgba(f), x, y, zmax, g3857)
+        f.unlink(missing_ok=True)
+        enc = {(z, tx, ty): encode(t, quality) for z, tt in lv.items() for (tx, ty), t in tt.items()}
+        base = {k: _png(t) for k, t in lv[BLOCK_Z].items()}
+        return b, w, enc, base, covered_km2(lv[zmax], zmax)
+
+    if todo:
+        vrt.get()   # build once before the threads share it
+    t0 = time.time()
+    with cf.ThreadPoolExecutor(workers) as ex:
+        for i, (b, w, enc, base, km2) in enumerate(ex.map(one, todo)):
+            db.executemany("INSERT OR REPLACE INTO tiles VALUES (?, ?, ?, ?)",
+                           [(z, x, y, d) for (z, x, y), d in enc.items()])
+            db.executemany("INSERT OR REPLACE INTO base VALUES (?, ?, ?)", [(x, y, p) for (x, y), p in base.items()])
+            db.execute("INSERT OR REPLACE INTO done VALUES (?, ?, ?, ?, ?)", (*b, w["bytes"], w["seconds"], km2))
+            db.commit()
+            if i % 25 == 0:
+                el = time.time() - t0
+                log(f"  {i + 1}/{len(todo)} blocks, {el / 60:.1f} min, ETA {el / (i + 1) * (len(todo) - i - 1) / 3600:.1f} h")
+    tmp.rmdir()
+    remaining = len(todo_all) - db.execute("SELECT COUNT(*) FROM done").fetchone()[0]
+    if remaining:
+        return {"name": name, "remaining_blocks": remaining}
+    pyramid(db, quality, log)
+    return {"name": name, "remaining_blocks": 0, "db": str(wd / f"{name}.sqlite")}
+
+
+def pyramid(db: sqlite3.Connection, quality: int, log=print) -> None:
+    lv = {(x, y): _unpng(p) for x, y, p in db.execute("SELECT x, y, png FROM base")}
+    for z in range(BLOCK_Z - 1, MINZOOM - 1, -1):
+        lv = T.reduce_level(lv)
+        db.executemany("INSERT OR REPLACE INTO tiles VALUES (?, ?, ?, ?)",
+                       [(z, x, y, encode(t, quality)) for (x, y), t in lv.items()])
+        db.commit()
+        log(f"  pyramid z{z}: {len(lv)} tiles")
+
+
+def partition(sizes: dict[int, int], counts_by_zoom_x: dict[int, dict[int, int]], limit: int = PART_LIMIT) -> list[dict]:
+    """Split zoom levels into parts of at most `limit` bytes: consecutive zoom bands first; a single zoom that is
+    over the limit is split into column ranges (x0..x1 at that zoom). `counts_by_zoom_x[z][x]` = bytes per column."""
+    parts, cur, cur_b = [], [], 0
+    for z in sorted(sizes):
+        if sizes[z] > limit:
+            if cur:
+                parts.append({"zooms": cur, "bytes": cur_b})
+                cur, cur_b = [], 0
+            cols = sorted(counts_by_zoom_x[z])
+            run, run_b, start = [], 0, cols[0]
+            for x in cols:
+                b = counts_by_zoom_x[z][x]
+                if run and run_b + b > limit:
+                    parts.append({"zooms": [z], "x_range": [start, run[-1]], "bytes": run_b})
+                    run, run_b, start = [], 0, x
+                run.append(x)
+                run_b += b
+            parts.append({"zooms": [z], "x_range": [start, run[-1]], "bytes": run_b})
+        elif cur_b + sizes[z] > limit:
+            parts.append({"zooms": cur, "bytes": cur_b})
+            cur, cur_b = [z], sizes[z]
+        else:
+            cur.append(z)
+            cur_b += sizes[z]
+    if cur:
+        parts.append({"zooms": cur, "bytes": cur_b})
+    return parts
+
+
+def write_parts(db_path: Path, layer_id: str, out_dir: Path, bbox: list[float], meta: dict,
+                limit: int = PART_LIMIT, log=print) -> list[dict]:
+    """PMTiles parts from the SQLite store. One part -> `<layer_id>.pmtiles`; more -> `<layer_id>-<n>.pmtiles`."""
+    from pmtiles.tile import Compression, TileType, zxy_to_tileid
+    from pmtiles.writer import Writer
+
+    db = sqlite3.connect(db_path)
+    sizes = dict(db.execute("SELECT z, SUM(LENGTH(data)) FROM tiles GROUP BY z"))
+    cols: dict[int, dict[int, int]] = {}
+    for z, x, b in db.execute("SELECT z, x, SUM(LENGTH(data)) FROM tiles GROUP BY z, x"):
+        cols.setdefault(z, {})[x] = b
+    parts = partition(sizes, cols, limit)
+    out = []
+    for n, p in enumerate(parts):
+        pid = layer_id if len(parts) == 1 else f"{layer_id}-{n + 1}"
+        path = out_dir / f"{pid}.pmtiles"
+        zs = p["zooms"]
+        q = f"SELECT z, x, y, data FROM tiles WHERE z BETWEEN {min(zs)} AND {max(zs)}"
+        if "x_range" in p:
+            q += f" AND x BETWEEN {p['x_range'][0]} AND {p['x_range'][1]}"
+        rows = sorted(((zxy_to_tileid(z, x, y), z, x, y) for z, x, y, _ in
+                       db.execute(q.replace("data", "0"))), key=lambda r: r[0])
+        pb = bbox
+        if "x_range" in p:
+            z = zs[0]
+            w = T.tile_lonlat_bbox(z, p["x_range"][0], 0)[0]
+            e = T.tile_lonlat_bbox(z, p["x_range"][1], 0)[2]
+            pb = [max(bbox[0], w), bbox[1], min(bbox[2], e), bbox[3]]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("wb") as f:
+            wr = Writer(f)
+            for tid, z, x, y in rows:
+                wr.write_tile(tid, db.execute("SELECT data FROM tiles WHERE z=? AND x=? AND y=?", (z, x, y)).fetchone()[0])
+            wr.finalize({
+                "tile_type": TileType.WEBP, "tile_compression": Compression.NONE, "min_zoom": min(zs),
+                "max_zoom": max(zs), "min_lon_e7": int(pb[0] * 1e7), "min_lat_e7": int(pb[1] * 1e7),
+                "max_lon_e7": int(pb[2] * 1e7), "max_lat_e7": int(pb[3] * 1e7), "center_zoom": min(max(zs), 12),
+                "center_lon_e7": int((pb[0] + pb[2]) / 2 * 1e7), "center_lat_e7": int((pb[1] + pb[3]) / 2 * 1e7),
+            }, {**meta, "name": pid})
+        out.append({"id": pid, "file": f"tiles/{pid}.pmtiles", "minzoom": min(zs), "maxzoom": max(zs), "bounds": pb,
+                    "bytes": path.stat().st_size, "tiles": len(rows)})
+        log(f"wrote {path.name}: {path.stat().st_size / 1e6:.1f} MB, {len(rows)} tiles, z{min(zs)}-{max(zs)}")
+    return out
+
+
+def stamp() -> str:
+    return dt.datetime.now().isoformat(timespec="seconds")
+
+
+# ---------------------------------------------------------------- full-region estimate (budget-guard checkpoint)
+
+def mask_areas(region_id: str, thresholds=(0.01, 0.05, 0.1, 0.5, 1.0), log=print) -> dict:
+    """km2 of water imagery mask inside the newest NAIP footprints: shallow (SF) and inland water per threshold."""
+    from ..regions import get
+    bbox = get(region_id).box.bbox
+    foot = naip_footprint(region_id, bbox)
+    km2 = lambda g: round(float(gpd.GeoSeries([g], crs=4326).to_crs(5070).area.iloc[0] / 1e6), 1)  # noqa: E731
+    out = {"naip_items": None, "inland": {}}
+    shallow = shapely.Polygon()
+    if region_id == "south-florida":
+        sh = gpd.read_file(workdir(region_id) / "shallow-mask-south-florida.gpkg", layer="shallow", engine="pyogrio")
+        shallow = shapely.make_valid(unary_union(sh.geometry.values))
+        out["shallow_km2"] = km2(shallow)
+        out["shallow_in_naip_km2"] = km2(shallow.intersection(foot))
+    for t in thresholds:
+        lk = inland_water(region_id, t, bbox)
+        lk_only = lk.difference(shallow) if not shallow.is_empty else lk      # no double count with the shallow mask
+        out["inland"][str(t)] = {"km2": km2(lk_only), "in_naip_km2": km2(lk_only.intersection(foot))}
+        log(f"  {region_id} inland >= {t} km2: {out['inland'][str(t)]}")
+    return out
+
+
+def estimate(region_id: str, subbox: str, thresholds=(0.01, 0.05, 0.1, 0.5, 1.0), log=print) -> dict:
+    """Pack size, download and build time for the whole region from the pilot densities and the mask areas."""
+    wd = workdir(region_id)
+    pil = S.read_json(wd / f"water-pilot-{subbox}.json")
+    est = pil["estimate"]
+    areas = mask_areas(region_id, thresholds, log)
+    zmax = pil["zmax"]
+    rows = {}
+    for t in map(str, thresholds):
+        a = areas.get("shallow_in_naip_km2", 0.0) + areas["inland"][t]["in_naip_km2"]
+        r = {"area_km2": round(a, 1)}
+        for q in ("q90", "q85"):
+            d = est["per_km2"][q]
+            per_z = {z: d[z] * a for z in d if z != "10-14"}
+            r[f"pack_bytes_{q}"] = int(sum(per_z.values()) + d["10-14"] * a)
+            r[f"pack_bytes_{q}_by_zoom"] = {z: int(v) for z, v in per_z.items()}
+        r["download_bytes_full_res"] = int(est["download_per_km2_full"] * a)
+        r["read_hours_full_res"] = round(est["read_seconds_per_km2_full"] * a / 3600, 1)
+        r["render_hours_pilot_rate_1_thread"] = round(est["render_encode_seconds_per_km2_pilot"] * a / 2 / 3600, 1)
+        if "download_per_km2_ovr0_z18" in est:
+            r["z18_cap_from_overview"] = {
+                "download_bytes": int(est["download_per_km2_ovr0_z18"] * a),
+                "pack_bytes_q90": int((sum(v for z, v in est["per_km2"]["q90"].items() if z not in ("19", "18", "10-14"))
+                                       + est["per_km2"]["q90_z18_from_ovr0"] + est["per_km2"]["q90"]["10-14"]) * a)}
+        rows[t] = r
+    out = {"region": region_id, "zmax": zmax, "pilot": f"water-pilot-{subbox}.json", "areas": areas,
+           "by_min_water_km2": rows, "made": stamp()}
+    S.write_json(wd / f"water-estimate-{region_id}.json", out)
+    return out
