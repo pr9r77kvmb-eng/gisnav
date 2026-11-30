@@ -1,5 +1,5 @@
 # 0018 Route planning: a noded trail network per pack, shortest path between taps
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-29)
 Date: 2026-11-29
 
 ## Context
