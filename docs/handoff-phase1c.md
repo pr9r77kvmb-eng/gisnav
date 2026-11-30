@@ -58,7 +58,11 @@ addendum section C.
     re-checked against the document.
   - Tracking on a real iPhone: wake lock and GPX download in a Home Screen app.
 
-## Owner actions / open questions (ask in one batch; some carried from 1b)
+## Owner answers 2026-11-29 (after this file was first written)
+Pushed (064904d); Pages enabled; iPhone tests G and H pass; decisions 0011-0017 ACCEPTED; aids smaller at z11
+(58de42c, not pushed yet). New request O5 route planning (task 5 below).
+
+## Owner actions / open questions (as asked at the end of Phase 1b)
 1. **Push**: 5 commits, including ios/ (triggers ios-build). Recommended: yes. Then confirm the ios-build run is
    green and re-sign the new IPA with Sideloadly. The current install expires about **2026-12-06**.
 2. **Enable Pages** (from 1b): Settings > Pages > Source: GitHub Actions, then re-run viewer-pages. URL:
@@ -98,7 +102,10 @@ addendum section C.
    default.
 4. **QGIS/QField gate** (Phase 1 step 7, docs/qfield.md; vector PMTiles need pmtiles_to_mbtiles for QGIS). Ask
    before any admin install; a portable or zip QGIS is fine. Write down exactly what works.
-5. Native app follow-ups (each needs a push and the owner's OK): search from search/names.json, and a tap-to-inspect
+5. **O5 route planning** (owner request 2026-11-29): options given in chat (A trail graph + tap-to-add with
+   shortest-path fill, B manual section picking, C external planner + GPX import). Build the option the owner picks;
+   see docs/phase1-issues.md O5 for the connectivity measurement.
+6. Native app follow-ups (each needs a push and the owner's OK): search from search/names.json, and a tap-to-inspect
    popup with the PAD-US summary.
 
 ## Constraints that still apply
