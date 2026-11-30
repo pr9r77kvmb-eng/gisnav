@@ -14,7 +14,7 @@ Current state, overwritten on rebuild. Built 2026-11-30.
 
 Areas are mask areas (EPSG:5070). Priority NAIP 2025 > NAIP 2021 > NOAA 2019 > Sentinel-2: each source covers only
 what every higher one leaves. NAIP areas are quad footprints, not pixels; gapfill.holes counts water no store
-covers. Masks: gapfill-masks.gpkg (layers gap0, naip2021, noaa2019, s2). Map and areas: gapfill.coverage_map.
+covers: 0.1 km2 of 13,371 km2 at z14 on 2026-11-30 (68 tiles, mask-edge slivers). Masks: gapfill-masks.gpkg (layers gap0, naip2021, noaa2019, s2). Map and areas: gapfill.coverage_map.
 
 ## When a newer edition appears
 - New NAIP for Florida: delete naip-footprints-south-florida.geojson, naip-items-south-florida.json and
