@@ -1,5 +1,5 @@
 # 0019 SF shallow-water imagery gap-fill: sources, order and how each area's source is shown
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-30)
 Date: 2026-11-30
 
 ## Context
@@ -60,7 +60,7 @@ to about 105 GB, past the 100 GB guard: approved).
 - The water.py block renderer gains a source abstraction (NAIP year, NOAA COG list, Sentinel-2 median); the
   imagery.water step writes four layers for SF.
 
-## Amendment 1 (owner, 2026-11-30): two layers instead of four (PROPOSED)
+## Amendment 1 (owner, 2026-11-30): two layers instead of four (ACCEPTED with the record)
 The owner asked for fewer layers, with the source of each area recorded in the documentation for later updates.
 Replaces item 4 above:
 - `imagery-shallow` (z10-17): NAIP 2025, NAIP 2021 and the NOAA 2019 Keys mosaic merged in priority order into one

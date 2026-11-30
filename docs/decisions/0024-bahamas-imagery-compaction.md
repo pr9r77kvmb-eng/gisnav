@@ -1,5 +1,5 @@
 # 0024 Bahamas imagery compaction
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-30)
 Date: 2026-11-30
 
 ## Context
@@ -16,7 +16,7 @@ run: SSIM at least 0.98 against q90 inside P1/P2 for the recommended combination
 - WebP q90 (method 6) for every class and both sources, as in SF and GY.
 - Result: P1 SSIM 0.9992 mean / 0.9919 p5, P2 0.9951 / 0.9801. Criterion met.
 - National estimate (docs/bahamas-imagery-hierarchy.md section 4): S2 149.7 MB + NOAA 552.9 MB (range 378-1,004)
-  = 702.6 MB of imagery in one pack.
+  = 702.6 MB of imagery in one pack, plus 37.4 MB of S2 outside coverage (owner, 0020): 740.0 MB.
 - Fallback if the pack must shrink, in this order: P3 high-res and S2 P3/P4 at q85 (about -33 % of those bytes,
   SSIM about 0.96-0.97); then option c (P3 q75, P4 q65); then no z19 (option h).
 
@@ -27,7 +27,7 @@ run: SSIM at least 0.98 against q90 inside P1/P2 for the recommended combination
   and viewer. Rejected.
 - f, AVIF: not measured; Pillow in the env has no AVIF encoder, and MapLibre Native iOS decode is unverified.
 - g, vector settings: production settings kept (6.32 MB; maxzoom 12 saves 1.4 MB and loses detail; all tags +17 %).
-- h, no z19: high-res 553 -> 233 MB, z18 overzoomed (0.53 m/px). Owner's choice; default keep z19.
+- h, no z19: high-res 553 -> 233 MB, z18 overzoomed (0.53 m/px). Owner kept z19 (2026-11-30).
 
 ## Consequences
 - The pipeline needs per-class zoom limits for one layer (z18-19 masked to P1-P2) and the snap step before

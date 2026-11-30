@@ -94,7 +94,7 @@ NOAA high-res (north zone only; km2 drawn = footprint km2 x 0.691: P1 118.3, P2 
 
 Totals, recommended compaction (MB):
 
-| sub-pack | S2 | high-res | high-res without z19 | S2 outside coverage (if yes) | imagery total |
+| sub-pack | S2 | high-res | high-res without z19 | S2 outside coverage (owner: yes) | imagery total, before outside |
 |---|---|---|---|---|---|
 | north | 42.6 | 552.9 (378-1,004) | 232.6 | 3.3 | 595.5 |
 | central | 67.4 | 0 | 0 | 13.2 | 67.4 |
@@ -104,6 +104,8 @@ Totals, recommended compaction (MB):
 
 - Range: the high-res figure is priced with each class's own Hope Town density. Low = every class at the P2 density
   (smoothest seen), high = every class at the P1 harbour density.
+- Owner rulings 2026-11-30: S2 outside coverage yes, z19 kept, one pack. Imagery to build: 702.6 + 37.4 = **740.0 MB**
+  (range 565-1,191).
 - Without z19: 149.7 + 232.6 = 382.3 MB. With per-class quality (option c) instead: 545.2 MB.
 - Not in these figures: vector and other layers (the OSM vector bench layer is 6.3 MB), styles, sprites, search.
 - Biggest unknowns: P2/P3 high-res density away from Hope Town (one pilot), and the NOAA data share outside Hope

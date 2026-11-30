@@ -1,5 +1,5 @@
 # 0021 Bahamas imagery hierarchy and the 18 m depth cap
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-30)
 Date: 2026-11-30
 
 ## Context
@@ -16,7 +16,7 @@ Sentinel-2 (10 m, whole country) plus one high-resolution source with real cover
 - Hierarchy (per pixel the best available source wins):
   - Sentinel-2 composite at z8-14 on all imagery water in coverage (P1-P4).
   - Free high-res (NOAA Dorian) at z15-17 in P1-P3 and z18-19 in P1-P2, inside its footprint.
-  - P4 gets no high-res. Outside coverage: nothing (or S2 only, owner question in 0020).
+  - P4 gets no high-res. Outside coverage: S2 only (owner, 0020).
 - Encoding: WebP with alpha, quality and the other compaction steps per 0024.
 - Imagery layers ship as optional layers like SF (`GISNAV_OPTIONAL_LAYERS`), with one PMTiles file per source and
   licence (0022).
@@ -26,7 +26,7 @@ Sentinel-2 (10 m, whole country) plus one high-resolution source with real cover
   bilinear upsample fixed it.
 - ETOPO 2022 for the line: in the spot check its 18 m line was kilometres off where Sentinel-2 shows bottom
   features (2 of 10 points); GEBCO agreed with S2. Not chosen.
-- Pad the mask by one GEBCO cell (about 450 m) to catch wall edges: owner question; default no.
+- Pad the mask by one GEBCO cell (about 450 m) to catch wall edges: declined by the owner (2026-11-30).
 - Own SDB from Sentinel-2 bands: weeks of work and calibration with no free soundings. Not chosen for Phase 2.
 - z18-19 in P3 too: each zoom step costs about 4x the tiles, and P3 inside the NOAA strips is 1,604 km2 against
   524 km2 of P1-P2. Not chosen (size in docs/bahamas-imagery-hierarchy.md).

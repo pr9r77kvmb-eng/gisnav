@@ -1,5 +1,5 @@
 # 0023 Bahamas land/water mask without ENC
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-30)
 Date: 2026-11-30
 
 ## Context

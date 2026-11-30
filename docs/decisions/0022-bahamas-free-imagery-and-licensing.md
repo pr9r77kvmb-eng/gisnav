@@ -1,5 +1,5 @@
 # 0022 Bahamas: free imagery only, licensing per layer
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-30)
 Date: 2026-11-30
 
 ## Context
@@ -35,5 +35,7 @@ retrieved 2026-11-30) found:
 ## Consequences
 - High-res detail exists only on the Abaco and Grand Bahama strips.
 - Separate per-source files add one source and one attribution per layer to the style; the size cost is a few KB.
-- Optional sign-ups that would widen the choice (owner action, none needed now): Copernicus Data Space (S2 quarterly
-  mosaics), NASA Earthdata, Allen Coral Atlas (NC-SA).
+- Optional sign-ups (owner said yes, 2026-11-30; the owner creates the accounts): Copernicus Data Space (S2
+  quarterly mosaics), NASA Earthdata (ICESat-2 nearshore bathymetry, Landsat), Allen Coral Atlas (maps; the mosaic
+  stays out, NC-SA). Each new source still needs its licence checked per layer before it enters a pack.
+- CC BY-NC layers: the owner asked for an explanation (2026-11-30); none is accepted until the owner rules.
