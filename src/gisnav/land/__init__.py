@@ -104,6 +104,13 @@ def _tiles(ctx: Ctx) -> None:
     w = wdir(ctx)
     conf = json.loads((w / "land-tiles-input.conf.json").read_text(encoding="utf-8"))
     out = out_dir(ctx) / "tiles" / f"{LAYER_ID}.pmtiles"
+    part_path = (w if ctx.tiny_bbox else ctx.work("land")) / "manifest-part.json"
+    if not conf or not (w / "land-tiles-input.gpkg").exists():
+        # R1: a bbox with no land features (all water) ships no land layer instead of failing in ogr2ogr
+        out.unlink(missing_ok=True)
+        part_path.write_text(json.dumps({"layers": [], "sources": []}, indent=1), encoding="utf-8")
+        ctx.log("  land.tiles: no land features in the bbox; skipped")
+        return
     secs = tiles.gdal_pmtiles(w / "land-tiles-input.gpkg", out, conf,
                               f"gisnav land vectors {ctx.region.id}.", ctx.log)
     st = tiles.stats(out)

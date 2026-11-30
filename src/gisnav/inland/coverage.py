@@ -20,6 +20,9 @@ LABEL = {"charted": "charted (ENC depths)", "surveyed": "surveyed (no ENC)", "un
 
 def summarise(region: str, layers: dict, lake_min_km2: float = 0.5, top: int = 60) -> dict:
     w = layers["water"]
+    if not len(w):   # all-sea bbox (R1): an empty layer is read without its attribute columns
+        w = gpd.GeoDataFrame({c: np.array([], dtype=object) for c in ("name", "class", "water_class", "survey")},
+                             geometry=gpd.GeoSeries([], crs=w.crs or 4326))
     wm = w.to_crs(B.M)
     w = w.assign(area_km2=wm.area.values / 1e6)
     totals = {k: {"polygons": int((w.water_class == k).sum()),
@@ -41,6 +44,9 @@ def summarise(region: str, layers: dict, lake_min_km2: float = 0.5, top: int = 6
     rows.sort(key=lambda r: -r["area_km2"])
     # Named waterways (lines): length and, in south-florida, share of length inside ENC depth areas
     ww = layers["waterway"]
+    if not len(ww):
+        ww = gpd.GeoDataFrame({c: np.array([], dtype=object) for c in ("name", "class", "src")},
+                              geometry=gpd.GeoSeries([], crs=ww.crs or 4326))
     ww = ww[ww["name"].notna() & ww["class"].isin(["river", "canal", "tidal_channel", "paddle_route"])]
     lines = []
     if len(ww):

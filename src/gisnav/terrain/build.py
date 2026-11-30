@@ -73,6 +73,25 @@ def _zoom_set(cfg: dict) -> list[int]:
     return sorted(zs)
 
 
+NO_LAND = "no-land.json"
+DEM_LAYERS = {"hillshade", "contours", "slope", "terrain-rgb"}   # 3DEP products; skipped with the DEM
+
+
+def has_land(ctx) -> bool:
+    """False when the region has a land rule (SF) and the bbox holds no land: every 3DEP product is skipped."""
+    import shapely
+    clip = land_clip(ctx)
+    return clip is None or not clip.intersection(shapely.box(*ctx.bbox)).is_empty
+
+
+def no_land(ctx, step: str) -> bool:
+    """True (and logs) when terrain.dem found no land in the bbox, so a DEM-based step has nothing to build."""
+    if (wd(ctx) / NO_LAND).exists():
+        ctx.log(f"  {step}: no land in the bbox; skipped")
+        return True
+    return False
+
+
 # ---------------------------------------------------------------- steps
 
 
@@ -80,6 +99,15 @@ def step_dem(ctx) -> None:
     cfg = config(ctx.region.id)
     w = wd(ctx)
     clip = land_clip(ctx)
+    marker = w / NO_LAND
+    if not has_land(ctx):
+        marker.write_text(json.dumps({"bbox": ctx.bbox, "reason": "land_clip does not intersect the bbox"}))
+        for f in w.glob("stats-*.json"):           # stale products of an earlier run in this work dir
+            if f.stem.removeprefix("stats-") in DEM_LAYERS:
+                f.unlink()
+        ctx.log("  dem: no land in the bbox; terrain products skipped")
+        return
+    marker.unlink(missing_ok=True)
     t0 = time.time()
     files = dem.fetch_usgs13(ctx.bbox, cfg["dem"]["margin_deg"], ctx.region.id, log=ctx.log, clip=clip)
     if not files:
@@ -131,6 +159,8 @@ def _write(ctx, layer: str, tiles: dict, fmt: str, kind: str, desc: str, extra_m
 
 
 def step_hillshade(ctx) -> None:
+    if no_land(ctx, "hillshade"):
+        return
     cfg = config(ctx.region.id)["hillshade"]
     t0 = time.time()
     m = land_clip(ctx, 3857)
@@ -145,6 +175,8 @@ def step_hillshade(ctx) -> None:
 
 
 def step_terrain_rgb(ctx) -> None:
+    if no_land(ctx, "terrain-rgb"):
+        return
     cfg = config(ctx.region.id)["terrain_rgb"]
     t0 = time.time()
     m = land_clip(ctx, 3857)
@@ -160,6 +192,8 @@ def step_terrain_rgb(ctx) -> None:
 
 
 def step_slope(ctx) -> None:
+    if no_land(ctx, "slope"):
+        return
     cfg_all = config(ctx.region.id)
     cfg, bands = cfg_all["slope"], cfg_all["slope_bands_deg"]
     pal = [tuple(int(b["color"][i:i + 2], 16) for i in (1, 3, 5)) for b in bands]
@@ -191,6 +225,8 @@ def step_contours(ctx) -> None:
     import shapely
     import geopandas as gpd
     from . import contours
+    if no_land(ctx, "contours"):
+        return
     cfg = config(ctx.region.id)["contours"]
     w = wd(ctx)
     t0 = time.time()
@@ -258,8 +294,11 @@ def step_manifest(ctx) -> None:
     descr = {"hillshade": "Land hillshade", "contours": "Land contours", "terrain-rgb": "Terrain-RGB elevation",
              "slope": "Slope-angle bands 27-29, 30-34, 35-45, 46+ deg", "topobathy": "Continuous land/sea surface",
              "lake-bathy": "Lake depth areas and contours"}
+    skip_dem = (w / NO_LAND).exists()
     for f in sorted(w.glob("stats-*.json")):
         s = json.loads(f.read_text())
+        if skip_dem and s["layer"] in DEM_LAYERS:
+            continue
         srcs = s.get("sources", ["usgs-3dep"])
         e = {"id": s["layer"], "file": s["file"], "kind": s["kind"], "encoding": s["encoding"],
              "minzoom": int(s["minzoom"]), "maxzoom": int(s["maxzoom"]), "bounds": s["bounds"], "sources": srcs,
