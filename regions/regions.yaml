@@ -28,3 +28,19 @@ regions:
     must_contain: [Jackson, West Yellowstone, Gardiner, Cooke City, Pinedale, Green River Lakes]
     sub_boxes:
       teton-jackson: {west: -110.90, south: 43.40, east: -110.55, north: 43.90}
+
+  bahamas:
+    name: The Bahamas (Abacos to Inagua, Cay Sal Bank)
+    bbox: {west: -80.75, south: 20.80, east: -72.60, north: 27.60}
+    size_km: {width: 840, height: 755, area_km2: 634000}
+    character: marine-heavy, island nation, no free ENC (Phase 2, decisions 0020-0024 PROPOSED)
+    rules:
+      mask: osm-coastline            # land from OSM natural=coastline rings (gisnav.coastline), decision 0023
+      osm_extract: central-america/bahamas
+      marine_within: geofabrik-poly  # marine = extract polygon (excludes Florida and Cuba) inside the box, minus land
+      metric_crs: "+proj=aea +lat_1=21.5 +lat_2=26.5 +lat_0=24 +lon_0=-77 +datum=WGS84 +units=m +no_defs"
+      imagery_depth_cap_m: 18        # owner 2026-11-30: no imagery deeper than 18 m (decision 0021)
+    must_contain: [Nassau, Marsh Harbour, Freeport, Alice Town, George Town, Matthew Town]
+    sub_boxes:
+      exumas-north-pilot: {west: -76.90, south: 24.15, east: -76.35, north: 24.75}
+      hope-town-pilot: {west: -77.02, south: 26.48, east: -76.88, north: 26.58}

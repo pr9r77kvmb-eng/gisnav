@@ -32,6 +32,7 @@ import threading
 import time
 import urllib.request
 import warnings
+from dataclasses import dataclass
 from pathlib import Path
 
 import geopandas as gpd
@@ -63,8 +64,22 @@ GDAL_ENV = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "CPL_VSIL_CURL_ALLOWED_
             "GDAL_HTTP_MAX_RETRY": "5", "GDAL_HTTP_RETRY_DELAY": "3"}
 
 
-def wd() -> Path:
-    return W.workdir(REGION)
+@dataclass(frozen=True)
+class Job:
+    """Where a composite is made. The default is the SF gap-fill (decision 0019); other regions (bahamas, decision
+    0021 PROPOSED) pass their own mask to plan() and a `name` that keeps their caches apart."""
+    region: str = REGION
+    name: str = ""                  # cache suffix, e.g. "-exumas-pilot"
+    since: str = SINCE
+    max_cloud: float = MAX_CLOUD
+    n_scenes: int = N_SCENES
+
+
+SF = Job()
+
+
+def wd(job: Job = SF) -> Path:
+    return W.workdir(job.region)
 
 
 def _km2(g) -> float:
@@ -108,9 +123,9 @@ def dedup(items: list[dict]) -> list[dict]:
     return sorted(best.values(), key=lambda i: (i["grid"], i["date"]))
 
 
-def search(bbox: list[float], until: str) -> list[dict]:
-    body = {"collections": [COLLECTION], "bbox": bbox, "datetime": f"{SINCE}/{until}", "limit": 100,
-            "query": {"eo:cloud_cover": {"lt": MAX_CLOUD}}}
+def search(bbox: list[float], until: str, job: Job = SF) -> list[dict]:
+    body = {"collections": [COLLECTION], "bbox": bbox, "datetime": f"{job.since}/{until}", "limit": 100,
+            "query": {"eo:cloud_cover": {"lt": job.max_cloud}}}
     out, d = [], _post(body)
     while True:
         out += [slim(f) for f in d["features"]]
@@ -121,17 +136,18 @@ def search(bbox: list[float], until: str) -> list[dict]:
         d = _post({**body, **n["body"]}) if n.get("body") else _get(n["href"])
 
 
-def scenes(bbox: list[float], log=print) -> list[dict]:
+def scenes(bbox: list[float], log=print, job: Job = SF) -> list[dict]:
     """Cached per bbox; the end date is fixed at the first search so reruns choose the same scenes."""
-    cache = wd() / f"s2-scenes-{REGION}.json"
+    cache = wd(job) / f"s2-scenes-{job.region}{job.name}.json"
     cur = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else None
     if isinstance(cur, dict) and cur.get("bbox") == list(bbox):
         return cur["items"]
     until = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT00:00:00Z")
-    items = search(list(bbox), until)
+    items = search(list(bbox), until, job)
+    cache.parent.mkdir(parents=True, exist_ok=True)
     with cache.open("w", encoding="utf-8", newline="\n") as f:
         json.dump({"bbox": list(bbox), "until": until, "items": items}, f)
-    log(f"  sentinel-2: {len(items)} scenes under {MAX_CLOUD} % cloud since {SINCE[:10]}")
+    log(f"  sentinel-2: {len(items)} scenes under {job.max_cloud} % cloud since {job.since[:10]}")
     return items
 
 
@@ -232,20 +248,21 @@ def block_bytes(ds, blocks: list[tuple[int, int]]) -> int:
     return sum(int(ds.get_tag_item(f"BLOCK_SIZE_{c}_{r}", "TIFF", bidx=b) or 0) for c, r in blocks for b in bands)
 
 
-def plan(log=print, force: bool = False, cache_only: bool = False) -> dict:
-    """Scenes, owned mask shares, blocks and exact read bytes per tile. Cached in s2-plan-<region>.json.
-    cache_only: raise instead of planning (packaging must not search STAC or change the scenes)."""
+def plan(log=print, force: bool = False, cache_only: bool = False, job: Job = SF, mask=None) -> dict:
+    """Scenes, owned mask shares, blocks and exact read bytes per tile. Cached in s2-plan-<region><name>.json.
+    cache_only: raise instead of planning (packaging must not search STAC or change the scenes).
+    mask: EPSG:4326 area to composite; default (SF) the gap-fill `s2` mask."""
     import rasterio
-    out = wd() / f"s2-plan-{REGION}.json"
+    out = wd(job) / f"s2-plan-{job.region}{job.name}.json"
     if out.exists() and not force:
         return json.loads(out.read_text(encoding="utf-8"))
     if cache_only:
         raise RuntimeError(f"{out.name} missing: build the Sentinel-2 layer first (s2.build)")
-    from ..regions import get
-    from . import gapfill as G
-    bbox = get(REGION).box.bbox
-    mask = G.build_masks(bbox, log)["s2"]
-    items = scenes(list(mask.bounds), log)
+    if mask is None:
+        from ..regions import get
+        from . import gapfill as G
+        mask = G.build_masks(get(REGION).box.bbox, log)["s2"]
+    items = scenes(list(mask.bounds), log, job)
     by_tile: dict[str, list[dict]] = {}
     for i in items:
         if shape(i["geometry"]).intersects(mask):
@@ -256,11 +273,12 @@ def plan(log=print, force: bool = False, cache_only: bool = False) -> dict:
             with _open(cands[0]["tci"]) as ds:
                 squares[code] = (cands[0]["epsg"], tile_square(ds))
         parts = owned_parts(mask, squares)
-        res = {"region": REGION, "mask_km2": _km2(mask), "since": SINCE, "max_cloud": MAX_CLOUD, "n_scenes": N_SCENES,
+        res = {"region": job.region, "name": job.name, "mask_km2": _km2(mask), "since": job.since,
+               "max_cloud": job.max_cloud, "n_scenes": job.n_scenes,
                "tiles": {}, "made": W.stamp()}
         for code in sorted(parts):
             part = parts[code]
-            chosen = choose(by_tile[code], part)
+            chosen = choose(by_tile[code], part, job.n_scenes)
             row = {"epsg": squares[code][0], "owned_km2": _km2(part), "candidates": len(by_tile[code]), "scenes": []}
             with _open(chosen[0]["tci"]) as ds:
                 bl = touched_blocks(part, row["epsg"], ds.transform, ds.width, ds.height, ds.block_shapes[0][0])
@@ -283,17 +301,17 @@ def plan(log=print, force: bool = False, cache_only: bool = False) -> dict:
 
 # ---------------------------------------------------------------- composite (reads)
 
-def median_path(code: str) -> Path:
-    return wd() / "s2" / f"{code}-median.tif"
+def median_path(code: str, job: Job = SF) -> Path:
+    return wd(job) / f"s2{job.name}" / f"{code}-median.tif"
 
 
-def composite_tile(code: str, row: dict, workers: int = 6, log=print) -> dict:
+def composite_tile(code: str, row: dict, workers: int = 6, log=print, job: Job = SF) -> dict:
     """Read the planned blocks of every chosen scene, write the per-pixel median (resumable per tile)."""
     import rasterio
     from rasterio.enums import ColorInterp
     from rasterio.windows import Window
 
-    dst = median_path(code)
+    dst = median_path(code, job)
     stats_f = dst.with_suffix(".json")
     key = {"scenes": [s["id"] for s in row["scenes"]], "blocks": [list(b) for b in row["blocks"]]}
     if dst.exists() and stats_f.exists():
@@ -338,7 +356,7 @@ def composite_tile(code: str, row: dict, workers: int = 6, log=print) -> dict:
                     for k in tot:
                         tot[k] += st[k]
     for s in row["scenes"]:
-        fetch.log_download(SOURCE_ID, s["tci"].rsplit("/", 1)[0], s["bytes"], "vsicurl-window", REGION,
+        fetch.log_download(SOURCE_ID, s["tci"].rsplit("/", 1)[0], s["bytes"], "vsicurl-window", job.region,
                            f"s2 composite {code} {s['id']}: {len(row['blocks'])} TCI+SCL blocks (block table)")
     tmp.replace(dst)
     res = {"code": code, **tot, "bytes": row["bytes"], "seconds": round(time.time() - t0, 1), **key}
