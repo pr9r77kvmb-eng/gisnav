@@ -85,8 +85,9 @@ def browser(pw):
     b.close()
 
 
-def watch_console(page):
-    errors = []
+def watch_console(page, errors=None):
+    """Collect the page's console errors and uncaught exceptions into `errors` (a new list unless one is given)."""
+    errors = [] if errors is None else errors
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
     return errors
@@ -197,6 +198,22 @@ def offline_noise(e):
                                 "NetworkError", "network connection was lost"))
 
 
+# WebKit logs "WebGL: context lost." when a page holding the map's WebGL context is torn down (reload, close); on
+# GPU-less CI Macs (macos-26-intel, run 3) every teardown logged it. That browser message is ignored; instead this
+# script reports a context lost while the page is still shown (before pagehide) as an error of its own.
+WEBGL_LOSS_WATCH = """(() => {
+    let leaving = false;
+    addEventListener('pagehide', () => { leaving = true; }, true);
+    document.addEventListener('webglcontextlost', () => {
+        if (!leaving) console.error('gisnav-test: WebGL context lost while the page was shown');
+    }, true);
+})();"""
+
+
+def teardown_noise(e):
+    return e.strip() == "WebGL: context lost."
+
+
 OPFS_PROBE = """() => new Promise((res) => {
     const src = `onmessage = async () => { try { const r = await navigator.storage.getDirectory();
       const f = await r.getFileHandle('probe', {create: true}); const h = await f.createSyncAccessHandle();
@@ -240,6 +257,7 @@ def test_offline_from_device_storage_webkit(packs, webkit_ctx):
 
 def offline_check(packs, ctx):
     app = serve.create_app(packs_dir=packs)
+    ctx.add_init_script(WEBGL_LOSS_WATCH)
     page = ctx.new_page()
     errors = watch_console(page)
     warnings = []
@@ -269,7 +287,7 @@ def offline_check(packs, ctx):
         if label == "reopen":
             page.close()
             page = ctx.new_page()
-            errors += watch_console(page)
+            watch_console(page, errors)     # into the same list (`+=` copied the new page's list while empty)
             page.goto(url)
         else:
             page.reload()                   # a real reload (goto of the same URL is only a hash change)
@@ -312,7 +330,7 @@ def offline_check(packs, ctx):
     page.wait_for_selector("#packmsg:not([hidden])", timeout=10000)
     assert "fixture" in page.locator("#packmsg").inner_text().lower()
     assert page.locator("#packmsg [data-act='import']").is_visible()
-    real = [e for e in errors if not offline_noise(e)]
+    real = [e for e in errors if not offline_noise(e) and not teardown_noise(e)]
     assert not real, real
     ctx.close()
 
