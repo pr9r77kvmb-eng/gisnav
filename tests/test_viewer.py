@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+import warnings as pywarnings
 from pathlib import Path
 
 import pytest
@@ -198,20 +199,35 @@ def offline_noise(e):
                                 "NetworkError", "network connection was lost"))
 
 
-# WebKit logs "WebGL: context lost." when a page holding the map's WebGL context is torn down (reload, close); on
-# GPU-less CI Macs (macos-26-intel, run 3) every teardown logged it. That browser message is ignored; instead this
-# script reports a context lost while the page is still shown (before pagehide) as an error of its own.
-WEBGL_LOSS_WATCH = """(() => {
-    let leaving = false;
-    addEventListener('pagehide', () => { leaving = true; }, true);
-    document.addEventListener('webglcontextlost', () => {
-        if (!leaving) console.error('gisnav-test: WebGL context lost while the page was shown');
-    }, true);
+# On GPU-less CI Macs (macos-26-intel) WebKit logs "WebGL: context lost." around page reloads and closes, and its
+# webglcontextlost event can fire before pagehide (runs 3 and 4), so event order cannot tell a teardown loss from a
+# loss while the map is shown. That browser message is therefore ignored, and offline_check instead requires the map's
+# WebGL context to be live (lost at most briefly, then restored) at every checkpoint while the page is shown. This
+# script logs each loss/restore with its timing (console.info, not an error) so CI output shows when they happen.
+WEBGL_LOSS_LOG = """(() => {
+    const seen = { beforeunload: false, pagehide: false };
+    addEventListener('beforeunload', () => { seen.beforeunload = true; }, true);
+    addEventListener('pagehide', () => { seen.pagehide = true; }, true);
+    for (const kind of ['webglcontextlost', 'webglcontextrestored']) {
+        document.addEventListener(kind, () => console.info(`gisnav-gl: ${kind} t=${Math.round(performance.now())}ms ` +
+            `beforeunload=${seen.beforeunload} pagehide=${seen.pagehide} visibility=${document.visibilityState}`), true);
+    }
 })();"""
+
+GL_LIVE = """() => { const c = window.gisnav && window.gisnav.map && window.gisnav.map.getCanvas();
+    const gl = c && (c.getContext('webgl2') || c.getContext('webgl')); return !!gl && !gl.isContextLost(); }"""
 
 
 def teardown_noise(e):
     return e.strip() == "WebGL: context lost."
+
+
+def assert_gl_live(page, label, gl_log):
+    """The map's WebGL context is live now, or restored within 5 s (MapLibre restores a lost context)."""
+    try:
+        page.wait_for_function(GL_LIVE, timeout=5000)
+    except Exception:  # noqa: BLE001
+        pytest.fail(f"map WebGL context lost while shown ({label}); events: {gl_log}")
 
 
 OPFS_PROBE = """() => new Promise((res) => {
@@ -257,9 +273,15 @@ def test_offline_from_device_storage_webkit(packs, webkit_ctx):
 
 def offline_check(packs, ctx):
     app = serve.create_app(packs_dir=packs)
-    ctx.add_init_script(WEBGL_LOSS_WATCH)
+    ctx.add_init_script(WEBGL_LOSS_LOG)
+    gl_log = []
+
+    def watch_gl(pg):
+        pg.on("console", lambda m: gl_log.append(m.text) if m.text.startswith("gisnav-gl:") else None)
+
     page = ctx.new_page()
     errors = watch_console(page)
+    watch_gl(page)
     warnings = []
     page.on("console", lambda m: warnings.append(m.text) if m.type == "warning" else None)
     with Server(app) as srv:
@@ -270,6 +292,7 @@ def offline_check(packs, ctx):
         wait_ready(page)
         assert page.evaluate("window.gisnav.state.packWhere") == "device"
         online = rendered(page)
+        assert_gl_live(page, "online", gl_log)
         # Up to date against the server.
         page.click("#open-storage")
         page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="update"]').click()
@@ -281,6 +304,7 @@ def offline_check(packs, ctx):
         page.reload()
         wait_ready(page, timeout=6000)
         assert page.evaluate("window.gisnav.state.packWhere") == "device"
+        assert_gl_live(page, "probe held", gl_log)
         page.unroute("**/packs")
     ctx.set_offline(True)
     for label in ("reload", "reopen"):
@@ -288,6 +312,7 @@ def offline_check(packs, ctx):
             page.close()
             page = ctx.new_page()
             watch_console(page, errors)     # into the same list (`+=` copied the new page's list while empty)
+            watch_gl(page)
             page.goto(url)
         else:
             page.reload()                   # a real reload (goto of the same URL is only a hash change)
@@ -297,6 +322,7 @@ def offline_check(packs, ctx):
         for lid in ("fx-areas", "fx-points", "fx-lines", "fx-labels"):
             assert offline.get(lid), (label, lid, online, offline)
         assert page.locator("#packmsg").is_hidden()
+        assert_gl_live(page, label, gl_log)
     page.screenshot(path=str(SCREENSHOT.with_name("viewer-check-offline.png")))
     # Verify reads a tile from every archive in storage.
     page.click("#open-storage")
@@ -320,6 +346,7 @@ def offline_check(packs, ctx):
     }""")
     page.wait_for_selector("#packmsg:not([hidden])", timeout=10000)
     assert "cannot be read" in page.locator("#packmsg").inner_text()
+    assert_gl_live(page, "archive deleted", gl_log)
     # A pack file gone from storage at start: a message naming the pack, not a blank map.
     page.evaluate("""async () => {
         const rec = await window.gisnav.store.getPack('fixture-tiny');
@@ -332,6 +359,8 @@ def offline_check(packs, ctx):
     assert page.locator("#packmsg [data-act='import']").is_visible()
     real = [e for e in errors if not offline_noise(e) and not teardown_noise(e)]
     assert not real, real
+    if gl_log:                                      # shown in the pytest warnings summary, pass or fail
+        pywarnings.warn("map WebGL context events: " + " | ".join(gl_log))
     ctx.close()
 
 
