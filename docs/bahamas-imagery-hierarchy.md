@@ -109,9 +109,15 @@ Totals, recommended compaction (MB):
   (`priority.s2_area`): 187.1 MB (estimate.json `s2_mb`).
 - Without z19: 149.7 + 232.6 = 382.3 MB. With per-class quality (option c) instead: 545.2 MB.
 - Not in these figures: vector and other layers (the OSM vector bench layer is 6.3 MB), styles, sprites, search.
-- Biggest unknowns: P2/P3 high-res density away from Hope Town (one pilot), and the NOAA data share outside Hope
-  Town. A held-out check before the build: bench 5-10 random z15 blocks in footprint P2 and P3 away from Hope Town
-  (about 150 MB of reads, about 1 h).
+- Held-out check (2026-11-30, `python -m gisnav.bench_raster heldout`; data/work/bahamas/bench/heldout-check.json):
+  10 z15 blocks under area-weighted random points in footprint P2/P3 at least 5 km from the Hope Town box (seed 2026),
+  57.4 MB read. Pass band set before the run: P2 z17-19 and P3 z17 between the estimate's low (Hope Town P2) and high
+  (P1) density. All four pass (bytes/km2 at the Hope Town latitude): P2 z17 76,529, z18 274,895, z19 864,511; P3 z17
+  106,697. Thin sample: 1.2 km2 of P2 and 3.3 km2 of P3 drawn, from 5 blocks.
+- NOAA data share: only 5 of the 10 blocks have NOAA pixels; share 0.501 against the 0.691 measured at Hope Town
+  (whose box was chosen where the flights are). North high-res re-priced with the held-out P2/P3 densities: 677.4 MB
+  at share 0.691, 490.9 MB at 0.501 (estimate 552.9, range 378-1,004). Imagery total about 0.68-0.87 GB: one pack,
+  one release volume, no fallback needed.
 
 ## 5. Packaging
 Constraints: release assets under 1.9 GiB per volume (0014, `gisnav bundle`); a layer over 1.9 GiB is split by zoom

@@ -127,15 +127,20 @@ def masked(arr: np.ndarray, x: int, y: int, bz: int, pieces) -> np.ndarray:
 
 # ---------------------------------------------------------------- NOAA (Hope Town)
 
-_CL: Classes | None = None
+_CL: dict = {}
+_SHALLOW = None
 
 
 def _classes(box) -> Classes:
-    global _CL
-    if _CL is None:
+    """Classes for one box, cached per box (the pilot uses one box; the held-out bench one per block)."""
+    global _SHALLOW
+    k = tuple(box)
+    if k not in _CL:
         from . import mask as M
-        _CL = Classes(box, M.read_layer("bahamas", "shallow"))
-    return _CL
+        if _SHALLOW is None:
+            _SHALLOW = M.read_layer("bahamas", "shallow")
+        _CL[k] = Classes(box, _SHALLOW)
+    return _CL[k]
 
 
 def noaa_block_rows(args) -> list[dict]:
@@ -171,6 +176,109 @@ def bench_noaa(workers: int = 20, limit: int | None = None, log=print) -> Path:
                 f.write(json.dumps(r) + "\n")
             if i % 10 == 0:
                 log(f"  noaa {i + 1}/{len(files)} blocks, {time.time() - t0:.0f} s")
+    return out
+
+
+# ---------------------------------------------------------------- NOAA held-out blocks (0024 consequence)
+
+def heldout_block(args) -> dict:
+    """Rows of one held-out block, plus its NOAA data share: the part of its P1-P3 water inside the research
+    footprint that has NOAA pixels (the estimate uses 0.691, measured at Hope Town)."""
+    from . import priority as P
+    from .estimate_bahamas import noaa_footprint
+    from .imagery import sizing as S
+    from .imagery import tiles as T
+    from .imagery import water as W
+    path, box = args
+    x, y = map(int, Path(path).stem.split("-"))
+    rows = noaa_block_rows((path, box))
+    for r in rows:
+        r["block"] = f"{x}-{y}"
+    arr = S.read_rgba(Path(path))
+    n = 1024
+    k = arr.shape[0] // n
+    data = (arr[..., 3] > 0).reshape(n, k, n, k).mean(axis=(1, 3))
+    water = shapely.union_all([P.read(c) for c in ("P1", "P2", "P3")]).intersection(shapely.box(*box))
+    w = W.mask_alpha(W.to3857(water.intersection(noaa_footprint())), T.tile_bounds_3857(15, x, y), n) / 255.0
+    return {"block": f"{x}-{y}", "rows": rows, "water_px": float(w.sum()), "data_px": float((w * data).sum())}
+
+
+def bench_heldout(workers: int = 10, log=print) -> Path:
+    from .bench_bahamas import heldout_blocks
+    todo = heldout_blocks(log=log)
+    out = BENCH / "rows-noaa-heldout.jsonl"
+    share = {}
+    with cf.ProcessPoolExecutor(min(workers, len(todo))) as ex, out.open("w", encoding="utf-8", newline="\n") as f:
+        for res in ex.map(heldout_block, [(str(p), b) for p, b in todo]):
+            for r in res["rows"]:
+                f.write(json.dumps(r) + "\n")
+            share[res["block"]] = {"water_px": res["water_px"], "data_px": res["data_px"]}
+            s = res["data_px"] / res["water_px"] if res["water_px"] else float("nan")
+            log(f"  {res['block']}: {len(res['rows'])} rows, data share {s:.3f}")
+    (BENCH / "heldout-share.json").write_text(json.dumps(share, indent=1), encoding="utf-8")
+    return out
+
+
+# Held-out pass band, set 2026-11-30 before the run: P2 at z17-19 and P3 at z17 must lie between the estimate's low
+# (every class at the Hope Town P2 density) and high (P1 density) at that zoom, scaled to the Hope Town latitude.
+# A class with less water drawn than estimate_bahamas.MIN_KM2 at a zoom is "thin": reported, not judged.
+HELDOUT_CHECK = {"P2": (17, 18, 19), "P3": (17,)}
+
+
+def heldout_check(log=print) -> dict:
+    """Judge the held-out densities against the band and re-price the north high-res layer with them."""
+    import math
+
+    from . import estimate_bahamas as E
+    rep = json.loads((BENCH / "bench-report.json").read_text(encoding="utf-8"))["noaa"]
+    ht = rep["density_q90"]
+    tiles, _ = load_rows("noaa-heldout")
+    ho = density(tiles, SELECT["noaa"]["b"])
+    verdicts = {}
+    for c, zs in HELDOUT_CHECK.items():
+        for z in zs:
+            e = ho.get(str(z), {}).get(c)
+            lo, hi = ht[str(z)]["P2"]["bytes_per_km2"], ht[str(z)]["P1"]["bytes_per_km2"]
+            key = f"{c}_z{z}"
+            if not e or not e["bytes_per_km2"] or e["covered_km2"] < E.MIN_KM2[z]:
+                verdicts[key] = {"verdict": "thin", "sample": e}
+                continue
+            f = (math.cos(math.radians(e["lat"])) / math.cos(math.radians(ht[str(z)]["P1"]["lat"]))) ** 2
+            d = round(e["bytes_per_km2"] * f)
+            verdicts[key] = {"verdict": "pass" if lo <= d <= hi else ("low" if d < lo else "high"),
+                             "bytes_per_km2_at_ht_lat": d, "low": lo, "high": hi,
+                             "hope_town_same_class": ht[str(z)].get(c, {}).get("bytes_per_km2"),
+                             "tiles": e["tiles"], "covered_km2": e["covered_km2"], "lat": e["lat"]}
+    share = json.loads((BENCH / "heldout-share.json").read_text(encoding="utf-8"))
+    wpx = sum(v["water_px"] for v in share.values())
+    dpx = sum(v["data_px"] for v in share.values())
+    # re-price the north high-res layer with the held-out P2/P3 figures where not thin (P1 stays Hope Town)
+    dens = json.loads(json.dumps(ht))
+    for z, dz in ho.items():
+        for c in ("P2", "P3"):
+            if c in dz and dz[c]["bytes_per_km2"] and dz[c]["covered_km2"] >= E.MIN_KM2[int(z)]:
+                dens.setdefault(z, {})[c] = dz[c]
+    est = json.loads((paths.work("bahamas", "priority") / "estimate.json").read_text(encoding="utf-8"))
+    a = est["areas"]["north"]
+    dedup = rep["d"]["bytes"] / rep["b"]["bytes"]
+    re_hr = {}
+    for label, sh in (("share_0.691", E.NOAA_DATA_SHARE), ("share_heldout", dpx / wpx if wpx else None)):
+        if sh is not None:
+            noaa = {k: v * sh for k, v in a["noaa"].items()}
+            re_hr[label] = round(sum(E.layer_bytes(noaa, a["lat"], dens, E.HR_ZOOMS, dedup).values()) / 1e6, 1)
+    north = est["packs"]["recommended"]["north"]
+    out = {"checks": verdicts,
+           "data_share": {"heldout": round(dpx / wpx, 3) if wpx else None, "estimate": E.NOAA_DATA_SHARE,
+                          "per_block": {k: round(v["data_px"] / v["water_px"], 3) if v["water_px"] else None
+                                        for k, v in share.items()}},
+           "density_heldout": ho, "repriced_north_highres_mb": re_hr,
+           "estimate_north_highres_mb": north["highres_mb"],
+           "estimate_range_mb": [north["highres_low_mb"], north["highres_high_mb"]]}
+    (BENCH / "heldout-check.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    for k, v in verdicts.items():
+        log(f"  {k}: {v['verdict']} {v.get('bytes_per_km2_at_ht_lat', '')} [{v.get('low', '')}, {v.get('high', '')}]")
+    log(f"  data share {out['data_share']['heldout']} (estimate {E.NOAA_DATA_SHARE}); north high-res re-priced "
+        f"{re_hr} MB vs {north['highres_mb']} ({north['highres_low_mb']}-{north['highres_high_mb']})")
     return out
 
 
@@ -402,3 +510,8 @@ if __name__ == "__main__":
         bench_s2()
     elif what == "report":
         report()
+    elif what == "heldout":
+        bench_heldout()
+        heldout_check()
+    elif what == "heldout-check":
+        heldout_check()

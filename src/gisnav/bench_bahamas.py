@@ -170,3 +170,76 @@ def hopetown_blocks(workers: int = 4, log=print) -> list[Path]:
 
     with cf.ThreadPoolExecutor(workers) as ex:
         return list(ex.map(one, todo))
+
+
+# ---------------------------------------------------------------- held-out NOAA blocks (0024 consequence)
+
+HELDOUT_N = 10
+HELDOUT_SEED = 2026
+HELDOUT_AWAY_M = 5000.0     # at least this far from the Hope Town pilot box
+
+
+def heldout_pick(n: int = HELDOUT_N, seed: int = HELDOUT_SEED) -> list[dict]:
+    """z15 blocks under area-weighted random points in P2 or P3 inside the NOAA Dorian footprint, away from the
+    Hope Town pilot. A point in an already drawn block is skipped."""
+    import numpy as np
+    import shapely
+
+    from . import priority as P
+    from .estimate_bahamas import noaa_footprint
+    from .imagery import tiles as T
+    from .mask import buffer_m
+    ht = shapely.box(*get("bahamas").sub_boxes["hope-town-pilot"].bbox)
+    target = shapely.union_all([P.read("P2"), P.read("P3")]).intersection(noaa_footprint()).difference(
+        buffer_m(ht, HELDOUT_AWAY_M, crs=P.crs()))
+    shapely.prepare(target)
+    rng = np.random.default_rng(seed)
+    w, s, e, nn = target.bounds
+    out, seen = [], set()
+    while len(out) < n:
+        for lon, lat in zip(rng.uniform(w, e, 4096), rng.uniform(s, nn, 4096)):
+            if not target.contains(shapely.Point(lon, lat)):
+                continue
+            x, y = T.tile_range([lon, lat, lon, lat], 15)[:2]
+            if (x, y) not in seen:
+                seen.add((x, y))
+                out.append({"x": int(x), "y": int(y), "lon": round(float(lon), 5), "lat": round(float(lat), 5)})
+            if len(out) == n:
+                break
+    return out
+
+
+def heldout_blocks(workers: int = 4, log=print) -> list[tuple[Path, list[float]]]:
+    """The held-out blocks at z19 (EPSG:3857 RGBA GeoTIFF, cached): [(path, block lon/lat bbox)]."""
+    import concurrent.futures as cf
+
+    from .imagery import gdalio
+    from .imagery import tiles as T
+    from .imagery import water as W
+    d = BENCH / "heldout-noaa"
+    d.mkdir(parents=True, exist_ok=True)
+    sel = d / "blocks.json"
+    if not sel.exists():
+        sel.write_text(json.dumps(heldout_pick(), indent=1), encoding="utf-8")
+    picks = json.loads(sel.read_text(encoding="utf-8"))
+    log(f"held-out: {len(picks)} z15 blocks")
+
+    def one(p):
+        x, y = p["x"], p["y"]
+        bb = T.tile_lonlat_bbox(15, x, y)
+        out = d / f"{x}-{y}.tif"
+        if not out.exists():
+            items = W.noaa_dorian_items(bb)
+            lst = d / f"{x}-{y}-files.txt"
+            lst.write_text("\n".join("/vsicurl/" + i["href"] for i in items) + "\n", encoding="utf-8")
+            vrt = d / f"{x}-{y}.vrt"
+            gdalio.run("gdalbuildvrt", ["-q", "-input_file_list", str(lst), str(vrt)])
+            tmp = out.with_suffix(".tmp.tif")
+            r = W.warp_block(vrt, x, y, HIGHRES_Z, tmp, "bahamas", source="noaa-dorian",
+                             note=f"bahamas held-out bench z15/{x}/{y} at z19")
+            tmp.replace(out)
+            log(f"  {x}-{y}: {len(items)} COGs, {r['bytes'] / 1e6:.1f} MB read, {r['seconds']} s")
+        return out, list(bb)
+
+    with cf.ThreadPoolExecutor(workers) as ex:
+        return list(ex.map(one, picks))
