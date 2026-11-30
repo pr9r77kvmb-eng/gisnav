@@ -222,12 +222,13 @@ def teardown_noise(e):
     return e.strip() == "WebGL: context lost."
 
 
-def assert_gl_live(page, label, gl_log):
+def gl_live(page):
     """The map's WebGL context is live now, or restored within 5 s (MapLibre restores a lost context)."""
     try:
         page.wait_for_function(GL_LIVE, timeout=5000)
+        return True
     except Exception:  # noqa: BLE001
-        pytest.fail(f"map WebGL context lost while shown ({label}); events: {gl_log}")
+        return False
 
 
 OPFS_PROBE = """() => new Promise((res) => {
@@ -268,11 +269,31 @@ def test_offline_from_device_storage_webkit(packs, webkit_ctx):
         if os.environ.get("GISNAV_REQUIRE_WEBKIT_OPFS"):        # set in the macOS CI job: a skip there is a failure
             pytest.fail(f"WebKit cannot write OPFS from a worker: {probe}")
         pytest.skip(f"this WebKit build cannot write OPFS from a worker: {probe}")
-    offline_check(packs, webkit_ctx)
+    offline_check(packs, webkit_ctx, engine="webkit")
 
 
-def offline_check(packs, ctx):
+def offline_check(packs, ctx, engine="chromium"):
+    """Store the pack on the device, then reload/reopen offline. The map's WebGL context must be live at every
+    checkpoint, with one exception (owner, 2026-11-30): WebKit on a machine without working WebGL (GitHub's GPU-less
+    macos-26-intel runners lose the context ~0.2 s after load and never restore it, run 5). There, if the context is
+    already lost at the first checkpoint and was never restored, map drawing is not checked on WebKit (a pytest
+    warning says so); every offline-storage check still runs, and Chromium still checks map drawing."""
     app = serve.create_app(packs_dir=packs)
+    gl_checked = True
+
+    def check_gl(label):
+        nonlocal gl_checked
+        if not gl_checked or gl_live(page):
+            return
+        if (label == "online" and engine == "webkit" and gl_log
+                and not any("webglcontextrestored" in e for e in gl_log)):
+            gl_checked = False
+            pywarnings.warn("WebKit has no working WebGL on this machine (context lost at load, never restored): "
+                            "map drawing not checked on WebKit; offline storage checks still run. "
+                            "Events: " + " | ".join(gl_log))
+            return
+        pytest.fail(f"map WebGL context lost while shown ({label}); events: {gl_log}")
+
     ctx.add_init_script(WEBGL_LOSS_LOG)
     gl_log = []
 
@@ -292,7 +313,7 @@ def offline_check(packs, ctx):
         wait_ready(page)
         assert page.evaluate("window.gisnav.state.packWhere") == "device"
         online = rendered(page)
-        assert_gl_live(page, "online", gl_log)
+        check_gl("online")
         # Up to date against the server.
         page.click("#open-storage")
         page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="update"]').click()
@@ -304,7 +325,7 @@ def offline_check(packs, ctx):
         page.reload()
         wait_ready(page, timeout=6000)
         assert page.evaluate("window.gisnav.state.packWhere") == "device"
-        assert_gl_live(page, "probe held", gl_log)
+        check_gl("probe held")
         page.unroute("**/packs")
     ctx.set_offline(True)
     for label in ("reload", "reopen"):
@@ -322,7 +343,7 @@ def offline_check(packs, ctx):
         for lid in ("fx-areas", "fx-points", "fx-lines", "fx-labels"):
             assert offline.get(lid), (label, lid, online, offline)
         assert page.locator("#packmsg").is_hidden()
-        assert_gl_live(page, label, gl_log)
+        check_gl(label)
     page.screenshot(path=str(SCREENSHOT.with_name("viewer-check-offline.png")))
     # Verify reads a tile from every archive in storage.
     page.click("#open-storage")
@@ -346,7 +367,7 @@ def offline_check(packs, ctx):
     }""")
     page.wait_for_selector("#packmsg:not([hidden])", timeout=10000)
     assert "cannot be read" in page.locator("#packmsg").inner_text()
-    assert_gl_live(page, "archive deleted", gl_log)
+    check_gl("archive deleted")
     # A pack file gone from storage at start: a message naming the pack, not a blank map.
     page.evaluate("""async () => {
         const rec = await window.gisnav.store.getPack('fixture-tiny');
