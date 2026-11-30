@@ -190,6 +190,57 @@ def package_fills(bbox: list[float] | None = None, log=print, quality: int = W.Q
     return res
 
 
+def holes(z: int = 14, bbox: list[float] | None = None, quality: int = W.QUALITY, log=print) -> dict:
+    """Pixels of the 0-20 ft mask that no SF imagery layer covers, counted on the stores' zoom-z tiles: mask
+    coverage >= 50 % (anti-aliased, as rendered) and alpha 0 in all four stores. The masks subtract NAIP quad
+    footprints, not pixels, so no-data inside a footprint would show here (red-team finding, 2026-11-30).
+    Returns km2 and the worst tiles; writes holes-z<z>.png (one pixel per hole-carrying tile) beside the stores."""
+    from PIL import Image
+    from ..regions import get
+    from . import s2
+    from . import tiles as T
+    rb = get(REGION).box.bbox
+    bbox = bbox or rb
+    sh = gpd.read_file(W.workdir(REGION) / "shallow-mask-south-florida.gpkg", layer="shallow", engine="pyogrio")
+    shallow = shapely.make_valid(unary_union(sh.geometry.values)).intersection(shapely.box(*bbox))
+    tags = {"naip2025": "", **{k: v["tag"] for k, v in FILLS.items()}, "s2": s2.TAG}
+    dbs = {k: sqlite3.connect(f"file:{W.store_path(REGION, quality, t)}?mode=ro", uri=True) for k, t in tags.items()}
+    pieces = W.Pieces(W.to3857(shallow))
+    todo = W.blocks(shallow, z)
+    rows, tot_mask = [], 0.0
+    for i, (x, y) in enumerate(todo):
+        m = W.mask_alpha(pieces.at(x, y, z), T.tile_bounds_3857(z, x, y), T.TS) >= 128
+        if not m.any():
+            continue
+        cov = np.zeros((T.TS, T.TS), bool)
+        for db in dbs.values():
+            r = db.execute("SELECT data FROM tiles WHERE z=? AND x=? AND y=?", (z, x, y)).fetchone()
+            if r:
+                cov |= W._unpng(r[0])[..., 3] > 0          # any format -> RGBA (an RGB WebP is fully opaque)
+        px = T.tile_area_km2(z, y) / (T.TS * T.TS)
+        tot_mask += m.sum() * px
+        h = int((m & ~cov).sum())
+        if h:
+            rows.append((x, y, h * px))
+        if i % 1000 == 0:
+            log(f"  holes z{z}: {i}/{len(todo)} tiles")
+    for db in dbs.values():
+        db.close()
+    km2 = sum(r[2] for r in rows)
+    worst = sorted(rows, key=lambda r: -r[2])[:15]
+    res = {"z": z, "mask_km2_rendered": round(tot_mask, 1), "hole_km2": round(km2, 2), "hole_tiles": len(rows),
+           "worst": [{"x": x, "y": y, "km2": round(k, 3), "lonlat": [round(v, 4) for v in T.tile_lonlat_bbox(z, x, y)[:2]]}
+                     for x, y, k in worst]}
+    if rows:
+        x0, y0 = min(r[0] for r in rows), min(r[1] for r in rows)
+        im = Image.new("L", (max(r[0] for r in rows) - x0 + 1, max(r[1] for r in rows) - y0 + 1), 0)
+        for x, y, k in rows:
+            im.putpixel((x - x0, y - y0), 255)
+        im.save(W.workdir(REGION) / f"holes-z{z}.png")
+    log(f"  holes z{z}: {res['hole_km2']} km2 in {len(rows)} tiles (mask {res['mask_km2_rendered']} km2 as rendered)")
+    return res
+
+
 def build(source: str, workers: int = 3, max_blocks: int | None = None, sample_seed: int | None = None,
           log=print) -> dict:
     """Render one gap-fill source into its own store (resumable), z17, WebP q90 with alpha."""
