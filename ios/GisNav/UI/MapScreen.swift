@@ -19,6 +19,9 @@ struct MapScreen: View {
     @State private var now = Date()
     @State private var arbiter = PositionArbiter()
     @State private var source: PositionSourceKind = .phone
+    @State private var showSearch = false
+    @State private var focus: MapFocus?
+    @State private var mapCenter: CLLocationCoordinate2D?
 
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -46,6 +49,8 @@ struct MapScreen: View {
                                 showPhoneLocation: source != .nmea,
                                 externalPosition: nmeaCoordinate,
                                 recenterRequest: recenter,
+                                focus: focus,
+                                onCenterChange: { c in DispatchQueue.main.async { mapCenter = c } },
                                 onError: { msg in DispatchQueue.main.async { errorText = msg } })
                     .ignoresSafeArea(edges: .bottom)
             } else if let e = errorText {
@@ -84,12 +89,24 @@ struct MapScreen: View {
                     Label(night ? "Day" : "Night", systemImage: night ? "sun.max" : "moon")
                 }
                 .disabled(resolved["night"] == nil)
+                Button { showSearch = true } label: { Label("Find", systemImage: "magnifyingglass") }
                 Button { showLayers = true } label: { Label("Layers", systemImage: "square.3.layers.3d") }
                 Button { recenter += 1 } label: { Label("Locate", systemImage: "location") }
             }
         }
         .sheet(isPresented: $showLayers) {
             NavigationStack { LayerSheet(groups: groups, presets: presets, overrides: $groupOverrides) }
+        }
+        .sheet(isPresented: $showSearch) {
+            NavigationStack {
+                SearchSheet(packDirectory: pack.directory, center: mapCenter) { hit in
+                    let e = hit.entry
+                    let at = mapCenter != nil && e.bbox != nil ? hit.to : (e.lat, e.lon)
+                    focus = MapFocus(id: (focus?.id ?? 0) + 1, latitude: at.0, longitude: at.1,
+                                     zoom: NameSearch.zoomFor(e.kindID), bbox: e.bbox, title: e.name)
+                    showSearch = false
+                }
+            }
         }
         .onReceive(tick) { updateSource($0) }
         .onReceive(nmea.$fix) { f in updateSource(Date(), fix: f) }
@@ -171,6 +188,56 @@ struct LegendRow: View {
                     .frame(width: 14, height: 10)
             }
             Text(item.label).font(.caption2).foregroundColor(.secondary)
+        }
+    }
+}
+
+/// Find (owner item O2): the pack's search/names.json, matched on the device by NameSearch (same rules as the web viewer).
+struct SearchSheet: View {
+    let packDirectory: URL
+    let center: CLLocationCoordinate2D?
+    let onPick: (NameSearch.Hit) -> Void
+    @State private var text = ""
+    @State private var index: NameSearch.Index?
+    @State private var loaded = false
+    @Environment(\.dismiss) private var dismiss
+
+    private var c: (lat: Double, lon: Double)? { center.map { ($0.latitude, $0.longitude) } }
+    private var hits: [NameSearch.Hit] { NameSearch.query(index, text, center: c) }
+
+    var body: some View {
+        let found = hits
+        List {
+            if !loaded {
+                ProgressView("Loading names…")
+            } else if index == nil {
+                Text("This pack has no search index.").foregroundColor(.secondary)
+            } else if !text.isEmpty && found.isEmpty {
+                Text("No match.").foregroundColor(.secondary)
+            }
+            ForEach(Array(found.enumerated()), id: \.offset) { _, h in
+                Button { onPick(h) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(h.entry.name).foregroundColor(.primary)
+                        Text(NameSearch.describe(h, center: c)).font(.caption).foregroundColor(.secondary)
+                    }
+                }
+            }
+            if let idx = index, text.isEmpty {
+                Text("\(idx.entries.count) names in this pack. Places, peaks, lakes, rivers, bays and channels, "
+                     + "islands, parks, trails, campsites, ramps and marinas, markers and lights; no street addresses.")
+                    .font(.caption).foregroundColor(.secondary)
+            }
+        }
+        .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Name")
+        .onSubmit(of: .search) { if let h = hits.first { onPick(h) } }
+        .navigationTitle("Find")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button("Done") { dismiss() } }
+        .task {
+            let dir = packDirectory
+            index = await Task.detached(priority: .userInitiated) { NameSearch.loadIndex(packDirectory: dir) }.value
+            loaded = true
         }
     }
 }

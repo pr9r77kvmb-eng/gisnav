@@ -35,6 +35,13 @@ VIEWS = {
     "sf-z12-cutler-bay": ("south-florida", 12.5, 25.58, -80.34, "day", "standard"),
     # Phase 1 D3: Black Point Channel daybeacons at z11 (aid symbols made smaller up to z11).
     "sf-z11-black-point": ("south-florida", 11, 25.53, -80.31, "day", "standard"),
+    # Water imagery (decision 0017): GY lakes at z18, SF shallow water at z17; Imagery group on.
+    "gy-z16-jenny-lake+img": ("greater-yellowstone", 16, 43.7555, -110.7270, "day", "full"),
+    "gy-z18-jenny-lake+img": ("greater-yellowstone", 18, 43.7600, -110.7235, "day", "full"),
+    "gy-z12-yellowstone-lake+img": ("greater-yellowstone", 12, 44.43, -110.38, "day", "full"),
+    "gy-z16-yellowstone-lake+img": ("greater-yellowstone", 16, 44.535, -110.405, "day", "full"),
+    "sf-z14-biscayne+img": ("south-florida", 14, 25.53, -80.31, "day", "full"),
+    "sf-z17-biscayne+img": ("south-florida", 17, 25.5585, -80.2265, "day", "full"),
 }
 
 
