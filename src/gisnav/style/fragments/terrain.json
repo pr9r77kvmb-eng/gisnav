@@ -147,10 +147,10 @@
     "fill-opacity": 1
    },
    "metadata": {
-    "gisnav:order": 510,
+    "gisnav:order": 150,
     "gisnav:group": "Lake depths",
     "gisnav:display": "base",
-    "gisnav:note": "shaded by drval1 (shallow bound); Yellowstone Lake survey interval is 10 m, so 0-30 ft bands are not resolved"
+    "gisnav:note": "below imagery (order 200), as the marine depth fills, so the Boating preset shows lake imagery (owner 2026-11-30); contours and labels stay above. Shaded by drval1 (shallow bound); Yellowstone Lake survey interval is 10 m, so 0-30 ft bands are not resolved"
    }
   },
   {

@@ -46,6 +46,9 @@ VIEWS = {
     # NAIP 2025 meets the Sentinel-2 composite.
     "sf-z16-looe-key+imgp": ("south-florida", 16, 24.545, -81.405, "day", "full"),
     "sf-z11-florida-bay+imgp": ("south-florida", 11, 25.05, -80.9, "day", "full"),
+    # "+boat" = the Boating preset: lake depth fills draw below lake imagery (owner 2026-11-30)
+    "gy-z16-jenny-lake+boat": ("greater-yellowstone", 16, 43.7555, -110.7270, "day", "full"),
+    "gy-z12-yellowstone-lake+boat": ("greater-yellowstone", 12, 44.43, -110.38, "day", "full"),
 }
 
 
@@ -82,8 +85,8 @@ def main() -> int:
             url = f"http://127.0.0.1:{port}/?pack={pack}&palette={palette}&level={level}&sw=0#map={z}/{lat}/{lon}"
             page.goto(url)
             page.wait_for_selector("body[data-ready='1']", timeout=120_000)
-            if name.endswith("+imgp"):    # the Imagery preset turns the fills drawn above imagery off
-                page.select_option("#preset", "imagery")
+            if name.endswith(("+imgp", "+boat")):    # choose a layer preset
+                page.select_option("#preset", "imagery" if name.endswith("+imgp") else "boating")
                 page.wait_for_timeout(500)
             page.wait_for_function("window.gisnav.map.loaded() && window.gisnav.map.areTilesLoaded()",
                                    timeout=120_000)

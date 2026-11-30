@@ -225,3 +225,19 @@ def test_s2_source_entry_and_attribution():
     assert e["id"] == "sentinel-2" and e["edition_date"] == "2026-04-29" and e["retrieved"] == "2026-11-30"
     assert "3 L2A scenes on 2 MGRS tiles" in e["edition"] and "2024-02-14 to 2026-04-29" in e["edition"]
     assert s2.attribution({"years": ["2025"]}) == "Contains modified Copernicus Sentinel data 2025"
+
+
+def test_boating_preset_shows_lake_imagery():
+    """Owner 2026-11-30: the Boating preset turns on Imagery and Lake depths; the opaque lake depth fill must draw
+    below the lake imagery (as the marine depth fills do), with contours and their labels above it."""
+    from gisnav import style as gstyle
+    st = gstyle.compose("t", "day", {"lake-bathy": {}, "imagery-lakes": {"minzoom": 10, "maxzoom": 18}})
+    ids = [l["id"] for l in st["layers"]]
+    assert ids.index("lake-depare") < ids.index("imagery-lakes") < ids.index("lake-depcnt") < ids.index(
+        "lake-depcnt-label")
+    boating = next(p for p in st["metadata"]["gisnav:presets"] if p["id"] == "boating")
+    assert {"Imagery", "Lake depths"} <= set(boating["groups"])
+    opaque_above = [l["id"] for l in st["layers"][ids.index("imagery-lakes") + 1:]
+                    if l["type"] == "fill" and l.get("paint", {}).get("fill-opacity", 1) == 1
+                    and l["metadata"].get("gisnav:group") in boating["groups"]]
+    assert opaque_above == [], opaque_above
