@@ -171,3 +171,57 @@ def test_gapfill_pixel_cover_ignores_black(tmp_path):
     cov = G.pixel_cover([item], g, level=None, workers=1, log=lambda m: None)
     km2 = W._km2(cov)
     assert abs(km2 - 0.2048) < 0.01, km2                       # half of 0.4096 km2
+
+
+def test_fill_layers_coexist_with_the_naip_layer(tmp_path):
+    """Gap-fill layers (decision 0019): writing imagery-shallow-s2 keeps the imagery-shallow parts and the naip source;
+    rewriting imagery-shallow keeps the fill layers; each layer cites its own source."""
+    n = _tiny_store(tmp_path / "s.sqlite")
+    out, part = tmp_path / "tiles", tmp_path / "manifest-part.json"
+    out.mkdir()
+    q = lambda m: None                                                       # noqa: E731
+    naip = {"id": "naip", "edition": "NAIP FL 2025 (0.3 m)"}
+    W.write_layer("south-florida", tmp_path / "s.sqlite", out, part, [-80.3, 25.5, -80.2, 25.6], naip, 1.0, 2.0,
+                  log=q, limit=n * 2 + 10)
+    s2src = {"id": "sentinel-2", "edition": "median"}
+    spec = {"layer": "imagery-shallow-s2", "head": "Sentinel-2 composite", "attribution": "Contains modified "
+            "Copernicus Sentinel data 2024-2026", "notes": "5170 km2 imaged"}
+    lay = W.write_layer("south-florida", tmp_path / "s.sqlite", out, part, [-80.3, 25.5, -80.2, 25.6], s2src, 0, 0,
+                        log=q, spec=spec)
+    assert [l["id"] for l in lay] == ["imagery-shallow-s2"] and lay[0]["sources"] == ["sentinel-2", "noaa-enc"]
+    assert lay[0]["description"].startswith("Sentinel-2 composite, WebP q90") and lay[0]["notes"] == "5170 km2 imaged"
+    W.write_layer("south-florida", tmp_path / "s.sqlite", out, part, [-80.3, 25.5, -80.2, 25.6], naip, 1.0, 2.0,
+                  log=q, limit=n * 2 + 10)
+    assert sorted(f.name for f in out.iterdir()) == ["imagery-shallow-1.pmtiles", "imagery-shallow-2.pmtiles",
+                                                      "imagery-shallow-s2.pmtiles"]
+    cur = json.loads(part.read_text(encoding="utf-8"))
+    assert sorted(l["id"] for l in cur["layers"]) == ["imagery-shallow-1", "imagery-shallow-2", "imagery-shallow-s2"]
+    assert sorted(s["id"] for s in cur["sources"]) == ["naip", "sentinel-2"]
+    from gisnav.assemble import shipped_optional
+    want = {"imagery-shallow", "imagery-shallow-naip2021", "imagery-shallow-noaa2019", "imagery-shallow-s2"}
+    assert shipped_optional("imagery-shallow-s2", want) and not shipped_optional("imagery-shallow-s2", {"imagery-shallow"})
+    assert not shipped_optional("imagery-shallow-naip2021", {"imagery-shallow"})
+
+
+def test_compose_draws_fills_below_naip_2025():
+    from gisnav import style as gstyle
+    avail = {k: {"minzoom": 10, "maxzoom": 17} for k in
+             ("imagery-shallow", "imagery-shallow-naip2021", "imagery-shallow-noaa2019", "imagery-shallow-s2")}
+    st = gstyle.compose("t", "night", avail, groups=["imagery"])
+    ids = [l["id"] for l in st["layers"] if l["id"] != "background"]
+    assert ids == ["imagery-shallow-s2", "imagery-shallow-noaa2019", "imagery-shallow-naip2021", "imagery-shallow"]
+    assert all(l["layout"]["visibility"] == "none" and l["paint"]["raster-brightness-max"] == 0.55
+               for l in st["layers"][1:])
+    assert st["sources"]["imagery-shallow-s2"]["attribution"].startswith("Contains modified Copernicus Sentinel data")
+
+
+def test_s2_source_entry_and_attribution():
+    from gisnav.imagery import s2
+    p = {"years": ["2024", "2026"], "made": "2026-11-30T07:05:00",
+         "tiles": {"17RMH": {"scenes": [{"date": "2024-02-14"}, {"date": "2026-04-29"}]},
+                   "17RLH": {"scenes": [{"date": "2025-03-18"}]}}}
+    assert s2.attribution(p) == "Contains modified Copernicus Sentinel data 2024-2026"
+    e = s2.source_entry(p)
+    assert e["id"] == "sentinel-2" and e["edition_date"] == "2026-04-29" and e["retrieved"] == "2026-11-30"
+    assert "3 L2A scenes on 2 MGRS tiles" in e["edition"] and "2024-02-14 to 2026-04-29" in e["edition"]
+    assert s2.attribution({"years": ["2025"]}) == "Contains modified Copernicus Sentinel data 2025"

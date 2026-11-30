@@ -11,6 +11,7 @@ Masks (EPSG:4326, cached in data/work/south-florida/imagery/gapfill-masks.gpkg, 
 from __future__ import annotations
 
 import concurrent.futures as cf
+import sqlite3
 
 import geopandas as gpd
 import numpy as np
@@ -85,6 +86,99 @@ def build_masks(bbox: list[float] | None = None, log=print, force: bool = False)
             tmp, layer=n, engine="pyogrio")
         log(f"  mask {n}: {W._km2(res[n]):,.1f} km2")
     tmp.replace(out)        # only a complete file is ever read back as the cache
+    return res
+
+
+NOAA_KEYS_CITATION = ("National Geodetic Survey, 2019 NOAA NGS Ortho-rectified 4-band Mosaic of Florida Keys: "
+                      "Miami to Key West, FL, InPort item 63292")
+
+
+def noaa_keys_source(retrieved: str | None = None) -> dict:
+    import datetime as dt
+    return {"id": "noaa-ngs-2019-keys", "name": "NOAA NGS 2019 Ortho-rectified 4-band Mosaic of Florida Keys "
+            "(NOAA Digital Coast COGs)", "url": "https://www.fisheries.noaa.gov/inport/item/63292",
+            "licence": "US Government work, public domain (17 U.S.C. 105); access constraints: none. "
+                       f"Cite as: {NOAA_KEYS_CITATION}",
+            "edition": "2019, 0.3 m, flown January-May 2019", "edition_date": "2019",
+            "retrieved": retrieved or dt.date.today().isoformat()}
+
+
+def naip_with_2021(region_bbox: list[float], m21) -> dict:
+    """The `naip` source entry covering both NAIP years in the SF pack: the newest quads (main layer) and the NAIP
+    2021 quads that touch the naip2021 fill mask. Item ids carry GSD and date: fl_m_2408002_ne_17_060_20211207."""
+    import json
+    fc = json.loads((W.workdir(REGION) / f"naip-footprints-{REGION}.geojson").read_text(encoding="utf-8"))
+    box = shapely.box(*region_bbox)
+    feats = [f for f in fc["features"] if shape(f["geometry"]).intersects(box)]
+    for i in W.cached_items(REGION, region_bbox, source="naip2021"):
+        if shape(i["geometry"]).intersects(m21):
+            t = i["id"].split("_")
+            feats.append({"properties": {"id": i["id"], "year": 2021, "gsd": int(t[5]) / 100}})
+    return W.naip_source(feats)
+
+
+def layer_specs(masks: dict) -> dict:
+    """Per fill: store tag, render zoom of its blocks, the manifest layer spec and its source entry (decision 0019
+    item 4). Sentinel-2's years and dates come from its plan."""
+    from . import s2
+    p = s2.plan()
+    yrs = p["years"]
+    span = yrs[0] if len(yrs) == 1 else f"{yrs[0]}-{yrs[-1]}"
+    return {
+        "naip2021": {"tag": FILLS["naip2021"]["tag"], "block_z": W.BLOCK_Z, "layer": FILLS["naip2021"]["layer"],
+                     "head": "NAIP 2021 imagery (0.6 m, read at 1.2 m; flown November 2021 - January 2022) over water "
+                             "under 20 ft where NAIP 2025 has no pixels",
+                     "attribution": W.ATTRIBUTION},
+        "noaa2019": {"tag": FILLS["noaa2019"]["tag"], "block_z": W.BLOCK_Z, "layer": FILLS["noaa2019"]["layer"],
+                     "head": "NOAA NGS 2019 Florida Keys mosaic (0.3 m, read at 1.2 m; flown January-May 2019) over "
+                             "water under 20 ft where NAIP 2025 and NAIP 2021 have no pixels",
+                     "attribution": "NOAA National Geodetic Survey", "source": noaa_keys_source()},
+        "s2": {"tag": s2.TAG, "block_z": s2.RENDER_Z, "layer": s2.LAYER,
+               "head": f"Sentinel-2 L2A median composite (10 m; per tile the median of the {s2.N_SCENES} clearest scenes "
+                       f"{span}) over water under 20 ft where no aerial imagery has pixels",
+               "attribution": s2.attribution(p), "source": s2.source_entry(p)},
+    }
+
+
+def package_fills(bbox: list[float] | None = None, log=print, quality: int = W.QUALITY) -> dict:
+    """The imagery.water step for the SF gap-fill layers: each finished fill store -> its own pack layer and source.
+    Raises if a store is missing or incomplete. The `naip` source entry is always rewritten to cover NAIP 2021 too
+    (water.package writes it for the newest year only)."""
+    from .. import paths
+    from . import sizing as S
+    from ..regions import get
+    bbox = bbox or get(REGION).box.bbox
+    out_dir = paths.pack(REGION) / "tiles"
+    part_json = paths.work(REGION, "imagery") / "manifest-part.json"
+    masks = build_masks(bbox, log)
+    specs = layer_specs(masks)
+    naip = naip_with_2021(bbox, masks["naip2021"])
+    res = {}
+    for key, sp in specs.items():
+        db_path = W.store_path(REGION, quality, sp["tag"])
+        if not db_path.exists():
+            raise RuntimeError(f"{db_path.name} missing: build the {key} fill first (decision 0019)")
+        if W.parts_current(out_dir, part_json, sp["layer"], db_path):
+            log(f"{sp['layer']}: parts newer than {db_path.name}; nothing to do")
+            res[key] = None
+            continue
+        m = masks[key]
+        todo = set(W.blocks(m, sp["block_z"]))
+        missing, has_pyramid = W.store_state(db_path, todo)
+        if missing or not has_pyramid:
+            raise RuntimeError(f"{db_path.name}: {len(missing)} of {len(todo)} blocks not rendered"
+                               f"{'' if has_pyramid else ', no z10 pyramid'}")
+        db = sqlite3.connect(db_path)
+        covered = round(db.execute("SELECT SUM(km2) FROM done").fetchone()[0] or 0.0, 1)
+        db.close()
+        spec = {**sp, "notes": f"{covered:g} km2 imaged of a {W._km2(m):g} km2 fill mask (water under 20 ft minus "
+                               "the pixels of every higher-priority source: NAIP 2025 > NAIP 2021 > NOAA 2019 Keys > "
+                               "Sentinel-2; decision 0019)"}
+        res[key] = W.write_layer(REGION, db_path, out_dir, part_json, W.layer_bounds(bbox, m),
+                                 sp.get("source", naip), covered, 0.0, log, spec=spec)
+    cur = S.read_json(part_json, {"layers": [], "sources": []})
+    cur["sources"] = [s for s in cur["sources"] if s["id"] != "naip"] + [naip]
+    S.write_json(part_json, cur)
     return res
 
 

@@ -676,30 +676,35 @@ def _km2(g) -> float:
 
 
 def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, bounds: list[float], source: dict,
-                covered_km2: float, gap_km2: float, log=print, limit: int = PART_LIMIT) -> list[dict]:
-    """PMTiles parts of a finished store -> out_dir, and their layers + the NAIP source -> the imagery manifest part.
-    Replaces earlier parts of the same layer (and the SF Biscayne demo `imagery-shallow`); sizing layers are kept."""
+                covered_km2: float, gap_km2: float, log=print, limit: int = PART_LIMIT,
+                spec: dict | None = None) -> list[dict]:
+    """PMTiles parts of a finished store -> out_dir, and their layers + their source -> the imagery manifest part.
+    Replaces earlier parts of the same layer (and the SF Biscayne demo `imagery-shallow`); sizing layers are kept.
+
+    spec (gap-fill layers, decision 0019): {layer, head, attribution, notes}; the layer cites source["id"] plus the
+    region's mask sources. Without spec: the region's NAIP layer from BUILDS."""
     cfg = BUILDS[region_id]
-    lid, rx = cfg["layer"], part_file_re(cfg["layer"])
+    if spec is None:
+        spec = {"layer": cfg["layer"], "head": f"NAIP imagery over {cfg['what']}", "attribution": ATTRIBUTION,
+                "notes": f"{covered_km2:g} km2 of water imaged; {gap_km2:g} km2 of the water mask lies outside the "
+                         f"newest NAIP quads and has no imagery" + (f"; {cfg['note']}" if cfg.get("note") else "")}
+    lid, rx = spec["layer"], part_file_re(spec["layer"])
     for f in out_dir.glob(f"{lid}*.pmtiles"):
         if rx.match(f.name):
             f.unlink()
-    meta = {"attribution": ATTRIBUTION, "description": f"NAIP imagery over {cfg['what']}"}
+    meta = {"attribution": spec["attribution"], "description": spec["head"]}
     parts = write_parts(db_path, lid, out_dir, bounds, meta, limit=limit, log=log)
-    notes = (f"{covered_km2:g} km2 of water imaged; {gap_km2:g} km2 of the water mask lies outside the newest NAIP "
-             f"quads and has no imagery" + (f"; {cfg['note']}" if cfg.get("note") else ""))
     layers = []
     for n, p in enumerate(parts, 1):
-        desc = (f"NAIP imagery over {cfg['what']}, WebP q{QUALITY} with alpha outside the water, "
+        desc = (f"{spec['head']}, WebP q{QUALITY} with alpha outside the water, "
                 f"z{p['minzoom']}-{p['maxzoom']}" + (f" (part {n} of {len(parts)})" if len(parts) > 1 else "") + ".")
         layers.append({"id": p["id"], "file": p["file"], "kind": "raster", "encoding": "webp",
                        "minzoom": p["minzoom"], "maxzoom": p["maxzoom"], "bounds": p["bounds"],
-                       "sources": ["naip", *cfg["mask_sources"]], "optional": True, "description": desc,
-                       "notes": notes})
+                       "sources": [source["id"], *cfg["mask_sources"]], "optional": True, "description": desc,
+                       "notes": spec["notes"]})
     cur = S.read_json(part_json, {"layers": [], "sources": []})
-    keep = part_file_re(lid)
-    cur["layers"] = [l for l in cur["layers"] if not keep.match(f"{l['id']}.pmtiles")] + layers
-    cur["sources"] = [s for s in cur["sources"] if s["id"] != "naip"] + [source]
+    cur["layers"] = [l for l in cur["layers"] if not rx.match(f"{l['id']}.pmtiles")] + layers
+    cur["sources"] = [s for s in cur["sources"] if s["id"] != source["id"]] + [source]
     S.write_json(part_json, cur)
     return layers
 
@@ -713,31 +718,46 @@ def package(region_id: str, bbox: list[float], log=print, quality: int = QUALITY
     part_json = paths.work(region_id, "imagery") / "manifest-part.json"
     if not db_path.exists():
         raise RuntimeError(f"{db_path} missing: run build_full for {region_id} first (detached job, budget guard)")
-    rx = part_file_re(cfg["layer"])
-    have = [f for f in out_dir.glob(f"{cfg['layer']}*.pmtiles") if rx.match(f.name)]
-    listed = [l for l in S.read_json(part_json, {"layers": []})["layers"] if rx.match(f"{l['id']}.pmtiles")]
-    if have and len(have) == len(listed) and min(f.stat().st_mtime for f in have) > db_path.stat().st_mtime:
-        log(f"{cfg['layer']}: {len(have)} part(s) newer than {db_path.name}; nothing to do")
+    if parts_current(out_dir, part_json, cfg["layer"], db_path):
+        log(f"{cfg['layer']}: parts newer than {db_path.name}; nothing to do")
         return None
     mask = water_mask(region_id, bbox, cfg["min_km2"], log, inland=cfg["inland"])
     foot = naip_footprint(region_id, bbox)
     covered = mask.intersection(foot)
     todo = set(blocks(covered))
-    db = sqlite3.connect(db_path)
-    done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
-    has_pyramid = db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (MINZOOM,)).fetchone()
-    db.close()
-    if todo - done or not has_pyramid:
-        raise RuntimeError(f"{db_path.name}: {len(todo - done)} of {len(todo)} blocks not rendered"
+    missing, has_pyramid = store_state(db_path, todo)
+    if missing or not has_pyramid:
+        raise RuntimeError(f"{db_path.name}: {len(missing)} of {len(todo)} blocks not rendered"
                            f"{'' if has_pyramid else ', no z10 pyramid'}; finish build_full first")
     fc = json.loads((workdir(region_id) / f"naip-footprints-{region_id}.geojson").read_text(encoding="utf-8"))
     box = shapely.box(*bbox)
     used = [f for f in fc["features"] if shape(f["geometry"]).intersects(box)]
-    b = covered.bounds
-    bounds = [round(max(bbox[0], b[0] - 1e-4), 5), round(max(bbox[1], b[1] - 1e-4), 5),
-              round(min(bbox[2], b[2] + 1e-4), 5), round(min(bbox[3], b[3] + 1e-4), 5)]
-    return write_layer(region_id, db_path, out_dir, part_json, bounds, naip_source(used), _km2(covered),
-                       _km2(mask.difference(foot)), log)
+    return write_layer(region_id, db_path, out_dir, part_json, layer_bounds(bbox, covered), naip_source(used),
+                       _km2(covered), _km2(mask.difference(foot)), log)
+
+
+def layer_bounds(bbox: list[float], g) -> list[float]:
+    """The geometry's bounds padded by 1e-4 degrees, inside the region bbox, rounded to 5 places."""
+    b = g.bounds
+    return [round(max(bbox[0], b[0] - 1e-4), 5), round(max(bbox[1], b[1] - 1e-4), 5),
+            round(min(bbox[2], b[2] + 1e-4), 5), round(min(bbox[3], b[3] + 1e-4), 5)]
+
+
+def store_state(db_path: Path, todo: set) -> tuple[set, bool]:
+    """(blocks of `todo` not rendered, whether the z10 pyramid exists) for a store."""
+    db = sqlite3.connect(db_path)
+    done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
+    has_pyramid = bool(db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (MINZOOM,)).fetchone())
+    db.close()
+    return todo - done, has_pyramid
+
+
+def parts_current(out_dir: Path, part_json: Path, layer: str, db_path: Path) -> bool:
+    """True when the pack holds this layer's parts, the manifest part lists them all, and they are newer than the store."""
+    rx = part_file_re(layer)
+    have = [f for f in out_dir.glob(f"{layer}*.pmtiles") if rx.match(f.name)]
+    listed = [l for l in S.read_json(part_json, {"layers": []})["layers"] if rx.match(f"{l['id']}.pmtiles")]
+    return bool(have) and len(have) == len(listed) and min(f.stat().st_mtime for f in have) > db_path.stat().st_mtime
 
 
 # ---------------------------------------------------------------- full-region estimate (budget-guard checkpoint)

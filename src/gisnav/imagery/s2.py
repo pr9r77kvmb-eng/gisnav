@@ -391,6 +391,24 @@ def render(mask4326, medians: list[Path], db_path: Path, quality: int = W.QUALIT
     return {"name": db_path.stem, "blocks": len(todo_all), "covered_km2": round(km2, 1), "db": str(db_path)}
 
 
+def attribution(p: dict) -> str:
+    """The notice the Copernicus legal notice requires for modified Sentinel data, with the scenes' years."""
+    y = p["years"]
+    return f"Contains modified Copernicus Sentinel data {y[0] if len(y) == 1 else f'{y[0]}-{y[-1]}'}"
+
+
+def source_entry(p: dict, retrieved: str | None = None) -> dict:
+    dates = sorted(s["date"] for t in p["tiles"].values() for s in t["scenes"])
+    n = sum(len(t["scenes"]) for t in p["tiles"].values())
+    return {"id": SOURCE_ID, "name": "Copernicus Sentinel-2 L2A (Earth Search COGs, AWS Open Data)",
+            "url": "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
+            "licence": "Copernicus Sentinel data legal notice (EU Regulation 1159/2013): free, full and open; "
+                       f"reproduction, distribution and adaptation allowed. Notice: {attribution(p)}",
+            "edition": f"Median composite of {n} L2A scenes on {len(p['tiles'])} MGRS tiles, scene cloud under "
+                       f"{MAX_CLOUD:g} %, acquired {dates[0]} to {dates[-1]}",
+            "edition_date": dates[-1], "retrieved": retrieved or p["made"][:10]}
+
+
 def store_path(quality: int = W.QUALITY) -> Path:
     return W.store_path(REGION, quality, TAG)
 

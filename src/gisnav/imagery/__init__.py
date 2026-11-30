@@ -148,6 +148,9 @@ def water_layer(ctx: Ctx) -> None:
         ctx.log("imagery.water skipped: tiny-bbox runs never touch packs/")
         return
     W.package(ctx.region.id, ctx.region.box.bbox, ctx.log)
+    if ctx.region.id == "south-florida":       # gap-fill layers, decision 0019
+        from . import gapfill as G
+        G.package_fills(ctx.region.box.bbox, ctx.log)
 
 
 STEPS = [

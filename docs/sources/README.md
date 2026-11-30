@@ -20,6 +20,8 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | recreation-gov-ridb | facilities, campsites | CSV zip (bulk) | open data | bulk n, API y | none | part of 252 MB national | same | P |
 | usgs-nhd | NHDPlus HR | GDB zip | public domain | n | HUC4 file or REST | n/a | 1.17 GB (5 HUC4) | V |
 | naip | aerial imagery | GeoTIFF via STAC | public domain | n (anonymous token) | STAC bbox, range reads | sub-box only, ~400 MB/item | same | V |
+| noaa-ngs-2019-keys | Florida Keys aerial mosaic 2019, 0.3 m | COG tiles | public domain (US Gov work) | n | tile index, range reads | 1,534 km2 fill | none | V |
+| sentinel-2 | Sentinel-2 L2A, 10 m | COG via STAC (Earth Search) | Copernicus free and open, notice | n | STAC, block-table range reads | 0.86 GB read | none | V |
 | census-tiger | county polygons | shapefile zip | public domain | n | none | 84 MB national | none | V |
 | osm-land-polygons | land mask | shapefile zip | ODbL | n | none | 932 MB global | none | V |
 | sfwmd-gis | canals, structures | FeatureServer | unstated | n | bbox | 44.6k canal lines, 417 structures | none | V |
