@@ -23,6 +23,8 @@
 
 <button id="panel-toggle" type="button" aria-controls="panel" aria-expanded="false">Layers</button>
 <button id="gps" class="mapbtn" type="button" aria-pressed="false" title="Show my position">GPS</button>
+<button id="rec" class="mapbtn" type="button" aria-pressed="false" title="Start recording a track">Rec</button>
+<button id="open-tracks" class="mapbtn" type="button" aria-controls="tracks">Tracks</button>
 <aside id="panel" hidden>
   <div class="row">
     <label for="pack">Pack</label>
@@ -72,6 +74,17 @@
   <div id="st-progress" hidden><progress id="st-bar" max="1" value="0"></progress><div id="st-progress-text" class="small"></div></div>
   <div id="st-log" class="small" aria-live="polite"></div>
   <p class="small" id="st-version"></p>
+</section>
+
+<section id="tracks" hidden aria-labelledby="tracks-h">
+  <header><h2 id="tracks-h">Tracks</h2><button id="close-tracks" type="button" aria-label="Close tracks">Close</button></header>
+  <p class="small">Recording works while gisnav is open on screen. When the phone locks or another app is in front,
+    iOS stops the position; that time shows as a thin dashed line.</p>
+  <div class="row">
+    <button id="tr-hide-all" type="button">Hide all past tracks</button>
+    <label class="check"><input id="tr-wake" type="checkbox"> Keep screen awake</label>
+  </div>
+  <ul id="tr-list"></ul>
 </section>
 
 <div id="packmsg" role="alertdialog" aria-live="assertive" hidden></div>

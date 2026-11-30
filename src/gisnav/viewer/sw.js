@@ -6,10 +6,10 @@
 //   readable page.
 // BUILD is the sha256 (first 12 hex) of the shell files below except this one; scripts/stamp_sw.py updates it and
 // tests/test_viewer.py checks it, so any shell change ships a new cache.
-const BUILD = '0ba314fa21f8';
+const BUILD = 'f72ccdb80c42';
 const CACHE = 'gisnav-shell-' + BUILD;
 const SHELL = [
-  'index.html', 'offline.html', 'app.js', 'store.js', 'packio.js', 'packworker.js', 'style.css',
+  'index.html', 'offline.html', 'app.js', 'store.js', 'packio.js', 'packworker.js', 'tracks.js', 'style.css',
   'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   'vendor/maplibre-gl/maplibre-gl.mjs', 'vendor/maplibre-gl/maplibre-gl-worker.mjs',
   'vendor/maplibre-gl/maplibre-gl.css', 'vendor/pmtiles/pmtiles.js', 'vendor/js-sha256/sha256.min.js',

@@ -4,6 +4,7 @@
 import * as maplibregl from './vendor/maplibre-gl/maplibre-gl.mjs';
 import * as store from './store.js';
 import * as packio from './packio.js';
+import * as tracks from './tracks.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -63,7 +64,7 @@ map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-ri
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-window.gisnav = { map, state, store, packio };
+window.gisnav = { map, state, store, packio, tracks };
 
 // Glyphs, sprites and other small pack files of an on-device pack: gisnavpack://<pack id>/<path>.
 maplibregl.addProtocol('gisnavpack', async (p) => {
@@ -310,6 +311,7 @@ function applyToMap() {
     if (map.getLayer(l.id)) map.setLayoutProperty(l.id, 'visibility', layerVisible(l) ? 'visible' : 'none');
   }
   for (const l of sortedLayers()) if (map.getLayer(l.id)) map.moveLayer(l.id);
+  tracks.raise();
   pref('groups:' + state.packId, state.groupOn);
   pref('order:' + state.packId, state.groups);
 }
@@ -453,6 +455,7 @@ export function startGps() {
   }, (err) => status('GPS: ' + err.message, 6000), { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
 }
 export function stopGps() {
+  if (tracks.tracking()) tracks.setTracking(false);   // no fixes, no logging
   if (pos.watch != null) navigator.geolocation.clearWatch(pos.watch);
   pos.watch = null; pos.on = false;
   $('gps').setAttribute('aria-pressed', 'false');
@@ -460,6 +463,14 @@ export function stopGps() {
   showFix(null);
 }
 window.gisnav.startGps = startGps;
+// iOS can end a web app's position watch while it is in the background without telling it: start a fresh watch
+// when the app comes back to the front.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !pos.on || pos.watch == null) return;
+  navigator.geolocation.clearWatch(pos.watch);
+  pos.watch = null;
+  startGps();
+});
 
 // ----------------------------------------------------------------------------------------------- storage screen
 
@@ -707,4 +718,5 @@ if ('serviceWorker' in navigator && window.isSecureContext && params.get('sw') !
     });
   }).catch((e) => console.warn('service worker:', e.message));
 }
+tracks.init({ map, pos, startGps, stopGps, status, $ }).catch((e) => status('Tracks: ' + e.message, 6000));
 window.gisnav.started = true;

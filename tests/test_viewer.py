@@ -417,3 +417,169 @@ def test_cross_origin_download_and_partial_update_keeps_old_version(browser, tmp
         page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"] [data-pending]', state="detached", timeout=10000)
         assert not [e for e in errors if "sha256" not in e], errors
         ctx.close()
+
+
+TRACK_STATE = ("(() => { const T = window.gisnav.tracks._state; return { active: T.active && T.active.id, "
+               "n: T.pts.length, last: T.last && T.last.t }; })()")
+
+
+def track_features(page):
+    return page.evaluate("""() => {
+        const s = window.gisnav.map.getSource('gisnav-tracks');
+        const d = s && s._data;
+        const fs = d ? (d.features || (d.geojson || {}).features || []) : null;
+        return fs && fs.map((f) => ({ gap: f.properties.gap, n: f.geometry.coordinates.length }));
+    }""")
+
+
+def feed(page, fixes):
+    """Synthetic fixes through the same hook as the GPS watch (pos.listeners), timed relative to the last saved
+    point, so the 5 s / 5 m / 60 s rules are tested without waiting. Each fix: [dt s, north m, east m, accuracy m]."""
+    page.evaluate("""(fixes) => {
+        const T = window.gisnav.tracks._state;
+        const base = T.last.t, lat0 = T.pts[0].lat, lon0 = T.pts[0].lon;
+        for (const [dt, dn, de, acc] of fixes) {
+            const f = { t: base + dt * 1000, lat: lat0 + dn / 111320,
+                        lon: lon0 + de / (111320 * Math.cos(lat0 * Math.PI / 180)), acc, spd: 1 };
+            for (const fn of window.gisnav.pos.listeners) fn(f);
+        }
+    }""", fixes)
+
+
+def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
+    """B4: the Rec toggle logs fixes (5 s or 5 m, accuracy 30 m, 40 kn jumps), draws gaps > 60 s dashed, resumes the
+    track after a reload, keeps visibility, renames, exports GPX and deletes with confirmation."""
+    import xml.etree.ElementTree as ET
+    app = serve.create_app(packs_dir=packs)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700}, permissions=["geolocation"],
+                                  geolocation={"latitude": 25.53, "longitude": -80.27, "accuracy": 5},
+                                  accept_downloads=True)
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0&level=full")
+        wait_ready(page)
+        page.click("#rec")
+        page.wait_for_function("window.gisnav.tracks._state.pts.length === 1", timeout=10000)
+        assert page.get_attribute("#rec", "aria-pressed") == "true"
+        assert page.get_attribute("#gps", "aria-pressed") == "true"            # Rec turns the GPS on
+        # A real move of about 6 m in about 1 s through the browser's geolocation: logged at once (5 m rule).
+        page.wait_for_timeout(1000)
+        ctx.set_geolocation({"latitude": 25.530055, "longitude": -80.27, "accuracy": 5})
+        page.wait_for_function("window.gisnav.tracks._state.pts.length === 2", timeout=10000)
+        page.evaluate("navigator.geolocation.clearWatch(window.gisnav.pos.watch)")   # only synthetic fixes now
+        feed(page, [
+            [1, 7, 0, 5],         # 1 s, 1 m: skipped
+            [6, 7, 0, 5],         # 6 s since the last saved point: saved (5 s rule)
+            [6.5, 17, 0, 5],      # 10 m: saved (5 m rule)
+            [7.5, 20, 0, 50],     # accuracy 50 m: dropped
+            [8.5, 1100, 0, 5],    # 1 km in 2 s: dropped (jump)
+            [130, 117, 0, 5],     # 2 min with no fix: saved, joined by a gap
+            [135, 137, 0, 5],     # saved
+            [136, 5000, 0, 5],    # three jumps in a row: the first two dropped ...
+            [137, 5000, 0, 5],
+            [138, 5000, 0, 5],    # ... the third saved (the last saved point was the bad one)
+        ])
+        st = page.evaluate(TRACK_STATE)
+        assert st["n"] == 7, st
+        page.wait_for_timeout(300)
+        feats = track_features(page)
+        assert [f["gap"] for f in feats] == [False, True, False], feats
+        assert [f["n"] for f in feats] == [4, 2, 3], feats
+        # Drawn above every layer below the point-symbol band (900), below hazards, aids and labels.
+        def check_order():
+            order = page.evaluate("""() => window.gisnav.map.getStyle().layers.map((l) => [l.id,
+                Number((l.metadata || {})['gisnav:order'] ?? 0)])""")
+            ids = [i for i, _ in order]
+            k = ids.index("gisnav-track-casing")
+            assert ids[k:k + 3] == ["gisnav-track-casing", "gisnav-track-line", "gisnav-track-gap"], ids
+            assert all(o < 900 for _, o in order[:k]) and all(o >= 900 for _, o in order[k + 3:]), order
+        check_order()
+        page.locator('#layers li[data-group="lines"] input').uncheck()      # any layer-list change re-sorts
+        page.locator('#layers li[data-group="lines"] input').check()
+        check_order()
+        page.click('[data-palette="night"]')                                 # a style reload re-adds them
+        page.wait_for_function("document.body.classList.contains('night')")
+        page.wait_for_function("!!window.gisnav.map.getLayer('gisnav-track-line')")
+        check_order()
+        assert len(track_features(page)) == 3
+        page.click('[data-palette="day"]')
+        page.wait_for_function("!document.body.classList.contains('night')")
+
+        # Close and reopen while recording: the same track resumes.
+        page.reload()
+        wait_ready(page)
+        page.wait_for_function(f"(window.gisnav.tracks._state.active || {{}}).id === {st['active']} && "
+                               "window.gisnav.tracks._state.pts.length === 7", timeout=10000)
+        assert page.get_attribute("#rec", "aria-pressed") == "true"
+        # Stop; the track list shows it.
+        page.click("#rec")
+        page.wait_for_function("window.gisnav.tracks._state.active === null")
+        assert page.get_attribute("#rec", "aria-pressed") == "false"
+        page.wait_for_function("""(() => { const d = window.gisnav.map.getSource('gisnav-tracks')._data;
+            return (d.features || (d.geojson || {}).features || []).length === 3; })()""")   # still drawn, as past
+        page.wait_for_timeout(200)
+        page.evaluate("Promise.all([window.gisnav.tracks.setTracking(true), window.gisnav.tracks.setTracking(true)])")
+        assert page.evaluate("!!window.gisnav.tracks._state.active")
+        page.wait_for_timeout(300)
+        page.evaluate("navigator.geolocation.clearWatch(window.gisnav.pos.watch)")
+        assert page.evaluate("window.gisnav.tracks.listTracks().then((t) => t.length)") == 2   # double tap: one track
+        page.click("#rec")
+        page.wait_for_function("window.gisnav.tracks._state.active === null")
+        page.evaluate("""async () => { const T = window.gisnav.tracks;
+            for (const r of await T.listTracks()) if (r.id !== %d) await T.deleteTrack(r.id); }""" % st["active"])
+        page.click("#open-tracks")
+        li = page.locator("#tr-list li[data-track]")
+        li.first.wait_for()
+        assert li.count() == 1
+        txt = li.first.inner_text()
+        assert " nm" in txt and "min" in txt and "7 points" in txt, txt
+        li.first.locator('[data-act="name"]').fill("Biscayne <test>")
+        li.first.locator('[data-act="name"]').dispatch_event("change")
+        page.wait_for_timeout(300)
+        # Hide all past tracks: nothing drawn, and it stays hidden after a reload.
+        page.click("#tr-hide-all")
+        page.wait_for_function("!document.querySelector('#tr-list [data-act=\"show\"]').checked")
+        assert track_features(page) == []
+        page.reload()
+        wait_ready(page)
+        page.wait_for_timeout(500)
+        assert track_features(page) == []
+        page.click("#open-tracks")
+        row = page.locator("#tr-list li[data-track]").first
+        row.wait_for()
+        assert row.locator('[data-act="name"]').input_value() == "Biscayne <test>"
+        row.locator('[data-act="show"]').check()
+        page.wait_for_function("""(() => { const d = window.gisnav.map.getSource('gisnav-tracks')._data;
+            return (d.features || (d.geojson || {}).features || []).length === 3; })()""")
+        # Show on map: the solid line and the dashed gap are rendered.
+        row.locator('[data-act="zoom"]').click()
+        page.wait_for_timeout(800)
+        by = rendered(page)
+        assert by.get("gisnav-track-line") and by.get("gisnav-track-gap"), by
+        page.screenshot(path=str(SCREENSHOT.with_name("viewer-check-tracks.png")))
+        # GPX: one trkseg per solid run (split at the gap), every point, the new name.
+        page.click("#open-tracks")
+        row = page.locator("#tr-list li[data-track]").first
+        with page.expect_download() as dl:
+            row.locator('[data-act="gpx"]').click()
+        path = tmp_path / dl.value.suggested_filename
+        dl.value.save_as(path)
+        assert path.suffix == ".gpx"
+        ns = {"g": "http://www.topografix.com/GPX/1/1"}
+        root = ET.parse(path).getroot()
+        assert root.find("g:trk/g:name", ns).text == "Biscayne <test>"
+        segs = root.findall("g:trk/g:trkseg", ns)
+        assert [len(s.findall("g:trkpt", ns)) for s in segs] == [4, 3], [len(s) for s in segs]
+        assert all(p.find("g:time", ns).text.endswith("Z") for s in segs for p in s)
+        # Delete asks first, then removes the track and its points.
+        row.locator('[data-act="delete"]').click()
+        row.locator("[data-no]").click()
+        assert page.locator("#tr-list li[data-track]").count() == 1
+        row.locator('[data-act="delete"]').click()
+        row.locator("[data-yes]").click()
+        page.wait_for_function("!document.querySelector('#tr-list li[data-track]')")
+        assert page.evaluate("window.gisnav.store.getAll('points').then((p) => p.length)") == 0
+        assert track_features(page) == []
+        assert not errors, errors
+        ctx.close()

@@ -141,6 +141,34 @@ every archive. Deleting a stored file showed the "pack is incomplete" message, n
 WebKit cannot write OPFS at all, so the full WebKit run happens on the macOS CI job before each Pages deploy. iOS
 itself is this test.
 
+## H. Tracking test (web viewer, after G)
+
+Recording works only while gisnav is open on screen: iOS stops a web app's position when the phone locks or another
+app is in front. That time is drawn as a thin dashed line, never as a path taken.
+
+1. Outdoors, GPS on. Tap **Rec** (under GPS): it turns red ("● Rec"). Walk or drive for about 5 minutes.
+2. Lock the phone for 2 minutes while moving, then unlock and reopen gisnav: Rec is still red, and the locked time is
+   a thin dashed line.
+3. Force quit gisnav while Rec is on, reopen it: the same track continues.
+4. Tap **Rec** to stop. **Tracks**: the track shows distance (nm), duration and points. Rename it, change its colour,
+   tap **Hide all past tracks**, then show it again. Force quit and reopen: the hidden/shown state stays.
+5. **GPX** (or **Share GPX**): save the file to Files and open it, or AirDrop it to the laptop.
+6. Optional: tick **Keep screen awake** and leave the phone untouched for 3 minutes: the screen should stay on.
+7. Record, and send it to the main session:
+
+   | item | result |
+   | --- | --- |
+   | track draws live while walking (yes/no) | |
+   | after a 2-minute lock: dashed gap, recording resumed (yes/no) | |
+   | after force quit: same track resumed (yes/no) | |
+   | distance looks right (nm shown vs. known route) | |
+   | show/hide, colour, rename, hide all: work and persist (yes/no) | |
+   | GPX: which button worked (GPX / Share GPX), file opens elsewhere (yes/no) | |
+   | Keep screen awake works in the Home Screen app (yes/no) | |
+
+Headless result on the laptop (2026-11-29): tests/test_viewer.py::test_tracking_logging_gaps_persistence_and_gpx
+(Chromium, mocked GPS) covers logging, the gap line, resume after reload, persistence, GPX contents and delete.
+
 ## Troubleshooting
 
 - **List packs fails** from the Pages app: is the server running (B), on the same network? Open
