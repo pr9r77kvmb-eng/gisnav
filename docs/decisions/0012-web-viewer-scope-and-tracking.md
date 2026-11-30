@@ -1,5 +1,5 @@
 # 0012 Web viewer scope and tracking
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-29)
 Date: 2026-11-29
 
 ## Context

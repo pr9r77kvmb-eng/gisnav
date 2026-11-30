@@ -1,5 +1,5 @@
 # 0017 Imagery scope: shallow water and lakes only, no land imagery
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-29)
 Date: 2026-11-29
 
 ## Context

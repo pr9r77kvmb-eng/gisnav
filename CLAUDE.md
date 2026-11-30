@@ -9,7 +9,7 @@
 - Free only: no paid services, no paid SDKs, no paywalled data. Never create accounts or request API keys; tell the owner what to sign up for.
 - No disclaimers: the owner removed every "Not for navigation" label and safety disclaimer from both apps and the
   packs on 2026-11-29 (personal use; decision 0013). Do not add them back. Keep source attribution (licence requirement).
-- Data quarantine: raw downloads in data/raw/<source>/ (cached), intermediates in data/work/, packs in packs/<region>/. data/ and packs/ are git-ignored. Never commit data, keys or credentials.
+- Data quarantine: raw downloads in data/raw/<source>/ (cached), intermediates in data/work/, packs in packs/<region>/. data/ and packs/ are git-ignored. Never commit data, keys or credentials. Release assets are published by the owner from packs/_dist (decision 0014, GitHub Releases); nothing under data/ or packs/ is committed.
 - Budget guard: stop and ask before any single download over 20 GB, total Phase 0 downloads over 100 GB, or free disk under 150 GB.
 - No admin installs (WSL2, system services) or reboots without asking the owner.
 - The LAN server binds to the local network only: no port forwarding, no tunnels, no internet exposure.

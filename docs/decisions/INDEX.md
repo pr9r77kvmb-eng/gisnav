@@ -12,10 +12,10 @@
 | 0008 | [Land/water mask](0008-land-water-mask.md) | ACCEPTED | 2026-11-28 |
 | 0009 | [Terrain resolution and encoding](0009-terrain-resolution-and-encoding.md) | ACCEPTED | 2026-11-28 |
 | 0010 | [Position source priority](0010-position-source-priority.md) | ACCEPTED | 2026-11-28 |
-| 0011 | [Web viewer offline: packs in OPFS, shell-only service worker, GitHub Pages origin](0011-web-viewer-offline-storage.md) | PROPOSED | 2026-11-29 |
-| 0012 | [Web viewer scope and tracking](0012-web-viewer-scope-and-tracking.md) | PROPOSED | 2026-11-29 |
-| 0013 | [Remove "Not for navigation" disclaimers; pack format 0.2.0](0013-remove-disclaimers.md) | PROPOSED | 2026-11-29 |
-| 0014 | [Pack hosting on GitHub Releases (amends 0004)](0014-pack-hosting-on-github-releases.md) | PROPOSED | 2026-11-29 |
-| 0015 | [USGS topo visual style and trail priority](0015-usgs-topo-style-and-trail-priority.md) | PROPOSED | 2026-11-29 |
-| 0016 | [POI and label de-duplication thresholds](0016-poi-and-label-deduplication.md) | PROPOSED | 2026-11-29 |
-| 0017 | [Imagery scope: shallow water and lakes only, no land imagery](0017-imagery-scope-water-only.md) | PROPOSED | 2026-11-29 |
+| 0011 | [Web viewer offline: packs in OPFS, shell-only service worker, GitHub Pages origin](0011-web-viewer-offline-storage.md) | ACCEPTED | 2026-11-29 |
+| 0012 | [Web viewer scope and tracking](0012-web-viewer-scope-and-tracking.md) | ACCEPTED | 2026-11-29 |
+| 0013 | [Remove "Not for navigation" disclaimers; pack format 0.2.0](0013-remove-disclaimers.md) | ACCEPTED | 2026-11-29 |
+| 0014 | [Pack hosting on GitHub Releases (amends 0004)](0014-pack-hosting-on-github-releases.md) | ACCEPTED | 2026-11-29 |
+| 0015 | [USGS topo visual style and trail priority](0015-usgs-topo-style-and-trail-priority.md) | ACCEPTED | 2026-11-29 |
+| 0016 | [POI and label de-duplication thresholds](0016-poi-and-label-deduplication.md) | ACCEPTED | 2026-11-29 |
+| 0017 | [Imagery scope: shallow water and lakes only, no land imagery](0017-imagery-scope-water-only.md) | ACCEPTED | 2026-11-29 |

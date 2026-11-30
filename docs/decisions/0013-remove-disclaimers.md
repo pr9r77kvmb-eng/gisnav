@@ -1,5 +1,5 @@
 # 0013 Remove "Not for navigation" disclaimers; pack format 0.2.0
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-29)
 Date: 2026-11-29
 
 ## Context

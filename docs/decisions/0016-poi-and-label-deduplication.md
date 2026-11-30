@@ -1,5 +1,5 @@
 # 0016 POI and label de-duplication thresholds
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-29)
 Date: 2026-11-29
 
 ## Context

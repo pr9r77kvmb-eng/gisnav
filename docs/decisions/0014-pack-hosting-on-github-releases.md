@@ -1,5 +1,5 @@
 # 0014 Pack hosting on GitHub Releases (amends 0004)
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-29)
 Date: 2026-11-29
 
 ## Context

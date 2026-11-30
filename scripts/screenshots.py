@@ -33,6 +33,8 @@ VIEWS = {
     "sf-z13-key-largo+img": ("south-florida", 13, 25.10, -80.43, "day", "full"),
     "gy-z11-tetons-night": ("greater-yellowstone", 11, 43.74, -110.80, "night", "standard"),
     "sf-z12-cutler-bay": ("south-florida", 12.5, 25.58, -80.34, "day", "standard"),
+    # Phase 1 D3: Black Point Channel daybeacons at z11 (aid symbols made smaller up to z11).
+    "sf-z11-black-point": ("south-florida", 11, 25.53, -80.31, "day", "standard"),
 }
 
 

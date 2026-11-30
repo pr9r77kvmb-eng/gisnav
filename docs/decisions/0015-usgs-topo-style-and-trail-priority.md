@@ -1,5 +1,5 @@
 # 0015 USGS topo visual style and trail priority
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-29)
 Date: 2026-11-29
 
 ## Context

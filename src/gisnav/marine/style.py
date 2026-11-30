@@ -58,6 +58,9 @@ PT = ["match", ["geometry-type"], ["Point", "MultiPoint"], True, False]
 ICON_SIZE = ["interpolate", ["linear"], ["zoom"], 6, 0.45, 10, 0.7, 14, 1.0, 17, 1.2]
 # hazards are drawn at every zoom (owner rule), so they are small at overview zooms to keep the chart readable
 HAZARD_SIZE = ["interpolate", ["linear"], ["zoom"], 6, 0.3, 9, 0.42, 11, 0.7, 14, 1.0, 17, 1.2]
+# Aids and lights: smaller up to z11 so a marked channel reads as separate marks, not one band (owner, 2026-11-29,
+# Phase 1 issue D3: Black Point Channel daybeacons merged at z11). From z12 the same sizes as ICON_SIZE.
+AID_SIZE = ["interpolate", ["linear"], ["zoom"], 6, 0.35, 10, 0.5, 11, 0.55, 12, 0.775, 14, 1.0, 17, 1.2]
 
 
 def icon_layout(extra=None, overlap=True):
@@ -154,13 +157,13 @@ def layers(p: dict, palette: str) -> list[dict]:
                       "text-offset": [0, 1.3], "text-optional": True}, filter_=PT, minzoom=12))
     for b in ("bcnlat", "bcnspp", "bcncar", "bcnisd", "boylat", "boyspp", "boysaw", "boycar", "boyisd"):
         L.append(lyr(b, "symbol", b, 920, "Aids to navigation", "base", {},
-                     icon_layout({"icon-anchor": "bottom", "icon-offset": [0, 3]}), filter_=PT))
+                     icon_layout({"icon-anchor": "bottom", "icon-offset": [0, 3], "icon-size": AID_SIZE}), filter_=PT))
         L.append(lyr(f"{b}-label", "symbol", b, 1002, "Aids to navigation", "base", text_paint,
                      {"text-field": ["coalesce", ["get", "label"], ""], "text-font": F_REG, "text-size": 10,
                       "text-anchor": "left", "text-offset": [0.9, -0.6], "text-optional": True}, minzoom=13))
     L += [
         lyr("lights", "symbol", "lights", 930, "Lights", "base", {},
-            icon_layout({"icon-anchor": "bottom-left", "icon-offset": [-2, 2]}), filter_=PT),
+            icon_layout({"icon-anchor": "bottom-left", "icon-offset": [-2, 2], "icon-size": AID_SIZE}), filter_=PT),
         lyr("lights-label", "symbol", "lights", 1003, "Lights", "base", text_paint,
             {"text-field": ["get", "label"], "text-font": F_REG, "text-size": 10, "text-anchor": "left",
              "text-offset": [1.2, 0.4], "text-optional": True}, minzoom=11),
