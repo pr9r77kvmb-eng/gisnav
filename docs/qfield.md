@@ -50,7 +50,12 @@ greater-yellowstone 0.1.9:
   in the same folder (the GeoPackage layers are in it, unstyled and hidden). Copying that folder to QField is the
   test still to do on the iPhone.
 
-south-florida 0.1.15: see report.json once the check finishes (the run is slower: marine layers).
+south-florida 0.1.15: the same results. All 49 GeoPackage layers (land, inland-water, marine) open with features;
+PMTiles open only through OGR (marine: 33 sublayers) and not as rasters; after conversion every archive opens
+(imagery-shallow WebP included) and the land, inland-water, marine and contour styles convert with no warnings:
+depth areas, channels, aids and the shore render as in the web viewer (docs/screenshots/qgis-south-florida.png).
+Soundings and names draw as boxes (the same font limit). topobathy is terrain-RGB (elevation as colours) and is
+not meant to be viewed as an image. The headless check took about 40 min, mostly reading the 80 MB marine.gpkg.
 
 ## Recommendation
 
