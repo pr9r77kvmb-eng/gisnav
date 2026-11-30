@@ -231,6 +231,27 @@ def noaa_keys_items(bbox: list[float]) -> list[dict]:
             for u, g in zip(df["url"], df.geometry)]
 
 
+NOAA_DORIAN = "https://noaa-eri-pds.s3.amazonaws.com/"
+
+
+def noaa_dorian_items(bbox: list[float]) -> list[dict]:
+    """NOAA NGS Hurricane Dorian 2019 Bahamas COGs (public domain, ~25 cm, JPEG q75, EPSG:4326, 1.5' tiles named by
+    their upper-left corner) from the key list cached by the Bahamas research (data/raw/noaa-ngs-storms)."""
+    import re
+    keys = json.loads((paths.DATA / "raw" / "noaa-ngs-storms" / "eri-dorian-bahamas-keys.json").read_text("utf-8"))
+    out, w, s, e, n = [], *bbox
+    for flight, ks in sorted(keys.items()):
+        for k, _size in ks:
+            m = re.search(r"C(\d{3})(\d{2})(\d{2})w(\d{2})(\d{2})(\d{2})n", k)
+            lon = -(int(m[1]) + int(m[2]) / 60 + int(m[3]) / 3600)
+            lat = int(m[4]) + int(m[5]) / 60 + int(m[6]) / 3600
+            g = shapely.box(lon, lat - 0.025, lon + 0.025, lat)
+            if g.intersects(shapely.box(w, s, e, n)):
+                out.append({"id": Path(k).stem, "href": NOAA_DORIAN + k, "flight": flight,
+                            "geometry": shapely.geometry.mapping(g)})
+    return out
+
+
 # Block sources (decision 0019): NAIP newest year (the main layers), NAIP 2021 and the NOAA 2019 Keys mosaic (gap-fill).
 SOURCES = {
     "naip": {"fetch": lambda b: stac.latest_items(b), "token": True, "log_id": S.SOURCE,
@@ -239,6 +260,8 @@ SOURCES = {
                  "label": "NAIP 2021 COG windows (Planetary Computer)", "cache": "naip2021-items"},
     "noaa2019": {"fetch": noaa_keys_items, "token": False, "log_id": "noaa-ngs-2019-keys",
                  "label": "NOAA NGS 2019 Florida Keys COG windows (coastalimagery blob)", "cache": "noaa2019-items"},
+    "noaa-dorian": {"fetch": noaa_dorian_items, "token": False, "log_id": "noaa-ngs-dorian-2019",
+                    "label": "NOAA NGS Hurricane Dorian 2019 COG windows (noaa-eri-pds)", "cache": "noaa-dorian-items"},
 }
 
 
