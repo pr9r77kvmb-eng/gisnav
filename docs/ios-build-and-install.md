@@ -9,7 +9,10 @@ not push; you run every step here.
 You need: a free GitHub account (sign up at https://github.com/signup if you have none), your Apple ID (free), the
 iPhone, its USB cable, this laptop.
 
-## 1. Create a private GitHub repo and push (one time)
+## 1. Create the GitHub repo and push (one time; done)
+
+Done on 2026-11-28: the repo is https://github.com/pr9r77kvmb-eng/gisnav, made public the same day (decision 0006).
+The steps are kept for reference; a new repo would be created the same way.
 
 1. On https://github.com/new: Repository name `gisnav` (any name), **Private**, and do **not** add a README,
    .gitignore or licence (the repo must start empty). Click **Create repository**.
@@ -64,9 +67,18 @@ Install:
 6. Open GisNav. iOS asks for Location ("While Using the App") and, at the first sync or NMEA connection, Local
    Network: tap **Allow** for both.
 
-## 4. Set up SideStore for 7-day refresh on the phone
+## 4. Weekly re-sign (current method) and SideStore (not working at present)
 
-Sideloadly can re-sign from the PC, but only with the laptop at hand. SideStore re-signs on the iPhone itself.
+**Current method (since 2026-11-28): re-sign with Sideloadly every week.** SideStore sign-in fails with Apple HTTP 503
+(SideStore issue #1745, seen since 2026-11-20). Until that is fixed:
+1. Within 7 days of the last install, connect the iPhone to the laptop and repeat section 3, steps 1-3, with the newest
+   `GisNav-unsigned.ipa` (or the same one). Keep the bundle id `local.gisnav.offline` (the default): Sideloadly then
+   replaces the app in place and the stored packs stay.
+2. The current install expires about 2026-12-06. A new IPA (built by the ios-build workflow after a push) is installed
+   the same way.
+
+SideStore, for when issue #1745 is fixed: Sideloadly re-signs only with the laptop at hand; SideStore re-signs on the
+iPhone itself.
 1. Laptop: install **iloader** (https://iloader.app, Windows MSI). It needs iTunes (step 3.1).
 2. iPhone: install **LocalDevVPN** from the App Store (https://apps.apple.com/app/localdevvpn/id6755608044), open it,
    **Connect**, allow the VPN configuration.
@@ -95,14 +107,15 @@ Sideloadly can re-sign from the PC, but only with the laptop at hand. SideStore 
   (docs/qfield.md).
 - A paid Apple Developer account (USD 99/year) gives 1-year signing; it is outside the free-only rule.
 
-## 6. GitHub Actions minutes budget
+## 6. GitHub Actions minutes
 
 - Private repo on GitHub Free: USD 12 of Actions compute a month is included; macOS runners cost USD 0.062 a minute
   (Linux 0.006), so about **190 macOS minutes a month**, about 10-15 builds at 10-20 minutes each (estimate). Without
   a payment method, builds simply stop when the allowance is used up; nothing is charged. Artifact storage: 500 MB
   included; the 14-day retention keeps IPAs within it.
-- Public repo: standard GitHub-hosted runners are free and unlimited for this use. Public means anyone can read the
-  code (no data, keys or certificates are in the repo). Your choice; private is the default here.
+- Public repo (this repo, public since 2026-11-28, decision 0006): standard GitHub-hosted runners are free and
+  unlimited for this use, macOS included. Anyone can read the code; no data, keys or certificates are in the repo.
+  The private-repo budget above applies only if the repo is made private again.
 - To save minutes: the build runs only on pushes that touch `ios/` or the workflow, and a newer push cancels a
   running build of the same branch. Use **Run workflow** when you just want a fresh IPA.
 
