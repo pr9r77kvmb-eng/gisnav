@@ -702,12 +702,9 @@ def test_route_planner_follows_trails_and_matches_scipy(packs, browser, tmp_path
     leg; undo, reload persistence, save as track and GPX work; a pack without the file says so."""
     import json as _json
 
-    from test_routing import nearest_node, ramp_dem, scipy_shortest, synthetic
-
-    from gisnav import routing
-    g = routing.from_lines(synthetic(), ramp_dem, log=lambda m: None)
-    a, b = nearest_node(g, -80.28, 25.54), nearest_node(g, -80.255, 25.55)
-    _, want = scipy_shortest(g, a, b)
+    # graph and scipy's answer from tests/test_routing.py (kept current by test_viewer_fixture_is_current)
+    fx = _json.loads((Path(__file__).parent / "fixtures" / "routing-synthetic.json").read_text(encoding="utf-8"))
+    g, want = fx["graph"], fx["scipy_length_m"]
     app = serve.create_app(packs_dir=packs)
     with Server(app) as srv:
         ctx = browser.new_context(viewport={"width": 1000, "height": 700}, accept_downloads=True)

@@ -159,3 +159,22 @@ def test_pack_graph_connectivity(region):
     assert routing.PATH in {x["path"] for x in m["files"]}
     st = json.loads(f.read_text())["stats"]
     assert st["largest_component_km_share"] > 0.8, st
+
+
+FIXTURE = paths.REPO / "tests" / "fixtures" / "routing-synthetic.json"
+
+
+def fixture_data():
+    """The synthetic graph and scipy's answer, for the browser test (the CI viewer job has no geopandas or scipy)."""
+    g = routing.from_lines(synthetic(), ramp_dem, log=lambda m: None)
+    a, b = nearest_node(g, -80.28, 25.54), nearest_node(g, -80.255, 25.55)
+    return {"graph": g, "from": [-80.28, 25.54], "to": [-80.255, 25.55], "scipy_length_m": scipy_shortest(g, a, b)[1]}
+
+
+def test_viewer_fixture_is_current():
+    """tests/fixtures/routing-synthetic.json equals a fresh build; regenerate with
+    python -c "import json, test_routing as t; json.dump(t.fixture_data(), open(t.FIXTURE, 'w'))" (from tests/)."""
+    want = json.loads(json.dumps(fixture_data()))
+    got = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert got["graph"]["edges"] == want["graph"]["edges"] and got["graph"]["nodes"] == want["graph"]["nodes"]
+    assert abs(got["scipy_length_m"] - want["scipy_length_m"]) < 1e-6
