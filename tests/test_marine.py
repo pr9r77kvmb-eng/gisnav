@@ -274,22 +274,22 @@ def _merc(c):
     return np.c_[R_MERC * np.radians(c[:, 0]), R_MERC * np.log(np.tan(np.pi / 4 + np.radians(c[:, 1]) / 2))]
 
 
-def _raw_hazards() -> list:
-    """Expected hazards, read straight from the raw .000 cells with OGR (independent of gisnav.marine):
-    every WRECKS / OBSTRN / UWTROC whose representative point lies in the region box and is not strictly inside
-    the M_COVR CATCOV=1 coverage of a cell of a finer band; then merged within 30 m, finest band first.
-    Returns [(class, band, cell, geometry_lonlat, rep_point)]."""
-    if _RAW_HAZ:
-        return _RAW_HAZ
-    import math
-    from collections import defaultdict
+AID_CLASSES = ("BOYLAT", "BOYCAR", "BOYSAW", "BOYSPP", "BOYISD", "BCNLAT", "BCNCAR", "BCNSPP", "BCNISD", "LIGHTS")
+_RAW: dict = {}
 
+
+def _raw_cells() -> dict:
+    """One pass over the raw .000 cells with OGR (independent of gisnav.marine), cached:
+    {"cov": [(band, M_COVR CATCOV=1 union)], "feats": [(class, band, cell, geometry_lonlat, rep_point)]} for the
+    hazard and aid classes whose representative point lies in the region box."""
+    if _RAW:
+        return _RAW
     from osgeo import gdal
     from shapely import wkb
     gdal.UseExceptions()
     w, s, e, n = regions.get(REGION).box.bbox
     reg = box(w, s, e, n)
-    cov, haz = [], []
+    cov, feats = [], []
     for f in sorted(RAW_CELLS.glob("*/ENC_ROOT/*/*.000")):
         name, band = f.stem, int(f.stem[2])
         ds = gdal.OpenEx(str(f), gdal.OF_VECTOR, open_options=["SPLIT_MULTIPOINT=ON", "RETURN_PRIMITIVES=OFF",
@@ -303,7 +303,7 @@ def _raw_hazards() -> list:
             u = shapely.union_all(shapely.make_valid(np.asarray(polys, dtype=object)))
             shapely.prepare(u)
             cov.append((band, u))
-        for cls in HAZ_CLASSES:
+        for cls in HAZ_CLASSES + AID_CLASSES:
             lyr = ds.GetLayerByName(cls)
             for ft in (lyr or []):
                 g = ft.GetGeometryRef()
@@ -314,9 +314,24 @@ def _raw_hazards() -> list:
                     continue
                 rep = geom if geom.geom_type == "Point" else geom.representative_point()
                 if reg.covers(rep):
-                    haz.append((cls, band, name, geom, rep))
+                    feats.append((cls, band, name, geom, rep))
         del ds
-    assert len(cov) > 100 and haz, f"raw ENC cells not found under {RAW_CELLS}"
+    assert len(cov) > 100 and feats, f"raw ENC cells not found under {RAW_CELLS}"
+    _RAW.update(cov=cov, feats=feats)
+    return _RAW
+
+
+def _raw_hazards() -> list:
+    """Expected hazards from the raw cells: every WRECKS / OBSTRN / UWTROC whose representative point lies in the
+    region box and is not strictly inside the M_COVR CATCOV=1 coverage of a cell of a finer band; then merged
+    within 30 m, finest band first. Returns [(class, band, cell, geometry_lonlat, rep_point)]."""
+    if _RAW_HAZ:
+        return _RAW_HAZ
+    import math
+    from collections import defaultdict
+    raw = _raw_cells()
+    cov = raw["cov"]
+    haz = [h for h in raw["feats"] if h[0] in HAZ_CLASSES]
     kept = [h for h in haz if not any(cb > h[1] and cg.contains(h[4]) for cb, cg in cov)]
     kept.sort(key=lambda h: -h[1])
     grid, out = defaultdict(list), []
@@ -430,3 +445,183 @@ def test_manifest_part_cells_match_schema_and_dsid():
         assert int(r["name"][2]) == r["band"]
         if r["dsid"].get("DSID_INTU"):
             assert int(r["dsid"]["DSID_INTU"]) == r["band"], r["name"]
+
+
+# ---------------------------------------------------------------- one band per location: aids and lines (Phase 1 D3)
+
+AID_LAYERS = tuple(c.lower() for c in AID_CLASSES)
+LINE_LAYERS = ("coalne", "depcnt", "navlne", "rectrc", "cblsub", "cblohd", "pipsol")
+GOULDS = (-80.36, 25.50, -80.28, 25.56)       # Goulds Canal / Black Point Channel, where D3 was seen
+_SHOW: dict = {}
+
+
+def _show_regions_merc(z: int) -> dict:
+    """band -> area (EPSG:3857) where decision 0003 draws that band at zoom z, from the raw M_COVR coverage: the
+    highest preferred band that covers a location, else the nearest finer one. Written here from the rule, not
+    with gisnav.marine.bands; only the band_zoom table is read from the config."""
+    from collections import defaultdict
+    maxband = next(int(b) for b, (z0, z1) in bands.config()["band_zoom"].items() if z0 <= z <= z1)
+    if maxband in _SHOW:
+        return _SHOW[maxband]
+    by = defaultdict(list)
+    for b, g in _raw_cells()["cov"]:
+        by[b].append(g)
+    present = sorted(by)
+    stack = [b for b in reversed(present) if b <= maxband] + [b for b in present if b > maxband]
+    reg = box(*regions.get(REGION).box.bbox)
+    out, taken = {}, shapely.Polygon()
+    for b in stack:
+        c = shapely.union_all(by[b]).intersection(reg)
+        r = c.difference(taken)
+        if not r.is_empty:
+            out[b] = shapely.transform(r, _merc)
+            shapely.prepare(out[b])
+        taken = shapely.union_all([taken, c])
+    _SHOW[maxband] = out
+    return out
+
+
+def _tile_features(z: int, bbox, layers) -> dict:
+    """{layer: [(band, cell, (N, 2) EPSG:3857 coords, is_line)]} for the tiles over bbox at zoom z."""
+    import gzip
+
+    import mapbox_vector_tile as mvt
+    import mercantile
+    from pmtiles.reader import MmapSource, Reader
+    out = {n: [] for n in layers}
+    with PM.open("rb") as f:
+        rd = Reader(MmapSource(f))
+        for t in mercantile.tiles(*bbox, zooms=[z]):
+            d = rd.get(z, t.x, t.y)
+            if not d:
+                continue
+            d = gzip.decompress(d) if d[:2] == b"\x1f\x8b" else d
+            tile = mvt.decode(d, default_options={"y_coord_down": True})
+            b = mercantile.xy_bounds(t.x, t.y, z)
+            for name in layers:
+                L = tile.get(name)
+                if not L:
+                    continue
+                ext = L.get("extent", 4096)
+                for feat in L["features"]:
+                    g = feat["geometry"]
+                    parts = {"Point": [[g["coordinates"]]], "MultiPoint": [g["coordinates"]],
+                             "LineString": [g["coordinates"]], "MultiLineString": g["coordinates"]}.get(g["type"])
+                    if parts is None:
+                        continue
+                    for part in parts:
+                        a = np.asarray(part, dtype=float).reshape(-1, 2)
+                        xy = np.c_[b.left + (b.right - b.left) * a[:, 0] / ext,
+                                   b.top - (b.top - b.bottom) * a[:, 1] / ext]
+                        out[name].append((int(feat["properties"]["band"]), feat["properties"].get("cell"), xy,
+                                          "Line" in g["type"]))
+    return out
+
+
+def _layer_zooms() -> dict:
+    from pmtiles.reader import MmapSource, Reader
+    with PM.open("rb") as f:
+        md = Reader(MmapSource(f)).metadata()
+    return {v["id"]: (v.get("minzoom", 0), v.get("maxzoom", 99)) for v in md.get("vector_layers", [])}
+
+
+def _lonlat(P):
+    P = np.asarray(P, dtype=float).reshape(-1, 2)
+    return [(round(float(np.degrees(x / R_MERC)), 6), round(float(np.degrees(2 * np.arctan(np.exp(y / R_MERC))
+                                                                           - np.pi / 2)), 6)) for x, y in P]
+
+
+def _one_band_report(z: int, bbox) -> dict:
+    """Every aid and line in the tiles at zoom z (inside bbox) must come from the band that 0003 assigns to its
+    location (points: the point; lines: each segment midpoint). Then the same object can never be drawn from two
+    bands at one location, whatever its LNAM or charted position in each cell. Locations within `tol` of a band
+    boundary are not judged (clipping and tile quantisation move them). Also: every raw aid whose own band is the
+    band drawn at its location is in the tiles (same class, within max(10 m, 2 tile units))."""
+    import math
+
+    from scipy.spatial import cKDTree
+    unit = 2 * math.pi * R_MERC / 2 ** z / bands.config()["mvt_extent"]
+    tol = max(5.0, 3 * unit)
+    show = _show_regions_merc(z)
+    boundaries = {b: g.boundary for b, g in show.items()}
+    for g in boundaries.values():
+        shapely.prepare(g)
+    w, s, e, n = bbox
+    (x0, y0), (x1, y1) = _merc([[w, s], [e, n]])
+    zooms = _layer_zooms()
+    feats = _tile_features(z, bbox, AID_LAYERS + LINE_LAYERS)
+    report = {"z": z, "checked": {}, "wrong_band": {}, "near_seam": 0, "missing_aids": [], "aids_expected": 0}
+
+    def expected(P):
+        exp = np.zeros(len(P), dtype=int)
+        for b, g in show.items():
+            exp[shapely.contains_xy(g, P[:, 0], P[:, 1])] = b
+        return exp
+
+    def near_boundary(P):
+        pts = shapely.points(P)
+        near = np.zeros(len(P), dtype=bool)
+        for g in boundaries.values():
+            near |= shapely.dwithin(g, pts, tol)
+        return near
+
+    tile_pts = {}
+    for name, items in feats.items():
+        P, B, C = [], [], []
+        for band, cell, xy, is_line in items:
+            q = (xy[1:] + xy[:-1]) / 2 if is_line and len(xy) > 1 else xy
+            P.append(q)
+            B += [band] * len(q)
+            C += [cell] * len(q)
+        if not P:
+            continue
+        P, B, C = np.vstack(P), np.asarray(B), np.asarray(C, dtype=object)
+        inside = (P[:, 0] > x0 + tol) & (P[:, 0] < x1 - tol) & (P[:, 1] > y0 + tol) & (P[:, 1] < y1 - tol)
+        P, B, C = P[inside], B[inside], C[inside]
+        if name in AID_LAYERS:
+            tile_pts[name] = P
+        exp = expected(P)
+        bad = np.flatnonzero(exp != B)
+        if len(bad):
+            near = near_boundary(P[bad])
+            report["near_seam"] += int(near.sum())
+            bad = bad[~near]
+        report["checked"][name] = len(P)
+        if len(bad):
+            report["wrong_band"][name] = (len(bad), [(C[i], int(B[i]), int(exp[i])) for i in bad[:5]],
+                                          _lonlat(P[bad[:5]]))
+    # Completeness of aids (the classes the tiles carry at this zoom).
+    raw = [h for h in _raw_cells()["feats"] if h[0] in AID_CLASSES and h[0].lower() in zooms
+           and zooms[h[0].lower()][0] <= z <= zooms[h[0].lower()][1] and w <= h[4].x <= e and s <= h[4].y <= n]
+    if raw:
+        R = _merc([[h[4].x, h[4].y] for h in raw])
+        inside = (R[:, 0] > x0 + tol) & (R[:, 0] < x1 - tol) & (R[:, 1] > y0 + tol) & (R[:, 1] < y1 - tol)
+        exp = expected(R)
+        own = np.array([h[1] for h in raw])
+        cand = np.flatnonzero((exp == own) & inside)
+        cand = cand[~near_boundary(R[cand])] if len(cand) else cand
+        report["aids_expected"] = len(cand)
+        trees = {k: cKDTree(v) for k, v in tile_pts.items() if len(v)}
+        lim = max(10.0, 2 * unit)
+        for i in cand:
+            tr = trees.get(raw[i][0].lower())
+            if tr is None or tr.query(R[i])[0] > lim:
+                report["missing_aids"].append((raw[i][0], raw[i][2], round(raw[i][4].x, 6), round(raw[i][4].y, 6)))
+    return report
+
+
+@pytest.mark.slow
+@needs_pack
+@pytest.mark.skipif(not RAW_CELLS.exists(), reason="raw ENC cells not downloaded")
+@pytest.mark.parametrize("area", ["goulds", "region"])
+@pytest.mark.parametrize("z", [6, 8, 10, 11, 12, 14])
+def test_aids_and_lines_one_band_per_location(z, area):
+    """Decision 0003 for aids (buoys, beacons, lights) and lines (coastline, contours, nav lines, tracks, cables,
+    pipes): at each zoom every location shows one band only, and no aid of that band is lost. Checked against the
+    raw .000 cells, first on the Goulds Canal channel (Phase 1 issue D3), then on the whole region."""
+    bbox = GOULDS if area == "goulds" else regions.get(REGION).box.bbox
+    r = _one_band_report(z, bbox)
+    print(f"\nz{z} {area}: checked {r['checked']}, near seam {r['near_seam']}, aids expected {r['aids_expected']}")
+    assert not r["wrong_band"], f"z{z} {area}: features from a band 0003 does not draw there: {r['wrong_band']}"
+    assert not r["missing_aids"], (f"z{z} {area}: {len(r['missing_aids'])} of {r['aids_expected']} raw aids missing "
+                                   f"from the tiles: {r['missing_aids'][:5]}")
