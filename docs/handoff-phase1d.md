@@ -83,6 +83,11 @@ data/work/greater-yellowstone/imagery/water-pilot-teton-jackson.json, water-esti
 - Viewer shell changes: add new files to SHELL in sw.js and run scripts/stamp_sw.py (a test checks it).
 - Python writes on Windows: use open(..., newline="\n") or the Edit tool; Path.write_text turns \n into CRLF.
 - The Planetary Computer SAS token expires (403 after about 45 min): water.Vrt rebuilds it every 20 min and on 403.
+- Full builds use water.BlockSource: a small VRT per block over the 1-4 NAIP quads that touch it (quad list cached in
+  data/work/<region>/imagery/naip-items-<region>.json, no token). A region-wide VRT (about 2,000 GY quads) took longer
+  to build than the token lives. Measured: 9 SF blocks at z17 from the overview in 29 s with 3 workers.
+- Viewer CI (viewer-pages) has no geopandas/shapely/scipy: browser tests read fixtures (routing-synthetic.json).
+  The run for 03b7471 failed on that and did not deploy; 982180f fixes it and is NOT pushed yet.
 
 Follow the session-handoff rule in C:\Users\Pierre\Desktop\Claude\CLAUDE.md again: plan at 350k, target 400k, write
 docs/handoff-phase1e.md at the target.

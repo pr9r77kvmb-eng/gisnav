@@ -168,14 +168,16 @@ def warp_block(vrt: Path, x: int, y: int, z: int, out: Path, region_id: str, ovr
     return {"bytes": nbytes, "requests": nreq, "seconds": round(time.time() - t0, 1)}
 
 
-def warp_retry(vrt: "Vrt", *args, **kw) -> dict:
-    """warp_block; on HTTP 403 (expired SAS token) rebuild the VRT with a new token and try once more."""
+def warp_retry(vrt, x: int, y: int, *args, **kw) -> dict:
+    """warp_block; on HTTP 403 (expired SAS token) rebuild the VRT with a new token and try once more.
+    `vrt` is a Vrt (one VRT for a sub-box: pilots) or a BlockSource (a small VRT per block: full builds)."""
+    get = (lambda fresh: vrt.for_block(x, y, fresh)) if isinstance(vrt, BlockSource) else vrt.get
     try:
-        return warp_block(vrt.get(), *args, **kw)
+        return warp_block(get(False), x, y, *args, **kw)
     except RuntimeError as e:
         if "403" not in str(e):
             raise
-        return warp_block(vrt.get(fresh=True), *args, **kw)
+        return warp_block(get(True), x, y, *args, **kw)
 
 
 def render(arr: np.ndarray, x: int, y: int, zmax: int, geom3857) -> dict[int, dict]:
@@ -218,6 +220,48 @@ class Vrt:
                 self.path, self.meta = S.build_vrt(self.region_id, self.name, self.bbox, "")
                 self.made = time.time()
             return self.path
+
+
+class BlockSource:
+    """Per-block NAIP VRTs for a whole region. A region-wide VRT (about 2,000 quads in GY) takes longer to build
+    (one header read per quad) than the SAS token lives; a block needs only the 1-4 quads that touch it.
+    The quad list is cached per region without a token; the token is shared and renewed every VRT_MAX_AGE_S."""
+
+    def __init__(self, region_id: str, bbox: list[float], tmp: Path):
+        self.region_id, self.tmp = region_id, tmp
+        cache = workdir(region_id) / f"naip-items-{region_id}.json"
+        if cache.exists():
+            items = json.loads(cache.read_text(encoding="utf-8"))
+        else:
+            items = [{"id": i["id"], "href": i["href"], "geometry": i["geometry"]} for i in stac.latest_items(bbox)]
+            cache.write_text(json.dumps(items), encoding="utf-8")
+        self.items = items
+        self.geoms = [shape(i["geometry"]) for i in items]
+        self.tree = shapely.STRtree(self.geoms)
+        self.token, self.made = None, 0.0
+        self.lock = threading.Lock()
+
+    def _token(self, fresh: bool) -> str:
+        with self.lock:
+            if fresh or self.token is None or time.time() - self.made > VRT_MAX_AGE_S:
+                self.token, self.made = stac.sas_token(), time.time()
+            return self.token
+
+    def for_block(self, x: int, y: int, fresh: bool = False) -> Path:
+        box = shapely.box(*T.tile_lonlat_bbox(BLOCK_Z, x, y))
+        hit = [self.items[i] for i in self.tree.query(box, predicate="intersects")]
+        if not hit:
+            raise RuntimeError(f"no NAIP quad touches block {x}/{y}")
+        tok = self._token(fresh)
+        lst = self.tmp / f"{x}-{y}.txt"
+        vrt = self.tmp / f"{x}-{y}.vrt"
+        lst.write_text("\n".join(stac.vsi(i["href"], tok) for i in sorted(hit, key=lambda i: i["id"])), encoding="utf-8")
+        try:
+            gdalio.run("gdalbuildvrt", ["-overwrite", "-q", "-b", "1", "-b", "2", "-b", "3", "-input_file_list", str(lst),
+                                        str(vrt)])
+        finally:
+            lst.unlink(missing_ok=True)    # holds the token
+        return vrt
 
 
 # ---------------------------------------------------------------- pilot
@@ -412,8 +456,8 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
     todo = [b for b in todo_all if b not in done][:max_blocks]
     log(f"{name}: {len(todo_all)} blocks, {len(done)} done, {len(todo)} to render")
-    vrt = Vrt(region_id, bbox, name)
     tmp = Path(tempfile.mkdtemp(prefix="gisnav-water-", dir=wd))
+    vrt = BlockSource(region_id, bbox, tmp)
 
     def one(b):
         x, y = b
@@ -421,12 +465,11 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
         w = warp_retry(vrt, x, y, zmax, f, region_id, ovr=ovr)
         lv = render(S.read_rgba(f), x, y, zmax, g3857)
         f.unlink(missing_ok=True)
+        (tmp / f"{x}-{y}.vrt").unlink(missing_ok=True)
         enc = {(z, tx, ty): encode(t, quality) for z, tt in lv.items() for (tx, ty), t in tt.items()}
         base = {k: _png(t) for k, t in lv[BLOCK_Z].items()}
         return b, w, enc, base, covered_km2(lv[zmax], zmax)
 
-    if todo:
-        vrt.get()   # build once before the threads share it
     t0 = time.time()
     with cf.ThreadPoolExecutor(workers) as ex:
         for i, (b, w, enc, base, km2) in enumerate(ex.map(one, todo)):
