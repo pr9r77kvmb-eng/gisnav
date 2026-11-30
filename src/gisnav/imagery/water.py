@@ -63,9 +63,9 @@ def inland_water(region_id: str, min_km2: float = MIN_WATER_KM2, bbox: list[floa
     return shapely.make_valid(unary_union(w.geometry.values)) if len(w) else shapely.Polygon()
 
 
-def water_mask(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2, log=print):
-    """Union of the region's water imagery masks inside bbox (EPSG:4326)."""
-    parts = [inland_water(region_id, min_km2, bbox)]
+def water_mask(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2, log=print, inland: bool = True):
+    """Union of the region's water imagery masks inside bbox (EPSG:4326). inland=False: SF shallow mask only."""
+    parts = [inland_water(region_id, min_km2, bbox)] if inland else []
     if region_id == "south-florida":
         from . import shallow as SH
         full = workdir(region_id) / "shallow-mask-south-florida.gpkg"
@@ -397,13 +397,15 @@ def _unpng(b: bytes) -> np.ndarray:
 
 def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: int | None = None,
                min_km2: float = MIN_WATER_KM2, workers: int = 3, tag: str = "", log=print,
-               max_blocks: int | None = None) -> dict:
-    """Render every water block in bbox into the SQLite store (resumable), then pyramid and PMTiles parts."""
+               max_blocks: int | None = None, ovr: str | None = None, inland: bool = True) -> dict:
+    """Render every water block in bbox into the SQLite store (resumable), then pyramid and PMTiles parts.
+
+    ovr: NAIP overview level to read ("1" = 1.2 m for a z17 cap, decision 0017 amendment); None = GDAL's choice."""
     zmax = zmax or ZMAX[region_id]
     wd = workdir(region_id)
     name = f"water-{region_id}{tag}-q{quality}"
     db = _store(wd / f"{name}.sqlite")
-    mask = water_mask(region_id, bbox, min_km2, log)
+    mask = water_mask(region_id, bbox, min_km2, log, inland=inland)
     g4326 = mask.intersection(naip_footprint(region_id, bbox))
     g3857 = Pieces(to3857(g4326))
     todo_all = blocks(g4326)
@@ -416,7 +418,7 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     def one(b):
         x, y = b
         f = tmp / f"{x}-{y}.tif"
-        w = warp_retry(vrt, x, y, zmax, f, region_id)
+        w = warp_retry(vrt, x, y, zmax, f, region_id, ovr=ovr)
         lv = render(S.read_rgba(f), x, y, zmax, g3857)
         f.unlink(missing_ok=True)
         enc = {(z, tx, ty): encode(t, quality) for z, tt in lv.items() for (tx, ty), t in tt.items()}

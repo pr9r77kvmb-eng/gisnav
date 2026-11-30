@@ -47,23 +47,24 @@ data/work/greater-yellowstone/imagery/water-pilot-teton-jackson.json, water-esti
   0.7-4.5 MB/km2); "covered" area may be about 18 % below the mask area (then pack sizes are about 18 % high).
 - Read speed seen: 3-5 MB/s per warp; budget hours accordingly (blocks run 3 in parallel).
 
-## Owner questions asked at the end of this session (defaults in brackets)
-1. Water imagery zoom: [A: SF z17 from the 1.2 m overview + GY z18, min water 0.5 km2, about 73 GB]; B: SF z18 from
-   the 0.6 m overview (about 147 GB with GY, lifts the 100 GB guard); C: z19 as 0017 says (about 490 GB).
-   A or B changes 0017's zoom rule: needs the owner's word (do not assume the default for this one; it is a goal change).
-2. Push the session's commits (adds Route to the Pages viewer; no ios/ change). [yes]
-3. Decision 0018 (route network): accept / edit / reject. [stays PROPOSED until answered]
-4. Planetiler (old task 3): not re-run. Decision 0002 already measured 8x faster at the same size; the land tiles
-   build in 30.6 s now, so no decision depends on it. [drop it]
+## Owner answers (2026-11-29, end of session)
+- Imagery (0017 amendment, recorded in the decision): GY lakes >= 0.5 km2 at z18 full resolution; SF shallow water
+  under 20 ft only (no lakes or rivers) at z17 from NAIP's 1.2 m overview. Pushed: 7e86340..03b7471.
+  Decision 0018 ACCEPTED. Planetiler task dropped (no decision depends on it; see decision 0002's measurement).
+- Open: whether to keep the 87 km2 Atlantic strip north of Biscayne Bay (Haulover to Fort Lauderdale) in the SF
+  shallow imagery. Default: keep it (about 1 GB of reads, 10 MB of pack).
+- GY build started 2026-11-29 in the background: build_full('greater-yellowstone', region bbox, zmax=18, min_km2=0.5,
+  workers=3); log data/work/greater-yellowstone/imagery/water-build.log; store water-greater-yellowstone-q90.sqlite.
+  Resumable: run the same call again to continue.
 
 ## Next tasks (numbered; each ends at a natural break with its check)
 1. Read the owner's answers (below) and record them in phase1-issues.md and the decisions they touch.
-2. On the owner's imagery answer: wire water.build_full into a pipeline step (imagery.water) with the chosen zoom
-   (z17 from overview = warp at z17 with ovr "1"; add a `ovr` parameter to build_full/warp_block, and drop z18/z19),
-   min water km2, q90; manifest part (layers from write_parts, sources naip with vintage per state; notes: no-imagery
-   gaps); style: one raster layer per part in the Imagery group, off by default. Run GY first (smaller), then SF;
-   both resumable (SQLite store in data/work/<region>/imagery/water-<region>-q90.sqlite). Check: packs rebuild,
-   test_packs passes, screenshots at Jenny Lake and Biscayne.
+2. Imagery build (0017 amendment). GY: finish/resume the build above, then W.write_parts(db, "imagery-lakes", ...).
+   SF: build_full('south-florida', region bbox, zmax=17, ovr="1", inland=False, workers=3) (about 6,986 blocks, about
+   34 GB of reads), then write_parts(db, "imagery-shallow", ...). Then a pipeline step (imagery.water) that writes the
+   manifest part (layers from write_parts; source naip with vintage per state; note the no-imagery gaps) and the
+   style (one raster layer per part in the Imagery group, off by default; replaces the biscayne demo layer). Check:
+   packs rebuild, test_packs passes, screenshots at Jenny Lake and Biscayne.
 3. Gap-fill checkpoint (addendum C2, D4): open the NOAA tile indexes (tileindex zips; see
    data/work/south-florida/imagery/gapfill-sources.md), measure coverage % of naip-gap-south-florida.gpkg per source,
    whether the tiles are COGs with overviews, and the read size at the chosen zoom; confirm the 2019 Keys licence
