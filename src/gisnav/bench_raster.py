@@ -202,9 +202,201 @@ def bench_s2(workers: int = 20, log=print) -> Path:
     return out
 
 
+# ---------------------------------------------------------------- report (options a-h)
+
+# Variant chosen per zoom for each layer selection. NOAA = the free high-res layer, z15-19 (Hope Town);
+# S2 = Sentinel-2, z8-14 (northern Exumas). "base" is the reference every % change is taken against.
+SELECT = {
+    "noaa": {"base": lambda z: "B0", "a": lambda z: "P123", "b": lambda z: "P12" if z >= 18 else "P123"},
+    "s2": {"base": lambda z: "B0", "a": lambda z: "P1234", "b": lambda z: "P1234"},
+}
+JOIN_VAR = {"noaa": "P123", "s2": "P1234"}
+
+
+def load_rows(src: str) -> tuple[list[dict], list[dict]]:
+    """(256 px tile rows, 512 px join rows) of one source."""
+    tiles, joins = [], []
+    with (BENCH / f"rows-{src}.jsonl").open(encoding="utf-8") as f:
+        for line in f:
+            r = json.loads(line)
+            (joins if r.get("kind") == "512" else tiles).append(r)
+    return tiles, joins
+
+
+def _q(cls: int, by_class: bool) -> int:
+    return Q_BY_CLASS.get(cls, 90) if by_class else 90
+
+
+def _stats(v: list[float]) -> dict:
+    if not v:
+        return {"n": 0}
+    a = np.asarray(v)
+    return {"n": len(v), "mean": round(float(a.mean()), 4), "p5": round(float(np.percentile(a, 5)), 4),
+            "min": round(float(a.min()), 4)}
+
+
+def option_bytes(tiles: list[dict], sel, by_class: bool = False, snap: bool = False, dedup: bool = False) -> dict:
+    """Bytes of the layer for one selection (variant per zoom), with c (per-class quality), d (snap near-uniform
+    tiles) and exact dedup (what the PMTiles writer already does: identical bytes are stored once). Dedup keys on the
+    q90 SHA of the same pixels: identical pixels give identical bytes at any quality. SSIM per class is each tile's
+    encoding against that variant's q90 decode."""
+    total, n, seen, ssim = 0, 0, set(), {c: [] for c in (0, 1, 2, 3, 4)}
+    for r in tiles:
+        v = sel(r["z"])
+        if f"{v}_q90" not in r["bytes"]:
+            continue
+        q = _q(r["cls"], by_class)
+        key, s = f"{v}_q{q}", (1.0 if q == 90 else r["ssim"].get(f"{v}_q{q}"))
+        sha = r["sha_" + v]
+        if snap and f"{v}_snap" in r["bytes"]:
+            key, s, sha = f"{v}_snap", r["ssim"][f"{v}_snap"], "snap:" + r["snap_" + v]
+        n += 1
+        if s is not None:
+            ssim[r["cls"]].append(s)
+        if dedup:
+            if sha in seen:
+                continue
+            seen.add(sha)
+        total += r["bytes"][key]
+    return {"bytes": total, "tiles": n, "unique": len(seen) if dedup else n,
+            "ssim": {f"P{c}" if c else "none": _stats(v) for c, v in ssim.items() if v}}
+
+
+def option_512(tiles: list[dict], joins: list[dict], var: str, by_class: bool = False) -> dict:
+    """Option e: 512 px tiles at z (= 4 tiles of z+1) against the same 256 px tiles of that variant."""
+    small = {(r["z"], r["x"], r["y"]): r for r in tiles if f"{var}_q90" in r["bytes"]}
+    b256 = b512 = 0
+    ssim = {c: [] for c in (0, 1, 2, 3, 4)}
+    for j in joins:
+        if j["var"] != var:
+            continue
+        q = _q(j["cls"], by_class)
+        b512 += j["bytes"].get(f"q{q}", j["bytes"]["q90"])
+        for k in [(j["z"] + 1, 2 * j["x"] + i, 2 * j["y"] + jj) for i in (0, 1) for jj in (0, 1)]:
+            r = small.get(k)
+            if r is not None:
+                b256 += r["bytes"].get(f"{var}_q{_q(r['cls'], by_class)}", r["bytes"][f"{var}_q90"])
+        ssim[j["cls"]].append(j["ssim"]["q90_vs_256q90"])
+    return {"bytes_256": b256, "bytes_512": b512, "ratio": round(b512 / b256, 4) if b256 else None,
+            "ssim_q90_vs_256q90": {f"P{c}" if c else "none": _stats(v) for c, v in ssim.items() if v}}
+
+
+def q_curve(tiles: list[dict], var: str) -> dict:
+    """Bytes and SSIM against q90 per quality, per class, on the curve sample (rows that carry every quality)."""
+    qs = sorted(set(CURVE_QS) | set(Q_BY_CLASS.values()) | {90}, reverse=True)
+    out = {}
+    for c in (1, 2, 3, 4):
+        rs = [r for r in tiles if r["cls"] == c and all(f"{var}_q{q}" in r["bytes"] for q in qs)]
+        if not rs:
+            continue
+        b90 = sum(r["bytes"][f"{var}_q90"] for r in rs)
+        out[f"P{c}"] = {"tiles": len(rs), "kb_per_tile_q90": round(b90 / len(rs) / 1024, 2), "q": {
+            q: {"bytes_vs_q90": round(sum(r["bytes"][f"{var}_q{q}"] for r in rs) / b90, 4),
+                "ssim": _stats([1.0 if q == 90 else r["ssim"][f"{var}_q{q}"] for r in rs])} for q in qs}}
+    return out
+
+
+def per_zoom(tiles: list[dict], sel, by_class: bool = False) -> dict:
+    """Tiles, bytes and KB/tile per zoom and class for one selection (feeds the size estimate)."""
+    out: dict = {}
+    for r in tiles:
+        v = sel(r["z"])
+        if f"{v}_q90" not in r["bytes"]:
+            continue
+        q = _q(r["cls"], by_class)
+        d = out.setdefault(str(r["z"]), {}).setdefault(f"P{r['cls']}" if r["cls"] else "none", [0, 0])
+        d[0] += 1
+        d[1] += r["bytes"].get(f"{v}_q{q}", r["bytes"][f"{v}_q90"])
+    return {z: {c: {"tiles": n, "bytes": b, "kb_per_tile": round(b / n / 1024, 2)} for c, (n, b) in d.items()}
+            for z, d in sorted(out.items(), key=lambda kv: int(kv[0]))}
+
+
+def density(tiles: list[dict], sel, by_class: bool = False) -> dict:
+    """Bytes per km2 of imagery water drawn, per zoom and best class, for the size estimate. Covered area of a tile
+    = its mean alpha x its ground area (tiles.tile_area_km2), so part-filled edge tiles are counted at their real
+    cost. `lat` is the area-weighted mean latitude of the sample (pixels per km2 scale with 1 / cos2(lat))."""
+    import math
+
+    from .imagery import tiles as T
+    acc: dict = {}
+    for r in tiles:
+        v = sel(r["z"])
+        if v is None or f"{v}_q90" not in r["bytes"]:
+            continue
+        q = _q(r["cls"], by_class)
+        km2 = r["alpha_" + v] * T.tile_area_km2(r["z"], r["y"])
+        n = 2 ** r["z"]
+        lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (r["y"] + 0.5) / n))))
+        for key in (f"P{r['cls']}" if r["cls"] else "none", "all"):
+            d = acc.setdefault(str(r["z"]), {}).setdefault(key, [0, 0.0, 0.0, 0])
+            d[0] += r["bytes"].get(f"{v}_q{q}", r["bytes"][f"{v}_q90"])
+            d[1] += km2
+            d[2] += km2 * lat
+            d[3] += 1
+    return {z: {c: {"tiles": n, "bytes": b, "covered_km2": round(a, 3),
+                    "bytes_per_km2": round(b / a) if a else None, "lat": round(la / a, 2) if a else None}
+                for c, (b, a, la, n) in d.items()}
+            for z, d in sorted(acc.items(), key=lambda kv: int(kv[0]))}
+
+
+def report_source(src: str) -> dict:
+    tiles, joins = load_rows(src)
+    s = SELECT[src]
+    base = option_bytes(tiles, s["base"])["bytes"]
+    o = {
+        "base": option_bytes(tiles, s["base"]),
+        "a": option_bytes(tiles, s["a"]),
+        "b": option_bytes(tiles, s["b"]),
+        "c": option_bytes(tiles, s["b"], by_class=True),
+        "dedup_only": option_bytes(tiles, s["b"], dedup=True),
+        "d": option_bytes(tiles, s["b"], snap=True, dedup=True),
+        "bcd": option_bytes(tiles, s["b"], by_class=True, snap=True, dedup=True),
+        "e": option_512(tiles, joins, JOIN_VAR[src]),
+        "e_with_c": option_512(tiles, joins, JOIN_VAR[src], by_class=True),
+    }
+    if src == "noaa":       # h (optional): no z19 at all; MapLibre overzooms z18 (0.53 m/px at 26.5 N)
+        o["h"] = option_bytes(tiles, lambda z: None if z >= 19 else s["b"](z))
+        o["bcdh"] = option_bytes(tiles, lambda z: None if z >= 19 else s["b"](z), by_class=True, snap=True,
+                                 dedup=True)
+    for k in ("base", "a", "b", "c", "dedup_only", "d", "bcd", "h", "bcdh"):
+        if k not in o:
+            continue
+        o[k]["pct_vs_base"] = round(100 * (o[k]["bytes"] - base) / base, 1)
+    o["q_curve"] = q_curve(tiles, JOIN_VAR[src])
+    o["per_zoom_b"] = per_zoom(tiles, s["b"])
+    o["per_zoom_c"] = per_zoom(tiles, s["b"], by_class=True)
+    o["density_q90"] = density(tiles, s["b"])
+    o["density_c"] = density(tiles, s["b"], by_class=True)
+    return o
+
+
+def report(log=print) -> dict:
+    """Aggregate rows-noaa.jsonl and rows-s2.jsonl (whichever exist) plus vector.json into bench-report.json."""
+    out = {"q_by_class": Q_BY_CLASS, "hr_zmax": HR_ZMAX, "snap_tol": SNAP_TOL, "curve_every": CURVE_EVERY,
+           "f": "skipped: Pillow in the gisnav env has no AVIF encoder, and AVIF decode in MapLibre Native iOS is "
+                "unverified"}
+    for src in ("noaa", "s2"):
+        p = BENCH / f"rows-{src}.jsonl"
+        if p.exists() and p.stat().st_size:
+            out[src] = report_source(src)
+            r = out[src]
+            log(f"{src}: base {r['base']['bytes'] / 1e6:.2f} MB; " + ", ".join(
+                f"{k} {r[k]['pct_vs_base']:+.1f} %" for k in ("a", "b", "c", "dedup_only", "d", "bcd"))
+                + f"; e x{r['e']['ratio']}")
+    vj = BENCH / "vector.json"
+    if vj.exists():
+        out["g"] = {k: {"mb": round(v["bytes"] / 1e6, 2), "pct": v["change_pct"]}
+                    for k, v in json.loads(vj.read_text(encoding="utf-8")).items()}
+    with (BENCH / "bench-report.json").open("w", encoding="utf-8", newline="\n") as f:
+        json.dump(out, f, indent=1)
+    return out
+
+
 if __name__ == "__main__":
     what = sys.argv[1]
     if what == "noaa":
         bench_noaa(limit=int(sys.argv[2]) if len(sys.argv) > 2 else None)
     elif what == "s2":
         bench_s2()
+    elif what == "report":
+        report()
