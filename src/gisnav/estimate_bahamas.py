@@ -9,8 +9,9 @@ Math, per layer, sub-pack and zoom z:
     bytes(z) = sum over classes c of  area(c, layer) [km2] x density(z, c) [bytes per km2 of water drawn]
                x (cos(lat_bench) / cos(lat_zone))^2                     (pixels per km2 grow off the equator)
                x dedup factor (bcd / c bytes in the bench: identical and snapped tiles stored once)
+               x NOAA_DATA_SHARE for the high-res layer (footprint boxes are only partly flown)
 density(z, c) = bench bytes / bench covered km2 (sum of alpha x tile ground area), at the class's quality; a class
-with fewer than MIN_TILES bench tiles at z falls back to the zoom-wide figure ("all").
+with fewer than MIN_TILES bench tiles or MIN_KM2 covered at z falls back to the zoom-wide figure ("all").
 Layers: S2 z8-14 on every class (P1-P4); high-res z15-17 on P1-P3 and z18-19 on P1-P2, only inside the NOAA
 Dorian footprint (the only free high-res source with real coverage, docs/bahamas-research.md / research F).
 """
@@ -33,6 +34,12 @@ from .regions import get
 GROUPS = ["north", "central", "south", "caysal"]
 CLASSES = ["P1", "P2", "P3", "P4"]
 MIN_TILES = 20
+# A class figure also needs at least 10 full tiles' worth of water drawn (tile ground area at 24 N), so a few edge
+# slivers cannot set it.
+MIN_KM2 = {z: round(10 * (40075.016686 / 2 ** z * math.cos(math.radians(24))) ** 2, 5) for z in range(8, 20)}
+# Share of footprint water that really has NOAA pixels: the research footprint is the union of the 1.5' COG tile
+# boxes, which the flight strips fill only in part. Measured on the 105 Hope Town blocks (2026-11-30): 0.691.
+NOAA_DATA_SHARE = 0.691
 NOAA_SOURCE = "NOAA NGS Emergency Response Imagery, Hurricane Dorian"
 HR_ZOOMS = {"P1": range(15, 20), "P2": range(15, 20), "P3": range(15, 18)}
 S2_ZOOMS = range(8, 15)
@@ -91,9 +98,19 @@ def _dens(d: dict, z: int, k: str) -> tuple[float, float]:
     """(bytes per km2, bench latitude) at zoom z for class k, falling back to the zoom-wide figure."""
     dz = d[str(z)]
     e = dz.get(k)
-    if not e or e["tiles"] < MIN_TILES or not e["bytes_per_km2"]:
+    if not e or e["tiles"] < MIN_TILES or not e["bytes_per_km2"] or e["covered_km2"] < MIN_KM2[z]:
         e = dz["all"]
     return e["bytes_per_km2"], e["lat"]
+
+
+def _only(d: dict, k: str) -> dict:
+    """The density table with every class priced at class k's figure (or the zoom-wide one where k is too thin)."""
+    out = {}
+    for z, dz in d.items():
+        e = dz.get(k)
+        ok = e and e["tiles"] >= MIN_TILES and e["bytes_per_km2"] and e["covered_km2"] >= MIN_KM2[int(z)]
+        out[z] = {"all": e if ok else dz["all"]}
+    return out
 
 
 def layer_bytes(area_by_class: dict, lat: float, dens: dict, zooms_by_class: dict, dedup: float) -> dict:
@@ -109,15 +126,22 @@ def layer_bytes(area_by_class: dict, lat: float, dens: dict, zooms_by_class: dic
 def estimate(log=print) -> dict:
     rep = json.loads((BENCH / "bench-report.json").read_text(encoding="utf-8"))
     ar = areas(log)
-    res = {"areas": ar, "params": {"min_tiles": MIN_TILES, "hr_zooms": {k: list(v) for k, v in HR_ZOOMS.items()},
+    res = {"areas": ar, "params": {"min_tiles": MIN_TILES, "min_km2": MIN_KM2, "noaa_data_share": NOAA_DATA_SHARE,
+                                   "hr_zooms": {k: list(v) for k, v in HR_ZOOMS.items()},
                                    "s2_zooms": list(S2_ZOOMS)}, "packs": {}}
-    for combo, dkey, ded in (("q90", "density_q90", "dedup_only"), ("recommended", "density_c", "bcd")):
-        dedup = {s: rep[s][ded]["bytes"] / rep[s]["c" if combo == "recommended" else "b"]["bytes"]
-                 for s in ("s2", "noaa")}
+    # combo: (density key, dedup numerator, dedup denominator). "recommended" = 0024: b (z18-19 in P1-P2) + d (snap
+    # and dedup) at q90; "with_c" adds the per-class quality of option c, for comparison.
+    combos = {"q90": ("density_q90", "dedup_only", "b"), "recommended": ("density_q90", "d", "b"),
+              "with_c": ("density_c", "bcd", "c")}
+    for combo, (dkey, num, den) in combos.items():
+        dedup = {s: rep[s][num]["bytes"] / rep[s][den]["bytes"] for s in ("s2", "noaa")}
         for gname, a in ar.items():
             s2 = layer_bytes(a["all"], a["lat"], rep["s2"][dkey], {k: S2_ZOOMS for k in CLASSES}, dedup["s2"])
-            hr = layer_bytes(a["noaa"], a["lat"], rep["noaa"][dkey], HR_ZOOMS, dedup["noaa"])
-            hr18 = {z: v for z, v in hr.items() if z <= 18}
+            noaa = {k: v * NOAA_DATA_SHARE for k, v in a["noaa"].items()}
+            hr = layer_bytes(noaa, a["lat"], rep["noaa"][dkey], HR_ZOOMS, dedup["noaa"])
+            # range: every high-res class priced at the smoothest (P2) or the busiest (P1) Hope Town class figure
+            lo = layer_bytes(noaa, a["lat"], _only(rep["noaa"][dkey], "P2"), HR_ZOOMS, dedup["noaa"])
+            hi = layer_bytes(noaa, a["lat"], _only(rep["noaa"][dkey], "P1"), HR_ZOOMS, dedup["noaa"])
             out_s2 = layer_bytes({"P4": a["outside_coverage_shallow"]}, a["lat"], rep["s2"][dkey],
                                  {"P4": S2_ZOOMS}, dedup["s2"])
             res["packs"].setdefault(combo, {})[gname] = {
@@ -125,11 +149,14 @@ def estimate(log=print) -> dict:
                 "s2_by_zoom_mb": {z: round(v / 1e6, 2) for z, v in s2.items()},
                 "highres_mb": round(sum(hr.values()) / 1e6, 1),
                 "highres_by_zoom_mb": {z: round(v / 1e6, 1) for z, v in hr.items()},
-                "highres_no_z19_mb": round(sum(hr18.values()) / 1e6, 1),
+                "highres_no_z19_mb": round(sum(v for z, v in hr.items() if z <= 18) / 1e6, 1),
+                "highres_low_mb": round(sum(lo.values()) / 1e6, 1),
+                "highres_high_mb": round(sum(hi.values()) / 1e6, 1),
                 "outside_coverage_s2_mb": round(sum(out_s2.values()) / 1e6, 1),
             }
         tot = {k: round(sum(p[k] for p in res["packs"][combo].values()), 1)
-               for k in ("s2_mb", "highres_mb", "highres_no_z19_mb", "outside_coverage_s2_mb")}
+               for k in ("s2_mb", "highres_mb", "highres_no_z19_mb", "highres_low_mb", "highres_high_mb",
+                         "outside_coverage_s2_mb")}
         res["packs"][combo]["total"] = tot
         log(f"{combo}: {tot}")
     with P.out_path().with_name("estimate.json").open("w", encoding="utf-8", newline="\n") as f:

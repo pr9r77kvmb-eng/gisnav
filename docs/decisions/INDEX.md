@@ -21,3 +21,8 @@
 | 0017 | [Imagery scope: shallow water and lakes only, no land imagery](0017-imagery-scope-water-only.md) | ACCEPTED | 2026-11-29 |
 | 0018 | [Route planning: a noded trail network per pack](0018-route-planning-network.md) | ACCEPTED | 2026-11-29 |
 | 0019 | [SF shallow-water imagery gap-fill: sources, order; two layers (amendment 1)](0019-sf-imagery-gap-fill.md) | PROPOSED | 2026-11-30 |
+| 0020 | [Bahamas region, imagery coverage and priority classes](0020-bahamas-region-coverage-and-classes.md) | PROPOSED | 2026-11-30 |
+| 0021 | [Bahamas imagery hierarchy and the 18 m depth cap](0021-bahamas-imagery-hierarchy-and-depth-cap.md) | PROPOSED | 2026-11-30 |
+| 0022 | [Bahamas: free imagery only, licensing per layer](0022-bahamas-free-imagery-and-licensing.md) | PROPOSED | 2026-11-30 |
+| 0023 | [Bahamas land/water mask without ENC](0023-bahamas-mask-without-enc.md) | PROPOSED | 2026-11-30 |
+| 0024 | [Bahamas imagery compaction](0024-bahamas-imagery-compaction.md) | PROPOSED | 2026-11-30 |

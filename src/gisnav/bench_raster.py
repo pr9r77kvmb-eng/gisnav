@@ -40,7 +40,9 @@ class Classes:
         b = shapely.box(*box)
         g = {k: priority.read(k).intersection(b) for k in CLASS_ID}
         self.cls = {CLASS_ID[k]: W.Pieces(W.to3857(v)) for k, v in g.items()}
-        self.masks = {"B0": W.Pieces(W.to3857(shallow4326.intersection(b))),
+        # B0 = all imagery water (shallow + tidal seam, priority.imagery_water) without class limits: inside the
+        # pilot boxes all of it is in coverage, so it is P1-P4 plus any shallow water the classes leave out.
+        self.masks = {"B0": W.Pieces(W.to3857(shapely.union_all([shallow4326.intersection(b), *g.values()]))),
                       "P123": W.Pieces(W.to3857(shapely.union_all([g["P1"], g["P2"], g["P3"]]))),
                       "P12": W.Pieces(W.to3857(shapely.union_all([g["P1"], g["P2"]]))),
                       "P1234": W.Pieces(W.to3857(shapely.union_all(list(g.values()))))}
