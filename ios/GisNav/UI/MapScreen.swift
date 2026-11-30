@@ -22,6 +22,9 @@ struct MapScreen: View {
     @State private var showSearch = false
     @State private var focus: MapFocus?
     @State private var mapCenter: CLLocationCoordinate2D?
+    @State private var inspectLayersByPalette: [String: [String: String]] = [:]
+    @State private var inspected: [Inspect.Item] = []
+    @State private var showInspect = false
 
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -51,6 +54,11 @@ struct MapScreen: View {
                                 recenterRequest: recenter,
                                 focus: focus,
                                 onCenterChange: { c in DispatchQueue.main.async { mapCenter = c } },
+                                inspectLayers: inspectLayersByPalette[palette] ?? [:],
+                                onInspect: { found in
+                                    let items = Inspect.items(found, sourceLayers: inspectLayersByPalette[palette] ?? [:])
+                                    DispatchQueue.main.async { inspected = items; showInspect = !items.isEmpty }
+                                },
                                 onError: { msg in DispatchQueue.main.async { errorText = msg } })
                     .ignoresSafeArea(edges: .bottom)
             } else if let e = errorText {
@@ -108,6 +116,9 @@ struct MapScreen: View {
                 }
             }
         }
+        .sheet(isPresented: $showInspect) {
+            NavigationStack { InspectSheet(items: inspected) }.presentationDetents([.medium, .large])
+        }
         .onReceive(tick) { updateSource($0) }
         .onReceive(nmea.$fix) { f in updateSource(Date(), fix: f) }
         .task { prepareStyles() }
@@ -118,6 +129,7 @@ struct MapScreen: View {
         var urls: [String: URL] = [:]
         var groupMap: [String: [LayerGroup]] = [:]
         var presetMap: [String: [LayerPreset]] = [:]
+        var inspectMap: [String: [String: String]] = [:]
         for style in pack.manifest.styles {
             let out = PackLocations.resolvedStyles
                 .appendingPathComponent("\(pack.id)-\(pack.manifest.packVersion)-\(style.palette).json")
@@ -126,6 +138,7 @@ struct MapScreen: View {
                 urls[style.palette] = out
                 groupMap[style.palette] = (try? StyleResolver.layerGroups(styleData: data)) ?? []
                 presetMap[style.palette] = (try? StyleResolver.presets(styleData: data)) ?? []
+                inspectMap[style.palette] = Inspect.sourceLayers(styleData: data)
             } catch {
                 errorText = "Style \(style.file): \(error.localizedDescription)"
             }
@@ -134,7 +147,9 @@ struct MapScreen: View {
             urls["day"] = urls[first.palette]
             groupMap["day"] = groupMap[first.palette]
             presetMap["day"] = presetMap[first.palette]
+            inspectMap["day"] = inspectMap[first.palette]
         }
+        inspectLayersByPalette = inspectMap
         resolved = urls
         groupsByPalette = groupMap
         presetsByPalette = presetMap
@@ -239,5 +254,29 @@ struct SearchSheet: View {
             index = await Task.detached(priority: .userInitiated) { NameSearch.loadIndex(packDirectory: dir) }.value
             loaded = true
         }
+    }
+}
+
+/// Tap-to-inspect (O3): PAD-US areas first in words (owner, manager, access), then every feature's attributes.
+struct InspectSheet: View {
+    let items: [Inspect.Item]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            ForEach(items) { item in
+                Section(header: Text(item.title), footer: item.summary.isEmpty ? Text(item.layerID) : nil) {
+                    ForEach(Array((item.summary.isEmpty ? item.rows : item.summary).enumerated()), id: \.offset) { _, r in
+                        HStack(alignment: .top) {
+                            Text(r.0).font(.caption).foregroundColor(.secondary).frame(width: 110, alignment: .leading)
+                            Text(r.1).font(.caption).textSelection(.enabled)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Here")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button("Done") { dismiss() } }
     }
 }

@@ -33,6 +33,9 @@ struct MapLibreMapView: UIViewRepresentable {
     /// Search result to show; a new `id` moves the camera and drops a marker.
     var focus: MapFocus? = nil
     var onCenterChange: (CLLocationCoordinate2D) -> Void = { _ in }
+    /// Style layers a tap may inspect (layer id -> source-layer); a tap reports the features under it.
+    var inspectLayers: [String: String] = [:]
+    var onInspect: ([(layerID: String, attributes: [String: Any])]) -> Void = { _ in }
     var onError: (String) -> Void = { _ in }
 
     static let externalSourceID = "gisnav-nmea-position"
@@ -46,6 +49,11 @@ struct MapLibreMapView: UIViewRepresentable {
         map.showsScale = true
         map.showsUserLocation = showPhoneLocation
         context.coordinator.loadedStyleURL = styleURL
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
+        for g in map.gestureRecognizers ?? [] {
+            if let t = g as? UITapGestureRecognizer, t.numberOfTapsRequired == 2 { tap.require(toFail: t) }
+        }
+        map.addGestureRecognizer(tap)
         context.coordinator.handledRecenter = recenterRequest
         return map
     }
@@ -112,6 +120,21 @@ struct MapLibreMapView: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
             parent.onCenterChange(mapView.centerCoordinate)
+        }
+
+        /// Features within 8 pt of the tap, top layer first, queried layer by layer (MLNFeature carries no layer).
+        @objc func tapped(_ g: UITapGestureRecognizer) {
+            guard g.state == .ended, let map = g.view as? MLNMapView, let style = map.style else { return }
+            let p = g.location(in: map)
+            let rect = CGRect(x: p.x - 8, y: p.y - 8, width: 16, height: 16)
+            var found: [(layerID: String, attributes: [String: Any])] = []
+            for layer in style.layers.reversed() where layer.isVisible && parent.inspectLayers[layer.identifier] != nil {
+                for f in map.visibleFeatures(in: rect, styleLayerIdentifiers: [layer.identifier]) {
+                    found.append((layer.identifier, f.attributes))
+                }
+                if found.count >= 40 { break }
+            }
+            if !found.isEmpty { parent.onInspect(found) }
         }
 
         func show(_ f: MapFocus, on map: MLNMapView) {
