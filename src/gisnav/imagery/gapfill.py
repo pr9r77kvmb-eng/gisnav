@@ -62,14 +62,18 @@ def pixel_cover(items: list[dict], within, level: int | None = 4, workers: int =
     return shapely.make_valid(unary_union(parts))
 
 
-def build_masks(bbox: list[float] | None = None, log=print, force: bool = False) -> dict:
-    """The four masks above (cached). Returns {name: geometry}."""
+def build_masks(bbox: list[float] | None = None, log=print, force: bool = False, cache_only: bool = False) -> dict:
+    """The four masks above (cached). Returns {name: geometry}. cache_only: raise instead of building (packaging
+    must not rebuild masks, which reads the Keys overviews and would leave the stores built from the old ones)."""
     from ..regions import get
     bbox = bbox or get(REGION).box.bbox
     out = masks_path()
     names = ("gap0", "naip2021", "noaa2019", "s2")
     if out.exists() and not force:
         return {n: gpd.read_file(out, layer=n, engine="pyogrio").geometry.iloc[0] for n in names}
+    if cache_only:
+        raise RuntimeError(f"{out.name} missing: the fill stores were built from masks that are gone; rebuild "
+                           "the masks and every fill store (decision 0019)")
     sh = gpd.read_file(W.workdir(REGION) / "shallow-mask-south-florida.gpkg", layer="shallow", engine="pyogrio")
     shallow = shapely.make_valid(unary_union(sh.geometry.values)).intersection(shapely.box(*bbox))
     gap0 = shallow.difference(W.naip_footprint(REGION, bbox))
@@ -121,7 +125,7 @@ def layer_specs(masks: dict) -> dict:
     """Per fill: store tag, render zoom of its blocks, the manifest layer spec and its source entry (decision 0019
     item 4). Sentinel-2's years and dates come from its plan."""
     from . import s2
-    p = s2.plan()
+    p = s2.plan(cache_only=True)
     yrs = p["years"]
     span = yrs[0] if len(yrs) == 1 else f"{yrs[0]}-{yrs[-1]}"
     return {
@@ -134,8 +138,9 @@ def layer_specs(masks: dict) -> dict:
                              "water under 20 ft where NAIP 2025 and NAIP 2021 have no pixels",
                      "attribution": "NOAA National Geodetic Survey", "source": noaa_keys_source()},
         "s2": {"tag": s2.TAG, "block_z": s2.RENDER_Z, "layer": s2.LAYER,
-               "head": f"Sentinel-2 L2A median composite (10 m; per tile the median of the {s2.N_SCENES} clearest scenes "
-                       f"{span}) over water under 20 ft where no aerial imagery has pixels",
+               "head": f"Sentinel-2 L2A median composite (10 m; per tile the median of the {s2.N_SCENES} clearest "
+                       f"low-cloud scenes {span}, more where those miss part of a tile) over water under 20 ft where "
+                       "no aerial imagery has pixels",
                "attribution": s2.attribution(p), "source": s2.source_entry(p)},
     }
 
@@ -150,7 +155,8 @@ def package_fills(bbox: list[float] | None = None, log=print, quality: int = W.Q
     bbox = bbox or get(REGION).box.bbox
     out_dir = paths.pack(REGION) / "tiles"
     part_json = paths.work(REGION, "imagery") / "manifest-part.json"
-    masks = build_masks(bbox, log)
+    masks = build_masks(bbox, log, cache_only=True)
+    masks_t = masks_path().stat().st_mtime
     specs = layer_specs(masks)
     naip = naip_with_2021(bbox, masks["naip2021"])
     res = {}
@@ -158,6 +164,8 @@ def package_fills(bbox: list[float] | None = None, log=print, quality: int = W.Q
         db_path = W.store_path(REGION, quality, sp["tag"])
         if not db_path.exists():
             raise RuntimeError(f"{db_path.name} missing: build the {key} fill first (decision 0019)")
+        if db_path.stat().st_mtime < masks_t:
+            raise RuntimeError(f"{db_path.name} is older than {masks_path().name}: built from other masks; rebuild it")
         if W.parts_current(out_dir, part_json, sp["layer"], db_path):
             log(f"{sp['layer']}: parts newer than {db_path.name}; nothing to do")
             res[key] = None
@@ -177,7 +185,7 @@ def package_fills(bbox: list[float] | None = None, log=print, quality: int = W.Q
         res[key] = W.write_layer(REGION, db_path, out_dir, part_json, W.layer_bounds(bbox, m),
                                  sp.get("source", naip), covered, 0.0, log, spec=spec)
     cur = S.read_json(part_json, {"layers": [], "sources": []})
-    cur["sources"] = [s for s in cur["sources"] if s["id"] != "naip"] + [naip]
+    W.set_source(cur, naip)
     S.write_json(part_json, cur)
     return res
 

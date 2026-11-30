@@ -2,12 +2,13 @@
 z10-z14, over the `s2` mask of gapfill.build_masks (what NAIP 2025, NAIP 2021 and the NOAA 2019 Keys mosaic leave).
 
 Scenes: Earth Search STAC (AWS open data, no account), collection sentinel-2-l2a, since SINCE, scene cloud < MAX_CLOUD %.
-Per MGRS tile, up to N_SCENES scenes: those whose data footprint covers the tile's share of the mask, clearest first.
+Per MGRS tile, N_SCENES scenes (those whose data footprint covers the tile's share of the mask, clearest first), plus
+a few more where the picks together leave part of the share without data.
 
 Reads: only the 1024 px TCI blocks (10 m, uint8 RGB, nodata 0) and the matching 512 px SCL blocks (20 m) that touch the
-tile's share of the mask. Adjacent MGRS tiles overlap; each mask area is owned by one tile (first in code order), so it
-is read once. The read cost is known before any pixel is read: the TIFF block table gives every block's compressed
-size (header reads only). `plan` writes that cost; the 17 GB near-miss rule (handoff 1f) is applied to it.
+tile's share of the mask. Adjacent MGRS tiles overlap; each mask area is owned by one tile (first in code order), which
+chooses scenes for it (blocks near a tile edge still overlap the neighbour's on the ground). The read cost is known
+before any pixel is read: the TIFF block table gives every block's compressed size (header reads only). `plan` writes that cost; the 17 GB near-miss rule (handoff 1f) is applied to it.
 
 Composite: per pixel and band, the median of the scenes that see the pixel clear (SCL not in CLOUD_SCL); where every
 scene with data is flagged, the median of all of them (SCL flags bright shallow sand and sun glint as cloud); no data
@@ -134,15 +135,29 @@ def scenes(bbox: list[float], log=print) -> list[dict]:
     return items
 
 
-def choose(cands: list[dict], part, n: int = N_SCENES) -> list[dict]:
-    """Up to n scenes for one tile's mask share `part` (EPSG:4326): full-cover scenes clearest first; if fewer than n
-    cover it, the best partial ones (largest cover, then clearest) make up the number."""
+def choose(cands: list[dict], part, n: int = N_SCENES, extra: int = 4) -> list[dict]:
+    """Scenes for one tile's mask share `part` (EPSG:4326): n picks, full-cover scenes clearest first, then the best
+    partial ones (largest cover, then clearest). Then, while the picks together leave part of the share without
+    data, up to `extra` more: each time the candidate that covers most of what is left (an orbit edge: 5 scenes of
+    one orbit can all miss the strip only the other orbit sees)."""
     a = part.area
     for c in cands:
         c["cover"] = round(shape(c["geometry"]).intersection(part).area / a, 4) if a else 0.0
     full = sorted((c for c in cands if c["cover"] >= FULL_COVER), key=lambda c: (c["cloud"], c["date"]))
     rest = sorted((c for c in cands if 0 < c["cover"] < FULL_COVER), key=lambda c: (-c["cover"], c["cloud"]))
-    return (full + rest)[:n]
+    out = (full + rest)[:n]
+    left = part.difference(shapely.union_all([shape(c["geometry"]) for c in out])) if out else part
+    pool = [c for c in cands if c not in out and c["cover"] > 0]
+    for _ in range(extra):
+        if left.is_empty or left.area <= 1e-9 * max(a, 1e-12) or not pool:
+            break
+        best = max(pool, key=lambda c: (round(shape(c["geometry"]).intersection(left).area / a, 6), -c["cloud"]))
+        if shape(best["geometry"]).intersection(left).area <= 0:
+            break
+        out.append(best)
+        pool.remove(best)
+        left = left.difference(shape(best["geometry"]))
+    return out
 
 
 # ---------------------------------------------------------------- composite numerics
@@ -217,12 +232,15 @@ def block_bytes(ds, blocks: list[tuple[int, int]]) -> int:
     return sum(int(ds.get_tag_item(f"BLOCK_SIZE_{c}_{r}", "TIFF", bidx=b) or 0) for c, r in blocks for b in bands)
 
 
-def plan(log=print, force: bool = False) -> dict:
-    """Scenes, owned mask shares, blocks and exact read bytes per tile. Cached in s2-plan-<region>.json."""
+def plan(log=print, force: bool = False, cache_only: bool = False) -> dict:
+    """Scenes, owned mask shares, blocks and exact read bytes per tile. Cached in s2-plan-<region>.json.
+    cache_only: raise instead of planning (packaging must not search STAC or change the scenes)."""
     import rasterio
     out = wd() / f"s2-plan-{REGION}.json"
     if out.exists() and not force:
         return json.loads(out.read_text(encoding="utf-8"))
+    if cache_only:
+        raise RuntimeError(f"{out.name} missing: build the Sentinel-2 layer first (s2.build)")
     from ..regions import get
     from . import gapfill as G
     bbox = get(REGION).box.bbox
@@ -277,8 +295,11 @@ def composite_tile(code: str, row: dict, workers: int = 6, log=print) -> dict:
 
     dst = median_path(code)
     stats_f = dst.with_suffix(".json")
+    key = {"scenes": [s["id"] for s in row["scenes"]], "blocks": [list(b) for b in row["blocks"]]}
     if dst.exists() and stats_f.exists():
-        return json.loads(stats_f.read_text(encoding="utf-8"))
+        old = json.loads(stats_f.read_text(encoding="utf-8"))
+        if all(old.get(k) == v for k, v in key.items()):
+            return old              # built from this plan row; a changed plan rebuilds the tile
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_suffix(".tmp.tif")
     local = threading.local()
@@ -320,7 +341,7 @@ def composite_tile(code: str, row: dict, workers: int = 6, log=print) -> dict:
         fetch.log_download(SOURCE_ID, s["tci"].rsplit("/", 1)[0], s["bytes"], "vsicurl-window", REGION,
                            f"s2 composite {code} {s['id']}: {len(row['blocks'])} TCI+SCL blocks (block table)")
     tmp.replace(dst)
-    res = {"code": code, **tot, "bytes": row["bytes"], "seconds": round(time.time() - t0, 1)}
+    res = {"code": code, **tot, "bytes": row["bytes"], "seconds": round(time.time() - t0, 1), **key}
     with stats_f.open("w", encoding="utf-8", newline="\n") as f:
         json.dump(res, f)
     log(f"  {code}: median of {len(row['scenes'])} scenes, {len(row['blocks'])} blocks, "
@@ -428,5 +449,7 @@ def build(tiles: list[str] | None = None, workers: int = 6, render_now: bool = T
         from . import gapfill as G
         from ..regions import get
         mask = G.build_masks(get(REGION).box.bbox, log)["s2"]
-        out["render"] = render(mask, [median_path(c) for c in sorted(p["tiles"])], store_path(), log=log)
+        # reverse code order: gdalwarp draws later sources on top, so the owner of an overlap strip (first in code
+        # order) wins where it has data and its neighbour shows only where it has none
+        out["render"] = render(mask, [median_path(c) for c in sorted(p["tiles"], reverse=True)], store_path(), log=log)
     return out

@@ -704,9 +704,19 @@ def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, b
                        "notes": spec["notes"]})
     cur = S.read_json(part_json, {"layers": [], "sources": []})
     cur["layers"] = [l for l in cur["layers"] if not rx.match(f"{l['id']}.pmtiles")] + layers
-    cur["sources"] = [s for s in cur["sources"] if s["id"] != source["id"]] + [source]
+    set_source(cur, source)
     S.write_json(part_json, cur)
     return layers
+
+
+def set_source(part: dict, source: dict) -> None:
+    """Put `source` into a manifest part, keeping the old `retrieved` date when nothing else changed (a rewrite on a
+    later day would otherwise change the sources and bump the pack version with no data change)."""
+    old = next((s for s in part.get("sources", []) if s["id"] == source["id"]), None)
+    strip = lambda s: {k: v for k, v in s.items() if k != "retrieved"}      # noqa: E731
+    if old and old.get("retrieved") and strip(old) == strip(source):
+        source = {**source, "retrieved": old["retrieved"]}
+    part["sources"] = [s for s in part.get("sources", []) if s["id"] != source["id"]] + [source]
 
 
 def package(region_id: str, bbox: list[float], log=print, quality: int = QUALITY) -> list[dict] | None:

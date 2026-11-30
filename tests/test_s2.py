@@ -109,3 +109,25 @@ def test_render_block_from_local_medians(tmp_path):
     assert len(tt) == 8 and all(tx < (x << 2) + 2 for tx, _ in tt)
     t = tt[(x << 2, y << 2)]
     assert tuple(t[128, 128]) == (30, 90, 120, 255)
+
+
+def test_choose_tops_up_an_orbit_edge():
+    """Five scenes of one orbit see only the west 70 % of the share; one scene of the other orbit is added for the
+    east strip (red-team finding: the picks must cover the share together)."""
+    part = shapely.box(0, 0, 1, 1)
+    west = shapely.geometry.mapping(shapely.box(-1, -1, 0.7, 2))
+    east = shapely.geometry.mapping(shapely.box(0.6, -1, 2, 2))
+    c = [{"id": f"w{i}", "cloud": 0.1 * i, "date": f"2025-01-0{i + 1}", "geometry": west} for i in range(6)]
+    c += [{"id": "e0", "cloud": 2.5, "date": "2025-02-01", "geometry": east},
+          {"id": "e1", "cloud": 1.0, "date": "2025-02-02", "geometry": east}]
+    got = [s["id"] for s in s2.choose(c, part, 5)]
+    assert got == ["w0", "w1", "w2", "w3", "w4", "e1"]
+    assert [s["id"] for s in s2.choose(c[:6], part, 5)] == ["w0", "w1", "w2", "w3", "w4"]   # nothing can help
+
+
+def test_set_source_keeps_retrieved_when_unchanged():
+    part = {"sources": [{"id": "naip", "edition": "NAIP FL 2025", "retrieved": "2026-11-30"}]}
+    W.set_source(part, {"id": "naip", "edition": "NAIP FL 2025", "retrieved": "2026-12-05"})
+    assert part["sources"] == [{"id": "naip", "edition": "NAIP FL 2025", "retrieved": "2026-11-30"}]
+    W.set_source(part, {"id": "naip", "edition": "NAIP FL 2021, FL 2025", "retrieved": "2026-12-05"})
+    assert part["sources"][0]["retrieved"] == "2026-12-05"
