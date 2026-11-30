@@ -243,7 +243,7 @@ class BlockSource:
     def __init__(self, region_id: str, bbox: list[float], tmp: Path):
         self.region_id, self.tmp = region_id, tmp
         self.items = cached_items(region_id, bbox)
-        self.geoms = [shape(i["geometry"]) for i in items]
+        self.geoms = [shape(i["geometry"]) for i in self.items]
         self.tree = shapely.STRtree(self.geoms)
         self.token, self.made = None, 0.0
         self.lock = threading.Lock()

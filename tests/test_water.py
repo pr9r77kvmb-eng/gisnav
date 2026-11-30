@@ -141,3 +141,12 @@ def test_items_cache_requeried_for_another_bbox(tmp_path, monkeypatch):
     assert W.cached_items("r", [0, 0, 1, 1], fake)[0]["id"] == "q1"          # old bare-list format: re-queried
     assert W.cached_items("r", [0, 0, 1, 1], fake)[0]["id"] == "q1"          # same bbox: cached
     assert W.cached_items("r", [0, 0, 2, 2], fake)[0]["id"] == "q2" and len(calls) == 2
+
+
+def test_block_source_builds_from_the_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr(W, "workdir", lambda r: tmp_path)
+    bbox = [-80.3, 25.5, -80.2, 25.6]
+    g = shapely.geometry.mapping(shapely.box(*bbox))
+    (tmp_path / "naip-items-r.json").write_text(json.dumps({"bbox": bbox, "items": [{"id": "q", "href": "h", "geometry": g}]}))
+    src = W.BlockSource("r", bbox, tmp_path)
+    assert len(src.geoms) == 1 and src.items[0]["id"] == "q"
