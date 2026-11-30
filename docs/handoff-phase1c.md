@@ -11,7 +11,7 @@ current), docs/decisions/INDEX.md, decisions 0007 and 0017 (imagery), 0014 (host
 addendum section C.
 
 ## Done and verified this session (commits on main, NOT pushed)
-- 3de23e8 **B4 web tracking** (src/gisnav/viewer/tracks.js, decision 0012 PROPOSED).
+- 55027cd **B4 web tracking** (src/gisnav/viewer/tracks.js, decision 0012 PROPOSED).
   - Rec toggle; rules in one CFG: 5 s / 5 m, drop accuracy > 30 m, drop jumps > 40 kn (the 3rd in a row is
     accepted); a gap > 60 s is drawn dashed.
   - Resumes after reload; track list (show/hide, colour, rename, delete with confirmation, Hide all past, GPX,
@@ -19,27 +19,27 @@ addendum section C.
   - Track layers sit below gisnav:order 900 (hazards, aids, labels), above every fill and line.
   - Test: tests/test_viewer.py::test_tracking_logging_gaps_persistence_and_gpx.
   - iPhone check written: docs/iphone-setup.md section H.
-- d5c8e63 **Duplicate-band test (D3)**: tests/test_marine.py::test_aids_and_lines_one_band_per_location, slow,
+- 9f30d40 **Duplicate-band test (D3)**: tests/test_marine.py::test_aids_and_lines_one_band_per_location, slow,
   z6/8/10/11/12/14, Goulds box and whole region. Builds the 0003 band map from raw M_COVR and checks every tile aid
   and line comes from the band drawn there, and that every expected raw aid is present.
   - All 12 cases pass. Region z12/z14: 3346 expected aids, all present.
   - Mutation check (z12 map for z11 tiles) is caught.
   - D3 finding: not a duplicate. 22 distinct Black Point Channel daybeacons (4-29), one cell per zoom. They merge
     visually at z11. Tiling unchanged. Optional, the owner's choice: smaller aid symbols at z11.
-- c510b59 **O3 + O4**.
+- e27775d **O3 + O4**.
   - Style metadata gisnav:presets, from src/gisnav/config/presets.yaml: Boating, Hiking, Ownership, Imagery.
   - Ownership legend: gisnav:legend on land-protected-fee.
   - Web viewer: View select, legends under groups, PAD-US popup summary (padus.js).
   - iOS: StyleResolver presets, legends and group overrides. This also fixes the older bug that a group shipped
     hidden could not be turned on. An independent review found no compile errors; not yet built in CI.
   - pack-format.md section 3 documents both keys.
-- db6c7c2 **O2 offline search**.
+- b98df5c **O2 offline search**.
   - src/gisnav/search.py (run in assemble) writes packs/<id>/search/names.json; format in pack-format.md section 1.
   - Web viewer Find (search.js).
   - Tests: tests/test_search.py and test_offline_search_finds_and_shows_names.
   - Quality run on the real packs: all expected names found except "Stiltsville" (in no source).
   - Native app search not built.
-- 5b55a9d docs: ios-build-and-install.md section 4 (weekly Sideloadly re-sign; SideStore HTTP 503, issue #1745)
+- cfcd556 docs: ios-build-and-install.md section 4 (weekly Sideloadly re-sign; SideStore HTTP 503, issue #1745)
   and section 6 (public repo); README Phase 1 status.
 - Packs on disk (re-read packs/<id>/manifest.json before quoting):
   - south-florida 0.1.13: 7 layers, 109.4 MB, imagery-shallow demo included. Rebuild SF with
@@ -59,8 +59,8 @@ addendum section C.
   - Tracking on a real iPhone: wake lock and GPX download in a Home Screen app.
 
 ## Owner answers 2026-11-29 (after this file was first written)
-Pushed (064904d); Pages enabled; iPhone tests G and H pass; decisions 0011-0017 ACCEPTED; aids smaller at z11
-(58de42c, not pushed yet). New request O5 route planning (task 5 below).
+Pushed (fc85e40); Pages enabled; iPhone tests G and H pass; decisions 0011-0017 ACCEPTED; aids smaller at z11
+(6e484d9, not pushed yet). New request O5 route planning (task 5 below).
 
 ## Owner actions / open questions (as asked at the end of Phase 1b)
 1. **Push**: 5 commits, including ios/ (triggers ios-build). Recommended: yes. Then confirm the ios-build run is

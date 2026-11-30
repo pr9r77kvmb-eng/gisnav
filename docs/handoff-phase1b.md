@@ -10,7 +10,7 @@ docs/handoff-phase1.md (addendum), docs/phase1-issues.md (status table, kept cur
 docs/decisions/0011, 0013-0016.
 
 ## Done and verified (commits on main; the first three are pushed)
-- fc2850a, 1046493: **web viewer offline (addendum B)**.
+- ba29508, 95dd9df: **web viewer offline (addendum B)**.
   - How it works: packs are stored in OPFS (blobs/<sha256> plus an IndexedDB catalog). The service worker caches
     the app shell only, versioned by BUILD (scripts/stamp_sw.py). There is a Storage screen; downloads come from a
     pack server (CORS for the Pages origin) and imports come from Files (`python -m gisnav bundle` .tar volumes).
@@ -24,18 +24,18 @@ docs/decisions/0011, 0013-0016.
   - Tests: tests/test_viewer.py, headless Chromium at DPR 3, incl. cross-origin download and partial update.
   - CI: .github/workflows/viewer-pages.yml ran on macOS WebKit and the **full OPFS test passed** (run
     46322976676). Its deploy job failed only because Pages was not enabled yet.
-- bc1659c: **disclaimers removed (A2)** in packs, the web viewer and the iOS app. Pack format 0.2.0: no
+- 525660b: **disclaimers removed (A2)** in packs, the web viewer and the iOS app. Pack format 0.2.0: no
   `not_for_navigation`; the schema still accepts 0.1.0. iOS reads 0.1.x and 0.2.x. CLAUDE.md hard rule updated.
   Decision 0013 PROPOSED. iOS CI run 46322976565 **green**: the new IPA is ready, but the owner must re-sign it before
   the phone accepts 0.2.0 packs.
-- dbe83f9: **trails on top + USGS topo look (C2)**.
+- 0af7062: **trails on top + USGS topo look (C2)**.
   - Trails: own band 880-899; black dashes on a light casing; difficulty by dash length.
   - Style: US Topo colours (contours, woodland, water, red major roads).
   - Test: tests/test_land.py::test_trails_draw_above_every_non_label_layer.
   - Screenshots: docs/screenshots/*-before.png / *-after.png.
   - Decision 0015 PROPOSED. Sources: usgs.gov US Topo cartographic specification pages. The classic symbol sheet on
     pubs.usgs.gov returned 403 and was not read.
-- f18309f: test race fix.
+- d6fd1c1: test race fix.
 - **D2 de-duplication (committed with this file)**: derived land source-layer `protected_label` (one point per named
   PAD-US unit) used by `land-protected-label`; NPS peak names lose an embedded elevation; named peaks/passes
   de-duplicate within 300 m. Config `dedupe.*` in src/gisnav/config/land.yaml; tests in tests/test_land.py; decision

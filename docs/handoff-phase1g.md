@@ -16,10 +16,10 @@ Environment: run Python as `~/miniforge3/envs/gisnav/python.exe` with PATH, GDAL
 Write tool.
 
 ## State (verified 2026-11-30)
-- Commits on main NOT pushed: 25 ahead of origin/main 03b7471 (with this handoff). The owner has said "Not yet" twice and said "do not
-  push anything" at the start of this session. This session: 755408a (Sentinel-2 composite), 980fb0a / 5f74275 (fill
-  layers), 91e1bbe (red-team fixes), 7aa7f3f (gapfill.holes), 5ef0ab7 (Boating preset shows lake imagery), 56ff2bf
-  (two SF imagery layers, 0019 amendment 1), 140a5ed (threaded merge), 0a064f4 (SF pack 0.1.16), plus this handoff.
+- Commits on main NOT pushed: 25 ahead of origin/main 60b00bc (with this handoff). The owner has said "Not yet" twice and said "do not
+  push anything" at the start of this session. This session: c20da90 (Sentinel-2 composite), 4720494 / e7d2089 (fill
+  layers), c6567d6 (red-team fixes), 696c800 (gapfill.holes), 6d4eb9d (Boating preset shows lake imagery), 9e4c6ac
+  (two SF imagery layers, 0019 amendment 1), 8c787d0 (threaded merge), e34a658 (SF pack 0.1.16), plus this handoff.
 - Packs: south-florida 0.1.16, 8 layers, 1,157.7 MB; greater-yellowstone 0.1.11, about 998 MB.
 - SF imagery (D4 and O1 done):
   - imagery-shallow (1,027 MB, z10-17) merges NAIP 2025, NAIP 2021 and NOAA 2019 Keys in priority order

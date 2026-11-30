@@ -15,10 +15,10 @@ Environment: run Python as `~/miniforge3/envs/gisnav/python.exe` with PATH, GDAL
 `gh` and `node` are not installed (JS can be run in Playwright's Chromium: page.evaluate(import(data: URL))).
 
 ## State (verified 2026-11-30)
-- Commits on main NOT pushed (owner: "Not yet" again on 2026-11-30; ask before pushing). origin/main = 03b7471.
-  New this session: f71074a (imagery.water step), e668a61 (items cache keyed on bbox; seeded sample), 5a6ef88 (D4
-  checkpoint), ffc4f68 (iOS Find), e118789 (iOS tap-to-inspect), 491afbd (BlockSource NameError fix), b1bad83 (GY
-  imagery shipped), 0221f0c (decision 0019), cdcb3cc (gap-fill sources), plus this handoff commit.
+- Commits on main NOT pushed (owner: "Not yet" again on 2026-11-30; ask before pushing). origin/main = 60b00bc.
+  New this session: 7a3453a (imagery.water step), 7f225a9 (items cache keyed on bbox; seeded sample), eb54dfe (D4
+  checkpoint), 791daaa (iOS Find), a780f42 (iOS tap-to-inspect), 59bde85 (BlockSource NameError fix), 1786ba3 (GY
+  imagery shipped), 311a4de (decision 0019), 25f0299 (gap-fill sources), plus this handoff commit.
 - Packs: greater-yellowstone 0.1.10, 998.0 MB, with imagery-lakes (601 MB, one part, z10-18). south-florida still
   0.1.15, 130.7 MB, with the old Biscayne demo imagery-shallow.
 - Full suite: 217 passed, 2 skipped (2026-11-30).

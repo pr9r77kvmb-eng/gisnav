@@ -14,22 +14,22 @@ Library/bin on PATH, ogr2ogr is not found). QGIS 4.4: conda env `qgis` (see scri
 variables: PYTHONPATH=<env>/Library/python, QGIS_PREFIX_PATH=<env>/Library, QT_QPA_PLATFORM=offscreen).
 
 ## Done and verified this session (commits on main)
-Pushed at the start: 064904d..7e86340. NOT pushed: everything below.
-- 391b248 **R1**: an all-water tiny bbox skips terrain (no-land.json marker; manifest omits hillshade, contours, slope,
+Pushed at the start: fc85e40..36c69a6. NOT pushed: everything below.
+- 32acb78 **R1**: an all-water tiny bbox skips terrain (no-land.json marker; manifest omits hillshade, contours, slope,
   terrain-rgb), land (no layer) and inland (empty layers). Test: tests/test_e2e.py::test_all_water_bbox_skips_terrain.
-- 420c3b1 **USFS allowed-use bug**: EDW *_managed fields are seasons, not Y/N; every USFS trail (and the OSM trails
+- ff09324 **USFS allowed-use bug**: EDW *_managed fields are seasons, not Y/N; every USFS trail (and the OSM trails
   the merge copies them onto) had foot=horse=bicycle=motor=0. Now season -> 1, empty -> unknown. GY and SF land rebuilt.
-- 864f466 **O5 route planning, option A** (owner's choice): gisnav/routing.py -> packs/<id>/routing/trails.json;
+- d0a3681 **O5 route planning, option A** (owner's choice): gisnav/routing.py -> packs/<id>/routing/trails.json;
   viewer routing.js + plan.js (Route button). Decision 0018 PROPOSED; pack-format.md section 1.
   Tests: tests/test_routing.py; test_viewer route planner (JS route length = scipy Dijkstra within 1.5 m).
-- c83066a **Water imagery build + pilots** (gisnav/imagery/water.py, tests/test_water.py). End-to-end full build
+- a198a52 **Water imagery build + pilots** (gisnav/imagery/water.py, tests/test_water.py). End-to-end full build
   tested on 9 real blocks (132 s, 2 workers, PMTiles parts split by zoom and columns).
-- 2b0ae39 + the handoff commit: **QGIS gate** for both packs (scripts/qgis_check.py, docs/qfield.md "Tested in QGIS 4.4").
+- d2026c6 + the handoff commit: **QGIS gate** for both packs (scripts/qgis_check.py, docs/qfield.md "Tested in QGIS 4.4").
 - Packs on disk (re-read manifests before quoting): greater-yellowstone 0.1.9 (396.6 MB, routing 15.1 MB, 31,142 km,
   92.7 % in one piece); south-florida 0.1.15 (130.7 MB, routing 21.4 MB, 27,270 km, 86.9 %). SF was rebuilt with
   GISNAV_OPTIONAL_LAYERS=imagery-shallow.
 - Tests: full suite 209 passed, 2 skipped (260 s) at the end of the session.
-- Also checked: the ios-build run at 064904d (O3/O4 iOS changes) is green.
+- Also checked: the ios-build run at fc85e40 (O3/O4 iOS changes) is green.
 
 ## Imagery checkpoint (decision 0017 step d): numbers (verified by an independent re-computation, within 2 %)
 Files: data/work/south-florida/imagery/water-pilot-biscayne-bay.json, water-estimate-south-florida.json;
@@ -49,7 +49,7 @@ data/work/greater-yellowstone/imagery/water-pilot-teton-jackson.json, water-esti
 
 ## Owner answers (2026-11-29, end of session)
 - Imagery (0017 amendment, recorded in the decision): GY lakes >= 0.5 km2 at z18 full resolution; SF shallow water
-  under 20 ft only (no lakes or rivers) at z17 from NAIP's 1.2 m overview. Pushed: 7e86340..03b7471.
+  under 20 ft only (no lakes or rivers) at z17 from NAIP's 1.2 m overview. Pushed: 36c69a6..60b00bc.
   Decision 0018 ACCEPTED. Planetiler task dropped (no decision depends on it; see decision 0002's measurement).
 - Open: whether to keep the 87 km2 Atlantic strip north of Biscayne Bay (Haulover to Fort Lauderdale) in the SF
   shallow imagery. Default: keep it (about 1 GB of reads, 10 MB of pack).
@@ -87,7 +87,7 @@ data/work/greater-yellowstone/imagery/water-pilot-teton-jackson.json, water-esti
   data/work/<region>/imagery/naip-items-<region>.json, no token). A region-wide VRT (about 2,000 GY quads) took longer
   to build than the token lives. Measured: 9 SF blocks at z17 from the overview in 29 s with 3 workers.
 - Viewer CI (viewer-pages) has no geopandas/shapely/scipy: browser tests read fixtures (routing-synthetic.json).
-  The run for 03b7471 failed on that and did not deploy; 982180f fixes it and is NOT pushed yet.
+  The run for 60b00bc failed on that and did not deploy; 1ce1aff fixes it and is NOT pushed yet.
 
 Follow the session-handoff rule in C:\Users\Pierre\Desktop\Claude\CLAUDE.md again: plan at 350k, target 400k, write
 docs/handoff-phase1e.md at the target.

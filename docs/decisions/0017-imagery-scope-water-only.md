@@ -46,7 +46,7 @@ item O1 asked for imagery over the lakes around Jackson and Yellowstone.
 - The imagery group needs a lake mask (from the inland-water `water` polygons) beside the shallow mask.
 
 ## Amendment (owner, 2026-11-29, after the pilots)
-Pilots (c83066a, independently re-computed) showed z19 would need about 434 GB of NAIP reads for SF, far over the
+Pilots (a198a52, independently re-computed) showed z19 would need about 434 GB of NAIP reads for SF, far over the
 100 GB budget guard; the iPhone quota (41.23 GB, 80 % = 32.98 GB) does not limit. Owner's choice:
 - greater-yellowstone: lakes and other inland water bodies of at least 0.5 km2 (all named lakes kept), z18 from
   full-resolution NAIP (0.6 m), WebP q90. About 36 GB of reads, about 0.35 GB of pack.

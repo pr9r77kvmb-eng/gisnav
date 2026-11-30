@@ -15,12 +15,12 @@ Library/bin on PATH, ogr2ogr is not found). QGIS 4.4: conda env `qgis` (see the 
 
 ## State (verified 2026-11-29)
 - Commits on main NOT pushed (owner said "not yet" at the end of the session; ask again before pushing):
-  2b3e632 (0017 amendment), 982180f (viewer-pages CI fix: the route-planner browser test reads
-  tests/fixtures/routing-synthetic.json; Route mode is not live on Pages until this is pushed), 5dfd67a
-  (water.BlockSource), a8b40d3 (phase1-issues update), plus this handoff commit. origin/main is at 03b7471.
+  0fb6d7f (0017 amendment), 1ce1aff (viewer-pages CI fix: the route-planner browser test reads
+  tests/fixtures/routing-synthetic.json; Route mode is not live on Pages until this is pushed), 9f16466
+  (water.BlockSource), b497705 (phase1-issues update), plus this handoff commit. origin/main is at 60b00bc.
 - Packs on disk (re-read the manifests before quoting): greater-yellowstone 0.1.9 (396.6 MB), south-florida 0.1.15
   (130.7 MB). Neither has the new water imagery yet; SF still carries the Biscayne demo imagery layer.
-- Last full suite: 209 passed, 2 skipped (Phase 1c session). No code changed since 5dfd67a except docs.
+- Last full suite: 209 passed, 2 skipped (Phase 1c session). No code changed since 9f16466 except docs.
 
 ## GY lake imagery build: RUNNING as a detached Windows process
 - Started 2026-11-29 22:37 via WMI (survives /clear and Claude Code closing; stops if the laptop sleeps or shuts
