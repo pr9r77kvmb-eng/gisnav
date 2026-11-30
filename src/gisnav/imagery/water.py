@@ -151,7 +151,7 @@ def mask_alpha(geom3857, bounds: tuple, n: int, ss: int = 2) -> np.ndarray:
 
 
 def warp_block(vrt: Path, x: int, y: int, z: int, out: Path, region_id: str, ovr: str | None = None,
-               note: str = "") -> dict:
+               note: str = "", source: str = "naip") -> dict:
     """Read NAIP for z15 block (x, y) at zoom z resolution. Resampling: average when the target pixel is coarser
     than the source, bilinear otherwise. `ovr` is passed to gdalwarp -ovr (None = GDAL's AUTO choice)."""
     te = T.tile_bounds_3857(BLOCK_Z, x, y)
@@ -163,7 +163,7 @@ def warp_block(vrt: Path, x: int, y: int, z: int, out: Path, region_id: str, ovr
         "-r", "bilinear" if z >= 19 else "average", "-dstalpha", "-multi", "-wo", "NUM_THREADS=4",
         "-co", "TILED=YES", "-co", "COMPRESS=DEFLATE", "-co", "PREDICTOR=2", "-co", "BIGTIFF=IF_SAFER",
         str(vrt), str(out)])
-    fetch.log_download(S.SOURCE, "NAIP COG windows (Planetary Computer)", nbytes, "vsicurl-window", region_id,
+    fetch.log_download(SOURCES[source]["log_id"], SOURCES[source]["label"], nbytes, "vsicurl-window", region_id,
                        note or f"water block z{BLOCK_Z}/{x}/{y} at z{z}" + (f" ovr {ovr}" if ovr else ""))
     return {"bytes": nbytes, "requests": nreq, "seconds": round(time.time() - t0, 1)}
 
@@ -222,15 +222,35 @@ class Vrt:
             return self.path
 
 
-def cached_items(region_id: str, bbox: list[float], fetch_items=None) -> list[dict]:
-    """Newest NAIP quads of bbox (id, href, geometry; no token), cached per region together with the bbox they were
-    queried for. A cache from another bbox (a tiny test run) or in the old bare-list format is queried again."""
-    cache = workdir(region_id) / f"naip-items-{region_id}.json"
+def noaa_keys_items(bbox: list[float]) -> list[dict]:
+    """NOAA NGS 2019 Florida Keys mosaic tiles (InPort 63292) from its tile index (data/raw/noaa-gapfill)."""
+    ti = paths.DATA / "raw" / "noaa-gapfill" / "ti9213" / "tileindex_FLKeys_2019.shp"
+    df = gpd.read_file(ti, engine="pyogrio").to_crs(4326)
+    df = df[df.intersects(shapely.box(*bbox))]
+    return [{"id": Path(u).stem, "href": u, "geometry": shapely.geometry.mapping(g)}
+            for u, g in zip(df["url"], df.geometry)]
+
+
+# Block sources (decision 0019): NAIP newest year (the main layers), NAIP 2021 and the NOAA 2019 Keys mosaic (gap-fill).
+SOURCES = {
+    "naip": {"fetch": lambda b: stac.latest_items(b), "token": True, "log_id": S.SOURCE,
+             "label": "NAIP COG windows (Planetary Computer)", "cache": "naip-items"},
+    "naip2021": {"fetch": lambda b: stac.items_year(b, 2021, "fl"), "token": True, "log_id": S.SOURCE,
+                 "label": "NAIP 2021 COG windows (Planetary Computer)", "cache": "naip2021-items"},
+    "noaa2019": {"fetch": noaa_keys_items, "token": False, "log_id": "noaa-ngs-2019-keys",
+                 "label": "NOAA NGS 2019 Florida Keys COG windows (coastalimagery blob)", "cache": "noaa2019-items"},
+}
+
+
+def cached_items(region_id: str, bbox: list[float], fetch_items=None, source: str = "naip") -> list[dict]:
+    """A source's quads or tiles over bbox (id, href, geometry; no token), cached per region together with the bbox
+    they were queried for. A cache from another bbox (a tiny test run) or in the old bare-list format is queried again."""
+    cache = workdir(region_id) / f"{SOURCES[source]['cache']}-{region_id}.json"
     cur = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else None
     if isinstance(cur, dict) and cur.get("bbox") == list(bbox):
         return cur["items"]
     items = [{"id": i["id"], "href": i["href"], "geometry": i["geometry"]}
-             for i in (fetch_items or stac.latest_items)(list(bbox))]
+             for i in (fetch_items or SOURCES[source]["fetch"])(list(bbox))]
     cache.write_text(json.dumps({"bbox": list(bbox), "items": items}), encoding="utf-8")
     return items
 
@@ -240,9 +260,9 @@ class BlockSource:
     (one header read per quad) than the SAS token lives; a block needs only the 1-4 quads that touch it.
     The quad list is cached per region without a token; the token is shared and renewed every VRT_MAX_AGE_S."""
 
-    def __init__(self, region_id: str, bbox: list[float], tmp: Path):
-        self.region_id, self.tmp = region_id, tmp
-        self.items = cached_items(region_id, bbox)
+    def __init__(self, region_id: str, bbox: list[float], tmp: Path, source: str = "naip"):
+        self.region_id, self.tmp, self.source = region_id, tmp, source
+        self.items = cached_items(region_id, bbox, source=source)
         self.geoms = [shape(i["geometry"]) for i in self.items]
         self.tree = shapely.STRtree(self.geoms)
         self.token, self.made = None, 0.0
@@ -258,11 +278,12 @@ class BlockSource:
         box = shapely.box(*T.tile_lonlat_bbox(BLOCK_Z, x, y))
         hit = [self.items[i] for i in self.tree.query(box, predicate="intersects")]
         if not hit:
-            raise RuntimeError(f"no NAIP quad touches block {x}/{y}")
-        tok = self._token(fresh)
+            raise RuntimeError(f"no {self.source} tile touches block {x}/{y}")
+        tok = self._token(fresh) if SOURCES[self.source]["token"] else None
         lst = self.tmp / f"{x}-{y}.txt"
         vrt = self.tmp / f"{x}-{y}.vrt"
-        lst.write_text("\n".join(stac.vsi(i["href"], tok) for i in sorted(hit, key=lambda i: i["id"])), encoding="utf-8")
+        lst.write_text("\n".join(stac.vsi(i["href"], tok) if tok else f"/vsicurl/{i['href']}"
+                                 for i in sorted(hit, key=lambda i: i["id"])), encoding="utf-8")
         try:
             gdalio.run("gdalbuildvrt", ["-overwrite", "-q", "-b", "1", "-b", "2", "-b", "3", "-input_file_list", str(lst),
                                         str(vrt)])
@@ -449,17 +470,21 @@ def _unpng(b: bytes) -> np.ndarray:
 def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: int | None = None,
                min_km2: float = MIN_WATER_KM2, workers: int = 3, tag: str = "", log=print,
                max_blocks: int | None = None, ovr: str | None = None, inland: bool = True,
-               sample_seed: int | None = None) -> dict:
+               sample_seed: int | None = None, source: str = "naip", geom4326=None) -> dict:
     """Render every water block in bbox into the SQLite store (resumable), then pyramid and PMTiles parts.
 
     ovr: NAIP overview level to read ("1" = 1.2 m for a z17 cap, decision 0017 amendment); None = GDAL's choice.
     sample_seed: render the blocks in a seeded random order, so a max_blocks run is a sample of the whole region
-    (budget-guard rate check) rather than its northern strip."""
+    (budget-guard rate check) rather than its northern strip.
+    source / geom4326: another block source and its own mask (gap-fill, decision 0019; the store is named by `tag`)."""
     zmax = zmax or ZMAX[region_id]
     wd = workdir(region_id)
     name = f"water-{region_id}{tag}-q{quality}"
     db = _store(wd / f"{name}.sqlite")
-    g4326, todo_all = plan(region_id, bbox, min_km2, inland, log)
+    if geom4326 is None:
+        g4326, todo_all = plan(region_id, bbox, min_km2, inland, log)
+    else:
+        g4326, todo_all = geom4326, blocks(geom4326)
     g3857 = Pieces(to3857(g4326))
     done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
     todo = [b for b in todo_all if b not in done]
@@ -468,12 +493,12 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     todo = todo[:max_blocks]
     log(f"{name}: {len(todo_all)} blocks, {len(done)} done, {len(todo)} to render")
     tmp = Path(tempfile.mkdtemp(prefix="gisnav-water-", dir=wd))
-    vrt = BlockSource(region_id, bbox, tmp)
+    vrt = BlockSource(region_id, bbox, tmp, source)
 
     def one(b):
         x, y = b
         f = tmp / f"{x}-{y}.tif"
-        w = warp_retry(vrt, x, y, zmax, f, region_id, ovr=ovr)
+        w = warp_retry(vrt, x, y, zmax, f, region_id, ovr=ovr, source=source)
         lv = render(S.read_rgba(f), x, y, zmax, g3857)
         f.unlink(missing_ok=True)
         (tmp / f"{x}-{y}.vrt").unlink(missing_ok=True)

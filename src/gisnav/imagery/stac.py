@@ -53,3 +53,17 @@ def latest_items(bbox: list[float]) -> list[dict]:
 
 def vsi(href: str, token: str) -> str:
     return f"/vsicurl/{href}?{token}"
+
+
+def items_year(bbox: list[float], year: int, state: str | None = None) -> list[dict]:
+    """NAIP quads of one year (and state) that intersect bbox, as latest_items returns them (gap-fill, decision 0019)."""
+    q = {"naip:year": {"eq": str(year)}}
+    if state:
+        q["naip:state"] = {"eq": state}
+    out = []
+    for f in _items(bbox, {"query": q}):
+        p = f["properties"]
+        out.append({"id": f["id"], "href": f["assets"]["image"]["href"], "year": int(p["naip:year"]),
+                    "state": p["naip:state"], "gsd": p["gsd"], "datetime": p["datetime"], "bbox": f["bbox"],
+                    "geometry": f["geometry"]})
+    return sorted({o["id"]: o for o in out}.values(), key=lambda o: o["id"])

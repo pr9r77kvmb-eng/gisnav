@@ -3,6 +3,7 @@ import json
 import sqlite3
 
 import numpy as np
+import geopandas as gpd
 import shapely
 
 from gisnav.imagery import tiles as T
@@ -150,3 +151,23 @@ def test_block_source_builds_from_the_cache(tmp_path, monkeypatch):
     (tmp_path / "naip-items-r.json").write_text(json.dumps({"bbox": bbox, "items": [{"id": "q", "href": "h", "geometry": g}]}))
     src = W.BlockSource("r", bbox, tmp_path)
     assert len(src.geoms) == 1 and src.items[0]["id"] == "q"
+
+
+def test_gapfill_pixel_cover_ignores_black(tmp_path):
+    """Keys tiles declare no nodata: black is no data, so only the painted half counts as covered."""
+    import rasterio
+    from rasterio.transform import from_bounds
+
+    from gisnav.imagery import gapfill as G
+    a = np.zeros((3, 64, 64), np.uint8)
+    a[:, :, :32] = 90                                           # west half has pixels
+    f = tmp_path / "t.tif"
+    b = (500000, 2800000, 500640, 2800640)                      # UTM 17N, 640 m square
+    with rasterio.open(f, "w", driver="GTiff", width=64, height=64, count=3, dtype="uint8", crs="EPSG:26917",
+                       transform=from_bounds(*b, 64, 64)) as ds:
+        ds.write(a)
+    g = gpd.GeoSeries([shapely.box(*b)], crs=26917).to_crs(4326).iloc[0]
+    item = {"id": "t", "href": str(f), "geometry": shapely.geometry.mapping(g)}
+    cov = G.pixel_cover([item], g, level=None, workers=1, log=lambda m: None)
+    km2 = W._km2(cov)
+    assert abs(km2 - 0.2048) < 0.01, km2                       # half of 0.4096 km2
