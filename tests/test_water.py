@@ -44,6 +44,20 @@ def test_render_narrower_mask_from_a_cut_zoom():
     assert np.array_equal(plain[16][(x << 1, y << 1)], lv[16][(x << 1, y << 1)])
 
 
+def test_block_zmax_reads_blocks_outside_the_narrow_mask_lower():
+    hi = (18, "pieces")
+    assert W.block_zmax((1, 2), 19, None, set()) == (19, None)
+    assert W.block_zmax((1, 2), 19, hi, {(1, 2)}) == (19, hi)
+    assert W.block_zmax((3, 4), 19, hi, {(1, 2)}) == (17, None)
+
+
+def test_write_parts_zoom_range(tmp_path):
+    n = _tiny_store(tmp_path / "s.sqlite")
+    out = W.write_parts(tmp_path / "s.sqlite", "lyr", tmp_path, [-80.3, 25.5, -80.2, 25.6], {}, log=lambda m: None,
+                        zooms=(16, 19))
+    assert len(out) == 1 and (out[0]["minzoom"], out[0]["maxzoom"], out[0]["tiles"]) == (16, 16, 2) and n
+
+
 def test_encode_snaps_only_flat_opaque_tiles():
     from gisnav.imagery import compact as K
     rng = np.random.default_rng(0)

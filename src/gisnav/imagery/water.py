@@ -279,7 +279,8 @@ SOURCES = {
     "noaa2019": {"fetch": noaa_keys_items, "token": False, "log_id": "noaa-ngs-2019-keys",
                  "label": "NOAA NGS 2019 Florida Keys COG windows (coastalimagery blob)", "cache": "noaa2019-items"},
     "noaa-dorian": {"fetch": noaa_dorian_items, "token": False, "log_id": "noaa-ngs-dorian-2019",
-                    "label": "NOAA NGS Hurricane Dorian 2019 COG windows (noaa-eri-pds)", "cache": "noaa-dorian-items"},
+                    "label": "NOAA NGS Hurricane Dorian 2019 COG windows (noaa-eri-pds)", "cache": "noaa-dorian-items",
+                    "bands": None},     # RGB + an Alpha band (unflown = 0): keep all four so warp uses the alpha
 }
 
 
@@ -326,8 +327,9 @@ class BlockSource:
         lst.write_text("\n".join(stac.vsi(i["href"], tok) if tok else f"/vsicurl/{i['href']}"
                                  for i in sorted(hit, key=lambda i: i["id"])), encoding="utf-8")
         try:
-            gdalio.run("gdalbuildvrt", ["-overwrite", "-q", "-b", "1", "-b", "2", "-b", "3", "-input_file_list", str(lst),
-                                        str(vrt)])
+            bands = SOURCES[self.source].get("bands", (1, 2, 3))     # NAIP and the Keys mosaic: RGB of RGBN
+            sel = [a for b in bands for a in ("-b", str(b))] if bands else []
+            gdalio.run("gdalbuildvrt", ["-overwrite", "-q", *sel, "-input_file_list", str(lst), str(vrt)])
         finally:
             lst.unlink(missing_ok=True)    # holds the token
         return vrt
@@ -519,8 +521,10 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     sample_seed: render the blocks in a seeded random order, so a max_blocks run is a sample of the whole region
     (budget-guard rate check) rather than its northern strip.
     source / geom4326: another block source and its own mask (gap-fill, decision 0019; the store is named by `tag`).
-    hi = (zcut, mask EPSG:4326): zooms from zcut up drawn only inside that narrower mask (render); snap: encode with
-    the 0024 d snap; pyramid_to: lowest zoom reduced from the z15 tiles, None for none (Bahamas high-res: z15-19)."""
+    hi = (zcut, mask EPSG:4326): zooms from zcut up drawn only inside that narrower mask (render); a block that does
+    not touch it is read and rendered only up to zcut-1 (from the source's overviews: a z17 read is 1/16 of a z19 one).
+    snap: encode with the 0024 d snap; pyramid_to: lowest zoom reduced from the z15 tiles, None for none (Bahamas
+    high-res: z15-19). A block that fails (HTTP error, bad COG) is logged and skipped; a rerun retries it."""
     zmax = zmax or ZMAX[region_id]
     wd = workdir(region_id)
     name = f"water-{region_id}{tag}-q{quality}"
@@ -531,6 +535,7 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
         g4326, todo_all = geom4326, blocks(geom4326)
     g3857 = Pieces(to3857(g4326))
     hi3857 = (hi[0], Pieces(to3857(hi[1]))) if hi is not None else None
+    hi_blocks = set(blocks(hi[1])) if hi is not None else set()
     done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
     todo = [b for b in todo_all if b not in done]
     if sample_seed is not None:
@@ -543,17 +548,28 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     def one(b):
         x, y = b
         f = tmp / f"{x}-{y}.tif"
-        w = warp_retry(vrt, x, y, zmax, f, region_id, ovr=ovr, source=source)
-        lv = render(S.read_rgba(f), x, y, zmax, g3857, hi3857)
-        f.unlink(missing_ok=True)
-        (tmp / f"{x}-{y}.vrt").unlink(missing_ok=True)
+        try:
+            z, h = block_zmax(b, zmax, hi3857, hi_blocks)
+            w = warp_retry(vrt, x, y, z, f, region_id, ovr=ovr, source=source)
+            lv = render(S.read_rgba(f), x, y, z, g3857, h)
+        except Exception as e:          # noqa: BLE001 - one bad block must not stop a multi-hour build
+            return b, e, None, None, None
+        finally:
+            f.unlink(missing_ok=True)
+            (tmp / f"{x}-{y}.vrt").unlink(missing_ok=True)
         enc = {(z, tx, ty): encode(t, quality, snap) for z, tt in lv.items() for (tx, ty), t in tt.items()}
         base = {k: _png(t) for k, t in lv[BLOCK_Z].items()}
-        return b, w, enc, base, covered_km2(lv[zmax], zmax)
+        zc = min(z, hi[0] - 1) if hi is not None else z          # water drawn with the full mask
+        return b, w, enc, base, covered_km2(lv[zc], zc)
 
     t0 = time.time()
+    failed = []
     with cf.ThreadPoolExecutor(workers) as ex:
         for i, (b, w, enc, base, km2) in enumerate(ex.map(one, todo)):
+            if isinstance(w, Exception):
+                failed.append(b)
+                log(f"  block {b[0]}/{b[1]} failed, skipped: {str(w)[:300]}")
+                continue
             db.executemany("INSERT OR REPLACE INTO tiles VALUES (?, ?, ?, ?)",
                            [(z, x, y, d) for (z, x, y), d in enc.items()])
             db.executemany("INSERT OR REPLACE INTO base VALUES (?, ?, ?)", [(x, y, p) for (x, y), p in base.items()])
@@ -562,13 +578,15 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
             if i % 25 == 0:
                 el = time.time() - t0
                 log(f"  {i + 1}/{len(todo)} blocks, {el / 60:.1f} min, ETA {el / (i + 1) * (len(todo) - i - 1) / 3600:.1f} h")
+    for leftover in tmp.iterdir():
+        leftover.unlink()
     tmp.rmdir()
     remaining = len(todo_all) - db.execute("SELECT COUNT(*) FROM done").fetchone()[0]
     if remaining:
-        return {"name": name, "remaining_blocks": remaining}
+        return {"name": name, "remaining_blocks": remaining, "failed": failed}
     if pyramid_to is not None and (
             todo or not db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (BLOCK_Z - 1,)).fetchone()):
-        pyramid(db, quality, log, zmin=pyramid_to)   # a resumed build that rendered nothing new keeps its pyramid
+        pyramid(db, quality, log, zmin=pyramid_to, snap=snap)   # a resumed build that rendered nothing new keeps it
     return {"name": name, "remaining_blocks": 0, "db": str(wd / f"{name}.sqlite")}
 
 
@@ -579,13 +597,21 @@ def plan(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2, inla
     return g4326, blocks(g4326)
 
 
-def pyramid(db: sqlite3.Connection, quality: int, log=print, top: int = BLOCK_Z, zmin: int = MINZOOM) -> None:
+def block_zmax(b: tuple[int, int], zmax: int, hi3857, hi_blocks: set) -> tuple[int, tuple | None]:
+    """(zoom to read and render block b at, the `hi` to render with): blocks outside the narrower mask stop below it."""
+    if hi3857 is None:
+        return zmax, None
+    return (zmax, hi3857) if b in hi_blocks else (hi3857[0] - 1, None)
+
+
+def pyramid(db: sqlite3.Connection, quality: int, log=print, top: int = BLOCK_Z, zmin: int = MINZOOM,
+            snap: bool = False) -> None:
     """Reduce the `base` tiles (zoom `top`) to top-1 .. zmin."""
     lv = {(x, y): _unpng(p) for x, y, p in db.execute("SELECT x, y, png FROM base")}
     for z in range(top - 1, zmin - 1, -1):
         lv = T.reduce_level(lv)
         db.executemany("INSERT OR REPLACE INTO tiles VALUES (?, ?, ?, ?)",
-                       [(z, x, y, encode(t, quality)) for (x, y), t in lv.items()])
+                       [(z, x, y, encode(t, quality, snap)) for (x, y), t in lv.items()])
         db.commit()
         log(f"  pyramid z{z}: {len(lv)} tiles")
 
@@ -621,16 +647,19 @@ def partition(sizes: dict[int, int], counts_by_zoom_x: dict[int, dict[int, int]]
 
 
 def write_parts(db_path: Path, layer_id: str, out_dir: Path, bbox: list[float], meta: dict,
-                limit: int = PART_LIMIT, log=print) -> list[dict]:
-    """PMTiles parts from the SQLite store. One part -> `<layer_id>.pmtiles`; more -> `<layer_id>-<n>.pmtiles`."""
+                limit: int = PART_LIMIT, log=print, zooms: tuple[int, int] | None = None) -> list[dict]:
+    """PMTiles parts from the SQLite store. One part -> `<layer_id>.pmtiles`; more -> `<layer_id>-<n>.pmtiles`.
+    zooms = (lo, hi): only those zooms of the store (Bahamas NOAA: z15-17 and z18-19 as two layers)."""
     from pmtiles.tile import Compression, TileType, zxy_to_tileid
     from pmtiles.writer import Writer
 
     db = sqlite3.connect(db_path)
-    sizes = dict(db.execute("SELECT z, SUM(LENGTH(data)) FROM tiles GROUP BY z"))
+    lo, hi = zooms or (0, 99)
+    sizes = {z: b for z, b in db.execute("SELECT z, SUM(LENGTH(data)) FROM tiles GROUP BY z") if lo <= z <= hi}
     cols: dict[int, dict[int, int]] = {}
     for z, x, b in db.execute("SELECT z, x, SUM(LENGTH(data)) FROM tiles GROUP BY z, x"):
-        cols.setdefault(z, {})[x] = b
+        if lo <= z <= hi:
+            cols.setdefault(z, {})[x] = b
     parts = partition(sizes, cols, limit)
     out = []
     for n, p in enumerate(parts):
@@ -730,7 +759,7 @@ def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, b
     """PMTiles parts of a finished store -> out_dir, and their layers + their source -> the imagery manifest part.
     Replaces earlier parts of the same layer (and the SF Biscayne demo `imagery-shallow`); sizing layers are kept.
 
-    spec (SF layers, decision 0019): {layer, head, attribution, notes, sources?}; the layer cites source["id"], the
+    spec (SF layers, decision 0019): {layer, head, attribution, notes, sources?, zooms?}; the layer cites source["id"], the
     ids of spec["sources"] (more source entries, also written) and the region's mask sources. Without spec: the
     region's NAIP layer from BUILDS."""
     cfg = BUILDS[region_id]
@@ -744,7 +773,7 @@ def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, b
             f.unlink()
     meta = {"attribution": spec["attribution"], "description": spec["head"]}
     extra = spec.get("sources", [])
-    parts = write_parts(db_path, lid, out_dir, bounds, meta, limit=limit, log=log)
+    parts = write_parts(db_path, lid, out_dir, bounds, meta, limit=limit, log=log, zooms=spec.get("zooms"))
     layers = []
     for n, p in enumerate(parts, 1):
         desc = (f"{spec['head']}, WebP q{QUALITY} with alpha outside the water, "

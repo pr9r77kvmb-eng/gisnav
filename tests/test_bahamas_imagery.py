@@ -41,9 +41,11 @@ def _setup(tmp_path, monkeypatch, s2_tiles=((8, 72, 108), (14, 4648, 6924)), noa
 def test_package_writes_both_layers_with_own_sources(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
     res = B.package(log=lambda *_: None)
-    lay = {l["id"]: l for l in res["s2"] + res["noaa"]}
+    lay = {l["id"]: l for l in res["s2"] + res["noaa"] + res["noaa_detail"]}
     assert (lay["imagery-s2"]["minzoom"], lay["imagery-s2"]["maxzoom"]) == (8, 14)
-    assert (lay["imagery-noaa"]["minzoom"], lay["imagery-noaa"]["maxzoom"]) == (15, 19)
+    assert (lay["imagery-noaa"]["minzoom"], lay["imagery-noaa"]["maxzoom"]) == (15, 15)        # store holds z15, z19
+    assert (lay["imagery-noaa-detail"]["minzoom"], lay["imagery-noaa-detail"]["maxzoom"]) == (19, 19)
+    assert lay["imagery-noaa-detail"]["sources"] == ["noaa-ngs-dorian-2019", "gebco", "geofabrik-osm"]
     assert lay["imagery-s2"]["sources"] == ["sentinel-2", "gebco", "geofabrik-osm"]
     assert lay["imagery-noaa"]["sources"] == ["noaa-ngs-dorian-2019", "gebco", "geofabrik-osm"]
     assert all(l["optional"] for l in lay.values())
@@ -53,10 +55,10 @@ def test_package_writes_both_layers_with_own_sources(tmp_path, monkeypatch):
     assert "public domain" in noaa["licence"].lower() and noaa["edition_date"] == "2019-09-20"
     from pmtiles.reader import MmapSource, Reader
     for lid, att in (("imagery-s2", "Contains modified Copernicus Sentinel data 2024-2026"),
-                     ("imagery-noaa", B.NOAA_ATTRIBUTION)):
+                     ("imagery-noaa", B.NOAA_ATTRIBUTION), ("imagery-noaa-detail", B.NOAA_ATTRIBUTION)):
         with open(tmp_path / "pack" / "tiles" / f"{lid}.pmtiles", "rb") as f:
             assert Reader(MmapSource(f)).metadata()["attribution"] == att
-    assert B.package(log=lambda *_: None) == {"s2": None, "noaa": None}       # parts newer than the stores
+    assert B.package(log=lambda *_: None) == {"s2": None, "noaa": None, "noaa_detail": None}   # parts are current
 
 
 def test_package_refuses_incomplete_stores(tmp_path, monkeypatch):
@@ -73,8 +75,12 @@ def test_package_refuses_s2_without_z8_pyramid(tmp_path, monkeypatch):
 
 def test_style_fragment_has_both_layers_s2_below():
     from gisnav.style import compose
-    st = compose("bahamas", "day", {"imagery-s2", "imagery-noaa"}, groups=["imagery"])
+    st = compose("bahamas", "day", {"imagery-s2", "imagery-noaa", "imagery-noaa-detail"}, groups=["imagery"])
     ids = [l["id"] for l in st["layers"] if l["id"].startswith("imagery")]
-    assert ids == ["imagery-s2", "imagery-noaa"]
-    assert st["sources"]["imagery-noaa"]["attribution"] == B.NOAA_ATTRIBUTION
-    assert (st["sources"]["imagery-s2"]["minzoom"], st["sources"]["imagery-noaa"]["maxzoom"]) == (8, 19)
+    assert ids == ["imagery-s2", "imagery-noaa", "imagery-noaa-detail"]
+    assert st["sources"]["imagery-noaa-detail"]["attribution"] == B.NOAA_ATTRIBUTION
+    # z15-17 overzooms in P3 above z17 (rather than showing Sentinel-2); the detail source draws z18-19 in P1-P2
+    src = st["sources"]
+    assert (src["imagery-s2"]["minzoom"], src["imagery-s2"]["maxzoom"]) == (8, 14)
+    assert (src["imagery-noaa"]["minzoom"], src["imagery-noaa"]["maxzoom"]) == (15, 17)
+    assert (src["imagery-noaa-detail"]["minzoom"], src["imagery-noaa-detail"]["maxzoom"]) == (18, 19)

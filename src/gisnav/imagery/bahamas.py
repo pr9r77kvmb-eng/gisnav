@@ -2,8 +2,9 @@
 
 - imagery-s2: Sentinel-2 L2A median composite (s2.py, a Bahamas Job), z8-14, on all imagery water (priority.s2_area:
   P1-P4 plus the water outside coverage, owner ruling 2026-11-30).
-- imagery-noaa: NOAA NGS Hurricane Dorian 2019 (about 25 cm), z15-19, inside its COG footprint: z15-17 on P1-P3,
-  z18-19 on P1-P2 only (0024 b). One z19 read per z15 block (water.build_full, `hi`).
+- imagery-noaa (z15-17, P1-P3) and imagery-noaa-detail (z18-19, P1-P2 only, 0024 b): NOAA NGS Hurricane Dorian 2019
+  (about 25 cm) inside its COG footprint, one store. Two sources so MapLibre overzooms z17 in P3 above z17 instead of
+  showing Sentinel-2 there. A z15 block touching P1-P2 is read once at z19; the others at z17 (water.build_full, `hi`).
 Both: WebP q90 with alpha, near-uniform opaque tiles snapped to one flat colour so PMTiles stores them once (0024 d).
 One PMTiles file per source, each with its own source entry and attribution (0022); optional layers.
 
@@ -30,6 +31,7 @@ REGION = "bahamas"
 S2_JOB = s2.Job(region=REGION, name="-national")
 S2_LAYER, S2_TAG, S2_ZMIN = "imagery-s2", "-s2", 8
 NOAA_LAYER, NOAA_TAG, NOAA_ZMAX, NOAA_HI_Z = "imagery-noaa", "-noaa", 19, 18
+NOAA_DETAIL_LAYER = "imagery-noaa-detail"
 NOAA_SOURCE_ID = "noaa-ngs-dorian-2019"
 NOAA_ATTRIBUTION = "Imagery: NOAA National Geodetic Survey, Hurricane Dorian Emergency Response Imagery (2019)"
 GUARD_BYTES = int(20e9)            # CLAUDE.md budget guard: ask before any single download over 20 GB
@@ -159,17 +161,18 @@ def package(log=print, quality: int = W.QUALITY) -> dict:
                          "priority class and the water outside coverage (decisions 0020, 0021)"}
         res["s2"] = W.write_layer(REGION, sdb, out_dir, part_json, W.layer_bounds(bbox, m["s2"]), s2.source_entry(p),
                                   0.0, 0.0, log, spec=spec)
-    if W.parts_current(out_dir, part_json, NOAA_LAYER, ndb):
-        log(f"{NOAA_LAYER}: parts newer than {ndb.name}; nothing to do")
-        res["noaa"] = None
-    else:
-        spec = {"layer": NOAA_LAYER,
-                "head": "Aerial imagery over water to 18 m, Abaco and Grand Bahama: NOAA NGS Hurricane Dorian 2019 "
-                        "(about 25 cm, post-storm), z15-17 in priority classes P1-P3, z18-19 in P1-P2",
-                "attribution": NOAA_ATTRIBUTION,
-                "notes": f"{_done_km2(ndb):,.1f} km2 imaged at z19 (alpha sum) of a {W._km2(m['noaa']):,.1f} km2 "
-                         "mask (P1-P3 inside the COG footprint, which the flights fill only in part); near-uniform "
-                         "tiles stored as one flat colour (decision 0024)"}
-        res["noaa"] = W.write_layer(REGION, ndb, out_dir, part_json, W.layer_bounds(bbox, m["noaa"]), noaa_source(),
-                                    0.0, 0.0, log, spec=spec)
+    head = "Aerial imagery over water to 18 m, Abaco and Grand Bahama: NOAA NGS Hurricane Dorian 2019 (about 25 cm, "            "post-storm)"
+    for key, lid, zs, mk, what in (
+            ("noaa", NOAA_LAYER, (15, NOAA_HI_Z - 1), "noaa", "priority classes P1-P3"),
+            ("noaa_detail", NOAA_DETAIL_LAYER, (NOAA_HI_Z, NOAA_ZMAX), "noaa_hi", "P1-P2 only (decision 0024 b)")):
+        if W.parts_current(out_dir, part_json, lid, ndb):
+            log(f"{lid}: parts newer than {ndb.name}; nothing to do")
+            res[key] = None
+            continue
+        spec = {"layer": lid, "zooms": zs, "head": f"{head}, {what}", "attribution": NOAA_ATTRIBUTION,
+                "notes": f"{W._km2(m[mk]):,.1f} km2 mask (inside the COG footprint, which the flights fill only in "
+                         f"part; {_done_km2(ndb):,.1f} km2 of P1-P3 water imaged); near-uniform tiles stored as one "
+                         "flat colour (decision 0024)"}
+        res[key] = W.write_layer(REGION, ndb, out_dir, part_json, W.layer_bounds(bbox, m[mk]), noaa_source(),
+                                 0.0, 0.0, log, spec=spec)
     return res

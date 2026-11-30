@@ -439,7 +439,7 @@ def render(mask4326, medians: list[Path], db_path: Path, quality: int = W.QUALIT
                 log(f"  {i + 1}/{len(todo)} blocks")
     tmp.rmdir()
     if todo or not db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (zmin,)).fetchone():
-        W.pyramid(db, quality, log, top=ZMAX, zmin=zmin)
+        W.pyramid(db, quality, log, top=ZMAX, zmin=zmin, snap=snap)
     km2 = db.execute("SELECT SUM(km2) FROM done").fetchone()[0] or 0.0
     db.close()
     return {"name": db_path.stem, "blocks": len(todo_all), "covered_km2": round(km2, 1), "db": str(db_path)}
