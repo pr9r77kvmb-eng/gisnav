@@ -82,19 +82,30 @@ def test_refused_request_is_split_and_cached(raw_tmp):
     assert len(pieces) == 2 and pieces[0][1] + dt.timedelta(days=1) == pieces[1][0]
     n = len(get.calls)
     T.fetch_range("X", dt.date(2027, 1, 1), dt.date(2027, 12, 31), get)
-    assert len(get.calls) == n + 2          # the refused year is asked again, once retried; its halves come from disk
+    assert len(get.calls) == n + 3          # the refused year is asked again, twice retried; its halves come from disk
     assert len(list((raw_tmp / "raw" / "noaa-coops" / "predictions" / "X").glob("*.json"))) == 2
 
 
-def test_api_error_is_not_retried(raw_tmp):
+def test_bad_dates_are_final_but_no_data_is_retried(raw_tmp):
+    """A date error is not asked again; "No Predictions data" is retried and split like a gateway failure (NOAA sent it
+    transiently for 8723044 on 2026-12-01)."""
     calls = []
 
-    def get(u):
+    def bad_dates(u):
         calls.append(u)
-        return b'{"error": {"message": "No Predictions data was found. Please make sure the Datum input is valid."}}'
+        return b'{"error": {"message": "Wrong Date: The requested begin/end date or range are not valid."}}'
     with pytest.raises(T.ChunkError):
-        T.fetch_range("X", dt.date(2027, 1, 1), dt.date(2027, 12, 31), get)
+        T.fetch_range("X", dt.date(2027, 1, 1), dt.date(2027, 12, 31), bad_dates)
     assert len(calls) == 1
+    syn, n = _synthetic(), {"k": 0}
+
+    def flaky(u):
+        n["k"] += 1
+        if n["k"] == 1:
+            return b'{"error": {"message": "No Predictions data was found. Please make sure the Datum input is valid."}}'
+        return syn(u)
+    pieces = T.fetch_range("Y", dt.date(2027, 1, 1), dt.date(2027, 12, 31), flaky)
+    assert n["k"] == 2 and len(pieces) == 1 and len(pieces[0][2]) > 1000
 
 
 def test_encode_decode_round_trip():

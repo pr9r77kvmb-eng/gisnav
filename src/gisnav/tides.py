@@ -102,7 +102,7 @@ def _parse(body: bytes) -> list[dict]:
     return d["predictions"]
 
 
-def fetch_chunk(station: str, begin: dt.date, end: dt.date, get=_get, retries: int = 1,
+def fetch_chunk(station: str, begin: dt.date, end: dt.date, get=_get, retries: int = 2,
                 interval: str | None = "hilo", sub: str = "predictions") -> list[dict]:
     """One cached request. Retries transient failures; raises ChunkError when NOAA keeps refusing."""
     tag = "" if interval == "hilo" else f"-{interval or '6min'}"
@@ -117,8 +117,10 @@ def fetch_chunk(station: str, begin: dt.date, end: dt.date, get=_get, retries: i
             preds = _parse(body)
         except ChunkError as e:
             err = e
-            if "No Predictions data" in str(e) or "not valid" in str(e):
+            if "not valid" in str(e):           # a bad date range: asking again cannot help
                 raise
+            # anything else is retried, "No Predictions data" included: NOAA sent it transiently for 8723044
+            # (2031 chunk) on 2026-12-01 and served the same request minutes later
             time.sleep(1 + 2 * attempt)
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -147,7 +149,7 @@ def fetch_range(station: str, begin: dt.date, end: dt.date, get=_get,
     try:
         return [(begin, end, fetch_chunk(station, begin - PAD, end + PAD, get))]
     except ChunkError as e:
-        if (end - begin).days < 2 * min_days or "No Predictions data" in str(e):
+        if (end - begin).days < 2 * min_days or "not valid" in str(e):
             raise
         mid = begin + (end - begin) // 2
         return fetch_range(station, begin, mid, get, min_days) + fetch_range(station, mid + dt.timedelta(days=1),
