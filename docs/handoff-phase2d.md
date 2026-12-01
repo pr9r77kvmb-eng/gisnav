@@ -34,9 +34,8 @@ Read first: CLAUDE.md (both levels), this file, docs/bahamas-imagery-hierarchy.m
   explained. Cheapest check: per-zoom bytes of the store against the estimate's per-zoom densities
   (data/work/bahamas/bench/heldout-check.json, priority/estimate.json); report only, no decision depends on it
   unless the pack nears 1.9 GiB per volume (it is about 1.0 GB).
-- Native-app statements outside the 0025 commit's scope (owner to decide whether to annotate): decisions 0004
-  (lines 6, 35), 0011 (32, 66, 93, 95), 0012 (12, 45), 0013 (33), 0014 (29, 35, 67), 0018 (26); docs/nmea-input.md
-  sections 7-8; historical phase0 log/prompt/report.
+- Decisions 0004, 0011, 0012, 0013, 0014 and 0018 carry a "native-app parts frozen by 0025" line under Status
+  (owner, 2026-11-30). Still unannotated: docs/nmea-input.md sections 7-8; historical phase0 log/prompt/report.
 - Owner rulings still pending from 2c: CC BY-NC layers (ruling 6); optional sign-ups unused until the owner says
   the accounts exist (ruling 7).
 

@@ -1,5 +1,6 @@
 # 0011 Web viewer offline: packs in OPFS, shell-only service worker, GitHub Pages origin
 Status: ACCEPTED (owner, 2026-11-29)
+Native-app parts frozen by 0025 (2026-11-30); the web viewer is the only supported app.
 Date: 2026-11-29
 
 ## Context
