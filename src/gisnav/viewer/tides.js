@@ -1,7 +1,8 @@
 // Tide state for tracks and routes (decision 0027 item 4) from the pack's routing/tides.json (gisnav.tides): NOAA
 // CO-OPS high/low predictions per station (MLLW, GMT; times in minutes since 1970, heights in mm). The height between
 // two extremes follows a half cosine (usual tide-table practice; NOAA calls values between subordinate extremes
-// approximations); the tide is rising when the next extreme is a high. The station is the nearest one to the fix
+// approximations); the tide is rising when the next extreme is higher than the last (a high, where extremes alternate;
+// NOAA has two lows or highs in a row at a few stations, e.g. Vaca Key 8723970). The station is the nearest one to the fix
 // (great circle), chosen again at every sample. Outside the table's window there is no tide (null).
 
 const R = 6371008.8;
@@ -70,7 +71,7 @@ export class Tides {
     }
     const k = lo, nx = lo + 1;
     const hm = m === t[k] ? h[k] : cosine(t[k], h[k], t[nx], h[nx], m);
-    return { h_m: Math.round(hm) / 1000, trend: high(nx) ? 'rising' : 'falling', next_t: t[nx] * MIN,
+    return { h_m: Math.round(hm) / 1000, trend: h[nx] > h[k] || (h[nx] === h[k] && high(nx)) ? 'rising' : 'falling', next_t: t[nx] * MIN,
              next_h_m: h[nx] / 1000, next_type: high(nx) ? 'H' : 'L' };
   }
 
@@ -82,7 +83,7 @@ export class Tides {
     if (!v) return null;
     const s = this.stations[n.i];
     return { station: s.id, name: s.name, distance_m: Math.round(n.distance_m), t: tMs, h_m: v.h_m, trend: v.trend,
-             next_t: v.next_t, next_h_m: v.next_h_m };
+             next_t: v.next_t, next_h_m: v.next_h_m, next_type: v.next_type };
   }
 }
 

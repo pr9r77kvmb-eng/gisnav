@@ -189,16 +189,18 @@ def test_js_interpolation_on_synthetic_table(page):
                                 [-80.21, 25.5, ms("2027-01-01 09:00")],      # at the low
                                 [-80.21, 25.5, ms("2027-01-01 10:00")],      # rising after the low
                                 [-79.01, 25.5, ms("2027-01-01 12:00")],      # station B (types string, L -> L)
+                                [-79.01, 25.5, ms("2027-01-01 06:00")],      # B between its two lows: rising
                                 [-80.21, 25.5, ms("2026-12-31 23:00")],      # before the window
                                 [-80.21, 25.5, ms("2027-01-03 01:00")]]])    # after the window
     assert errors == []
-    a0, mid, low, up, b, before, after = r
+    a0, mid, low, up, b, b2, before, after = r
     assert a0["station"] == "A" and a0["h_m"] == 0.8 and a0["trend"] == "falling" and a0["next_h_m"] == 0.1
     assert mid["h_m"] == 0.45 and mid["next_t"] == ms("2027-01-01 09:00")
     assert low["h_m"] == 0.1 and low["trend"] == "rising" and low["next_h_m"] == 0.9
     want = 100 + 800 * (1 - math.cos(math.pi * 60 / 370)) / 2
     assert up["h_m"] == round(want) / 1000 and 0 < up["distance_m"] < 2000
-    assert b["station"] == "B" and b["trend"] == "rising" and b["next_h_m"] == 0.9
+    assert b["station"] == "B" and b["trend"] == "rising" and b["next_h_m"] == 0.9 and b["next_type"] == "H"
+    assert b2["trend"] == "rising" and b2["next_type"] == "L" and b2["h_m"] == 0.15   # NOAA double low (8723970)
     assert before is None and after is None
 
 

@@ -390,7 +390,7 @@ let tideGen = 0;
 const hhmm = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 export function tideNowText(s) {
   if (!s) return 'Tide now: none, outside the pack tide table.';
-  const nx = s.next_t == null ? '' : `; ${s.trend === 'rising' ? 'high' : 'low'} ${(s.next_h_m / 0.3048).toFixed(1)} ft at ${hhmm(s.next_t)}`;
+  const nx = s.next_t == null ? '' : `; ${s.next_type === 'H' ? 'high' : 'low'} ${(s.next_h_m / 0.3048).toFixed(1)} ft at ${hhmm(s.next_t)}`;
   return `Tide now ${(s.h_m / 0.3048).toFixed(1)} ft above MLLW, ${s.trend}${nx} (${s.name}, ` +
     `${(s.distance_m / 1000).toFixed(1)} km).`;
 }

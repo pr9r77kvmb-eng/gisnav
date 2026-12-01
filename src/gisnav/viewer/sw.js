@@ -6,7 +6,7 @@
 //   readable page.
 // BUILD is the sha256 (first 12 hex) of the shell files below except this one; scripts/stamp_sw.py updates it and
 // tests/test_viewer.py checks it, so any shell change ships a new cache.
-const BUILD = '8b63fa8ca85e';
+const BUILD = 'fb719cb7264f';
 const CACHE = 'gisnav-shell-' + BUILD;
 const SHELL = [
   'index.html', 'offline.html', 'app.js', 'store.js', 'packio.js', 'packworker.js', 'tracks.js', 'padus.js', 'search.js', 'routing.js', 'waterrouting.js', 'tides.js', 'plan.js', 'style.css',
