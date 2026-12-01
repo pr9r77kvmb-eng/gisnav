@@ -184,9 +184,9 @@ def gy_water(inp: Inputs) -> gpd.GeoDataFrame:
     return concat(parts)
 
 
-def lake_coverage() -> list[dict]:
+def lake_coverage(region_id: str = "greater-yellowstone") -> list[dict]:
     """Workstream C's surveyed-lake list. Accepts a list of names, a list of dicts or {"lakes": [...]}."""
-    p = paths.DATA / "work" / "greater-yellowstone" / "terrain" / "lake-coverage.json"
+    p = paths.DATA / "work" / region_id / "terrain" / "lake-coverage.json"
     if not p.exists():
         return []
     d = json.loads(p.read_text(encoding="utf-8"))
@@ -199,8 +199,8 @@ def lake_coverage() -> list[dict]:
     return out
 
 
-def classify_gy(water: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, dict]:
-    cov = lake_coverage()
+def classify_gy(water: gpd.GeoDataFrame, region_id: str = "greater-yellowstone") -> tuple[gpd.GeoDataFrame, dict]:
+    cov = lake_coverage(region_id)
     water = water.copy()
     water["water_class"] = "uncharted"
     water["survey"] = None
@@ -670,9 +670,9 @@ def build(ctx) -> dict:
     inp = Inputs(ctx)
     rid = ctx.region.id
     stats = {}
-    if rid == "greater-yellowstone":
+    if ctx.region.is_like("greater-yellowstone"):
         water = gy_water(inp)
-        water, stats["classify"] = classify_gy(water)
+        water, stats["classify"] = classify_gy(water, rid)
         waterway = gy_waterway(inp)
         layers = {"water": water, "waterway": waterway, "structures": gy_structures(inp),
                   "hazards": gy_hazards(inp), "access": gy_access(inp), "zones": gy_zones(inp)}

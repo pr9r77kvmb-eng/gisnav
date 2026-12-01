@@ -4,6 +4,8 @@ from __future__ import annotations
 import datetime as dt
 import json
 import shutil
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -11,6 +13,7 @@ from . import paths
 
 LOG = "download-log.jsonl"
 UA = "gisnav-offline-pipeline/0.1"
+MAX_RESUMES = 20
 
 
 def _log_path() -> Path:
@@ -35,11 +38,38 @@ def fetch(url: str, source: str, filename: str | None = None, region: str | None
     if dest.exists() and dest.stat().st_size > 0:
         return dest
     tmp = dest.with_suffix(dest.suffix + ".part")
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r, tmp.open("wb") as f:
-        shutil.copyfileobj(r, f, length=1 << 20)
+    if tmp.exists():
+        tmp.unlink()
+    total, got, tries = None, 0, 0
+    while True:
+        # A dropped connection can end the body early without an error (2026-11-30: two Geofabrik extracts cut
+        # at the same second). Check the length against Content-Length and resume with a Range request.
+        hdr = {"User-Agent": UA, **({"Range": f"bytes={got}-"} if got else {})}
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=timeout) as r:
+                if got and r.status != 206:          # server ignored the Range: start over
+                    got = 0
+                if total is None or not got:
+                    n = r.headers.get("Content-Length")
+                    total = (int(n) + got) if n is not None else None
+                with tmp.open("ab" if got else "wb") as f:
+                    shutil.copyfileobj(r, f, length=1 << 20)
+        except (OSError, urllib.error.URLError) as e:
+            if tries >= MAX_RESUMES:
+                raise
+            tries += 1
+            time.sleep(min(60, 5 * tries))
+            got = tmp.stat().st_size if tmp.exists() else 0
+            continue
+        got = tmp.stat().st_size
+        if total is None or got == total:
+            break
+        if got > total or tries >= MAX_RESUMES:
+            raise OSError(f"{url}: got {got} of {total} bytes after {tries} resumes")
+        tries += 1
+        time.sleep(min(60, 5 * tries))
     tmp.replace(dest)
-    log_download(source, url, dest.stat().st_size, "http", region)
+    log_download(source, url, dest.stat().st_size, "http", region, note=f"resumes {tries}" if tries else "")
     return dest
 
 

@@ -211,6 +211,22 @@ def fragment() -> dict:
             "layers": layers, "night": night}
 
 
+# Short credit per source doc id, in the order the credit line lists them. The fragment's line names every source of
+# every region; assemble replaces it with attribution(region) so a pack credits only the sources configured for it.
+CREDIT = {"usgs-nhd": "USGS NHD", "usgs-nwis": "USGS NWIS", "noaa-enc": "NOAA ENC", "sfwmd-gis": "SFWMD",
+          "fwc-boating": "FWC", "nps-arcgis": "NPS", "usfs-edw": "USFS", "wgfd-access": "WGFD", "idfg-access": "IDFG",
+          "usace-ehydro": "USACE", "geofabrik-osm": "(c) OpenStreetMap contributors"}
+
+
+def attribution(region_id: str) -> str:
+    """Credit line for one region: the inland.yaml sources whose regions list names it (by id, as the build selects
+    them). Config sources rather than the manifest's feature sources, because some sources only classify the water
+    (SF: USACE eHydro surveys) and never appear as a feature's src."""
+    docs = {s.get("doc", k) for k, s in config.sources().items() if region_id in s.get("regions", [])}
+    names = [CREDIT[d] for d in CREDIT if d in docs] + sorted(d for d in docs if d not in CREDIT)
+    return ", ".join(names) + "."
+
+
 def write() -> Path:
     FRAGMENT.parent.mkdir(parents=True, exist_ok=True)
     FRAGMENT.write_text(json.dumps(fragment(), indent=1) + "\n", encoding="utf-8")

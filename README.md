@@ -12,7 +12,9 @@ Personal offline map platform for iPhone: land topo, hillshade, trails, campsite
 
 ## Test regions
 
-See `regions/regions.yaml`: `south-florida` (marine-heavy) and `greater-yellowstone` (land-only).
+See `regions/regions.yaml`: `south-florida` (marine-heavy), `greater-yellowstone` (land-only), `bahamas`
+(Phase 2), and the Phase 3 packs `canyon-country` and `sierra-tahoe` (template regions, decision 0028;
+state in `docs/handoff-phase3.md`).
 
 ## Status
 

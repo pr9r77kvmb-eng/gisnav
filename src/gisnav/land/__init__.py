@@ -43,7 +43,7 @@ def _osm(ctx: Ctx) -> None:
 
 
 def _agency(ctx: Ctx) -> None:
-    metas = agency.fetch_all(ctx.region.id, ctx.bbox, ctx.region.box.bbox) if ctx.region.id in AGENCY_REGIONS else {}
+    metas = agency.fetch_all(ctx.region.id, ctx.bbox, ctx.region.box.bbox) if ctx.region.in_set(AGENCY_REGIONS) else {}
     (wdir(ctx) / "agency-metas.json").write_text(json.dumps(metas, indent=1), encoding="utf-8")
     for k, m in metas.items():
         ctx.log(f"  {k}: {m['count']} features, {m['bytes']:,} bytes")
@@ -62,7 +62,7 @@ def _merge(ctx: Ctx) -> None:
     w = wdir(ctx)
     metas = json.loads((w / "agency-metas.json").read_text(encoding="utf-8"))
     rows = agency.normalise(metas)
-    mask = load_mask(ctx.region.id) if ctx.region.id in MASK_REGIONS else None
+    mask = load_mask(ctx.region.id) if ctx.region.in_set(MASK_REGIONS) else None
     layers, st = merge.merge(w / "osm.gpkg", rows, ctx.bbox, mask, ctx.log)
     merge.write_full(layers, w / "land-full.gpkg")
     feat = out_dir(ctx) / "features" / "land.gpkg"

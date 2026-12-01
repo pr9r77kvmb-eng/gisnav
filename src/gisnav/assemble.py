@@ -71,6 +71,12 @@ def assemble(region: Region) -> dict:
     layer_ids = {lyr["id"]: lyr for lyr in layers}
     for palette in ("day", "night"):
         st = style.compose(region.name, palette, layer_ids, center=_center(region), zoom=8)
+        grids = region.rules.get("lake_grids")
+        if grids and "lake-bathy" in st["sources"]:   # the fragment credits Yellowstone Lake's survey (GY)
+            st["sources"]["lake-bathy"]["attribution"] = "; ".join(g.get("attribution", g["source"]) for g in grids)
+        if "inland-water" in st["sources"]:            # the fragment credits every region's sources
+            from .inland.style import attribution as inland_attribution
+            st["sources"]["inland-water"]["attribution"] = inland_attribution(region.id)
         apply_attribution(st, region.rules.get("attribution"))
         style.write(st, pack / "styles" / f"{palette}.json")
     from .assets import build_assets, source_entry

@@ -1,0 +1,366 @@
+{
+ "group": "vegetation",
+ "sources": {
+  "vegetation": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/vegetation.pmtiles",
+   "attribution": "Woodland: USDA Forest Service NLCD Tree Canopy Cover v2025-6; dense brush: LANDFIRE 2025 EVC; wetlands: USFWS National Wetlands Inventory"
+  }
+ },
+ "overrides": {
+  "land-landcover": {
+   "filter": [
+    "!",
+    [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "forest",
+      "scrub"
+     ],
+     true,
+     false
+    ]
+   ]
+  }
+ },
+ "layers": [
+  {
+   "id": "veg-shrubland",
+   "type": "fill",
+   "source": "vegetation",
+   "source-layer": "cover",
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "shrubland"
+   ],
+   "metadata": {
+    "gisnav:order": 302,
+    "gisnav:group": "land cover",
+    "gisnav:display": "base",
+    "gisnav:legend": [
+     {
+      "label": "Woodland, open canopy 10-50 %",
+      "color": "#cfe8ae"
+     },
+     {
+      "label": "Woodland, closed canopy 50 % and over",
+      "color": "#bcdd95"
+     },
+     {
+      "label": "Dense brush (green dots)",
+      "color": "#e2efcf"
+     },
+     {
+      "label": "Marsh or swamp (blue tufts)",
+      "color": "#3f86c8"
+     },
+     {
+      "label": "Submerged marsh (tufts on blue)",
+      "color": "#ddeef5"
+     },
+     {
+      "label": "Wooded marsh or swamp (tufts on green)",
+      "color": "#cfe8ae"
+     },
+     {
+      "label": "Mangrove (blue sprigs on green)",
+      "color": "#d4eac4"
+     },
+     {
+      "label": "Orchard, vineyard (dot and square grids)",
+      "color": "#8fbf6a"
+     }
+    ]
+   },
+   "paint": {
+    "fill-color": "#e2efcf",
+    "fill-antialias": false
+   }
+  },
+  {
+   "id": "veg-shrubland-dots",
+   "type": "fill",
+   "source": "vegetation",
+   "source-layer": "cover",
+   "minzoom": 10,
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "shrubland"
+   ],
+   "metadata": {
+    "gisnav:order": 302,
+    "gisnav:group": "land cover",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "fill-pattern": "veg-shrub",
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.5,
+     12,
+     1
+    ]
+   }
+  },
+  {
+   "id": "veg-woodland",
+   "type": "fill",
+   "source": "vegetation",
+   "source-layer": "cover",
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "woodland"
+   ],
+   "metadata": {
+    "gisnav:order": 303,
+    "gisnav:group": "land cover",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "fill-color": "#cfe8ae",
+    "fill-antialias": false
+   }
+  },
+  {
+   "id": "veg-woodland-closed",
+   "type": "fill",
+   "source": "vegetation",
+   "source-layer": "cover",
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "woodland_closed"
+   ],
+   "metadata": {
+    "gisnav:order": 304,
+    "gisnav:group": "land cover",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "fill-color": "#bcdd95",
+    "fill-antialias": false
+   }
+  },
+  {
+   "id": "veg-wetland",
+   "type": "fill",
+   "source": "vegetation",
+   "source-layer": "wetland",
+   "metadata": {
+    "gisnav:order": 305,
+    "gisnav:group": "land cover",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "fill-color": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "marsh",
+     [
+      "case",
+      [
+       "==",
+       [
+        "to-number",
+        [
+         "get",
+         "submerged"
+        ]
+       ],
+       1
+      ],
+      "#8fbde6",
+      "#f3f8f7"
+     ],
+     "wooded_marsh",
+     [
+      "case",
+      [
+       "==",
+       [
+        "to-number",
+        [
+         "get",
+         "submerged"
+        ]
+       ],
+       1
+      ],
+      "#cbe5d8",
+      "#cfe8ae"
+     ],
+     "mangrove",
+     "#d4eac4",
+     "#f3f8f7"
+    ],
+    "fill-antialias": false,
+    "fill-opacity": [
+     "case",
+     [
+      "all",
+      [
+       "==",
+       [
+        "get",
+        "class"
+       ],
+       "marsh"
+      ],
+      [
+       "==",
+       [
+        "to-number",
+        [
+         "get",
+         "submerged"
+        ]
+       ],
+       1
+      ]
+     ],
+     0.35,
+     1
+    ]
+   }
+  },
+  {
+   "id": "veg-wetland-symbol",
+   "type": "fill",
+   "source": "vegetation",
+   "source-layer": "wetland",
+   "minzoom": 11,
+   "metadata": {
+    "gisnav:order": 306,
+    "gisnav:group": "land cover",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "fill-pattern": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "mangrove",
+     "veg-mangrove",
+     "veg-marsh"
+    ],
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.6,
+     13,
+     1
+    ]
+   }
+  }
+ ],
+ "night": {
+  "veg-shrubland": {
+   "fill-color": "#182219"
+  },
+  "veg-shrubland-dots": {
+   "fill-pattern": "veg-shrub-night",
+   "fill-opacity": 0.6
+  },
+  "veg-woodland": {
+   "fill-color": "#1b2a1c"
+  },
+  "veg-woodland-closed": {
+   "fill-color": "#1f3322"
+  },
+  "veg-wetland": {
+   "fill-color": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    "marsh",
+    [
+     "case",
+     [
+      "==",
+      [
+       "to-number",
+       [
+        "get",
+        "submerged"
+       ]
+      ],
+      1
+     ],
+     "#2c5a80",
+     "#141c1e"
+    ],
+    "wooded_marsh",
+    [
+     "case",
+     [
+      "==",
+      [
+       "to-number",
+       [
+        "get",
+        "submerged"
+       ]
+      ],
+      1
+     ],
+     "#1a2d2b",
+     "#1b2a1c"
+    ],
+    "mangrove",
+    "#1b2c1f",
+    "#141c1e"
+   ]
+  },
+  "veg-wetland-symbol": {
+   "fill-pattern": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    "mangrove",
+    "veg-mangrove-night",
+    "veg-marsh-night"
+   ]
+  }
+ }
+}

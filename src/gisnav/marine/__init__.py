@@ -105,6 +105,6 @@ STEPS = [
     Step("marine.prepare", run_prepare, regions=REGIONS, requires=["marine.cells"]),
     Step("marine.tiles", run_tiles, regions=REGIONS, requires=["marine.prepare"]),
     Step("marine.manifest", run_manifest, regions=REGIONS, requires=["marine.tiles"]),
-    Step("marine.depth", run_depth, regions=REGIONS & _wr.REGIONS, requires=["marine.prepare"]),
-    Step("marine.tides", run_tides, regions=REGIONS & _tides.REGIONS),
+    Step("marine.depth", run_depth, regions=REGIONS & _wr.REGIONS, requires=["marine.prepare"], exact=True),
+    Step("marine.tides", run_tides, regions=REGIONS & _tides.REGIONS, exact=True),
 ]

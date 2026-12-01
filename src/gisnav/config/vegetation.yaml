@@ -1,0 +1,64 @@
+# Vegetation and wet ground (group "vegetation", pack layer `vegetation`). Decision 0030; schema in
+# docs/vegetation-schema.md. Read by gisnav.vegetation. Raw downloads are cached in data/raw/<source id>/.
+
+sources:
+  landfire-evc:
+    name: LANDFIRE 2025 Existing Vegetation Cover (EVC), 30 m, CONUS (USGS and USDA Forest Service)
+    url: https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2025/LF2025_EVC_CONUS/ImageServer
+    product: LF2025_EVC
+    licence: US public domain (LANDFIRE, USGS and USDA Forest Service)
+    edition: LF2025 (LANDFIRE 2025 Update)
+    edition_date: null
+  usfs-tcc:
+    name: NLCD Tree Canopy Cover 2025, v2025.6 (USDA Forest Service), 30 m, CONUS
+    url: https://data.fs.usda.gov/geodata/rastergateway/treecanopycover/docs/v2025-6/nlcd_tcc_conus_2025_v2025-6_wgs84.zip
+    licence: US public domain (USDA Forest Service)
+    edition: TCC v2025.6, year 2025
+    edition_date: "2026-04-01"
+  fws-nwi:
+    name: National Wetlands Inventory (USFWS), state wetlands
+    url: https://documentst.ecosphere.fws.gov/wetlands/data/State-Downloads/{state}_geodatabase_wetlands.zip
+    layer: "{state}_Wetlands"
+    licence: US public domain (USFWS)
+
+# NWI state files per region (two-letter codes). A new region adds its own line (template regions do not inherit).
+nwi_states:
+  greater-yellowstone: [WY, ID, MT]
+  canyon-country: [UT, AZ]
+  sierra-tahoe: [CA, NV]
+  south-florida: [FL]
+
+classify:
+  woodland_min_tcc: 10       # quad green, not the US Topo 20 %: on four HTMC line quads F1 0.78-0.89 at 10 % vs
+                             # 0.75-0.81 at 20 % (older quads green open forest); desert quad 0.3 % mapped
+  closed_min_tcc: 50         # second, darker woodland tone (density; not a USGS class)
+  shrub_min_cover: 40        # LANDFIRE EVC shrub lifeform with cover >= 40 %: dense brush (chaparral), which the
+                             # quads print green. Sage flats and desert shrub (10-35 %) stay white, as on the quads
+                             # (2026-12-01 sweep: Moran 0.3 % dotted at 40 vs 30 % at 30; El Portal 7 % at 40).
+  no_veg_evc: [11, 12]       # LANDFIRE EVC open water, snow/ice: never vegetation
+  no_woodland_evc: [13, 14, 15, 22, 23, 24]   # developed-upland forest and developed low/medium/high intensity:
+                             # built-up areas carry no woodland on the quads (roads, 25, do not break woodland)
+  # NWI: system/subsystem + class -> symbol class. Water regimes in `submerged` draw the submerged variant.
+  nwi:
+    emergent: marsh          # PEM, L2EM, R2EM, E2EM, PML (moss-lichen)
+    forested: wooded_marsh   # PFO, PSS
+    estuarine_woody: mangrove  # E2FO, E2SS (and M2/E1 woody, none expected)
+    submerged: [F, G, H, L, M, T, V]   # semi-/permanently flooded, intermittently exposed, subtidal and
+                             # irregularly exposed tidal; not K (artificially flooded) or N (regularly flooded)
+
+smooth:
+  margin_m: 900              # read this much beyond the box so the blur has context at the edges
+  sigma_px: 1.0              # Gaussian blur of each 0/1 mask (30 m pixels); the 0.5 contour is the edge
+  mmu_m2: 4047               # minimum mapping unit, 1 acre (US Topo woodland), for polygons and holes
+  simplify_m: 4.0
+
+tiles:
+  minzoom: 6
+  maxzoom: 13
+  extent: 4096
+  simplification: 4
+  simplification_maxzoom: 1
+  max_size: 500000
+  buffer: 0                  # fills only: no tile buffer. With GDAL's default (80 units) its clipper dropped whole
+                             # parts of some clipped polygons (verifier, 2026-12-01; decision 0030)
+  area_px2: 64               # a polygon first appears at the zoom where it covers 64 screen px (as land cover)

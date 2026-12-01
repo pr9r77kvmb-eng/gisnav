@@ -62,7 +62,7 @@ def test_classify_gy_reads_lake_coverage(monkeypatch):
     water = gpd.GeoDataFrame({"id": ["usgs-nhd:1", "usgs-nhd:2", "usgs-nhd:3"], "class": ["lake"] * 3,
                               "name": ["Yellowstone Lake", "Jackson Lake", "Palisades Reservoir"],
                               "gnis_id": [None] * 3}, geometry=[shapely.box(0, 0, 1, 1)] * 3, crs=4326)
-    monkeypatch.setattr(build, "lake_coverage", lambda: [
+    monkeypatch.setattr(build, "lake_coverage", lambda region_id="greater-yellowstone": [
         {"lake": "Yellowstone Lake", "status": "surveyed", "source": "nps-yell-lake-bathymetry"},
         {"lake": "Jackson Lake", "status": "none"},
         {"lake": "Palisades Reservoir", "status": "surveyed-not-fetched", "source": "usbr"}])
@@ -201,3 +201,16 @@ def test_every_feature_has_src_and_date(region):
         g = gpd.read_file(full, layer=layer)
         if len(g):
             assert g.src.notna().all() and g.src_date.notna().all(), layer
+
+
+def test_attribution_credits_only_the_region_sources():
+    a = {r: style.attribution(r) for r in ("south-florida", "greater-yellowstone", "canyon-country", "sierra-tahoe")}
+    assert a["canyon-country"] == "USGS NHD, USGS NWIS, USFS, (c) OpenStreetMap contributors."
+    assert a["sierra-tahoe"] == a["canyon-country"]
+    for w in ("SFWMD", "FWC", "USACE", "NOAA ENC"):
+        assert w in a["south-florida"] and w not in a["greater-yellowstone"]
+    for w in ("WGFD", "IDFG", "USGS NHD"):
+        assert w in a["greater-yellowstone"] and w not in a["south-florida"]
+    # every configured source has a short credit (no raw ids in a credit line)
+    docs = {s.get("doc", k) for k, s in config.sources().items()}
+    assert docs <= set(style.CREDIT)

@@ -9,6 +9,8 @@ osm:
   states:
     greater-yellowstone: [wyoming, idaho, montana]
     south-florida: [florida]
+    canyon-country: [utah, arizona]
+    sierra-tahoe: [california, nevada]
 
 # ArcGIS REST layers, queried server-side with the region (or tiny) bbox. out_fields: only what the style,
 # inspect panel or dedupe uses. where: optional server-side filter.

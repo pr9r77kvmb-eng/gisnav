@@ -74,6 +74,43 @@
    }
   },
   {
+   "id": "land-landcover-orchard",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "landcover",
+   "minzoom": 12,
+   "metadata": {
+    "gisnav:order": 307,
+    "gisnav:group": "land cover",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "match",
+    [
+     "get",
+     "subclass"
+    ],
+    [
+     "orchard",
+     "vineyard"
+    ],
+    true,
+    false
+   ],
+   "paint": {
+    "fill-pattern": [
+     "match",
+     [
+      "get",
+      "subclass"
+     ],
+     "vineyard",
+     "veg-vineyard",
+     "veg-orchard"
+    ]
+   }
+  },
+  {
    "id": "land-protected-fee",
    "type": "fill",
    "source": "land",
@@ -3119,6 +3156,18 @@
   "land-landcover-wetland": {
    "fill-color": "#2c4a44",
    "fill-opacity": 0.3
+  },
+  "land-landcover-orchard": {
+   "fill-pattern": [
+    "match",
+    [
+     "get",
+     "subclass"
+    ],
+    "vineyard",
+    "veg-vineyard-night",
+    "veg-orchard-night"
+   ]
   },
   "land-protected-fee": {
    "fill-opacity": [

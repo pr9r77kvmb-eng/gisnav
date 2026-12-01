@@ -158,9 +158,10 @@ def water_layer(ctx: Ctx) -> None:
 
 
 STEPS = [
-    Step("imagery.download", download),
-    Step("imagery.measure", measure_and_pack, requires=["imagery.download"]),
-    Step("imagery.shallow", shallow_layer, regions={"south-florida"}, requires=["imagery.measure"]),
+    Step("imagery.download", download, regions={"south-florida", "greater-yellowstone"}, exact=True),
+    Step("imagery.measure", measure_and_pack, regions={"south-florida", "greater-yellowstone"},
+         requires=["imagery.download"], exact=True),
+    Step("imagery.shallow", shallow_layer, regions={"south-florida"}, requires=["imagery.measure"], exact=True),
     # After imagery.shallow, which would otherwise put the Biscayne demo layer back. always: a new store repackages.
     Step("imagery.water", water_layer, regions={"south-florida", "greater-yellowstone", "bahamas"}, always=True),
 ]
