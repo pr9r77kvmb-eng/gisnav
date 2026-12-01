@@ -1,5 +1,5 @@
 # 0028 Phase 3 packs: canyon-country and sierra-tahoe as template regions
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-01)
 Date: 2026-11-30
 
 ## Context

@@ -147,3 +147,12 @@ Build the Bahamas raster with the Cay Sal cells on their own datum, not converte
 11 cells MLLW (Bimini and the western Great Bahama Bank), 4 Cay Sal 1:45k cells MLW (US4PP2U0, US4PP2Z0, US4PQ1Q0,
 US4PQ1V0) and the Cay Sal 1:12k cell US5PP2U4 on LAT. All five are listed in the manifest's
 routing.depth.cells_not_mllw. Depths are used as charted (no datum shift).
+
+## Owner rulings 2026-12-01 (session 2h questions)
+- Tide between highs and lows: for the harmonic stations whose cosine curve is more than 0.03 m off NOAA's 6-minute
+  predictions (23 of 35), the tide table also carries NOAA's own hourly predictions, and the viewer interpolates
+  those. Subordinate stations stay high/low with the cosine curve (NOAA gives them high/low only).
+- Great Bahama Bank (charted as one 0-18 ft area, so every water leg across it is red): the owner asks whether
+  satellite imagery can show the deeper water so routing follows it. Open: research of free satellite-derived
+  bathymetry first; any use needs its own decision (0021 rejected building SDB in Phase 2). Until then the bank
+  stays as charted.

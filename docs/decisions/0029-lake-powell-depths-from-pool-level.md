@@ -1,5 +1,5 @@
 # 0029 Lake Powell depths: 2017 multibeam floor below the current pool level
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-01)
 Date: 2026-11-30
 
 ## Context

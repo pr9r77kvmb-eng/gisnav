@@ -29,6 +29,6 @@
 | 0025 | [Drop native app support; the HTML web viewer is the only app](0025-drop-native-app-html-only.md) | ACCEPTED | 2026-11-30 |
 | 0026 | [Bahamas: NOAA ENC for Cay Sal Bank and Bimini (amends 0023)](0026-bahamas-enc-cay-sal-bimini.md) | ACCEPTED | 2026-11-30 |
 | 0027 | [Water route planning with a minimum charted depth; tide state on tracks](0027-water-route-planning.md) | ACCEPTED; amendment 1 ACCEPTED | 2026-11-30 |
-| 0028 | [Phase 3 packs: canyon-country and sierra-tahoe as template regions](0028-phase3-template-regions.md) | PROPOSED | 2026-11-30 |
-| 0029 | [Lake Powell depths: 2017 multibeam floor below the current pool level](0029-lake-powell-depths-from-pool-level.md) | PROPOSED | 2026-11-30 |
-| 0030 | [USGS-quad vegetation and wetland symbols for the US land packs](0030-usgs-vegetation-and-wetland-symbols.md) | PROPOSED | 2026-12-01 |
+| 0028 | [Phase 3 packs: canyon-country and sierra-tahoe as template regions](0028-phase3-template-regions.md) | ACCEPTED | 2026-11-30 |
+| 0029 | [Lake Powell depths: 2017 multibeam floor below the current pool level](0029-lake-powell-depths-from-pool-level.md) | ACCEPTED | 2026-11-30 |
+| 0030 | [USGS-quad vegetation and wetland symbols for the US land packs](0030-usgs-vegetation-and-wetland-symbols.md) | ACCEPTED | 2026-12-01 |

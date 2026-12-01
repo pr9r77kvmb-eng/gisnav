@@ -1,5 +1,5 @@
 # 0030 USGS-quad vegetation and wetland symbols for the US land packs
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-01)
 Date: 2026-12-01
 
 ## Context
@@ -284,3 +284,9 @@ Other verifier notes:
 
 - OSM forest and scrub no longer draw in these packs.
 - A new US land region needs one `nwi_states` line and a built inland group.
+
+## Owner rulings (2026-12-01)
+- Accepted as built: canopy threshold 10 %, two woodland density tones, woodland green #cfe8ae (amends the 0015
+  tint #dcedcc), dense-brush dots at shrub cover >= 40 %.
+- The marine "Overscale" hatch (south-florida, zoom 13+) is drawn on water only, so land shows the vegetation and
+  wetland symbols cleanly. Applies to every pack with a marine layer.
