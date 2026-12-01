@@ -12,11 +12,13 @@ import datetime as dt
 import json
 import time
 
+import shapely
+
 from .. import paths
 from ..pipeline import Ctx, Step
 from . import bands, build, catalog, steps, tiles
 
-REGIONS = {"south-florida"}
+REGIONS = {"south-florida", "bahamas"}
 
 
 def _out(ctx: Ctx) -> dict:
@@ -37,11 +39,21 @@ def run_cells(ctx: Ctx) -> None:
     steps.ensure_s57_all(ctx)
 
 
+def clip_area(ctx: Ctx):
+    """None (clip to the bbox), or for a region with rules.marine_clip = mask: mask.gpkg marine_clip in the bbox
+    (Bahamas, decision 0026: keeps the Florida side of the band-3 cells out)."""
+    if ctx.region.rules.get("marine_clip") != "mask":
+        return None
+    from ..mask import read_layer
+    return shapely.make_valid(read_layer(ctx.region.id, "marine_clip")).intersection(shapely.box(*ctx.bbox))
+
+
 def run_prepare(ctx: Ctx) -> None:
     o = _out(ctx)
     tag = "-tiny" if ctx.tiny_bbox else ""
     build.prepare(ctx.work("marine") / f"s57_all{tag}.gpkg", ctx.bbox, steps.ensure_cells(ctx), o["tiling"],
-                  o["features"], ctx.log, full_gpkg=o["full"])
+                  o["features"], ctx.log, full_gpkg=o["full"], clip=clip_area(ctx),
+                  tile_exclude=set(ctx.region.rules.get("marine_tile_exclude", [])))
 
 
 def run_tiles(ctx: Ctx) -> None:
@@ -72,7 +84,7 @@ def run_manifest(ctx: Ctx) -> None:
                       f"~0.5 m and quantised 1e-6 deg (full copy on the laptop: "
                       f"data/work/<region>/marine/marine-full.gpkg); "
                       f"built {dt.date.today().isoformat()}"}
-    part = {"layers": [layer], "sources": [catalog.source_entry(recs)]}
+    part = {"layers": [layer], "sources": [catalog.source_entry(recs, ctx.region.rules.get("marine_source"))]}
     o["part"].write_text(json.dumps(part, indent=1), encoding="utf-8")
 
 

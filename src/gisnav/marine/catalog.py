@@ -84,6 +84,21 @@ def select(cells: list[Cell], bbox: list[float]) -> list[Cell]:
     return sorted(out, key=lambda c: c.name)
 
 
+def select_names(cells: list[Cell], names: list[str], bbox: list[float] | None = None) -> list[Cell]:
+    """The named cells (a region's fixed list, decision 0026). Raises if a name is missing from the catalog or not
+    Active, so a NOAA cancellation fails the build instead of silently changing coverage. bbox (a tiny test box):
+    keep only the named cells that intersect it."""
+    by = {c.name: c for c in cells}
+    bad = [f"{n} ({by[n].status})" if n in by else f"{n} (not in catalog)" for n in names
+           if n not in by or by[n].status != "Active"]
+    if bad:
+        raise RuntimeError(f"noaa-enc: listed cells not Active: {', '.join(bad)}; edit the region's marine_cells")
+    out = [by[n] for n in names]
+    if bbox is not None:
+        out = select(out, bbox)
+    return sorted(out, key=lambda c: c.name)
+
+
 def cell_dir() -> Path:
     return paths.raw(SOURCE) / "cells"
 
@@ -142,9 +157,12 @@ def _iso(d: str | None) -> str | None:
     return d
 
 
-def fetch_cells(bbox: list[float], region: str | None = None, log=print) -> list[dict]:
-    """Select, download and describe every active cell intersecting bbox. Writes data/raw/noaa-enc/cells.json."""
-    cells = select(parse_catalog(), bbox)
+def fetch_cells(bbox: list[float], region: str | None = None, log=print, names: list[str] | None = None,
+                tiny: bool = False) -> list[dict]:
+    """Select, download and describe every active cell intersecting bbox, or the named cells (a fixed list;
+    tiny: only those intersecting bbox)."""
+    cat = parse_catalog()
+    cells = select(cat, bbox) if names is None else select_names(cat, names, bbox if tiny else None)
     recs = []
     for c in cells:
         base = download(c, region)
@@ -170,10 +188,11 @@ def manifest_cells(recs: list[dict]) -> list[dict]:
     return out
 
 
-def source_entry(recs: list[dict]) -> dict:
+def source_entry(recs: list[dict], extra: dict | None = None) -> dict:
+    """Manifest source entry; extra (a region's marine_source: attribution, licence, survey_note) overrides."""
     dates = [r["issue_date"] for r in recs if r.get("issue_date")]
     return {"id": SOURCE, "name": "NOAA Electronic Navigational Charts (S-57)", "url": ENC_PAGE,
             "licence": "US Government work, public domain (NOAA Office of Coast Survey)",
             "edition": f"{len(recs)} cells, catalog {dt.date.today().isoformat()}",
             "edition_date": max(dates) if dates else None, "retrieved": dt.date.today().isoformat(),
-            "cells": manifest_cells(recs)}
+            "cells": manifest_cells(recs), **(extra or {})}
