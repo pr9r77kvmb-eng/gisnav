@@ -796,3 +796,94 @@ def test_route_planner_follows_trails_and_matches_scipy(packs, browser, tmp_path
         assert page.evaluate("window.gisnav.plan._state.legs[0].offTrail") is True
         assert not [e for e in errors if "404" not in e], errors
         ctx.close()
+
+
+def test_route_planner_water_mode(browser, tmp_path):
+    """0027 step 6: a pack with routing/depth.pmtiles offers Land / Water. Water legs keep to water charted at least as
+    deep as the slider; with no such passage the least-shallow route is drawn with a red stretch; the slider re-routes;
+    mode and slider persist per pack; a pack without the file shows no switch."""
+    import json as _json
+
+    import geopandas as gpd
+    import pyogrio
+    from shapely.geometry import box as _box
+
+    from gisnav import manifest as _manifest
+    from gisnav import waterroute as W
+    root = tmp_path / "packs"
+    shutil.copytree(FIXTURE, root)
+    pack = root / "fixture-tiny"
+    # synthetic chart: 12 ft basin around (-80.25, 25.55), its NE quadrant a 3 ft shoal
+    lon0, lat0, d = -80.25, 25.55, 0.02
+    cov = _box(lon0 - d, lat0 - d, lon0 + d, lat0 + d)
+    shoal = _box(lon0, lat0, lon0 + d, lat0 + d)
+    g = tmp_path / "full.gpkg"
+    pyogrio.write_dataframe(gpd.GeoDataFrame({"band": [5]}, geometry=[cov], crs=4326), g, layer="m_covr")
+    pyogrio.write_dataframe(gpd.GeoDataFrame({"drval1_m": [3.6, 0.9]}, geometry=[cov.difference(shoal), shoal],
+                                             crs=4326), g, layer="depare")
+    pyogrio.write_dataframe(gpd.GeoDataFrame({"catzoc": [4]}, geometry=[cov], crs=4326), g, layer="m_qual")  # zone C
+    (pack / "routing").mkdir()
+    W.build(g, list(cov.bounds), pack / W.PACK_PATH, log=lambda *_: None)
+    m = _json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
+    m["format_version"] = "0.2.1"
+    m["routing"] = {"depth": {"file": W.PACK_PATH, "format": W.FORMAT, "fine_zoom": 14, "coarse_zoom": 11,
+                              "sounding_datum": {"MLLW": 1}, "cells_not_mllw": []}}
+    f = pack / W.PACK_PATH
+    m["files"].append({"path": W.PACK_PATH, "size_bytes": f.stat().st_size, "sha256": _manifest.sha256(f)})
+    m["total_bytes"] = sum(x["size_bytes"] for x in m["files"])
+    _manifest.validate(m)
+    (pack / "manifest.json").write_text(_json.dumps(m, indent=2), encoding="utf-8")
+    A, B, C = (-80.265, 25.535), (-80.235, 25.535), (-80.24, 25.56)     # B -> C ends inside the 3 ft shoal
+    app = serve.create_app(packs_dir=root)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700})
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0&level=full")
+        wait_ready(page)
+        page.click("#route")
+        assert page.locator("#pl-modes").is_visible()
+        page.click("#pl-water")
+        assert page.locator("#pl-depth-l").is_visible()
+        for p in (A, B, C):
+            page.evaluate("([x, y]) => window.gisnav.plan.add(x, y)", list(p))
+        st = page.evaluate("window.gisnav.plan._state")
+        assert st["mode"] == "water" and st["dft"] == 4 and len(st["legs"]) == 2
+        l0, l1 = st["legs"]
+        assert not l0.get("noRoute") and l0["shallow_m"] == 0 and l0["shoalest_ft"] == 12
+        assert {p["kind"] for p in l0["pieces"]} <= {"deep", "off"}
+        assert l1["shallow_m"] > 100 and any(p["kind"] == "shoal" for p in l1["pieces"]) and l1["shoalest_ft"] == 3
+        assert "charted shallower than 4 ft" in page.locator("#pl-note").inner_text()
+        assert " nm (" in page.locator("#pl-stats").inner_text()
+        assert l0["zoc_m"] > 0.9 * l0["dist_m"] - 600 and "survey zone C, D or U" in page.locator("#pl-note").inner_text()
+        # slider to 16 ft (release): every leg re-routed, the 12 ft basin is now red too
+        page.evaluate("""() => { const s = document.querySelector('#pl-depth'); s.value = '16';
+                                  s.dispatchEvent(new Event('change')); }""")
+        page.wait_for_function("window.gisnav.plan._state.dft === 16 && !window.gisnav.plan._state.busy")
+        st = page.evaluate("window.gisnav.plan._state")
+        assert st["legs"][0]["shallow_m"] > 0 and page.locator("#pl-depth-v").inner_text() == "16 ft"
+        # mode and slider persist across a reload; the plan is restored in water mode
+        page.reload()
+        wait_ready(page)
+        page.click("#route")
+        page.wait_for_function("window.gisnav.plan._state.legs.length === 2")
+        st = page.evaluate("window.gisnav.plan._state")
+        assert st["mode"] == "water" and st["dft"] == 16
+        # land mode: no trail network in this pack, straight legs
+        page.click("#pl-land")
+        page.wait_for_function("!window.gisnav.plan._state.busy && window.gisnav.plan._state.legs.length === 2")
+        assert page.evaluate("window.gisnav.plan._state.legs[0].offTrail") is True
+        assert page.locator("#pl-depth-l").is_hidden()
+        assert not page.evaluate("!!window.gisnav.map.getLayer('gisnav-plan-tint')")
+        assert not [e for e in errors if "404" not in e], errors
+        ctx.close()
+        # the committed fixture pack (no depth raster): no switch
+    app = serve.create_app(packs_dir=FIXTURE)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700})
+        page = ctx.new_page()
+        page.goto(srv.url + "/?sw=0")
+        wait_ready(page)
+        page.click("#route")
+        assert page.locator("#pl-modes").is_hidden()
+        ctx.close()

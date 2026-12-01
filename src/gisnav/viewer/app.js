@@ -551,6 +551,15 @@ async function packText(path) {
   return r.text();
 }
 
+// A pack's PMTiles archive for direct tile reads (water routing, 0027): from the device store or the pack server
+// (HTTP range requests); null when the pack does not list it.
+function packArchive(path) {
+  const f = state.manifest && state.manifest.files.find((x) => x.path === path);
+  if (!f) return null;
+  if (state.packWhere === 'device') return new pmtiles.PMTiles(new packio.BlobSource(`opfs/${state.packId}/${path}`, f.sha256));
+  return new pmtiles.PMTiles(`${state.packUrl}/${path}`);
+}
+
 async function searchIndex() {
   if (state.searchIndex) return state.searchIndex;
   let text;
@@ -863,6 +872,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && params.get('sw') !
   }).catch((e) => console.warn('service worker:', e.message));
 }
 tracks.init({ map, pos, startGps, stopGps, status, $ }).catch((e) => status('Tracks: ' + e.message, 6000));
-plan.init({ map, $, status, packText, saveRoute: tracks.saveRoute, download: tracks.download })
+plan.init({ map, $, status, packText, packArchive, manifest: () => state.manifest, saveRoute: tracks.saveRoute,
+            download: tracks.download })
   .catch((e) => status('Route: ' + e.message, 6000));
 window.gisnav.started = true;

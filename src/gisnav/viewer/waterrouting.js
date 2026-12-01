@@ -38,6 +38,11 @@ export class Depth {
     const t = this.c.get(this.key(z, gx >> 8, gy >> 8));
     return t ? t[(gy & 255) * T + (gx & 255)] : NODATA;
   }
+  // CATZOC code of a loaded fine cell (plane 1: 1-6 = A1, A2, B, C, D, U; 0 none or not loaded)
+  zoc(gx, gy) {
+    const t = this.c.get(this.key(ZF, gx >> 8, gy >> 8));
+    return t && t.length > T * T ? t[T * T + (gy & 255) * T + (gx & 255)] : 0;
+  }
 }
 
 class Heap {   // binary min-heap of (key, id)
