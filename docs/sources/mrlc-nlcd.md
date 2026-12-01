@@ -10,7 +10,8 @@ Checked 2026-12-01. Downloaded and tested; not used in the packs (decision 0030:
   Classes 11-95 (NLCD legend), NoData 250.
 - Licence: US public domain (USGS).
 - Key/account: no.
-- Size: 1,442,142,769 bytes (Last-Modified 2025-06-11); extracted tif 1,458 MB. Cached in data/raw/mrlc-nlcd/.
+- Size: 1,442,142,769 bytes (Last-Modified 2025-06-11); extracted tif 1,458 MB. The download was deleted on
+  2026-12-01 (owner); fetch it again if a later phase needs it.
 - Edition: Annual NLCD Collection 1 version 1, year 2024.
 - Why not used: class 52 Shrub/Scrub covered 94 % of the Moab pilot box (sparse desert shrub), which classic quads
   leave white; it has no cover threshold. LANDFIRE EVC gives shrub cover in percent on the same grid.

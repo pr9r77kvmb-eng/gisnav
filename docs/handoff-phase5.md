@@ -46,7 +46,7 @@ Decision 0030 (PROPOSED). New pipeline group and pack layer `vegetation`. Source
 
 Style fragment `vegetation.json` uses the USGS sheet patterns (src/gisnav/style/icons/veg-*.svg, day and night),
 plus OSM orchard and vineyard patterns. Schema: docs/vegetation-schema.md. Sources: docs/sources/usfs-tcc.md,
-landfire-evc.md, fws-nwi.md, mrlc-nlcd.md (tested, unused) and usgs-htmc.md (reference quads).
+landfire-evc.md, fws-nwi.md, mrlc-nlcd.md (tested, unused, deleted) and usgs-htmc.md (reference quads).
 Symbol gaps against the sheet: docs/usgs-symbol-gaps.md.
 
 Packs:
@@ -95,12 +95,10 @@ The method, and what was rejected:
    - (b) Two woodland density tones, or one quad green. Default two.
    - (c) The woodland green #cfe8ae amends the 0015 tint #dcedcc. Default: keep.
    - (d) Dense-brush dots (shrub cover >= 40 %). Default: on.
-   - (e) Delete data/raw/mrlc-nlcd (2.8 GB, unused). Ask; deleting data needs the owner.
 3. The SF marine "Overscale" hatch draws over the whole land view at z13+ (veg-sf-* screenshots) and muddles the
    marsh and mangrove patterns. Pre-existing; owner's call whether it should stay off land.
-4. packs/_dist holds superseded bundles: canyon-country 0.1.5, 0.1.6, 0.1.8; sierra-tahoe 0.1.2, 0.1.3, 0.1.4;
-   greater-yellowstone 0.1.12. These predate the tiling fix. Current: greater-yellowstone 0.1.13, canyon-country
-   0.1.9, sierra-tahoe 0.1.5. Delete or ignore the old ones.
+4. Done 2026-12-01 (owner): unused NLCD download and superseded bundles deleted. packs/_dist holds
+   greater-yellowstone 0.1.13, canyon-country 0.1.9 and sierra-tahoe 0.1.5.
 5. The land layer uses the same GDAL MVT writer with its default buffer and unoriented polygons, so OSM land cover
    may lose parts the same way. Check with a coverage test like the one in 0030; if it does, apply the same fix
    (orient the polygons, BUFFER 0 for fills).
