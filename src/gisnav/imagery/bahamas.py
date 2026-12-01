@@ -14,6 +14,7 @@ Masks are computed once and cached (masks.gpkg) so packaging checks the stores a
 """
 from __future__ import annotations
 
+import shutil
 import sqlite3
 from pathlib import Path
 
@@ -48,29 +49,130 @@ def noaa_footprint() -> shapely.Geometry:
     return shapely.union_all([shape(i["geometry"]) for i in items])
 
 
-def masks(log=print, force: bool = False, cache_only: bool = False) -> dict:
-    """{"s2": all imagery water, "noaa": P1-P3 in the NOAA footprint, "noaa_hi": P1-P2 in it}, EPSG:4326, cached."""
+def compute_masks() -> dict:
+    """{"s2": all imagery water, "noaa": P1-P3 in the NOAA footprint, "noaa_hi": P1-P2 in it}, EPSG:4326."""
     from .. import priority as P
     from ..mask import _union
-    p = masks_path()
-    if p.exists() and not force:
-        return {k: _union(list(pyogrio.read_dataframe(p, layer=k).geometry)) for k in MASK_KEYS}
-    if cache_only:
-        raise RuntimeError(f"{p.name} missing: build the Bahamas imagery stores first (build_s2 / build_noaa)")
     foot = noaa_footprint()
-    out = {"s2": P.s2_area(),
-           "noaa": _union([P.read(k) for k in ("P1", "P2", "P3")]).intersection(foot),
-           "noaa_hi": _union([P.read(k) for k in ("P1", "P2")]).intersection(foot)}
+    return {"s2": P.s2_area(),
+            "noaa": _union([P.read(k) for k in ("P1", "P2", "P3")]).intersection(foot),
+            "noaa_hi": _union([P.read(k) for k in ("P1", "P2")]).intersection(foot)}
+
+
+def read_masks(p: Path) -> dict:
+    from ..mask import _union
+    return {k: _union(list(pyogrio.read_dataframe(p, layer=k).geometry)) for k in MASK_KEYS}
+
+
+def write_masks(m: dict, p: Path) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp.gpkg")
     tmp.unlink(missing_ok=True)
     for k in MASK_KEYS:
-        gdf = gpd.GeoDataFrame({"key": [k]}, geometry=[shapely.make_valid(out[k])], crs=4326)
+        gdf = gpd.GeoDataFrame({"key": [k]}, geometry=[shapely.make_valid(m[k])], crs=4326)
         pyogrio.write_dataframe(gdf, tmp, layer=k, geometry_type="MultiPolygon", promote_to_multi=True)
     tmp.replace(p)
+
+
+def masks(log=print, force: bool = False, cache_only: bool = False) -> dict:
+    """compute_masks(), cached in masks.gpkg (force: recompute; after a class rebuild use remask, which also drops
+    the stale store blocks)."""
+    p = masks_path()
+    if p.exists() and not force:
+        return read_masks(p)
+    if cache_only:
+        raise RuntimeError(f"{p.name} missing: build the Bahamas imagery stores first (build_s2 / build_noaa)")
+    out = compute_masks()
+    write_masks(out, p)
     for k in MASK_KEYS:
         log(f"  mask {k}: {W._km2(out[k]):,.1f} km2")
     return out
+
+
+# ---------------------------------------------------------------- remask: incremental rebuild after a class change
+
+NOISE_M2 = 1.0      # symmetric-difference parts smaller than this (EPSG:3857 m2, ~10 z19 pixels) are float noise
+
+
+def stale_blocks(old: dict, new: dict, keys, z: int) -> set:
+    """z-blocks touching the symmetric difference of old and new masks (any of keys), noise parts dropped."""
+    out = set()
+    for k in keys:
+        d = shapely.symmetric_difference(old[k], new[k])
+        if d.is_empty:
+            continue
+        parts = shapely.get_parts(d)
+        areas = gpd.GeoSeries(parts, crs=4326).to_crs(3857).area.to_numpy()
+        keep = [g for g, a in zip(parts, areas) if a >= NOISE_M2]
+        if keep:
+            out |= set(W.blocks(shapely.union_all(keep), z))
+    return out
+
+
+def invalidate(db_path: Path, stale: set, bz: int, pyramid_below: int | None, log=print) -> dict:
+    """Delete blocks (zoom bz) from a store: their `done` row and every `tiles` / `base` row inside them. A store with
+    a pyramid (tiles below zoom pyramid_below reduced from `base`) loses the whole pyramid when any block goes, so the
+    resumed render rebuilds it and no orphan tile of a removed block survives. Idempotent."""
+    if not stale:
+        return {"blocks": 0, "tiles": 0}
+    db = sqlite3.connect(db_path)
+    zs = [z for (z,) in db.execute("SELECT DISTINCT z FROM tiles") if z >= bz]
+    (bmax,) = db.execute("SELECT MAX(x) FROM base").fetchone()
+    base_z = None
+    if bmax is not None:            # base tiles sit at the block zoom (NOAA) or the render zoom (S2)
+        base_z = pyramid_below if pyramid_below is not None else bz
+    nb = nt = 0
+    for x, y in sorted(stale):
+        nb += db.execute("DELETE FROM done WHERE x = ? AND y = ?", (x, y)).rowcount
+        for z in zs:
+            k = z - bz
+            nt += db.execute("DELETE FROM tiles WHERE z = ? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?",
+                             (z, x << k, ((x + 1) << k) - 1, y << k, ((y + 1) << k) - 1)).rowcount
+        if base_z is not None:
+            k = base_z - bz
+            db.execute("DELETE FROM base WHERE x BETWEEN ? AND ? AND y BETWEEN ? AND ?",
+                       (x << k, ((x + 1) << k) - 1, y << k, ((y + 1) << k) - 1))
+    if pyramid_below is not None:
+        nt += db.execute("DELETE FROM tiles WHERE z < ?", (pyramid_below,)).rowcount
+    db.commit()
+    db.close()
+    log(f"  {db_path.name}: {nb} blocks, {nt} tiles deleted")
+    return {"blocks": nb, "tiles": nt}
+
+
+def remask(log=print, dry_run: bool = False) -> dict:
+    """After a class rebuild (classes.gpkg): recompute the masks, delete from both stores the blocks whose mask
+    changed, then rerun build_s2 / build_noaa (they resume, re-rendering only those blocks; S2 rebuilds its pyramid)
+    and package. The old masks are kept as masks-before-remask.gpkg until both stores are done, so an interrupted
+    run compares against them again; then renamed masks-old-<stamp>.gpkg. dry_run: report the stale blocks only."""
+    p = masks_path()
+    bak = p.with_name("masks-before-remask.gpkg")
+    old = read_masks(bak if bak.exists() else p)
+    new = compute_masks()
+    plan = {"s2": (s2_store(), ("s2",), s2.RENDER_Z, s2.ZMAX),
+            "noaa": (noaa_store(), ("noaa", "noaa_hi"), W.BLOCK_Z, None)}
+    res = {}
+    for key, (db, keys, bz, pyr) in plan.items():
+        st = stale_blocks(old, new, keys, bz)
+        if db.exists():                 # done blocks the new mask no longer touches at all
+            c = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            have = {tuple(r) for r in c.execute("SELECT x, y FROM done")}
+            c.close()
+            st |= have - set(W.blocks(new[keys[0]], bz))
+        res[key] = sorted(st)
+        log(f"{key}: {len(st)} stale z{bz} blocks")
+    if dry_run:
+        return res
+    if not bak.exists():
+        shutil.copy2(p, bak)
+    write_masks(new, p)
+    for key, (db, keys, bz, pyr) in plan.items():
+        if db.exists():
+            invalidate(db, set(res[key]), bz, pyr, log)
+    bak.replace(p.with_name(f"masks-old-{W.stamp()[:19].replace(':', '')}.gpkg"))
+    for k in MASK_KEYS:
+        log(f"  mask {k}: {W._km2(old[k]):,.1f} -> {W._km2(new[k]):,.1f} km2")
+    return res
 
 
 def s2_store(quality: int = W.QUALITY) -> Path:

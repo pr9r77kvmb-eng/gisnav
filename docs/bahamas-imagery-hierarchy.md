@@ -120,9 +120,14 @@ Totals, recommended compaction (MB):
   one release volume, no fallback needed.
 - Built 2026-11-30 (`gisnav.imagery.bahamas`; packs/bahamas/tiles): imagery-s2 **152.5 MB** (36,941 tiles, estimate
   187.1); imagery-noaa z15-17 **148.7 MB** (25,035 tiles) + imagery-noaa-detail z18-19 **697.5 MB** (89,187 tiles) =
-  **846.2 MB** NOAA (estimate 552.9, range 378-1,004; above the held-out re-pricing 490.9-677.4, not explained yet).
-  Imagery total **998.7 MB**, one release volume. Reads: S2 13.82 GB planned; NOAA store 2,439 z15 blocks, none
+  **846.2 MB** NOAA (estimate 552.9, range 378-1,004; above the held-out re-pricing 490.9-677.4).
+  Imagery total **998.7 MB**, one release volume. Reads: S2 13.82 GB planned; NOAA store 2,479 z15 blocks, none
   failed, 1,116.9 km2 of the 2,127.4 km2 P1-P3 mask imaged (share 0.525).
+- Why NOAA is above the re-pricing (store per zoom vs estimate.json north, MB): z15 7.8 / 6.7, z16 28.8 / 29.3,
+  z17 112.1 / 114.0, z18 156.2 / 85.7, z19 542.0 / 324.6. z15-17 match; the whole excess is z18-19 in P1-P2. It is
+  not the alpha edge tiles of the narrow mask (z19 with alpha 5.0 kB/tile, opaque 8.0 kB): opaque z19 water averages
+  about 1.7 MB/km2, the top of the pilot spread (0.65-1.75), while the one P2 held-out site (Hope Town, 1.2 km2,
+  3.7 kB/tile) sat at its bottom. Future high-res estimates should price P1-P2 at the top of the spread.
 
 ## 5. Packaging
 Constraints: release assets under 1.9 GiB per volume (0014, `gisnav bundle`); a layer over 1.9 GiB is split by zoom
