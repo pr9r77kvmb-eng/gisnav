@@ -49,6 +49,11 @@ VIEWS = {
     # "+boat" = the Boating preset: lake depth fills draw below lake imagery (owner 2026-11-30)
     "gy-z16-jenny-lake+boat": ("greater-yellowstone", 16, 43.7555, -110.7270, "day", "full"),
     "gy-z12-yellowstone-lake+boat": ("greater-yellowstone", 12, 44.43, -110.38, "day", "full"),
+    # Bahamas (Phase 2): OSM coast + land, ENC on Cay Sal / Bimini only (0026), imagery (0020-0024)
+    "bs-z7-region": ("bahamas", 7, 24.4, -77.3, "day", "standard"),
+    "bs-z12-bimini+boat": ("bahamas", 12, 25.72, -79.27, "day", "full"),
+    "bs-z11-cay-sal+boat": ("bahamas", 11, 23.95, -80.35, "day", "full"),
+    "bs-z14-hope-town+imgp": ("bahamas", 14, 26.54, -76.96, "day", "full"),
 }
 
 
