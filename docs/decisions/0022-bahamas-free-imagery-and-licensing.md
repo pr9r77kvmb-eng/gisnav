@@ -38,4 +38,7 @@ retrieved 2026-11-30) found:
 - Optional sign-ups (owner said yes, 2026-11-30; the owner creates the accounts): Copernicus Data Space (S2
   quarterly mosaics), NASA Earthdata (ICESat-2 nearshore bathymetry, Landsat), Allen Coral Atlas (maps; the mosaic
   stays out, NC-SA). Each new source still needs its licence checked per layer before it enters a pack.
-- CC BY-NC layers: the owner asked for an explanation (2026-11-30); none is accepted until the owner rules.
+- CC BY-NC layers: owner ruling 2026-11-30: allowed, personal use. They follow the rule above (separate PMTiles
+  files, off by default, NC attribution, never mixed into a free layer). Candidate: Maxar Melissa 2025 (west
+  Mayaguana). The ruling covers CC BY-NC only: NC-SA (EOX 2018-2025) was not asked, and sources that forbid
+  redistribution (Allen Coral Atlas mosaic) stay out.
