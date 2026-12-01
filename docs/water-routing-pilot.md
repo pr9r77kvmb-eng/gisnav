@@ -24,8 +24,11 @@ app), scripts/waterroute_bench/ (Playwright timing). Data: data/work/south-flori
 Independent check (fresh subagent, own PMTiles reader, depth areas read straight from the raw .000 cells, finest
 band by M_COVR; report in the 2026-11-30 session scratchpad, verify/verify_report.md): 2,997 points, 98.7 % equal,
 38 shoaler, 0 deeper, provided charted 0 ft water counts as code 1 (as built; now stated in the format text).
-28 of the 38 shoaler points lie within one pixel of a shoaler area; 10 are blocked (code 0) for a reason the check did
-not find (8 in 0 ft areas, 1 near a 0 m rock, 1 in a 6 ft area). Shoaler only, so safe; to explain in step 2. The
+28 of the 38 shoaler points lie within one pixel of a shoaler area. The other 10 are blocked (code 0) by rules the
+check did not model; explained 2026-12-01 by re-rendering each cell stage by stage: 7 (six in 0 ft areas, the 6 ft
+one) touch a same-band LNDARE or UNSARE polygon 0.3-6.8 m from the cell centre (all-touched land burn, the same edge
+effect as the 28); 2 lie in an 86,000 m2 OBSTRN foul area (CATOBS 6, VALSOU unknown, so it blocks); 1 is next to an
+awash rock (UWTROC WATLEV 5, 13 m away; blocks its cell and the 8 around it). All follow the stated rules. The
 truncation finding was confirmed on 165 cells (24,489 soundings fit only truncation, 564 only rounding; 20 ft = 6.096 m
 is stored as 6.0, so it is a floor, not a biased rounding).
 
