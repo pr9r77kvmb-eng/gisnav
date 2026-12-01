@@ -99,7 +99,6 @@ def write(index: dict, dist: Path | None = None, viewer_copy: Path = VIEWER_COPY
     out = []
     for p in (dist / "packs.json", viewer_copy):
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text, encoding="utf-8", newline="
-")   # LF on Windows too: asset and committed copy identical
+        p.write_text(text, encoding="utf-8", newline="\n")   # LF on Windows too: asset and committed copy identical
         out.append(p)
     return out
