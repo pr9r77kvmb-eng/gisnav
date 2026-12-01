@@ -6,6 +6,7 @@ import pytest
 import shapely
 from shapely.geometry import Point, box
 
+from gisnav import paths
 from gisnav import waterroute as W
 
 
@@ -149,21 +150,31 @@ def test_step_and_ship_write_a_valid_manifest_entry(tmp_path, monkeypatch):
     assert W.ship("x", pack) is None and not (pack / W.PACK_PATH).exists()
 
 
-# Checks on the built SF raster (0027 step 2 tests); skipped when the pack or the inputs are absent.
-SF_RASTER = W.work_files("south-florida")[0]
-SF_FULL = W.pilot_paths()[0]
-need_sf = pytest.mark.skipif(not (SF_RASTER.exists() and SF_FULL.exists()), reason="SF depth raster not built")
+# Checks on the built rasters (0027 steps 2 and 7); skipped when a raster or its inputs are absent.
+MIN_BLOCKING = {"south-florida": 100, "bahamas": 1}
 
 
-@need_sf
-def test_sf_no_navigable_cell_deeper_than_its_depth_area():
+def _built(region):
+    raster = W.work_files(region)[0]
+    full = paths.work(region, "marine") / "marine-full.gpkg"
+    if not (raster.exists() and full.exists()):
+        pytest.skip(f"{region} depth raster not built")
+    return raster, full
+
+
+built_regions = pytest.mark.parametrize("region", sorted(W.REGIONS))
+
+
+@built_regions
+def test_no_navigable_cell_deeper_than_its_depth_area(region):
     """Random water cells: the raster never reads deeper than the shoalest DEPARE/DRGARE containing the centre."""
     import json
-    rep = json.loads(W.work_files("south-florida")[1].read_text(encoding="utf-8"))
+    raster, full = _built(region)
+    rep = json.loads(W.work_files(region)[1].read_text(encoding="utf-8"))
     bbox = rep["bbox"]
-    r = W.Raster(SF_RASTER)
-    areas = pyogrio.read_dataframe(SF_FULL, layer="depare", columns=["drval1_m", "band"], bbox=tuple(bbox))
-    dr = pyogrio.read_dataframe(SF_FULL, layer="drgare", columns=["drval1_m", "band"], bbox=tuple(bbox))
+    r = W.Raster(raster)
+    areas = pyogrio.read_dataframe(full, layer="depare", columns=["drval1_m", "band"], bbox=tuple(bbox))
+    dr = pyogrio.read_dataframe(full, layer="drgare", columns=["drval1_m", "band"], bbox=tuple(bbox))
     import pandas as pd
     a = gpd.GeoDataFrame(pd.concat([areas, dr], ignore_index=True), crs=areas.crs)
     a = a[a["band"] >= W.MIN_BAND]
@@ -181,30 +192,32 @@ def test_sf_no_navigable_cell_deeper_than_its_depth_area():
     assert deeper == 0
 
 
-@need_sf
-def test_sf_blocking_hazards_are_zero():
+@built_regions
+def test_blocking_hazards_are_zero(region):
     """Point hazards with unknown VALSOU or WATLEV 1, 2, 4, 5 read 0 at their own cell."""
     import json
-    bbox = json.loads(W.work_files("south-florida")[1].read_text(encoding="utf-8"))["bbox"]
-    inp = W.load_inputs(SF_FULL, bbox)
+    raster, full = _built(region)
+    bbox = json.loads(W.work_files(region)[1].read_text(encoding="utf-8"))["bbox"]
+    inp = W.load_inputs(full, bbox)
     hz = inp["hazards"]
     hz = hz[hz.geometry.geom_type == "Point"].to_crs(4326)
     hz = hz[hz.geometry.x.between(bbox[0], bbox[2]) & hz.geometry.y.between(bbox[1], bbox[3])]
-    r = W.Raster(SF_RASTER)
+    r = W.Raster(raster)
     vals = [r.cell(g.x, g.y)[0] for g in hz.geometry]
     r.close()
     blk = hz["v"].to_numpy() == W.LAND
-    assert blk.sum() > 100
+    assert blk.sum() >= MIN_BLOCKING[region]
     assert all(v == W.LAND for v, b in zip(vals, blk) if b)
     # hazards with a known depth cap their cell (land / no-coverage cells excepted)
     assert all(v <= hv or v in (W.LAND, W.NODATA) for v, hv, b in zip(vals, hz["v"], blk) if not b)
 
 
-@need_sf
-def test_sf_dedup_and_size_budget():
+@built_regions
+def test_dedup_and_size_budget(region):
     """Uniform tiles are stored once; the pack file stays under the owner's 10 MB budget (2026-12-01)."""
     from pmtiles.reader import MmapSource, Reader
-    with SF_RASTER.open("rb") as f:
+    raster, _ = _built(region)
+    with raster.open("rb") as f:
         h = Reader(MmapSource(f)).header()
     assert h["tile_contents_count"] < h["addressed_tiles_count"] / 2
-    assert SF_RASTER.stat().st_size < 10_000_000
+    assert raster.stat().st_size < 10_000_000
