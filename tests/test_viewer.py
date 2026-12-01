@@ -886,8 +886,8 @@ def test_route_planner_water_mode(browser, tmp_path):
     mode and slider persist per pack; a pack without the file shows no switch."""
     import json as _json
 
-    import geopandas as gpd
-    import pyogrio
+    gpd = pytest.importorskip("geopandas", reason="pipeline library (builds the test chart); not in the CI viewer job")
+    pyogrio = pytest.importorskip("pyogrio")
     from shapely.geometry import box as _box
 
     from gisnav import manifest as _manifest
