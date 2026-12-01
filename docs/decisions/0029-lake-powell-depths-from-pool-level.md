@@ -17,10 +17,18 @@ on its own datum (NGVD29).
 - Pool level: USBR RISE item 508 (Lake Powell daily elevation, ft NGVD29), the latest value; moved to NAVD88 by
   +0.96 m. NGS VDatum (VERTCON) NGVD29 -> NAVD88: 0.885 m at Glen Canyon Dam, 1.023 m near Bullfrog, 0.983 m at
   37.6 N 110.6 W; 0.96 m is within 0.08 m of each (0.25 ft, well under the 10 ft contour step).
-- Floor averaged to a 6 m grid and smoothed (gaussian, 1 px) before contouring; simplified 2 m. Area that is dry at the
-  day's pool gets no depth.
-- Every feature carries `surface_date`; the layer notes give the pool, its date and datum. Rebuilding the pack
-  (terrain.lake_bathy with --force) picks up the newest level.
+- Floor averaged to a 6 m grid, despiked (5x5 median, 30 m: a median keeps uniform slopes, removes pits) and smoothed (gaussian, 1 px) before contouring; simplified
+  2 m; contour pieces under 60 m dropped (sonar speckle: 74 % of pieces, 3 % of length). Area that is dry at the day's
+  pool gets no depth.
+- Independent check (2026-12-01, a fresh agent that did not see the code, own route on the raw 2 m grid): 2,905 of
+  2,927 random wet points (99.25 %) lie in their depth band or within one 6 m cell of it (93.2 % strictly inside);
+  contours sit a median 1.2-2.6 m sideways from the raw-grid depth; datum arithmetic and the VDatum offsets confirmed
+  (four more points 0.94-1.05 m). It found the first build's 396 ft maximum set by 77 spike pixels near the dam (floor
+  otherwise about 350 ft): hence the despike. After it (5x5): deepest band ends at 364 ft; 255.2 km2 wet; 12,983
+  contours; layer 8.9 MB.
+- Every feature carries `surface_date`; the layer notes give the pool, its date and datum. Deleting the markers
+  data/work/canyon-country/.done/terrain.lake_bathy.json and terrain.manifest.json, then
+  `python -m gisnav build --region canyon-country --layers terrain`, picks up the newest level (about 15 min).
 - Water class in the inland-water layer: Lake Powell is "surveyed" through lake-coverage.json.
 
 ## Alternatives considered
@@ -33,3 +41,6 @@ on its own datum (NGVD29).
   inflows, so the upper arms read deeper than they now are. Areas outside the multibeam swaths (side canyons, the
   flats exposed since 2017) have no depth data.
 - The pack must be rebuilt to follow the pool; the depth at a given level is the value at build date only.
+- Smoothing rounds off small features: rocks and pinnacles under about 10 m across can be hidden inside a depth band
+  (the check found an 88 m2 rock 51 ft above the pool drawn partly inside the 30-60 ft band). Adjacent bands overlap in
+  strips under 1.5 m wide (0.2 % of the area): harmless on screen, area sums double-count slightly.

@@ -25,6 +25,7 @@ RISE = ("https://data.usbr.gov/rise/api/result?itemId={item}&order=DESC&itemsPer
         "&dateTime%5Bafter%5D={after}")   # the date filter keeps RISE fast (unfiltered queries time out)
 EXTRA_EDGES_FT = [60, 100, 150, 200, 300, 400, 500, 600]    # deeper bands for big reservoirs (shaded as 30+)
 CELL_M = 6.0                 # contouring grid (the 2 m survey averaged); z14 is about 7.6 m/px at 37 N
+DESPIKE_PX = 5                # median filter on the contouring grid before smoothing (independent check, 2026-12-01)
 SMOOTH_PX = 1.0              # gaussian sigma on the contouring grid, pixels
 SIMPLIFY_M = 2.0
 MIN_LINE_M = 60.0             # contour pieces shorter than this are sonar speckle (Powell: 74 % of lines, 3 % of length)
@@ -89,6 +90,9 @@ def depth_grid(tif: Path, surface_m: float, work: Path, cell_m: float = CELL_M):
     nd = ds.GetRasterBand(1).GetNoDataValue()
     valid = np.isfinite(bed) & (bed != nd) & (bed > -1000)
     depth = np.where(valid, surface_m - bed, np.nan).astype(np.float32)
+    if DESPIKE_PX:      # isolated sonar spikes (Powell: 77 px, 308 m2, 20-100 ft below a flat floor near the dam)
+        med = ndimage.median_filter(np.where(valid, depth, 0.0).astype(np.float32), size=DESPIKE_PX)
+        depth = np.where(valid, med, np.nan).astype(np.float32)
     if SMOOTH_PX:
         w = ndimage.gaussian_filter(np.where(valid, 1.0, 0.0), SMOOTH_PX)
         v = ndimage.gaussian_filter(np.where(valid, depth, 0.0), SMOOTH_PX)
