@@ -1,0 +1,57 @@
+# Vegetation and wet ground (group "vegetation", pack layer `vegetation`). Decision 0030; schema in
+# docs/vegetation-schema.md. Read by gisnav.vegetation. Raw downloads are cached in data/raw/<source id>/.
+
+sources:
+  landfire-evc:
+    name: LANDFIRE 2025 Existing Vegetation Cover (EVC), 30 m, CONUS (USGS and USDA Forest Service)
+    url: https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2025/LF2025_EVC_CONUS/ImageServer
+    product: LF2025_EVC
+    licence: US public domain (LANDFIRE, USGS and USDA Forest Service)
+    edition: LF2025 (LANDFIRE 2025 Update)
+    edition_date: null
+  usfs-tcc:
+    name: NLCD Tree Canopy Cover 2025, v2025.6 (USDA Forest Service), 30 m, CONUS
+    url: https://data.fs.usda.gov/geodata/rastergateway/treecanopycover/docs/v2025-6/nlcd_tcc_conus_2025_v2025-6_wgs84.zip
+    licence: US public domain (USDA Forest Service)
+    edition: TCC v2025.6, year 2025
+    edition_date: "2026-04-01"
+  fws-nwi:
+    name: National Wetlands Inventory (USFWS), state wetlands
+    url: https://documentst.ecosphere.fws.gov/wetlands/data/State-Downloads/{state}_geodatabase_wetlands.zip
+    layer: "{state}_Wetlands"
+    licence: US public domain (USFWS)
+
+# NWI state files per region (two-letter codes). A new region adds its own line (template regions do not inherit).
+nwi_states:
+  greater-yellowstone: [WY, ID, MT]
+  canyon-country: [UT, AZ]
+  sierra-tahoe: [CA, NV]
+  south-florida: [FL]
+
+classify:
+  woodland_min_tcc: 20       # US Topo woodland: tree cover >= 20 % (usgs.gov US Topo land-cover specification)
+  closed_min_tcc: 50         # second, darker woodland tone (density; not a USGS class)
+  shrub_min_cover: 30        # LANDFIRE EVC shrub lifeform with cover >= 30 %: dense brush. Sparse desert shrub
+                             # (blackbrush, sage at 10-25 %) stays white, as on the classic quads
+  no_veg_evc: [11, 12]       # LANDFIRE EVC open water, snow/ice: never vegetation
+  # NWI: system/subsystem + class -> symbol class. Water regimes in `submerged` draw the submerged variant.
+  nwi:
+    emergent: marsh          # PEM, L2EM, R2EM, E2EM, PML (moss-lichen)
+    forested: wooded_marsh   # PFO, PSS
+    estuarine_woody: mangrove  # E2FO, E2SS (and M2/E1 woody, none expected)
+    submerged: [F, G, H, K, L, M, N, T, V]
+
+smooth:
+  margin_m: 900              # read this much beyond the box so the blur has context at the edges
+  sigma_px: 1.0              # Gaussian blur of each 0/1 mask (30 m pixels); the 0.5 contour is the edge
+  mmu_m2: 4047               # minimum mapping unit, 1 acre (US Topo woodland), for polygons and holes
+  simplify_m: 4.0
+
+tiles:
+  minzoom: 6
+  maxzoom: 13
+  extent: 4096
+  simplification: 4
+  simplification_maxzoom: 1
+  max_size: 500000
+  area_px2: 64               # a polygon first appears at the zoom where it covers 64 screen px (as land cover)

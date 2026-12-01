@@ -1,0 +1,313 @@
+"""Vegetation and wet ground for the land packs (decision 0030, docs/vegetation-schema.md).
+
+Cover (woodland, closed woodland, shrubland) comes from 30 m rasters on one EPSG:5070 grid: Tree Canopy Cover (USFS)
+for woodland and its density; LANDFIRE Existing Vegetation Cover (EVC) for dense shrubland (shrub cover >= 30 %;
+sparse desert shrub stays white, as on the classic quads) and for water and ice. Each class is a 0/1 mask. Masks are
+nested (closed woodland inside woodland inside shrubland-or-woodland), so the style draws them bottom-up with opaque
+fills and adjacent classes never leave slivers. Each mask is Gaussian-blurred and its 0.5 contour is taken with
+gdal_contour (sub-pixel, interpolated edges instead of 30 m stair steps); polygons and holes under the minimum mapping
+unit are dropped.
+
+Wetlands come from the National Wetlands Inventory (vector): Cowardin codes map to marsh, wooded marsh and mangrove,
+with a `submerged` flag from the water regime.
+"""
+from __future__ import annotations
+
+import re
+import subprocess
+import time
+import urllib.request
+import zipfile
+from functools import lru_cache
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+import shapely
+import yaml
+
+from .. import fetch, paths
+
+CFG_PATH = paths.REPO / "src" / "gisnav" / "config" / "vegetation.yaml"
+CRS = 5070
+GRID_ORIGIN = (-2415585.0, 3314805.0)   # NLCD / TCC / LANDFIRE CONUS 30 m grid (a pixel's upper left corner)
+RES = 30.0
+COVER_CLASSES = ["shrubland", "woodland", "woodland_closed"]   # drawn in this order, each nested in the previous
+WETLAND_CLASSES = ["marsh", "wooded_marsh", "mangrove"]
+EVC_NODATA = -9999
+
+
+@lru_cache(maxsize=1)
+def cfg() -> dict:
+    return yaml.safe_load(CFG_PATH.read_text(encoding="utf-8"))
+
+
+# ------------------------------------------------------------------ inputs
+def _unzip_member(z: Path, pattern: str) -> Path | str:
+    """The first zip member whose name matches pattern: a /vsizip/ path when it is stored uncompressed (TCC, read in
+    place), else extracted next to the zip once."""
+    with zipfile.ZipFile(z) as zf:
+        names = [n for n in zf.namelist() if re.search(pattern, n) and ".." not in n]
+        if not names:
+            raise FileNotFoundError(f"no member matching {pattern} in {z}")
+        if zf.getinfo(names[0]).compress_type == zipfile.ZIP_STORED:
+            return f"/vsizip/{z}/{names[0]}"
+        out = z.parent / Path(names[0]).name
+        if not out.exists() or out.stat().st_size != zf.getinfo(names[0]).file_size:
+            tmp = out.with_suffix(out.suffix + ".part")
+            with zf.open(names[0]) as src, open(tmp, "wb") as dst:
+                while chunk := src.read(1 << 24):
+                    dst.write(chunk)
+            tmp.replace(out)
+    return out
+
+
+def tcc_tif(region: str | None = None) -> Path | str:
+    s = cfg()["sources"]["usfs-tcc"]
+    return _unzip_member(fetch.fetch(s["url"], "usfs-tcc", region=region, timeout=7200), r"\.tif$")
+
+
+def evc_path(x0: float, y1: float, wpx: int, hpx: int) -> Path:
+    return paths.raw("landfire-evc") / f"{cfg()['sources']['landfire-evc']['product']}_{int(x0)}_{int(y1)}_{wpx}x{hpx}.tif"
+
+
+def evc_tif(x0: float, y1: float, wpx: int, hpx: int, region: str | None = None, chunk: int = 4096) -> Path:
+    """LANDFIRE EVC for exactly this grid window, exported from the keyless image service in chunks (nearest
+    neighbour on the service's own 30 m grid, which this grid shares) and cached by window."""
+    import rasterio
+    from rasterio.transform import from_origin
+    from rasterio.windows import Window
+    s = cfg()["sources"]["landfire-evc"]
+    out = evc_path(x0, y1, wpx, hpx)
+    if out.exists():
+        return out
+    tmp = out.with_name(out.stem + ".part.tif")
+    prof = dict(driver="GTiff", width=wpx, height=hpx, count=1, dtype="int16", crs=f"EPSG:{CRS}", nodata=EVC_NODATA,
+                transform=from_origin(x0, y1, RES, RES), compress="deflate", tiled=True, blockxsize=512,
+                blockysize=512)
+    with rasterio.open(tmp, "w", **prof) as dst:
+        for r0 in range(0, hpx, chunk):
+            for c0 in range(0, wpx, chunk):
+                w, h = min(chunk, wpx - c0), min(chunk, hpx - r0)
+                bx0, by1 = x0 + c0 * RES, y1 - r0 * RES
+                url = (f"{s['url']}/exportImage?bbox={bx0},{by1 - h * RES},{bx0 + w * RES},{by1}&bboxSR={CRS}"
+                       f"&imageSR={CRS}&size={w},{h}&format=tiff&pixelType=S16&noData={EVC_NODATA}"
+                       f"&interpolation=RSP_NearestNeighbor&f=image")
+                data = _get_tiff(url)
+                fetch.log_download("landfire-evc", url, len(data), "rest-query", region, f"EVC chunk {w}x{h}")
+                with rasterio.MemoryFile(data) as mf, mf.open() as src:
+                    a = src.read(1)
+                    t = src.transform
+                if a.shape != (h, w) or abs(t.c - bx0) > 1 or abs(t.f - by1) > 1:
+                    raise RuntimeError(f"LANDFIRE export off grid: {t} for {bx0},{by1} {w}x{h}")
+                dst.write(a.astype("int16"), 1, window=Window(c0, r0, w, h))
+    tmp.replace(out)
+    return out
+
+
+def _get_tiff(url: str, tries: int = 5) -> bytes:
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": fetch.UA})
+            with urllib.request.urlopen(req, timeout=600) as r:
+                data = r.read()
+            if data[:2] in (b"II", b"MM"):
+                return data
+            raise OSError(f"not a TIFF: {data[:200]!r}")
+        except OSError:
+            if i == tries - 1:
+                raise
+            time.sleep(10 * (i + 1))
+    raise AssertionError("unreachable")
+
+
+def nwi_zip(state: str, region: str | None = None) -> Path:
+    s = cfg()["sources"]["fws-nwi"]
+    url = s["url"].format(state=state)
+    z = fetch.fetch(url, "fws-nwi", region=region, timeout=7200)
+    remember_edition(z, url)
+    return z
+
+
+def remember_edition(path: Path, url: str) -> None:
+    """Keep the server's Last-Modified date of a cached download in <file>.edition (NWI state files are re-issued
+    without a version number; that date is their edition)."""
+    import email.utils
+    side = path.with_name(path.name + ".edition")
+    if side.exists():
+        return
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": fetch.UA})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            lm = r.headers.get("Last-Modified")
+        if lm:
+            side.write_text(email.utils.parsedate_to_datetime(lm).date().isoformat(), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def edition_of(path: Path) -> str | None:
+    side = path.with_name(path.name + ".edition")
+    return side.read_text(encoding="utf-8").strip() if side.exists() else None
+
+
+def grid(bbox: list[float], margin_m: float) -> tuple[float, float, int, int]:
+    """(x0, y1, width, height) of the 30 m EPSG:5070 grid (GRID_ORIGIN-aligned) covering bbox (lon/lat) + margin."""
+    from pyproj import Transformer
+    t = Transformer.from_crs(4326, CRS, always_xy=True)
+    w, s, e, n = bbox
+    lons = np.concatenate([np.linspace(w, e, 50), np.full(50, e), np.linspace(e, w, 50), np.full(50, w)])
+    lats = np.concatenate([np.full(50, s), np.linspace(s, n, 50), np.full(50, n), np.linspace(n, s, 50)])
+    xs, ys = t.transform(lons, lats)
+    ox, oy = GRID_ORIGIN
+    x0 = ox + np.floor((min(xs) - margin_m - ox) / RES) * RES
+    x1 = ox + np.ceil((max(xs) + margin_m - ox) / RES) * RES
+    y1 = oy - np.floor((oy - (max(ys) + margin_m)) / RES) * RES
+    y0 = oy - np.ceil((oy - (min(ys) - margin_m)) / RES) * RES
+    return float(x0), float(y1), int(round((x1 - x0) / RES)), int(round((y1 - y0) / RES))
+
+
+def read_rasters(bbox: list[float], region: str | None = None, evc: Path | None = None, tcc: Path | None = None):
+    """LANDFIRE EVC code (int16, EVC_NODATA = no data) and tree canopy percent (uint8, 255 = no data) on the same
+    30 m EPSG:5070 grid, plus the grid transform."""
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.transform import from_origin
+    from rasterio.vrt import WarpedVRT
+    from rasterio.windows import from_bounds
+    x0, y1, wpx, hpx = grid(bbox, cfg()["smooth"]["margin_m"])
+    transform = from_origin(x0, y1, RES, RES)
+    with rasterio.open(evc or evc_tif(x0, y1, wpx, hpx, region)) as src:
+        win = from_bounds(x0, y1 - hpx * RES, x0 + wpx * RES, y1, src.transform).round_offsets().round_lengths()
+        ev = src.read(1, window=win, boundless=True, fill_value=EVC_NODATA)
+    # TCC is on the same 30 m Albers grid but in a WGS 84 datum Albers CRS (sub-metre shift): warp onto EPSG:5070.
+    with rasterio.open(tcc or tcc_tif(region)) as src:
+        nod = src.nodata if src.nodata is not None else 255
+        with WarpedVRT(src, crs=f"EPSG:{CRS}", transform=transform, width=wpx, height=hpx,
+                       resampling=Resampling.bilinear, src_nodata=nod, nodata=255) as vrt:
+            cc = vrt.read(1)
+    cc = np.where(cc > 100, 255, cc).astype(np.uint8)
+    return ev, cc, transform
+
+
+# ------------------------------------------------------------------ classes
+def cover_masks(evc: np.ndarray, cc: np.ndarray, c: dict | None = None) -> dict[str, np.ndarray]:
+    """Nested 0/1 masks: shrubland (dense shrub or woodland), woodland, woodland_closed.
+    LANDFIRE EVC codes: 2xx = shrub lifeform with xx % cover; 11 open water; 12 snow/ice."""
+    c = c or cfg()["classify"]
+    valid = (evc != EVC_NODATA) & ~np.isin(evc, c["no_veg_evc"])
+    wood = valid & (cc != 255) & (cc >= c["woodland_min_tcc"])
+    closed = wood & (cc >= c["closed_min_tcc"])
+    shrub = valid & (evc >= 200 + c["shrub_min_cover"]) & (evc < 300)
+    return {"shrubland": shrub | wood, "woodland": wood, "woodland_closed": closed}
+
+
+_NWI = re.compile(r"^(?P<sys>[PELRM])(?P<sub>\d?)(?P<cls>[A-Z]{2})")
+
+
+def nwi_class(code: str, c: dict | None = None) -> tuple[str | None, int]:
+    """Cowardin code (NWI ATTRIBUTE) -> (symbol class or None, submerged 0/1)."""
+    c = c or cfg()["classify"]["nwi"]
+    m = _NWI.match(code or "")
+    if not m:
+        return None, 0
+    sys_, cls = m["sys"], m["cls"]
+    if cls in ("EM", "ML"):
+        out = c["emergent"]
+    elif cls in ("FO", "SS"):
+        out = c["forested"] if sys_ in ("P", "L", "R") else c["estuarine_woody"]
+    else:
+        return None, 0
+    rest = code[m.end():]
+    rest = re.sub(r"^\d*(/([A-Z]{2})?\d*)?", "", rest)   # subclass, mixed class (PSS1/EM1C) or subclass (PFO2/3F)
+    regime = rest[:1]
+    return out, int(regime in c["submerged"])
+
+
+# ------------------------------------------------------------------ polygons
+def contour_polygons(mask: np.ndarray, transform, workdir: Path, name: str, s: dict | None = None):
+    """Polygons of the 0.5 level of the blurred mask (EPSG:5070), MMU-sieved and simplified."""
+    import rasterio
+    from scipy.ndimage import gaussian_filter
+    s = s or cfg()["smooth"]
+    if not mask.any():
+        return gpd.GeoSeries([], crs=CRS)
+    f = gaussian_filter(mask.astype(np.float32), s["sigma_px"], mode="nearest")
+    # Pad with zeros so every polygon closes inside the grid (the margin keeps the box itself unaffected).
+    f = np.pad(f, 1)
+    tif, gpkg = workdir / f"{name}-blur.tif", workdir / f"{name}-contour.gpkg"
+    for p in (tif, gpkg):
+        p.unlink(missing_ok=True)
+    t = transform @ transform.translation(-1, -1)   # one pixel up and left: the zero padding
+    with rasterio.open(tif, "w", driver="GTiff", width=f.shape[1], height=f.shape[0], count=1, dtype="float32",
+                       crs=f"EPSG:{CRS}", transform=t, compress="deflate", tiled=True) as dst:
+        dst.write(f, 1)
+    # Polygon mode needs both bounds of the band: the polygons are the areas where the blurred mask is in [0.5, 2].
+    subprocess.run(["gdal_contour", "-q", "-p", "-amin", "amin", "-amax", "amax", "-fl", "0.5", "2",
+                    str(tif), str(gpkg)], check=True, capture_output=True)
+    g = gpd.read_file(gpkg)
+    g = g[g["amin"] >= 0.5 - 1e-6]
+    tif.unlink(missing_ok=True)
+    gpkg.unlink(missing_ok=True)
+    return sieve(g.geometry.set_crs(CRS, allow_override=True), s["mmu_m2"], s["simplify_m"])
+
+
+def sieve(geoms: gpd.GeoSeries, mmu_m2: float, simplify_m: float) -> gpd.GeoSeries:
+    """Explode to polygons, drop holes and polygons under mmu_m2, simplify (topology kept per polygon)."""
+    polys = shapely.get_parts(shapely.get_parts(geoms.values))
+    polys = polys[shapely.get_type_id(polys) == 3]
+    out = []
+    for p in polys:
+        holes = [h for h in p.interiors if shapely.Polygon(h).area >= mmu_m2]
+        q = shapely.Polygon(p.exterior, holes)
+        if q.area >= mmu_m2:
+            out.append(q)
+    s = shapely.simplify(np.array(out, dtype=object), simplify_m, preserve_topology=True) if out else []
+    g = gpd.GeoSeries(s, crs=geoms.crs).make_valid().explode(index_parts=False)
+    g = g[(g.geom_type == "Polygon") & ~g.is_empty]
+    return g.reset_index(drop=True)
+
+
+def cover(bbox: list[float], workdir: Path, region: str | None = None, log=print, rasters=None) -> gpd.GeoDataFrame:
+    evc, cc, transform = rasters or read_rasters(bbox, region)
+    masks = cover_masks(evc, cc)
+    frames = []
+    for cls in COVER_CLASSES:
+        g = contour_polygons(masks[cls], transform, workdir, cls)
+        log(f"  {cls}: {int(masks[cls].sum()) * RES * RES / 1e6:.0f} km2 of pixels -> {len(g)} polygons")
+        frames.append(gpd.GeoDataFrame({"class": [cls] * len(g)}, geometry=g.values, crs=CRS))
+    out = pd.concat(frames, ignore_index=True)
+    return clip_box(gpd.GeoDataFrame(out, crs=CRS), bbox)
+
+
+def clip_box(g: gpd.GeoDataFrame, bbox: list[float]) -> gpd.GeoDataFrame:
+    g = g.to_crs(4326)
+    g = g.clip(shapely.box(*bbox))
+    g = g.explode(index_parts=False)
+    g = g[g.geom_type == "Polygon"]
+    return g.reset_index(drop=True)
+
+
+def wetlands(bbox: list[float], states: list[str], region: str | None = None, log=print,
+             zips: dict | None = None) -> gpd.GeoDataFrame:
+    """NWI wetlands in bbox as (class, submerged) polygons, same class and flag dissolved."""
+    s = cfg()["sources"]["fws-nwi"]
+    parts = []
+    for st in states:
+        z = (zips or {}).get(st) or nwi_zip(st, region)
+        gdb = f"/vsizip/{z}/{st}_geodatabase_wetlands.gdb"
+        box = gpd.GeoSeries([shapely.box(*bbox)], crs=4326).to_crs(CRS).total_bounds
+        g = gpd.read_file(gdb, layer=s["layer"].format(state=st), bbox=tuple(box), columns=["ATTRIBUTE"])
+        log(f"  NWI {st}: {len(g)} polygons in the box")
+        parts.append(g.to_crs(CRS))
+    if not parts:
+        return gpd.GeoDataFrame({"class": [], "submerged": []}, geometry=[], crs=4326)
+    g = pd.concat(parts, ignore_index=True)
+    cs = g["ATTRIBUTE"].map(nwi_class)
+    g["class"], g["submerged"] = cs.str[0], cs.str[1]
+    g = g[g["class"].notna()]
+    g["geometry"] = g.geometry.make_valid()
+    d = g.dissolve(by=["class", "submerged"], as_index=False)[["class", "submerged", "geometry"]]
+    d = gpd.GeoDataFrame(d, crs=CRS)
+    return clip_box(d, bbox)

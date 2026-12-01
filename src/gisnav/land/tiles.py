@@ -60,8 +60,10 @@ def _write_named(g, path, name, lyr):
     g.to_file(path, layer=name, driver="GPKG", promote_to_multi=KIND[lyr] != "point")
 
 
-def gdal_pmtiles(src: Path, out: Path, conf: dict, description: str, log=print, name: str = "land") -> float:
-    t = cfg()["tiles"]
+def gdal_pmtiles(src: Path, out: Path, conf: dict, description: str, log=print, name: str = "land",
+                 tile_cfg: dict | None = None) -> float:
+    """tile_cfg: zoom range, extent, simplification and size cap (default: land.yaml `tiles`)."""
+    t = tile_cfg or cfg()["tiles"]
     conf_p = src.with_suffix(".conf.json")
     conf_p.write_text(json.dumps(conf), encoding="utf-8")
     if out.exists():

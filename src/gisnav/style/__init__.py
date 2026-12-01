@@ -101,12 +101,14 @@ def compose(name: str, palette: str, available_sources, groups: list[str] | None
     }
     if center:
         style["center"], style["zoom"] = center, zoom
-    layers = []
+    layers, overrides = [], []
     for frag in load_fragments(groups):
         frag = _expand_parts(frag, available_sources)
         for sid, src in frag.get("sources", {}).items():
             if sid in available_sources:
                 style["sources"][sid] = copy.deepcopy(src)
+        if frag.get("overrides"):
+            overrides.append((set(frag.get("sources", {})), frag["overrides"]))
         night = frag.get("night", {})
         for lyr in frag.get("layers", []):
             if lyr.get("source") and lyr["source"] not in style["sources"]:
@@ -115,6 +117,7 @@ def compose(name: str, palette: str, available_sources, groups: list[str] | None
             if palette == "night" and lyr["id"] in night:
                 lyr.setdefault("paint", {}).update(night[lyr["id"]])
             layers.append((lyr.get("metadata", {}).get("gisnav:order", 500), len(layers), lyr))
+    _apply_overrides(layers, overrides, style["sources"])
     # A group none of whose layers can draw (its source-layers are all absent from the tiles) is left out, with
     # its presets: Bahamas land is OSM-only, so no ownership or boundaries. Groups with at least one drawable layer
     # keep every layer, so existing packs compose unchanged.
@@ -124,6 +127,31 @@ def compose(name: str, palette: str, available_sources, groups: list[str] | None
     style["layers"] += [lyr for _, _, lyr in sorted(layers, key=lambda t: (t[0], t[1]))]
     style["metadata"]["gisnav:presets"] = presets({l["metadata"].get("gisnav:group", "other") for l in style["layers"]})
     return style
+
+
+def _apply_overrides(layers: list, overrides: list, present: dict) -> None:
+    """A fragment's `overrides` change other fragments' layers when one of its own sources is in the style:
+    {layer id: null} removes the layer; {layer id: {key: value}} sets top-level keys (a `filter` is combined with
+    the layer's own filter by "all"; `paint` and `layout` are merged). Used by the vegetation group to retire OSM
+    forest, scrub and wetland fills where the pack has the vegetation layer (decision 0030)."""
+    for srcs, ov in overrides:
+        if not srcs & set(present):
+            continue
+        for i in range(len(layers) - 1, -1, -1):
+            lyr = layers[i][2]
+            if lyr["id"] not in ov:
+                continue
+            change = ov[lyr["id"]]
+            if change is None:
+                del layers[i]
+                continue
+            for k, v in change.items():
+                if k == "filter" and "filter" in lyr:
+                    lyr["filter"] = ["all", lyr["filter"], v]
+                elif k in ("paint", "layout"):
+                    lyr.setdefault(k, {}).update(v)
+                else:
+                    lyr[k] = v
 
 
 def write(style: dict, path: Path) -> None:
