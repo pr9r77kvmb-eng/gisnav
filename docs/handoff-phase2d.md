@@ -35,7 +35,7 @@ Read first: CLAUDE.md (both levels), this file, docs/bahamas-imagery-hierarchy.m
   (data/work/bahamas/bench/heldout-check.json, priority/estimate.json); report only, no decision depends on it
   unless the pack nears 1.9 GiB per volume (it is about 1.0 GB).
 - Decisions 0004, 0011, 0012, 0013, 0014 and 0018 carry a "native-app parts frozen by 0025" line under Status
-  (owner, 2026-11-30). Still unannotated: docs/nmea-input.md sections 7-8; historical phase0 log/prompt/report.
+  (owner, 2026-11-30), as do docs/nmea-input.md sections 7-8. Still unannotated: historical phase0 log/prompt/report.
 - Owner rulings still pending from 2c: CC BY-NC layers (ruling 6); optional sign-ups unused until the owner says
   the accounts exist (ruling 7).
 
