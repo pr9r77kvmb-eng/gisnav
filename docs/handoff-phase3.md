@@ -1,4 +1,4 @@
-Model: Sonnet, effort medium, for the follow-ups below (config, style and docs). Use Opus for any rebuild of the Lake Powell depths or for Phase 4 (salish-cascades: coastal mask and marine numerics).
+Model: Sonnet, effort medium, for the follow-ups below (config, style and docs). Use Opus for any rebuild of the Lake Powell depths. Phase 4 has its own brief: docs/handoff-phase4.md.
 
 # Handoff: Phase 3, canyon-country and sierra-tahoe packs built
 
@@ -10,8 +10,9 @@ The owner chose two Phase 3 packs on 2026-11-30 (docs/phase3-options.md):
 - sierra-tahoe (option 4)
 
 The owner queued two more phases:
-- Phase 4: salish-cascades (option 3)
-- Phase 5: arrowhead-quetico (option 2)
+- Phase 4 (set 2026-12-01): USGS-topo vegetation symbols, docs/handoff-phase4.md
+- Phase 5: salish-cascades (option 3)
+- Phase 6: arrowhead-quetico (option 2)
 
 Both Phase 3 packs were built overnight, unattended, using the methods already decided.
 
@@ -45,15 +46,17 @@ Both packs are in packs/ (built 2026-12-01 04:36). Each has 7 layers and the sam
 
 | Pack | Version | Total | Imagery (lakes ≥ 0.5 km², NAIP 0.6 m, WebP q90, z10-18) | Other layers | Routing |
 | --- | --- | ---: | --- | --- | --- |
-| canyon-country | 0.1.5 | 1,392.4 MB | 746.9 MB, 125,250 tiles, 3,640 blocks | hillshade 251 MB, contours 154 MB, slope 113 MB, land 33 MB, inland-water 26 MB, lake-bathy 8.5 MB | 31.3 MB, 82,745 km, 3,078 components (85 % of km in the largest) |
-| sierra-tahoe | 0.1.2 | 1,497.6 MB | 1,061.6 MB, 144,592 tiles, 3,510 blocks | hillshade 130 MB, contours 112 MB, slope 68 MB, land 41 MB, inland-water 29 MB, marine 0.95 MB | 37.6 MB, 78,477 km, 4,060 components (94 %) |
+| canyon-country | 0.1.6 | 1,392.4 MB | 746.9 MB, 125,250 tiles, 3,640 blocks | hillshade 251 MB, contours 154 MB, slope 113 MB, land 33 MB, inland-water 26 MB, lake-bathy 8.5 MB | 31.3 MB, 82,745 km, 3,078 components (85 % of km in the largest) |
+| sierra-tahoe | 0.1.3 | 1,497.6 MB | 1,061.6 MB, 144,592 tiles, 3,510 blocks | hillshade 130 MB, contours 112 MB, slope 68 MB, land 41 MB, inland-water 29 MB, marine 0.95 MB | 37.6 MB, 78,477 km, 4,060 components (94 %) |
 
 Both packs are under the 2 GB limit, so the q85 / z17 fallback ladder was not needed.
 
 ### Release bundles
 Built locally, not published. The owner publishes them (0014).
-- packs/_dist/canyon-country-0.1.5/: 1 tar, 1,393,295,360 bytes
-- packs/_dist/sierra-tahoe-0.1.2/: 1 tar, 1,498,542,080 bytes
+- packs/_dist/canyon-country-0.1.6/: 1 tar, 1,393,295,360 bytes
+- packs/_dist/sierra-tahoe-0.1.3/: 1 tar, 1,498,531,840 bytes
+- The older bundles canyon-country-0.1.5 and sierra-tahoe-0.1.2 are still in packs/_dist; they carry the wrong inland
+  credit line. Delete them or leave them unpublished.
 
 ### Downloads (data/work/download-log.jsonl, entries tagged with these regions)
 - NAIP: canyon 46.9 GB, sierra 52.1 GB. Both are under the 60 GB per-pack limit set for this build, and above the 37-38 GB estimate.
@@ -93,7 +96,10 @@ All in docs/screenshots/, with 0 console errors each:
 
 ## Open issues (found, not fixed)
 1. **Tahoe no-discharge zone.** The RESARE (40 CFR 140) zone hatches the whole lake and draws magenta lines along the ENC cell edges. This is chart-correct, but a cross-cell dissolve of RESARE would remove the seams.
-2. **Inland attribution.** The string lists SFWMD, FWC, WGFD, IDFG and USACE in every pack, including the new ones (visible in both imgp screenshots). The cause predates Phase 3: inland attribution is not filtered by region.
+2. **Inland attribution: fixed 2026-12-01.** It is now built per region from the inland.yaml sources that list the
+   region (inland/style.py `attribution`, applied in assemble). Canyon and sierra read "USGS NHD, USGS NWIS, USFS,
+   (c) OpenStreetMap contributors." SF and GY pick up their own lines (SF keeps USACE, which only classifies the water)
+   at their next assemble; their packs were not reassembled here.
 3. **Lake Powell imagery outline.** The imagery fills the full-pool NHD outline, so at today's low pool (about 3,541 ft) it shows the dry lake bed around Bullfrog. That is arguably useful. The marina basin north-east of Bullfrog is outside the NHD polygon and has no imagery.
 4. **Sevier Lake.** The dry playa (119 km²) is counted as a lake and imaged: about 15 % of the canyon imagery area. Possible fix: drop NHD lakes with ftype playa or intermittent.
 5. **USFS boating access.** USFS recopps boating returned 0 features in canyon-country. This is plausible (BLM and NPS manage the boat ramps) but unverified.
@@ -107,10 +113,10 @@ All in docs/screenshots/, with 0 console errors each:
 - Merge `phase3` into the main line when you are happy with it.
 
 ## Next tasks (queue; each ends at a commit)
-1. **Inland attribution by region (issue 2).** Acceptance: the canyon and sierra attribution no longer names SF or WY/ID agencies, and the SF and GY attributions are unchanged (diff the manifests).
+1. Done: inland attribution by region (issue 2).
 2. **Playa filter (issue 4).** Measure first how many km² it removes in canyon-country, and whether it changes GY's lake list (GY must be unchanged). Acceptance: rebuild the imagery only if it saves more than 50 MB.
 3. **Tahoe RESARE dissolve (issue 1).** Acceptance: st-z11-lake-tahoe-boat shows no seam lines, and the SF and Bahamas marine tiles are unchanged.
-4. **Phase 4, salish-cascades.** Start from docs/phase3-options.md, row 3.
+4. **Phase 5, salish-cascades** (after Phase 4, docs/handoff-phase4.md). Start from docs/phase3-options.md, row 3.
    - First: a coastal mask for a US region (0023's osm-coastline is the starting point) and a cut of Canadian waters.
    - Write a PROPOSED decision before building.
 

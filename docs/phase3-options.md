@@ -6,10 +6,12 @@ Reader: the owner, for what each later phase builds. Current state, overwritten 
 - Phase 3: build option 1b (canyon-country) and option 4 (sierra-tahoe); decisions 0028 and 0029.
   Built 2026-12-01: canyon-country 0.1.5 (1,392 MB), sierra-tahoe 0.1.2 (1,498 MB); state and open issues in
   docs/handoff-phase3.md.
-- Phase 4: option 3, salish-cascades (Puget Sound, San Juans, Olympic, North Cascades, Rainier). First land + marine
+- Phase 4 (owner, 2026-12-01): no new region. USGS-topo vegetation and land-cover symbols for inland hiking (woodland
+  tint, scrub, orchard, vineyard, marsh/swamp, wooded marsh, density); brief in docs/handoff-phase4.md.
+- Phase 5: option 3, salish-cascades (Puget Sound, San Juans, Olympic, North Cascades, Rainier). First land + marine
   mountain pack; needs a coastal mask for a US region (0023's osm-coastline mask is the starting point) and clipping of
   Canadian waters; NOAA ENC and tides as in SF.
-- Phase 5: option 2, arrowhead-quetico (Boundary Waters, Quetico, Voyageurs, Isle Royale, Lake Superior north shore).
+- Phase 6: option 2, arrowhead-quetico (Boundary Waters, Quetico, Voyageurs, Isle Royale, Lake Superior north shore).
   First Canadian ground: NRCan HRDEM/CDEM, CPCAD, Ontario bathymetry lines, Sentinel-2 imagery on the Ontario side;
   lake imagery volume must be sized first (thousands of lakes); MN DNR bathymetry licence and BWCA coverage unchecked.
   Variant 2b (US side only) is the fallback if the Canadian sources do not hold up.

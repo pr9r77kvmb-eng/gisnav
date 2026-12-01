@@ -5,7 +5,8 @@ Date: 2026-11-30
 ## Context
 On 2026-11-30 the owner chose two new packs from docs/phase3-options.md: option 1b (canyon country, Moab to Zion and
 the Grand Canyon) and option 4 (Sierra Nevada and Lake Tahoe). Option 3 (Salish Sea) is queued as Phase 4 and option 2
-(Boundary Waters / Quetico) as Phase 5. The packs were to be built overnight without the owner, using the methods
+(Boundary Waters / Quetico) as Phase 5 (both moved down one on 2026-12-01: Phase 4 became USGS-topo vegetation
+symbols, so Salish is Phase 5 and Boundary Waters Phase 6). The packs were to be built overnight without the owner, using the methods
 already decided. The pipeline gated every step by hard-coded region ids, so a fourth or fifth region needed code.
 
 ## Decision
