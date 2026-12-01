@@ -291,7 +291,7 @@ SOURCES = {
 def step_manifest(ctx) -> None:
     w = wd(ctx)
     today = dt.date.today().isoformat()
-    layers, used = [], {}
+    layers, used, defs = [], {}, {}
     descr = {"hillshade": "Land hillshade", "contours": "Land contours", "terrain-rgb": "Terrain-RGB elevation",
              "slope": "Slope-angle bands 27-29, 30-34, 35-45, 46+ deg", "topobathy": "Continuous land/sea surface",
              "lake-bathy": "Lake depth areas and contours"}
@@ -313,11 +313,12 @@ def step_manifest(ctx) -> None:
         layers.append(e)
         for sid in srcs:
             used[sid] = s.get("source_editions", {}).get(sid)
+            defs.update(s.get("source_defs", {}))
     ds = w / "dem-sources.json"
     dsrc = json.loads(ds.read_text()) if ds.exists() else {}
     sources = []
     for sid, ed in used.items():
-        base = SOURCES[sid]
+        base = SOURCES.get(sid) or defs[sid]
         if sid == "usgs-3dep":
             ed = {"edition": "current (tiles " + ", ".join(f"{k} {v}" for k, v in sorted(dsrc.get("tiles", {}).items()))
                   + ")", "edition_date": dsrc.get("edition_date")}

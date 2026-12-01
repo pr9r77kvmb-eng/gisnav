@@ -46,6 +46,9 @@ regions:
           source: usgs-powell-2017
           url: "https://www.sciencebase.gov/catalog/file/get/5b90140ae4b0702d0e80756d?f=__disk__76%2F27%2F16%2F7627163997acc6c36917372d2466737890116f24"
           file: 2017-049-FA_T20P_Bathymetry_2m.tif
+          title: "USGS/USBR Lake Powell multibeam bathymetry, Field Activity 2017-049-FA, 2 m GeoTIFF (doi:10.5066/P90BU2VS)"
+          licence: "Public domain (USGS data release, CC0)"
+          src_date: "2017-11-15"     # survey 2017-10-08 to 2017-11-15; 331 km2 of lake floor along the main channels
           bed_datum: NAVD88          # grid z = lake-floor elevation, metres NAVD88
           surface:                   # depth = water surface - bed; the level is read when the step runs
             usbr_rise_item: 508      # Lake Powell daily pool elevation, ft (USBR RISE)

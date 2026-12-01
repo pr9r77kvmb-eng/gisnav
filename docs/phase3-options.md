@@ -1,11 +1,23 @@
 # Phase 3: candidate region packs
 
-Reader: the owner, to pick the Phase 3 pack. Overwritten when the choice is made (then it records the choice and the
-pre-approved limits for the unattended build). Reference size: greater-yellowstone box 46,820 km2, pack 0.1.11
+Reader: the owner, for what each later phase builds. Current state, overwritten as phases move.
+
+## Choice (owner, 2026-11-30)
+- Phase 3: build option 1b (canyon-country) and option 4 (sierra-tahoe); decisions 0028 and 0029.
+- Phase 4: option 3, salish-cascades (Puget Sound, San Juans, Olympic, North Cascades, Rainier). First land + marine
+  mountain pack; needs a coastal mask for a US region (0023's osm-coastline mask is the starting point) and clipping of
+  Canadian waters; NOAA ENC and tides as in SF.
+- Phase 5: option 2, arrowhead-quetico (Boundary Waters, Quetico, Voyageurs, Isle Royale, Lake Superior north shore).
+  First Canadian ground: NRCan HRDEM/CDEM, CPCAD, Ontario bathymetry lines, Sentinel-2 imagery on the Ontario side;
+  lake imagery volume must be sized first (thousands of lakes); MN DNR bathymetry licence and BWCA coverage unchecked.
+  Variant 2b (US side only) is the fallback if the Canadian sources do not hold up.
+
+## Options as sized on 2026-11-30
+Reference size: greater-yellowstone box 46,820 km2, pack 0.1.11
 998 MB (380 MB without imagery-lakes). Box areas below are geodesic (pyproj, WGS84).
 
-## What any new region needs first (all options)
-Region gating is hard-coded today: terrain steps `{GY, SF}` (src/gisnav/terrain/__init__.py), imagery.water
+## What any new region needed first (done: decision 0028, template regions)
+Region gating was hard-coded: terrain steps `{GY, SF}` (src/gisnav/terrain/__init__.py), imagery.water
 regions set and ZMAX/params dict (src/gisnav/imagery/water.py), AGENCY_REGIONS/MASK_REGIONS
 (src/gisnav/land/__init__.py), per-source `regions:`/`states:` lists (config/land.yaml, config/inland.yaml),
 terrain.yaml per-region block. Step 0 of any Phase 3 build: drive these from regions.yaml (backward compatible;
