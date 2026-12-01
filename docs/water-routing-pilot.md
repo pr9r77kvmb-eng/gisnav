@@ -83,6 +83,25 @@ route means (it will route across water the chart calls 0-6 ft) and that is the 
 3. Budgets for step 2 tests (0027 asks the pilot to set them): pack file under 10 MB per region; 95 % of legs under
    2 s in Playwright WebKit on the laptop; iPhone timing checked by the owner once the route panel exists.
 
+## Owner rulings 2026-12-01
+1. Step 2: go. 2. B (red least-shallow fallback) from the start. 3. Budgets: file under 10 MB per region; 95 %
+of legs under 3 s in laptop WebKit; iPhone timing by the owner. Recorded as 0027 amendment 1 (PROPOSED). The feet
+labelling fix below: fix (owner); done in SF pack 0.1.17.
+
+## Step 3 search with B, 2026-12-01 (scripts/waterroute_bench/run_legs.py, Playwright WebKit 27.2, laptop)
+All 36 pairs of 9 Biscayne places at 4, 6 and 12 ft, cold tile cache each (108 legs, raster sf-depth.pmtiles):
+108 routed (78 through the B fallback), p50 0.21 s, p95 0.90 s, max 1.83 s; every leg under the 3 s budget.
+Every segment of every piece re-checked cell by cell: 0 deep segments touching water below d, 0 red segments touching
+land or uncharted cells. Two changes were needed. (1) The coarse search retries once in a window 4 x wider (3.3 km
+to 13 km pad): Homestead Bayfront - Elliott Key leaves the narrow first window. (2) A third corridor width (27
+coarse cells) before the window search: the coarse level reads any water in a 69 m block as open, so at 12 ft its
+corridor can run through blocks the fine level cannot cross. A diagonal step between deep cells past a shallow
+corner is drawn red (pieces are split by step, not by cell).
+Independent check (fresh subagent, own PMTiles reader, exact rational line walk with the corner rule, negative
+controls; pack 0.1.18 raster): 4,946 deep and 5,179 red segments, 0 failures; pieces join; shallow_km within storage
+rounding (0.3 %); no red piece made only of deep cells. Endpoints snap up to about 0.5 km from the tap (the snap
+radius, by design): the step 6 UI draws that connector dashed.
+
 ## Found on the way (Phase 1, not changed)
 marine.symbols.ft snaps metres to whole feet only within 0.17 ft (it assumes NOAA rounds), so truncated values lose a
 foot: 3.6 m reads 11 ft (charted 12), 5.4 m reads 17 (18), 4.5 m reads 14 (15). Every SF sounding and depth label of

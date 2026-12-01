@@ -4,7 +4,9 @@
 // 251 deeper than 25 m, 255 no coverage. Open at slider d ft: v >= need(d) and v != 255.
 // Search per leg: A* on the coarse level (optimistic corridor), then A* on the fine level inside the coarse path
 // widened by WIDEN coarse cells (once more if that fails), then greedy string-pulling with a supercover line test.
-// Prototype for the 0027 step 1 pilot timing; the UI (step 6) is not wired yet.
+// No route at d (0027 amendment 1, owner 2026-12-01): the least-shallow route through any charted water (cells
+// 1..need-1 cost K = 20 x their length on both levels), returned as pieces; pieces below d are shallow (drawn red).
+// The UI (step 6) is not wired yet.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
@@ -165,33 +167,34 @@ function snap(open, c, maxCells = 60) {
 }
 
 const tilesOf = (cells) => { const s = new Map(); for (const [x, y] of cells) s.set(`${x >> 8},${y >> 8}`, [x >> 8, y >> 8]); return [...s.values()]; };
+export const K_SHALLOW = 20;
+const SN = 60;                                     // endpoint snap radius in fine cells (about 500 m)
 
-// One leg a -> b ([lon, lat]) at slider dft. Returns {coords | null, reason, stats}.
-export async function routeLeg(depth, a, b, dft, opt = {}) {
-  const nd = need(dft), WIDEN = opt.widen ?? 3, PAD = opt.pad ?? 48;
-  const t0 = performance.now(), st = {};
-  const openC = (x, y) => { const v = depth.v(ZC, x, y); return v !== NODATA && v >= nd; };
-  const openF = (x, y) => { const v = depth.v(ZF, x, y); return v !== NODATA && v >= nd; };
-  // coarse window: bbox of the endpoints + PAD coarse cells (about 3.3 km)
-  const ca = globalCell(a[0], a[1], ZC), cb = globalCell(b[0], b[1], ZC);
-  const cx0 = Math.min(ca[0], cb[0]) - PAD, cy0 = Math.min(ca[1], cb[1]) - PAD;
-  const cw = Math.abs(ca[0] - cb[0]) + 2 * PAD + 1, ch = Math.abs(ca[1] - cb[1]) + 2 * PAD + 1;
-  const ct = []; for (let tx = cx0 >> 8; tx <= (cx0 + cw - 1) >> 8; tx++) for (let ty = cy0 >> 8; ty <= (cy0 + ch - 1) >> 8; ty++) ct.push([tx, ty]);
-  await depth.load(ZC, ct);
-  // fine endpoints first (snap within about 500 m), then their coarse cells
-  const fa0 = globalCell(a[0], a[1], ZF), fb0 = globalCell(b[0], b[1], ZF);
-  const SN = 60;                                   // snap radius in fine cells (about 500 m)
-  await depth.load(ZF, tilesOf([fa0, fb0].flatMap(([x, y]) => [[x - SN, y - SN], [x + SN, y - SN], [x - SN, y + SN], [x + SN, y + SN]])));
-  const fa = snap(openF, fa0, SN), fb = snap(openF, fb0, SN);
-  st.load1_ms = performance.now() - t0;
-  if (!fa || !fb) return { coords: null, reason: `no water at ${dft} ft within 500 m of ${!fa ? 'start' : 'end'}`, stats: st };
-  const t1 = performance.now();
-  const c = astar(openC, windowSpace(cx0, cy0, cw, ch), [fa[0] >> 3, fa[1] >> 3], [fb[0] >> 3, fb[1] >> 3], 5e5);
-  st.coarse_ms = performance.now() - t1; st.coarse_exp = c.exp;
-  if (!c.path) return { coords: null, reason: `no passage at ${dft} ft (coarse)`, stats: st };
-  for (const widen of [WIDEN, WIDEN * 3]) {
+// Coarse window: bbox of the endpoints + pad coarse cells (48 = about 3.3 km).
+function coarseWindow(fa, fb, pad) {
+  const a = [fa[0] >> 3, fa[1] >> 3], b = [fb[0] >> 3, fb[1] >> 3];
+  return { cx0: Math.min(a[0], b[0]) - pad, cy0: Math.min(a[1], b[1]) - pad,
+           cw: Math.abs(a[0] - b[0]) + 2 * pad + 1, ch: Math.abs(a[1] - b[1]) + 2 * pad + 1 };
+}
+
+// Coarse corridor (in the endpoints' window, then once in a window 4 x wider: a passage can leave the first), then
+// fine A* inside the corridor widened by 3, 9 and 27 coarse cells, then a capped fine search over the first window.
+// m = {openC, openF, costC, costF} (cost null = length only). Returns the cell path or null.
+async function findPath(depth, fa, fb, m, opt, st) {
+  const PAD = opt.pad ?? 48, WIDEN = opt.widen ?? 3, win = coarseWindow(fa, fb, PAD);
+  let c = { path: null };
+  for (const w of [win, coarseWindow(fa, fb, 4 * PAD)]) {
+    const t1 = performance.now();
+    const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
+    await depth.load(ZC, ct);
+    c = astar(m.openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), [fa[0] >> 3, fa[1] >> 3], [fb[0] >> 3, fb[1] >> 3], 5e5, m.costC);
+    st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
+    if (c.path) break;
+  }
+  if (!c.path) return null;
+  const { cx0, cy0, cw, ch } = win;
+  for (const widen of [WIDEN, WIDEN * 3, WIDEN * 9]) {
     const t2 = performance.now();
-    // corridor: coarse path cells widened by `widen`
     const cor = new Map();
     for (const [x, y] of c.path) for (let dy = -widen; dy <= widen; dy++) for (let dx = -widen; dx <= widen; dx++) cor.set(`${x + dx},${y + dy}`, [x + dx, y + dy]);
     const coarse = [...cor.values()];
@@ -199,32 +202,85 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
     st.load2_ms = (st.load2_ms ?? 0) + performance.now() - t2;
     const t3 = performance.now();
     const sp = corridorSpace(coarse);
-    const r = astar(openF, sp, fa, fb, opt.maxExp ?? 2e6);
+    const r = astar(m.openF, sp, fa, fb, opt.maxExp ?? 2e6, m.costF);
     st.fine_ms = (st.fine_ms ?? 0) + performance.now() - t3; st.fine_exp = (st.fine_exp ?? 0) + r.exp; st.corridor_cells = sp.N;
-    if (!r.path) continue;
-    const t4 = performance.now();
-    const pulled = stringPull(openF, r.path);
-    st.pull_ms = performance.now() - t4; st.cells = r.path.length; st.vertices = pulled.length;
-    st.total_ms = performance.now() - t0;
-    return { coords: pulled.map(([x, y]) => cellLonLat(x + 0.5, y + 0.5, ZF)), raw: r.path, stats: st };
+    if (r.path) return r.path;
   }
   // last resort (0027): fine search over the endpoints' window (coarse window x 8), capped at 2 M expansions and
-  // MAX_WINDOW cells (about 10 bytes per cell)
+  // maxWindow cells (about 10 bytes per cell)
   const fx0 = cx0 * F, fy0 = cy0 * F, fw = cw * F, fh = ch * F;
-  if (fw * fh <= (opt.maxWindow ?? 16e6)) {
-    const t5 = performance.now();
-    const tl = []; for (let tx = fx0 >> 8; tx <= (fx0 + fw - 1) >> 8; tx++) for (let ty = fy0 >> 8; ty <= (fy0 + fh - 1) >> 8; ty++) tl.push([tx, ty]);
-    await depth.load(ZF, tl);
-    const r = astar(openF, windowSpace(fx0, fy0, fw, fh), fa, fb, 2e6);
-    st.window_ms = performance.now() - t5; st.window_exp = r.exp; st.window_cells = fw * fh;
-    if (r.path) {
-      const t4 = performance.now();
-      const pulled = stringPull(openF, r.path);
-      st.pull_ms = performance.now() - t4; st.cells = r.path.length; st.vertices = pulled.length;
-      st.total_ms = performance.now() - t0;
-      return { coords: pulled.map(([x, y]) => cellLonLat(x + 0.5, y + 0.5, ZF)), raw: r.path, stats: st };
-    }
+  if (fw * fh > (opt.maxWindow ?? 16e6)) return null;
+  const t5 = performance.now();
+  const tl = []; for (let tx = fx0 >> 8; tx <= (fx0 + fw - 1) >> 8; tx++) for (let ty = fy0 >> 8; ty <= (fy0 + fh - 1) >> 8; ty++) tl.push([tx, ty]);
+  await depth.load(ZF, tl);
+  const r = astar(m.openF, windowSpace(fx0, fy0, fw, fh), fa, fb, 2e6, m.costF);
+  st.window_ms = (st.window_ms ?? 0) + performance.now() - t5; st.window_exp = (st.window_exp ?? 0) + r.exp; st.window_cells = fw * fh;
+  return r.path;
+}
+
+// Split a cell path into pieces by step: a step is deep when its segment crosses only cells >= need (clear(), so a
+// diagonal past a shallow corner cell counts as shallow), else shallow. Each run of steps is pulled with its own open
+// test (deep, or any charted water), so a deep piece never touches water below need. Pieces share their end cells.
+export function pieces(path, deep, water) {
+  const out = [], n = path.length;
+  if (n < 2) return n ? [{ shallow: !deep(path[0][0], path[0][1]), cells: path.slice() }] : out;
+  const sh = []; for (let k = 1; k < n; k++) sh.push(!clear(deep, path[k - 1], path[k]));
+  let a = 0;
+  while (a < sh.length) {
+    let b = a; while (b + 1 < sh.length && sh[b + 1] === sh[a]) b++;
+    out.push({ shallow: sh[a], cells: stringPull(sh[a] ? water : deep, path.slice(a, b + 2)) });
+    a = b + 1;
   }
+  return out;
+}
+
+const hav = (a, b) => { const r = Math.PI / 180, s = Math.sin((b[1] - a[1]) * r / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin((b[0] - a[0]) * r / 2) ** 2; return 2 * 6371008.8 * Math.asin(Math.sqrt(s)); };
+export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0) / 1000;
+
+// One leg a -> b ([lon, lat]) at slider dft. Returns {coords | null, pieces: [{shallow, coords}], shallow_km, reason,
+// stats}. opt.fallback === false skips the least-shallow route (option A only).
+export async function routeLeg(depth, a, b, dft, opt = {}) {
+  const nd = need(dft), K = opt.k ?? K_SHALLOW;
+  const t0 = performance.now(), st = {};
+  const vC = (x, y) => depth.v(ZC, x, y), vF = (x, y) => depth.v(ZF, x, y);
+  const deepC = (x, y) => { const v = vC(x, y); return v !== NODATA && v >= nd; };
+  const deepF = (x, y) => { const v = vF(x, y); return v !== NODATA && v >= nd; };
+  const waterC = (x, y) => { const v = vC(x, y); return v !== NODATA && v >= 1; };
+  const waterF = (x, y) => { const v = vF(x, y); return v !== NODATA && v >= 1; };
+  const fa0 = globalCell(a[0], a[1], ZF), fb0 = globalCell(b[0], b[1], ZF);
+  await depth.load(ZF, tilesOf([fa0, fb0].flatMap(([x, y]) => [[x - SN, y - SN], [x + SN, y - SN], [x - SN, y + SN], [x + SN, y + SN]])));
+  st.load1_ms = performance.now() - t0;
+  const done = (path, shallowMode) => {
+    const t4 = performance.now();
+    const ps = shallowMode ? pieces(path, deepF, waterF) : [{ shallow: false, cells: stringPull(deepF, path) }];
+    st.pull_ms = performance.now() - t4; st.cells = path.length;
+    const toLL = ([x, y]) => cellLonLat(x + 0.5, y + 0.5, ZF);
+    const out = ps.map((p) => ({ shallow: p.shallow, coords: p.cells.map(toLL) }));
+    const coords = [];
+    for (const p of out) for (const c of p.coords) { const l = coords[coords.length - 1]; if (!l || l[0] !== c[0] || l[1] !== c[1]) coords.push(c); }
+    st.vertices = coords.length; st.total_ms = performance.now() - t0;
+    const shallow_km = out.filter((p) => p.shallow).reduce((s, p) => s + lineKm(p.coords), 0);
+    return { coords, pieces: out, shallow_km, raw: path, stats: st };
+  };
+  // A: water at least d all the way
+  const fa = snap(deepF, fa0, SN), fb = snap(deepF, fb0, SN);
+  let reason;
+  if (fa && fb) {
+    const p = await findPath(depth, fa, fb, { openC: deepC, openF: deepF, costC: null, costF: null }, opt, st);
+    if (p) return done(p, false);
+    reason = `no passage at ${dft} ft`;
+  } else reason = `no water at ${dft} ft within 500 m of ${!fa ? 'start' : 'end'}`;
+  if (opt.fallback === false) { st.total_ms = performance.now() - t0; return { coords: null, pieces: [], shallow_km: 0, reason, stats: st }; }
+  // B (0027 amendment 1): least-shallow route through any charted water
+  st.fallback = true;
+  const sa = snap(waterF, fa0, SN), sb = snap(waterF, fb0, SN);
+  if (sa && sb) {
+    const cost = (v) => (v >= nd ? 1 : K);
+    const p = await findPath(depth, sa, sb, { openC: waterC, openF: waterF, costC: (x, y) => cost(vC(x, y)),
+                                                   costF: (x, y) => cost(vF(x, y)) }, opt, st);
+    if (p) return done(p, true);
+    reason = 'no passage through charted water';
+  } else reason = `no charted water within 500 m of ${!sa ? 'start' : 'end'}`;
   st.total_ms = performance.now() - t0;
-  return { coords: null, reason: `no passage at ${dft} ft (fine)`, stats: st };
+  return { coords: null, pieces: [], shallow_km: 0, reason, stats: st };
 }

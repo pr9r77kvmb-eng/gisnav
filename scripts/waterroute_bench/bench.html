@@ -64,5 +64,24 @@ window.runShallow = async (legs, depths, K) => {
   }
   return out;
 };
+// 0027 step 3 budget (owner 2026-12-01: 95 % of legs under 3 s in laptop WebKit): routeLeg as shipped, fallback on.
+window.runLegs = async (legs, depths, dump = false) => {
+  const out = [];
+  for (const [name, a, b] of legs) for (const d of depths) {
+    const depth = await open();
+    const r = await WR.routeLeg(depth, a, b, d);
+    const nd = WR.need(d), cell = ([lo, la]) => WR.globalCell(lo, la, 14);
+    const deep = (x, y) => { const v = depth.v(14, x, y); return v !== 255 && v >= nd; };
+    const water = (x, y) => { const v = depth.v(14, x, y); return v !== 255 && v >= 1; };
+    let bad = 0;                                   // segments crossing a cell their piece does not allow
+    for (const p of r.pieces) for (let i = 1; i < p.coords.length; i++)
+      if (!WR.clear(p.shallow ? water : deep, cell(p.coords[i - 1]), cell(p.coords[i]))) bad++;
+    out.push({ name, d, bad, found: !!r.coords, fallback: !!r.stats.fallback, reason: r.reason ?? null,
+               km: r.coords ? +WR.lineKm(r.coords).toFixed(2) : null, shallow_km: +r.shallow_km.toFixed(2),
+               pieces: r.pieces.length, ms: +r.stats.total_ms.toFixed(0), ...(dump ? { a, b, geometry: r.pieces } : {}),
+               stats: Object.fromEntries(Object.entries(r.stats).map(([k, v]) => [k, typeof v === "number" ? Math.round(v) : v])) });
+  }
+  return out;
+};
 window.ready = true;
 </script></body></html>
