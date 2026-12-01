@@ -1,6 +1,7 @@
 """0027 step 3 timing budget: routeLeg (with the least-shallow fallback) over every pair of SF places at 4, 6, 12 ft.
 
     python scripts/waterroute_bench/run_legs.py <depth.pmtiles> [webkit|chromium]
+    GISNAV_BENCH_PLACES=places.json ... (other places, e.g. Bimini on the Bahamas raster)
 
 Serves bench.html, waterrouting.js and the vendored pmtiles.js straight from the repo and the raster from the given
 path (page.route; no server). Cold tile cache per leg. Prints one JSON line per leg and a summary line.
@@ -23,6 +24,8 @@ P = {"Dinner Key": (-80.2310, 25.7255), "Crandon Marina": (-80.1560, 25.7180), "
      "Stiltsville": (-80.1720, 25.6530), "Black Point Marina": (-80.3290, 25.5370),
      "Homestead Bayfront": (-80.3320, 25.4620), "Boca Chita": (-80.1790, 25.5240),
      "Elliott Key harbor": (-80.1860, 25.4530), "Fowey Rocks": (-80.0960, 25.5900)}
+if os.environ.get("GISNAV_BENCH_PLACES"):             # optional: other places, a JSON file {name: [lon, lat]}
+    P = {k: tuple(v) for k, v in json.loads(Path(os.environ["GISNAV_BENCH_PLACES"]).read_text()).items()}
 DUMP = os.environ.get("GISNAV_BENCH_DUMP")              # optional: write every leg with its pieces to this JSON file
 legs = [(f"{a}->{b}", P[a], P[b]) for a, b in itertools.combinations(P, 2)]
 if len(sys.argv) > 3:                                  # optional name filter, e.g. "Black Point"
