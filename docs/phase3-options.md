@@ -4,6 +4,8 @@ Reader: the owner, for what each later phase builds. Current state, overwritten 
 
 ## Choice (owner, 2026-11-30)
 - Phase 3: build option 1b (canyon-country) and option 4 (sierra-tahoe); decisions 0028 and 0029.
+  Built 2026-12-01: canyon-country 0.1.5 (1,392 MB), sierra-tahoe 0.1.2 (1,498 MB); state and open issues in
+  docs/handoff-phase3.md.
 - Phase 4: option 3, salish-cascades (Puget Sound, San Juans, Olympic, North Cascades, Rainier). First land + marine
   mountain pack; needs a coastal mask for a US region (0023's osm-coastline mask is the starting point) and clipping of
   Canadian waters; NOAA ENC and tides as in SF.
