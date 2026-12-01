@@ -14,7 +14,11 @@ The viewer test for slider d ft: cell >= need(d) = ceil(d x 3.048), and cell != 
 Rasterisation is conservative (all-touched, the shoalest value wins in a cell), so a channel narrower than about
 two cells closes instead of letting a path clip its bank. Hazards (WRECKS, OBSTRN, UWTROC): VALSOU unknown or
 WATLEV 1, 2, 4, 5 block their cells and the 8 neighbours (value 0); a known VALSOU caps those cells at its value.
-Soundings cap their own cell. Inputs: data/work/<region>/marine/marine-full.gpkg (finest band per location, 0003).
+Soundings cap their own cell. Inputs: data/work/<region>/marine/marine-full.gpkg (finest band per location, 0003),
+band 3 or finer only (0027: band 2 and coarser is no depth coverage, 255).
+
+Pipeline step marine.depth (0027 step 2) writes data/work/<region>/waterroute/depth.pmtiles and depth-report.json
+(stats, sounding datum per cell); the assemble step ships it as routing/depth.pmtiles with a manifest "routing" entry.
 """
 from __future__ import annotations
 
@@ -30,6 +34,11 @@ from . import paths
 Z_FINE, Z_COARSE, TILE = 14, 11, 256
 LAND, DEEP, NODATA = 0, 251, 255
 MAX_DM = 250
+MIN_BAND = 3                        # 0027: band 2 (1:700k+) is too coarse for routing
+PACK_PATH = "routing/depth.pmtiles"
+FORMAT = "gisnav-depth-v1"
+# S-57 VERDAT / DSPM SDAT codes seen in NOAA cells (S-57 Appendix A attribute VERDAT)
+SDAT = {3: "MSL", 5: "MLW", 12: "MLLW", 13: "LW", 16: "MHW", 23: "LAT", 24: "local datum"}
 HAZARDS = ("wrecks", "obstrn", "uwtroc")
 BLOCK_WATLEV = {1, 2, 4, 5}         # partly submerged at HW, always dry, covers and uncovers, awash
 R = 6378137.0
@@ -92,8 +101,13 @@ def load_inputs(full_gpkg: Path, bbox) -> dict:
     def rd(name, cols):
         if name not in layers:
             return gpd.GeoDataFrame({c: [] for c in cols}, geometry=[], crs=4326).to_crs(3857)
-        g = pyogrio.read_dataframe(full_gpkg, layer=name, bbox=b, columns=cols)
-        return g[g.geometry.notna() & ~g.geometry.is_empty].to_crs(3857)
+        has_band = "band" in set(pyogrio.read_info(full_gpkg, layer=name)["fields"])
+        use = list(dict.fromkeys([*cols, "band"])) if has_band else cols
+        g = pyogrio.read_dataframe(full_gpkg, layer=name, bbox=b, columns=use)
+        g = g[g.geometry.notna() & ~g.geometry.is_empty]
+        if has_band:
+            g = g[g["band"].fillna(0) >= MIN_BAND]
+        return g.to_crs(3857)
 
     out = {}
     areas = []
@@ -256,7 +270,13 @@ def build(full_gpkg: Path, bbox, out: Path, log=print) -> dict:
         if c is not None:
             blobs[(Z_COARSE, cx, cy)] = pack_tile(c, np.zeros_like(c))
     out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("wb") as fh:
+    if not blobs:                                   # no band 3+ coverage: no raster (ship() then skips the pack)
+        out.unlink(missing_ok=True)
+        log("depth raster: no band 3+ depth coverage, nothing written")
+        return {"fine_tiles": 0, "coarse_tiles": 0, "unique_blobs": 0, "file_bytes": 0,
+                "render_s": round(t_render, 1), "total_s": round(time.time() - t0, 1)}
+    tmp = out.with_suffix(".tmp")
+    with tmp.open("wb") as fh:
         w = Writer(fh)
         for (z, x, y), data in sorted(blobs.items(), key=lambda kv: zxy_to_tileid(*kv[0])):
             w.write_tile(zxy_to_tileid(z, x, y), data)
@@ -267,9 +287,10 @@ def build(full_gpkg: Path, bbox, out: Path, log=print) -> dict:
                     "max_lon_e7": int(bbox[2] * 1e7), "max_lat_e7": int(bbox[3] * 1e7),
                     "center_zoom": Z_COARSE, "center_lon_e7": int((bbox[0] + bbox[2]) / 2 * 1e7),
                     "center_lat_e7": int((bbox[1] + bbox[3]) / 2 * 1e7)},
-                   {"name": "gisnav depth raster", "format": "gisnav-depth-v1", "planes": ["depth", "catzoc"],
+                   {"name": "gisnav depth raster", "format": FORMAT, "planes": ["depth", "catzoc"],
                     "encoding": "uint8 256x256 x2, gzip; depth 0 land/blocked, 1-250 dm = ceil(ft x 3.048), "
                                 "251 > 25 m, 255 no coverage; catzoc 1-6"})
+    tmp.replace(out)
     st = {"fine_tiles": len(fine), "coarse_tiles": sum(1 for k in blobs if k[0] == Z_COARSE),
           "unique_blobs": len(uniq), "file_bytes": out.stat().st_size,
           "fine_bytes": sum(len(v) for k, v in blobs.items() if k[0] == Z_FINE),
@@ -277,6 +298,73 @@ def build(full_gpkg: Path, bbox, out: Path, log=print) -> dict:
           "render_s": round(t_render, 1), "total_s": round(time.time() - t0, 1)}
     log(f"depth raster: {json.dumps(st)}")
     return st
+
+
+# ---------------------------------------------------------------- pipeline step and pack shipping (0027 step 2)
+
+REGIONS = {"south-florida"}         # Bahamas (Cay Sal / Bimini cells) is 0027 step 7: owner reviews its datum report
+
+
+def cell_datums(cell_recs: list[dict], names: set[str]) -> dict[str, dict]:
+    """Sounding datum (DSPM SDAT) of each named cell, read from the cell file with updates applied."""
+    from osgeo import gdal
+    gdal.UseExceptions()
+    out = {}
+    for r in cell_recs:
+        if r["name"] not in names:
+            continue
+        ds = gdal.OpenEx(r["path"], gdal.OF_VECTOR, open_options=["UPDATES=APPLY"])
+        f = ds.GetLayerByName("DSID").GetNextFeature()
+        code = f.GetField("DSPM_SDAT") if f is not None else None
+        out[r["name"]] = {"band": r["band"], "sdat": code, "datum": SDAT.get(code, f"code {code}")}
+        del ds
+    return out
+
+
+def work_files(region_id: str, tiny: bool = False) -> tuple[Path, Path]:
+    w = paths.work(region_id, "waterroute")
+    tag = "-tiny" if tiny else ""
+    return w / f"depth{tag}.pmtiles", w / f"depth-report{tag}.json"
+
+
+def run_step(ctx) -> None:
+    """marine.depth: the region's depth raster and its report (stats, sounding datum per contributing cell)."""
+    import pyogrio
+    tiny = bool(ctx.tiny_bbox)
+    full = ctx.work("marine") / ("tiny/marine-full.gpkg" if tiny else "marine-full.gpkg")
+    raster, report = work_files(ctx.region.id, tiny)
+    st = build(full, ctx.bbox, raster, log=ctx.log)
+    cov = pyogrio.read_dataframe(full, layer="m_covr", bbox=tuple(ctx.bbox), columns=["cell", "band"],
+                                 read_geometry=False)
+    names = set(cov.loc[cov["band"] >= MIN_BAND, "cell"])
+    from .marine import steps as msteps
+    datums = cell_datums(msteps.ensure_cells(ctx), names)
+    other = sorted(n for n, d in datums.items() if d["datum"] != "MLLW")
+    rep = {"format": FORMAT, "bbox": list(ctx.bbox), "stats": st, "cells": datums, "non_mllw": other}
+    report.write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    ctx.log(f"depth raster: {len(datums)} cells, sounding datum not MLLW: {other or 'none'}")
+
+
+def ship(region_id: str, pack_dir: Path) -> dict | None:
+    """Copy the built raster into the pack (routing/depth.pmtiles) and return its manifest entry; remove a stale
+    copy when the region has none."""
+    import shutil
+    raster, report = work_files(region_id)
+    dst = pack_dir / PACK_PATH
+    if not raster.exists() or not report.exists():
+        dst.unlink(missing_ok=True)
+        return None
+    if not dst.exists() or dst.read_bytes() != raster.read_bytes():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(raster, dst)
+    rep = json.loads(report.read_text(encoding="utf-8"))
+    datums: dict[str, list[str]] = {}
+    for name, d in sorted(rep["cells"].items()):
+        datums.setdefault(d["datum"], []).append(name)
+    return {"file": PACK_PATH, "format": FORMAT, "fine_zoom": Z_FINE, "coarse_zoom": Z_COARSE,
+            "depth_unit": "dm, ceil(charted ft x 3.048)", "min_band": MIN_BAND,
+            "sounding_datum": {k: len(v) for k, v in datums.items()},
+            "cells_not_mllw": rep["non_mllw"]}
 
 
 # ---------------------------------------------------------------- reading back (tests, pilot measurements)

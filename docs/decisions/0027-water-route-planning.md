@@ -127,3 +127,17 @@ pack (0023); free NOAA cells exist only for Cay Sal Bank (1:45k, 1:12k) and Bimi
   approximation at mid-tide; (f) iPhone timings and all sizes above are estimates.
 - What would change it: a pilot pack over about 50 MB or legs over 2 s on the iPhone (move to a mesh or coarser
   cells); owner wanting tide added to charted depth (a new decision); a free large-scale Bahamas depth source.
+
+## Amendment 1 (owner rulings 2026-12-01 on the step 1 pilot; status PROPOSED)
+Pilot figures: docs/water-routing-pilot.md. The owner ruled:
+- Step 2 goes ahead (full SF build, routing/depth.pmtiles).
+- No-passage legs: option B from the start, replacing "else the dashed leg" in item 2. When no route keeps every cell
+  >= d, the search returns the least-shallow route through any charted water (cells 1 to d-1 cost 20 x their length;
+  land, drying and blocked cells and cells without depth coverage stay closed), and the viewer draws the stretches
+  below d in red with "N km charted shallower than d" in the summary. Not a margin or tide allowance: the red stretch
+  is exactly the water the chart does not promise at d. A leg with no charted-water route at all, or one that leaves
+  depth coverage, is still the straight dashed leg. The pilot's B took 1.4-13.9 s single-level, so it needs a
+  cost-aware coarse level (coarse cells below d cost 20, so the corridor search stays a lower bound) to meet the budget.
+- Budgets for the step 2-3 tests: routing/depth.pmtiles under 10 MB per region; 95 % of legs under 3 s in Playwright
+  WebKit on the laptop (raised from 2 s); iPhone timing checked by the owner once the route panel exists. Under
+  "What would change it", 2 s on the iPhone reads 3 s.

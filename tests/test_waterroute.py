@@ -101,3 +101,110 @@ def test_astar_no_corner_cutting():
                                  not (ok[b[0], a[1]] and ok[a[0], b[1]])) for a, b in zip(p, p[1:]))
     ok[1, 1] = True
     assert W.astar(ok, (0, 0), (4, 4)) is not None
+
+
+# ---------------------------------------------------------------- 0027 step 2: pipeline build, pack file, manifest
+
+def test_band_2_is_no_coverage(tmp_path):
+    """0027: routing uses band 3 or finer only; band-2 coverage and depths read as 255 (no chart depths)."""
+    lon0, lat0 = -80.2, 25.5
+    p = tmp_path / "b2.gpkg"
+    cov = box(lon0 - 0.02, lat0 - 0.02, lon0 + 0.02, lat0 + 0.02)
+    pyogrio.write_dataframe(gpd.GeoDataFrame({"band": [2]}, geometry=[cov], crs=4326), p, layer="m_covr")
+    pyogrio.write_dataframe(gpd.GeoDataFrame({"drval1_m": [9.1], "band": [2]}, geometry=[cov], crs=4326), p,
+                            layer="depare")
+    st = W.build(p, list(cov.bounds), tmp_path / "d.pmtiles", log=lambda *_: None)
+    assert st["fine_tiles"] == 0
+
+
+def test_step_and_ship_write_a_valid_manifest_entry(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from gisnav import paths
+    lon0, lat0 = -80.2, 25.5
+    p, cov = _gpkg(tmp_path, lon0, lat0)
+    monkeypatch.setattr(paths, "DATA", tmp_path / "data")
+    work = paths.work("x", "marine")
+    (work / "tiny").mkdir(parents=True)
+    import shutil
+    shutil.copyfile(p, work / "marine-full.gpkg")
+    monkeypatch.setattr(W, "cell_datums", lambda recs, names: {"US5XX": {"band": 5, "sdat": 12, "datum": "MLLW"},
+                                                                "US4YY": {"band": 4, "sdat": 5, "datum": "MLW"}})
+    import gisnav.marine.steps as ms
+    monkeypatch.setattr(ms, "ensure_cells", lambda ctx: [])
+    pyogrio.write_dataframe(gpd.GeoDataFrame({"band": [5], "cell": ["US5XX"]}, geometry=[cov], crs=4326),
+                            work / "marine-full.gpkg", layer="m_covr")
+    ctx = SimpleNamespace(region=SimpleNamespace(id="x"), tiny_bbox=None, bbox=list(cov.bounds), log=lambda *_: None,
+                          work=lambda g: paths.work("x", g))
+    W.run_step(ctx)
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    e = W.ship("x", pack)
+    assert (pack / W.PACK_PATH).read_bytes() == W.work_files("x")[0].read_bytes()
+    assert e["sounding_datum"] == {"MLLW": 1, "MLW": 1} and e["cells_not_mllw"] == ["US4YY"]
+    schema = __import__("json").loads((paths.REPO / "schemas" / "manifest.schema.json").read_text(encoding="utf-8"))
+    import jsonschema
+    jsonschema.validate({"depth": e}, schema["properties"]["routing"])
+    W.work_files("x")[0].unlink()
+    assert W.ship("x", pack) is None and not (pack / W.PACK_PATH).exists()
+
+
+# Checks on the built SF raster (0027 step 2 tests); skipped when the pack or the inputs are absent.
+SF_RASTER = W.work_files("south-florida")[0]
+SF_FULL = W.pilot_paths()[0]
+need_sf = pytest.mark.skipif(not (SF_RASTER.exists() and SF_FULL.exists()), reason="SF depth raster not built")
+
+
+@need_sf
+def test_sf_no_navigable_cell_deeper_than_its_depth_area():
+    """Random water cells: the raster never reads deeper than the shoalest DEPARE/DRGARE containing the centre."""
+    import json
+    rep = json.loads(W.work_files("south-florida")[1].read_text(encoding="utf-8"))
+    bbox = rep["bbox"]
+    r = W.Raster(SF_RASTER)
+    areas = pyogrio.read_dataframe(SF_FULL, layer="depare", columns=["drval1_m", "band"], bbox=tuple(bbox))
+    dr = pyogrio.read_dataframe(SF_FULL, layer="drgare", columns=["drval1_m", "band"], bbox=tuple(bbox))
+    import pandas as pd
+    a = gpd.GeoDataFrame(pd.concat([areas, dr], ignore_index=True), crs=areas.crs)
+    a = a[a["band"] >= W.MIN_BAND]
+    a["v"] = [W.enc_ft(W.charted_ft(m)) for m in a["drval1_m"]]
+    rng = np.random.default_rng(2026)
+    pts = a.sample_points(1, rng=rng).explode(index_parts=False)
+    pts = pts.sample(min(3000, len(pts)), random_state=1)
+    vec = W._vector_value(a, pts.values)
+    deeper = 0
+    for (lon, lat), v in zip(zip(pts.x, pts.y), vec):
+        c = r.cell(lon, lat)[0]
+        if c not in (W.NODATA,) and c > max(v, 0):
+            deeper += 1
+    r.close()
+    assert deeper == 0
+
+
+@need_sf
+def test_sf_blocking_hazards_are_zero():
+    """Point hazards with unknown VALSOU or WATLEV 1, 2, 4, 5 read 0 at their own cell."""
+    import json
+    bbox = json.loads(W.work_files("south-florida")[1].read_text(encoding="utf-8"))["bbox"]
+    inp = W.load_inputs(SF_FULL, bbox)
+    hz = inp["hazards"]
+    hz = hz[hz.geometry.geom_type == "Point"].to_crs(4326)
+    hz = hz[hz.geometry.x.between(bbox[0], bbox[2]) & hz.geometry.y.between(bbox[1], bbox[3])]
+    r = W.Raster(SF_RASTER)
+    vals = [r.cell(g.x, g.y)[0] for g in hz.geometry]
+    r.close()
+    blk = hz["v"].to_numpy() == W.LAND
+    assert blk.sum() > 100
+    assert all(v == W.LAND for v, b in zip(vals, blk) if b)
+    # hazards with a known depth cap their cell (land / no-coverage cells excepted)
+    assert all(v <= hv or v in (W.LAND, W.NODATA) for v, hv, b in zip(vals, hz["v"], blk) if not b)
+
+
+@need_sf
+def test_sf_dedup_and_size_budget():
+    """Uniform tiles are stored once; the pack file stays under the owner's 10 MB budget (2026-12-01)."""
+    from pmtiles.reader import MmapSource, Reader
+    with SF_RASTER.open("rb") as f:
+        h = Reader(MmapSource(f)).header()
+    assert h["tile_contents_count"] < h["addressed_tiles_count"] / 2
+    assert SF_RASTER.stat().st_size < 10_000_000

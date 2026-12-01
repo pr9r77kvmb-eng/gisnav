@@ -5,6 +5,7 @@ Steps (python -m gisnav build --region south-florida --layers marine):
   marine.prepare   band-per-zoom clipping, attributes (m + ft), light labels and sectors
   marine.tiles     PMTiles via GDAL, size per zoom
   marine.manifest  manifest-part.json (layer + noaa-enc source with cells[])
+  marine.depth     water-routing depth raster (decision 0027; gisnav.waterroute), regions in waterroute.REGIONS
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ import time
 import shapely
 
 from .. import paths
+from .. import waterroute as _wr
 from ..pipeline import Ctx, Step
 from . import bands, build, catalog, steps, tiles
 
@@ -33,6 +35,10 @@ def _out(ctx: Ctx) -> dict:
     (pk / "features").mkdir(exist_ok=True)
     return {"tiling": w / "tiling.gpkg", "features": pk / "features" / "marine.gpkg", "full": w / "marine-full.gpkg",
             "pmtiles": pk / "tiles" / "marine.pmtiles", "part": w / "manifest-part.json", "sizes": w / "sizes.json"}
+
+
+def run_depth(ctx: Ctx) -> None:
+    _wr.run_step(ctx)
 
 
 def run_cells(ctx: Ctx) -> None:
@@ -93,4 +99,5 @@ STEPS = [
     Step("marine.prepare", run_prepare, regions=REGIONS, requires=["marine.cells"]),
     Step("marine.tiles", run_tiles, regions=REGIONS, requires=["marine.prepare"]),
     Step("marine.manifest", run_manifest, regions=REGIONS, requires=["marine.tiles"]),
+    Step("marine.depth", run_depth, regions=REGIONS & _wr.REGIONS, requires=["marine.prepare"]),
 ]
