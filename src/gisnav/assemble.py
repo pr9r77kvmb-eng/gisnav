@@ -39,6 +39,15 @@ def _center(r: Region) -> list[float]:
     return [round((b.west + b.east) / 2, 4), round((b.south + b.north) / 2, 4)]
 
 
+def apply_attribution(st: dict, override: dict | None) -> dict:
+    """Region text (rules.attribution {source id: text}) replaces a fragment's fixed attribution (Bahamas: OSM-only
+    land, NOAA ENC agreement wording). Sources the style lacks are ignored; no override leaves the style as is."""
+    for sid, text in (override or {}).items():
+        if sid in st["sources"]:
+            st["sources"][sid]["attribution"] = text
+    return st
+
+
 def assemble(region: Region) -> dict:
     pack = paths.pack(region.id)
     layers, sources = [], {}
@@ -62,6 +71,7 @@ def assemble(region: Region) -> dict:
     layer_ids = {lyr["id"]: lyr for lyr in layers}
     for palette in ("day", "night"):
         st = style.compose(region.name, palette, layer_ids, center=_center(region), zoom=8)
+        apply_attribution(st, region.rules.get("attribution"))
         style.write(st, pack / "styles" / f"{palette}.json")
     from .assets import build_assets, source_entry
     build_assets(region.id)

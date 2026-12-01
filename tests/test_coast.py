@@ -72,3 +72,16 @@ def test_bahamas_land_is_osm_only_and_clipped():
     from gisnav import land
     assert "bahamas" in land.MASK_REGIONS and "bahamas" not in land.AGENCY_REGIONS
     assert "south-florida" in land.AGENCY_REGIONS and "greater-yellowstone" in land.AGENCY_REGIONS
+
+
+def test_region_attribution_overrides_fragment_text():
+    """Bahamas land is OSM-only: the footer must not credit US agencies; SF/GY set no override."""
+    from gisnav.assemble import apply_attribution
+    from gisnav.regions import get
+    from gisnav.style import compose
+    st = compose("bahamas", "day", {"land", "marine", "coast"})
+    assert "USFS" in st["sources"]["land"]["attribution"]
+    apply_attribution(st, get("bahamas").rules.get("attribution"))
+    assert st["sources"]["land"]["attribution"] == "(c) OpenStreetMap contributors (ODbL)"
+    assert "10.25923/jyyk-j845" in st["sources"]["marine"]["attribution"]
+    assert "attribution" not in get("south-florida").rules and "attribution" not in get("greater-yellowstone").rules

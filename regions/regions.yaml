@@ -46,6 +46,9 @@ regions:
       marine_clip: mask              # clip to mask.gpkg marine_clip (extract polygon minus land beyond 200 m)
       marine_tile_exclude: [LNDARE, COALNE]   # OSM land is the coast here; ENC land stays in marine-full.gpkg
       marine_layers: "NOAA ENC on Cay Sal Bank and Bimini only (fixed cell list, decision 0026)"
+      attribution:                   # map footer per style source (replaces the fragments' SF/GY wording)
+        land: "(c) OpenStreetMap contributors (ODbL)"
+        marine: "Chart data: NOAA Office of Coast Survey ENC, doi:10.25923/jyyk-j845 (copies are not official NOAA ENC)"
       marine_source:
         attribution: "Chart data: NOAA Office of Coast Survey, Electronic Navigational Charts (S-57), doi:10.25923/jyyk-j845"
         licence: "NOAA ENC user agreement: free to download, use and redistribute; copies are not official NOAA ENC"
