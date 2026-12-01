@@ -42,5 +42,27 @@ window.runBench = async (legs, depths, withPF) => {
   }
   return out;
 };
+// Option B (pilot only): least-shallow route over all charted water; cells below the slider cost K per metre.
+window.runShallow = async (legs, depths, K) => {
+  const out = [];
+  for (const [name, a, b] of legs) for (const d of depths) {
+    const depth = await open(), nd = WR.need(d), t0 = performance.now();
+    const fa = WR.globalCell(a[0], a[1], 14), fb = WR.globalCell(b[0], b[1], 14), PAD = 384;
+    const x0 = Math.min(fa[0], fb[0]) - PAD, y0 = Math.min(fa[1], fb[1]) - PAD, w = Math.abs(fa[0] - fb[0]) + 2 * PAD, h = Math.abs(fa[1] - fb[1]) + 2 * PAD;
+    const tl = []; for (let tx = x0 >> 8; tx <= (x0 + w) >> 8; tx++) for (let ty = y0 >> 8; ty <= (y0 + h) >> 8; ty++) tl.push([tx, ty]);
+    await depth.load(14, tl);
+    const water = (x, y) => { const v = depth.v(14, x, y); return v !== 255 && v > 0; };
+    const snapW = (c) => { for (let r = 0; r <= 60; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && water(c[0] + dx, c[1] + dy)) return [c[0] + dx, c[1] + dy]; return null; };
+    const sa = snapW(fa), sb = snapW(fb);
+    const r = sa && sb ? WR.astar(water, WR.windowSpace(x0, y0, w, h), sa, sb, 2e7, (x, y) => depth.v(14, x, y) >= nd ? 1 : K) : { path: null, exp: 0 };
+    let km = 0, shallow = 0;
+    if (r.path) for (let i = 1; i < r.path.length; i++) {
+      const p = WR.cellLonLat(r.path[i - 1][0] + .5, r.path[i - 1][1] + .5, 14), q = WR.cellLonLat(r.path[i][0] + .5, r.path[i][1] + .5, 14);
+      const m = hav(p, q) / 1000; km += m; if (depth.v(14, r.path[i][0], r.path[i][1]) < nd) shallow += m;
+    }
+    out.push({ name, d, K, found: !!r.path, km: +km.toFixed(2), below_d_km: +shallow.toFixed(2), exp: r.exp, window_cells: w * h, ms: +(performance.now() - t0).toFixed(0) });
+  }
+  return out;
+};
 window.ready = true;
 </script></body></html>

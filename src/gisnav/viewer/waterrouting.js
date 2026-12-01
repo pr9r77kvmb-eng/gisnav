@@ -80,8 +80,9 @@ export function corridorSpace(coarse) {
     xy: (i) => { const c = i >> 6, r = i & 63; return [cx[c] * F + (r & 7), cy[c] * F + (r >> 3)]; } };
 }
 
-// 8-connected A*, no corner cutting, octile heuristic, over a cell space. Returns {path: [[gx, gy]...] | null, exp}.
-export function astar(open, sp, s, t, maxExp = 2e6) {
+// 8-connected A*, no corner cutting, octile heuristic, over a cell space. cost(x, y) >= 1 multiplies the step
+// length into a cell (default 1). Returns {path: [[gx, gy]...] | null, exp}.
+export function astar(open, sp, s, t, maxExp = 2e6, cost = null) {
   const N = sp.N, g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1);
   const closed = new Uint8Array(N), op = new Uint8Array(N);       // 0 unknown, 1 open, 2 blocked
   const ok = (x, y) => {
@@ -106,7 +107,7 @@ export function astar(open, sp, s, t, maxExp = 2e6) {
       if (!ok(nx, ny)) continue;
       if (dx && dy && !(ok(x + dx, y) && ok(x, y + dy))) continue;
       const j = sp.idx(nx, ny); if (closed[j]) continue;
-      const ng = gi + (dx && dy ? SQ2 : 1);
+      const ng = gi + (dx && dy ? SQ2 : 1) * (cost ? cost(nx, ny) : 1);
       if (ng < g[j]) { g[j] = ng; came[j] = i; heap.push(ng + hf(nx, ny), j); }
     }
   }
