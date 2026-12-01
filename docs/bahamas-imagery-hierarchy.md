@@ -118,16 +118,21 @@ Totals, recommended compaction (MB):
   (whose box was chosen where the flights are). North high-res re-priced with the held-out P2/P3 densities: 677.4 MB
   at share 0.691, 490.9 MB at 0.501 (estimate 552.9, range 378-1,004). Imagery total about 0.68-0.87 GB: one pack,
   one release volume, no fallback needed.
+- Built 2026-11-30 (`gisnav.imagery.bahamas`; packs/bahamas/tiles): imagery-s2 **152.5 MB** (36,941 tiles, estimate
+  187.1); imagery-noaa z15-17 **148.7 MB** (25,035 tiles) + imagery-noaa-detail z18-19 **697.5 MB** (89,187 tiles) =
+  **846.2 MB** NOAA (estimate 552.9, range 378-1,004; above the held-out re-pricing 490.9-677.4, not explained yet).
+  Imagery total **998.7 MB**, one release volume. Reads: S2 13.82 GB planned; NOAA store 2,439 z15 blocks, none
+  failed, 1,116.9 km2 of the 2,127.4 km2 P1-P3 mask imaged (share 0.525).
 
 ## 5. Packaging
 Constraints: release assets under 1.9 GiB per volume (0014, `gisnav bundle`); a layer over 1.9 GiB is split by zoom
 band (pack-format section 2); iPhone quota 41.23 GB (0017 amendment), so size on the phone is not the limit.
 
 Recommendation: **one pack `bahamas`**, imagery in one file per source (0022):
-- `imagery-s2` (z8-14, about 190 MB, all imagery water) and `imagery-noaa` (z15-19, about 0.55 GB, Abaco and Grand
-  Bahama), both optional layers like SF.
-- The whole imagery set is about 0.74 GB (at most about 1.2 GB at the high end of the range), so one pack fits in one
-  release volume. No layer needs splitting.
+- `imagery-s2` (z8-14, 152.5 MB built, all imagery water), `imagery-noaa` (z15-17, 148.7 MB, P1-P3) and
+  `imagery-noaa-detail` (z18-19, 697.5 MB, P1-P2), Abaco and Grand Bahama; all optional layers like SF. NOAA is two
+  files of one store so P3 overzooms z17 above z17 instead of showing Sentinel-2.
+- The whole imagery set is 998.7 MB built, so one pack fits in one release volume. No layer needs splitting.
 
 Why not sub-packs (north, central, south, caysal): 85 % of the imagery bytes are in the north zone (79 % are NOAA
 high-res), so the other sub-packs would be 7-70 MB each. Splitting adds four manifests, routes that cross packs (the
