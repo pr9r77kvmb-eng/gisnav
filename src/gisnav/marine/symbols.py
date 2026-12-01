@@ -39,17 +39,22 @@ def num(v) -> float | None:
     return None if math.isnan(f) else f
 
 
-FT_SNAP = 0.17   # NOAA stores feet-compiled values as metres rounded to 0.1 m: error <= 0.05 m = 0.164 ft
+FT_SNAP = 0.17   # metric-compiled values rounded to 0.1 m: error <= 0.05 m = 0.164 ft
 
 
 def ft(m: float | None, nd: int = 0):
-    """metres -> feet. NOAA ENCs compiled in feet store e.g. 30 ft as 9.1 m (29.86 ft); values within FT_SNAP of a
-    whole foot snap to it (9.1 m -> 30, 1.8 m -> 6, 2.1 m -> 7). Other values: nd=0 rounds down (shoal-biased
-    integer), nd>0 rounds to nd decimals."""
+    """metres -> charted feet. NOAA ENCs compiled in feet store the value truncated to 0.1 m (12 ft = 3.6576 -> 3.6,
+    18 ft -> 5.4, 15 ft -> 4.5, 30 ft -> 9.1; confirmed on 165 SF cells, docs/water-routing-pilot.md), so the charted
+    value is the smallest whole foot f with m <= f x 0.3048 < m + 0.1. A value no whole foot truncates to (metric
+    compilation) snaps to a whole foot within FT_SNAP; otherwise nd=0 rounds down (shoal-biased integer), nd>0 rounds
+    to nd decimals. At nd=0 this equals waterroute.charted_ft (tested)."""
     m = num(m)
     if m is None:
         return None
     x = m * M_TO_FT
+    f = math.ceil(x - 1e-9)
+    if f * 0.3048 < m + 0.1 - 1e-9:
+        return int(f) if nd == 0 else float(f)
     n = round(x)
     if abs(x - n) <= FT_SNAP:
         return int(n) if nd == 0 else float(n)

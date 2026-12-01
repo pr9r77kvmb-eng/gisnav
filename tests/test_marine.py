@@ -33,6 +33,19 @@ def test_feet_conversion_snaps_noaa_rounded_metres():
     assert symbols.ft(-0.6) == -2 and symbols.ft(None) is None
 
 
+def test_feet_conversion_reads_noaa_truncated_metres():
+    # NOAA truncates feet-compiled values to 0.1 m: these read 1 ft shoal under a nearest-foot snap
+    assert [symbols.ft(m) for m in (3.6, 5.4, 4.5, 6.0, 10.9)] == [12, 18, 15, 20, 36]
+    assert symbols.ft(3.6, 1) == 12.0 and symbols.ft(3.7) == 12 and symbols.ft(3.7, 1) == 12.0   # metric 3.7 still 12
+
+
+def test_feet_conversion_matches_router_rule():
+    from gisnav import waterroute as W
+    for dm in range(-50, 3001):
+        m = dm / 10
+        assert symbols.ft(m) == W.charted_ft(m), m
+
+
 def test_us_lateral_icons_red_right_returning():
     assert symbols.buoy_icon("BOYLAT", "3", "1") == "marine-boy-nun-red"     # red nun = starboard
     assert symbols.buoy_icon("BOYLAT", "4", "2") == "marine-boy-can-green"   # green can = port
