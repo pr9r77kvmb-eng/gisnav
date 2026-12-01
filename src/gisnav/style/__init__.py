@@ -75,6 +75,15 @@ def _expand_parts(frag: dict, available) -> dict:
     return frag
 
 
+def _missing_source_layer(lyr: dict, available_sources) -> bool:
+    """True when the manifest lists the source's vector_layers and this style layer's source-layer is not among
+    them. Unknown (no vector_layers, or a dict-less call): False."""
+    if not isinstance(available_sources, dict) or "source-layer" not in lyr:
+        return False
+    vl = (available_sources.get(lyr.get("source")) or {}).get("vector_layers")
+    return vl is not None and lyr["source-layer"] not in vl
+
+
 def compose(name: str, palette: str, available_sources, groups: list[str] | None = None,
             center: list[float] | None = None, zoom: float = 8) -> dict:
     """Merge fragments; keep only layers whose source is in available_sources; apply night overrides.
@@ -106,6 +115,12 @@ def compose(name: str, palette: str, available_sources, groups: list[str] | None
             if palette == "night" and lyr["id"] in night:
                 lyr.setdefault("paint", {}).update(night[lyr["id"]])
             layers.append((lyr.get("metadata", {}).get("gisnav:order", 500), len(layers), lyr))
+    # A group none of whose layers can draw (its source-layers are all absent from the tiles) is left out, with
+    # its presets: Bahamas land is OSM-only, so no ownership or boundaries. Groups with at least one drawable layer
+    # keep every layer, so existing packs compose unchanged.
+    grp = lambda lyr: lyr.get("metadata", {}).get("gisnav:group", "other")
+    live = {grp(lyr) for _, _, lyr in layers if not _missing_source_layer(lyr, available_sources)}
+    layers = [t for t in layers if grp(t[2]) in live]
     style["layers"] += [lyr for _, _, lyr in sorted(layers, key=lambda t: (t[0], t[1]))]
     style["metadata"]["gisnav:presets"] = presets({l["metadata"].get("gisnav:group", "other") for l in style["layers"]})
     return style
