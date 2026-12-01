@@ -62,7 +62,7 @@ def test_classify_gy_reads_lake_coverage(monkeypatch):
     water = gpd.GeoDataFrame({"id": ["usgs-nhd:1", "usgs-nhd:2", "usgs-nhd:3"], "class": ["lake"] * 3,
                               "name": ["Yellowstone Lake", "Jackson Lake", "Palisades Reservoir"],
                               "gnis_id": [None] * 3}, geometry=[shapely.box(0, 0, 1, 1)] * 3, crs=4326)
-    monkeypatch.setattr(build, "lake_coverage", lambda: [
+    monkeypatch.setattr(build, "lake_coverage", lambda region_id="greater-yellowstone": [
         {"lake": "Yellowstone Lake", "status": "surveyed", "source": "nps-yell-lake-bathymetry"},
         {"lake": "Jackson Lake", "status": "none"},
         {"lake": "Palisades Reservoir", "status": "surveyed-not-fetched", "source": "usbr"}])

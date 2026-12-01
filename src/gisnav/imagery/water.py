@@ -38,6 +38,7 @@ from .. import fetch, paths
 from . import gdalio, stac
 from . import sizing as S
 from . import tiles as T
+from ..regions import setting
 
 BLOCK_Z = 15
 MINZOOM = 10
@@ -379,7 +380,7 @@ def pilot(region_id: str, subbox: str, per_stratum: int = 3, log=print, ovr_comp
     wd = workdir(region_id)
     reg = get(region_id)
     bbox = reg.sub_boxes[subbox].bbox
-    zmax = ZMAX[region_id]
+    zmax = setting(ZMAX, region_id)
     out_json = wd / f"water-pilot-{subbox}.json"
     res = S.read_json(out_json, {})
     mask = water_mask(region_id, bbox, log=log)
@@ -525,7 +526,7 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     not touch it is read and rendered only up to zcut-1 (from the source's overviews: a z17 read is 1/16 of a z19 one).
     snap: encode with the 0024 d snap; pyramid_to: lowest zoom reduced from the z15 tiles, None for none (Bahamas
     high-res: z15-19). A block that fails (HTTP error, bad COG) is logged and skipped; a rerun retries it."""
-    zmax = zmax or ZMAX[region_id]
+    zmax = zmax or setting(ZMAX, region_id)
     wd = workdir(region_id)
     name = f"water-{region_id}{tag}-q{quality}"
     db = _store(wd / f"{name}.sqlite")
@@ -762,7 +763,7 @@ def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, b
     spec (SF layers, decision 0019): {layer, head, attribution, notes, sources?, zooms?}; the layer cites source["id"], the
     ids of spec["sources"] (more source entries, also written) and the region's mask sources. Without spec: the
     region's NAIP layer from BUILDS."""
-    cfg = BUILDS[region_id]
+    cfg = setting(BUILDS, region_id)
     if spec is None:
         spec = {"layer": cfg["layer"], "head": f"NAIP imagery over {cfg['what']}", "attribution": ATTRIBUTION,
                 "notes": f"{covered_km2:g} km2 of water imaged; {gap_km2:g} km2 of the water mask lies outside the "
@@ -804,7 +805,7 @@ def set_source(part: dict, source: dict) -> None:
 def package(region_id: str, bbox: list[float], log=print, quality: int = QUALITY) -> list[dict] | None:
     """The imagery.water step: check the store is complete, then write_layer into the pack. Returns None when the
     pack's parts are already newer than the store."""
-    cfg = BUILDS[region_id]
+    cfg = setting(BUILDS, region_id)
     db_path = store_path(region_id, quality)
     out_dir = paths.pack(region_id) / "tiles"
     part_json = paths.work(region_id, "imagery") / "manifest-part.json"

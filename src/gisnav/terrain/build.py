@@ -18,8 +18,9 @@ ATTR_3DEP = "USGS 3D Elevation Program (3DEP), public domain"
 
 
 def config(region: str) -> dict:
+    from ..regions import setting
     c = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
-    return {**c["regions"][region], "slope_bands_deg": c["slope_bands_deg"]}
+    return {**setting(c["regions"], region), "slope_bands_deg": c["slope_bands_deg"]}
 
 
 def wd(ctx) -> Path:
@@ -42,7 +43,7 @@ def tiles_dir(ctx) -> Path:
 
 def land_clip(ctx, crs: int = 4326):
     """Land rule for regions with a coastline (SF): the land_clip mask. None for all-land regions (GY)."""
-    if ctx.region.id != "south-florida":
+    if not ctx.region.is_like("south-florida"):
         return None
     g = masks.load(ctx.region.id, "land_clip", crs)
     if g is None:

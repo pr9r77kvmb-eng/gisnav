@@ -33,6 +33,18 @@ class Region:
     sub_boxes: dict[str, Box] = field(default_factory=dict)
     states: list[str] = field(default_factory=list)
     character: str = ""
+    template: str = ""          # Phase 3: an existing region whose recipe this one reuses (empty = its own id)
+
+    @property
+    def recipe(self) -> str:
+        """The region id whose steps and per-region settings apply: the template, else the region itself."""
+        return self.template or self.id
+
+    def is_like(self, region_id: str) -> bool:
+        return region_id in (self.id, self.recipe)
+
+    def in_set(self, ids) -> bool:
+        return self.id in ids or self.recipe in ids
 
 
 def load() -> dict[str, Region]:
@@ -43,10 +55,17 @@ def load() -> dict[str, Region]:
             id=rid, name=r["name"], box=Box(**r["bbox"]), rules=r.get("rules", {}),
             must_contain=r.get("must_contain", []),
             sub_boxes={k: Box(**v) for k, v in (r.get("sub_boxes") or {}).items()},
-            states=r.get("states", []), character=r.get("character", ""),
+            states=r.get("states", []), character=r.get("character", ""), template=r.get("template", ""),
         )
     return out
 
 
 def get(region_id: str) -> Region:
     return load()[region_id]
+
+
+def setting(table: dict, region_id: str):
+    """table[region_id], else table[<its template>] (Phase 3 regions reuse a template's per-region settings)."""
+    if region_id in table:
+        return table[region_id]
+    return table[get(region_id).recipe]

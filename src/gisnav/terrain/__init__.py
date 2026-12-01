@@ -17,8 +17,15 @@ GY, SF = "greater-yellowstone", "south-florida"
 
 
 def _lake(ctx):
-    from . import lakes
-    lakes.step_lake_bathy(ctx)
+    """Yellowstone Lake (GY's own survey) for GY; published bathymetry grids (rules.lake_grids) elsewhere."""
+    if ctx.region.id == GY:
+        from . import lakes
+        lakes.step_lake_bathy(ctx)
+    elif ctx.region.rules.get("lake_grids"):
+        from . import lakegrid
+        lakegrid.step_lake_grids(ctx)
+    else:
+        ctx.log("  no lake bathymetry for this region")
 
 
 def _topobathy(ctx):
@@ -33,6 +40,6 @@ STEPS: list[Step] = [
     Step("terrain.slope", build.step_slope, {GY}, ["terrain.dem"]),
     Step("terrain.terrain_rgb", build.step_terrain_rgb, {GY, SF}, ["terrain.dem"]),
     Step("terrain.lake_bathy", _lake, {GY}),
-    Step("terrain.topobathy", _topobathy, {SF}),
+    Step("terrain.topobathy", _topobathy, {SF}, exact=True),
     Step("terrain.manifest", build.step_manifest, {GY, SF}),
 ]
