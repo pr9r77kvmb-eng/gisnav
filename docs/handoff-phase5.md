@@ -92,9 +92,9 @@ The method, and what was rejected:
 1. The land layer uses the same GDAL MVT writer with its default buffer and unoriented polygons, so OSM land cover
    may lose parts the same way vegetation did. Check with a coverage test like the one in 0030; if it does, apply
    the same fix (orient the polygons, BUFFER 0 for fills).
-2. Hosting waits for the owner (docs/release-packs.md): Pages source, the Worker, the data-2026.12 upload. Then
-   check one byte range through the Worker, run release-index with the Worker URL, commit
-   src/gisnav/viewer/packs.json and push (owner said to push).
+2. Hosting is live (2026-12-01): Pages serves the viewer; Worker https://gisnav-packs.pr9r77kvmb.workers.dev;
+   release data-2026.12 holds the five packs; src/gisnav/viewer/packs.json lists them. A new pack or version: bundle,
+   release-index with a new tag, owner uploads, commit packs.json, push (docs/release-packs.md).
 3. Great Bahama Bank in water routing (0027 ruling 2026-12-01): the owner asked whether satellite imagery can show
    the deeper water. Research of 2026-12-01 (source-finder, not verified further):
    - No ready-made, redistributable SDB grid of the whole bank.

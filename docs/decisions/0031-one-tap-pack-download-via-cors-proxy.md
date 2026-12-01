@@ -43,12 +43,10 @@ front of GitHub.
 ## Consequences
 - A pack installs in one tap. One request per pack file: about 790 for a pack, most of them small glyph files
   shared by every pack, so a second pack fetches fewer. The free Worker plan allows 100,000 requests a day.
-- Not verified here (no Cloudflare account; checked only with a local stand-in proxy and a fake GitHub in tests):
-  - that Workers stream a 1+ GB response without a size limit (the viewer only asks for one pack file's range at a
-    time; the largest file is about 1 GB, south-florida imagery-shallow);
-  - Cloudflare's current free-plan limits.
-  The check is the first real download once the Worker is deployed: one byte range through it from the laptop
-  (docs/release-packs.md step 5), then a pack download on the iPhone.
+- Verified 2026-12-01 on the live setup (Worker gisnav-packs.pr9r77kvmb.workers.dev, release data-2026.12): for
+  each of the five packs, the manifest's byte range through the Worker returned 206 with CORS and matched its
+  sha256; small files and a 532 MB file (bahamas imagery-noaa-detail, 12.7 s) streamed through intact (sha256).
+  Cloudflare's free-plan limits were not re-read; the request count per install is as above.
 - The Worker URL is public; anyone can download the public release through it, within the free quota. If abuse
   shows, restrict Access-Control-Allow-Origin to the Pages origin.
 - Every data release needs a new packs.json commit and push (the Pages copy), after the assets are uploaded.
