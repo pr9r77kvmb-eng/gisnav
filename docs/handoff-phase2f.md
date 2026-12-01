@@ -91,8 +91,16 @@ P3 31,225.5, P4 52,643.0 km2 before).
    blocked points first (verifier report). Check: 0027 step 2 tests; file < 10 MB.
 4. If the owner says fix: marine.symbols.ft truncation rule (use waterroute.charted_ft's rule), rebuild SF marine,
    new SF pack version, SF screenshots before/after. Check: labels at known 12 / 15 / 18 ft soundings.
-5. Optional: Maxar Melissa 2025 (west Mayaguana, CC BY-NC) as a separate off-by-default layer; scoping report below
-   if the research subagent finished.
+5. Optional: Maxar Melissa 2025 as a separate off-by-default layer. Scoping (research subagent 2026-11-30, read-only;
+   unverified items marked): event `Hurricane-Melissa-Oct-2025` in https://maxar-opendata.s3.amazonaws.com/events/
+   catalog.json, anonymous HTTPS. Event licence CC-BY-NC-4.0, but each acquisition collection says "proprietary":
+   check the program terms (registry.opendata.aws/maxar-open-data) before building. Bahamas items found are all
+   post-event 2025-11-04, WV02 about 0.83 m (one tile opened, 0 % cloud): 103001011D87AB00 (-73.060..-72.755,
+   21.916..22.781, 149 tiles; only the far-west edge of Mayaguana is past -73.06, so west Mayaguana is mostly NOT
+   covered by it), 103001011D8CE400 (-72.786..-72.497), 103001011D464F00 (-72.268..-71.994); six more bboxes not
+   opened (some may be Turks and Caicos, one reaches -75.01). ARD COG tiles in EPSG:32618 (visual, ms, pan); no byte
+   sizes known. Coverage stops near 22.78 N (inferred). Next step if wanted: open the remaining collections, HEAD the
+   visual COGs for sizes, intersect with the P1-P3 classes.
 
 ## Morning summary (for the owner)
 - Bahamas pack 0.1.2 is ready to open on the iPhone (python -m gisnav serve): ENC charts on Cay Sal and Bimini,
