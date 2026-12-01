@@ -1,5 +1,5 @@
 # 0026 Bahamas: NOAA ENC for Cay Sal Bank and Bimini (amends 0023)
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-30; licence line kept in manifest metadata)
 Date: 2026-11-30
 
 ## Context

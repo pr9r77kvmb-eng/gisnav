@@ -1,5 +1,5 @@
 # 0027 Water route planning with a minimum charted depth; tide state on tracks
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-11-30; step 1 pilot first, its figures go to the owner before step 2)
 Date: 2026-11-30
 
 ## Context
