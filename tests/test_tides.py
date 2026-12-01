@@ -92,7 +92,7 @@ def test_refused_request_is_split_and_cached(raw_tmp):
     assert len(pieces) == 2 and pieces[0][1] + dt.timedelta(days=1) == pieces[1][0]
     n = len(get.calls)
     T.fetch_range("X", dt.date(2027, 1, 1), dt.date(2027, 12, 31), get)
-    assert len(get.calls) == n + 3          # the refused year is asked again, twice retried; its halves come from disk
+    assert len(get.calls) == n + 4          # the refused year is asked again, retried 3 times; its halves come from disk
     assert len(list((raw_tmp / "raw" / "noaa-coops" / "predictions" / "X").glob("*.json"))) == 2
 
 
@@ -381,3 +381,17 @@ def test_js_hourly_matches_noaa_six_minute_values_at_every_harmonic_station(page
     assert len(worst) >= 30, worst
     bad = {k: v for k, v in worst.items() if v > HOURLY_BUDGET_M}
     assert not bad, bad
+
+
+def test_throttled_403_is_retried(raw_tmp):
+    """NOAA answered bursts of hourly requests with 403 (2026-12-01): retried with a longer wait, not given up."""
+    good, n, waits = _synthetic(), {"k": 0}, []
+    T.time.sleep = lambda s: waits.append(s)              # raw_tmp already stubs sleep; record the waits here
+
+    def get(u):
+        n["k"] += 1
+        if n["k"] <= 2:
+            raise T.ChunkError("HTTPError: HTTP Error 403: Forbidden")
+        return good(u)
+    preds = T.fetch_chunk("R1", dt.date(2027, 1, 1), dt.date(2027, 1, 31), get, interval="h", sub="hourly")
+    assert n["k"] == 3 and len(preds) == 31 * 24 and waits == [20, 40]

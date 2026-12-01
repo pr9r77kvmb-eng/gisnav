@@ -109,7 +109,7 @@ def _parse(body: bytes) -> list[dict]:
     return d["predictions"]
 
 
-def fetch_chunk(station: str, begin: dt.date, end: dt.date, get=_get, retries: int = 2,
+def fetch_chunk(station: str, begin: dt.date, end: dt.date, get=_get, retries: int = 3,
                 interval: str | None = "hilo", sub: str = "predictions") -> list[dict]:
     """One cached request. Retries transient failures; raises ChunkError when NOAA keeps refusing."""
     tag = "" if interval == "hilo" else f"-{interval or '6min'}"
@@ -127,8 +127,9 @@ def fetch_chunk(station: str, begin: dt.date, end: dt.date, get=_get, retries: i
             if "not valid" in str(e):           # a bad date range: asking again cannot help
                 raise
             # anything else is retried, "No Predictions data" included: NOAA sent it transiently for 8723044
-            # (2031 chunk) on 2026-12-01 and served the same request minutes later
-            time.sleep(1 + 2 * attempt)
+            # (2031 chunk) on 2026-12-01 and served the same request minutes later. 403 is NOAA throttling a burst
+            # (5 SF stations' hourly requests, 2026-12-01): wait longer before asking again.
+            time.sleep(20 * (attempt + 1) if "403" in str(e) else 1 + 2 * attempt)
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(body)

@@ -164,6 +164,54 @@ export function installFromServer(packBase, report) {
   });
 }
 
+// ------------------------------------------------------------------------------------------------ online release
+
+// packs.json from the viewer's own site (GitHub Pages; decisions 0014, 0031), or null when there is none (the LAN
+// server, an old site).
+export async function listRelease(url = './packs.json') {
+  let r;
+  try { r = await fetch(url, { cache: 'no-store' }); } catch (e) { return null; }
+  if (!r.ok) return null;
+  const idx = await r.json().catch(() => null);
+  return idx && idx.format === 'gisnav-release-v1' && Array.isArray(idx.packs) ? idx : null;
+}
+
+export const volumeUrl = (idx, v) => `${idx.proxy}/${encodeURIComponent(idx.tag)}/${encodeURIComponent(v.name)}`;
+
+async function fetchRange(url, offset, size, what) {
+  const z = offset + size - 1;
+  const r = await fetch(url, { headers: { Range: `bytes=${offset}-${z}` }, cache: 'no-store' });
+  const cr = r.headers.get('Content-Range') || '';
+  if (r.status !== 206 || !cr.startsWith(`bytes ${offset}-${z}/`)) {
+    if (r.body) r.body.cancel().catch(() => {});
+    throw new Error(`${what}: the download server did not return the requested byte range (HTTP ${r.status})`);
+  }
+  return r.arrayBuffer();
+}
+
+// Install or update a pack from the release: the manifest, then every file this device lacks, each as its byte range
+// of a release volume through the proxy (packworker.js checks size and sha256). Interrupted downloads resume.
+export function installFromRelease(idx, entry, report) {
+  return withJobGuards(async () => {
+    if (!idx.proxy) throw new Error('this release has no download proxy: use the volume links and Import from Files');
+    const [mv, mo, ms] = entry.manifest;
+    const buf = await fetchRange(volumeUrl(idx, entry.volumes[mv]), mo, ms, 'manifest.json');
+    const sha = await sha256Hex(buf);
+    if (sha !== entry.manifest_sha256) throw new Error('manifest.json: sha256 differs from packs.json');
+    const manifest = JSON.parse(decoder.decode(buf));
+    const have = await store.verifiedOnDisk();
+    const jobs = uniqueBySha(manifest.files.filter((f) => !have.has(f.sha256))).map((f) => {
+      const loc = entry.files[f.path];
+      if (!loc) throw new Error(`${f.path}: not listed in packs.json`);
+      return { path: f.path, size: f.size_bytes, sha256: f.sha256,
+               src: { kind: 'url', url: volumeUrl(idx, entry.volumes[loc[0]]), offset: loc[1] } };
+    });
+    const failures = await runAll(jobs, report);
+    const res = await recordInstall(manifest, sha, { kind: 'release', tag: idx.tag, pack: entry.id });
+    return { ...res, failures };
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ files
 
 const decoder = new TextDecoder();

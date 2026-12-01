@@ -22,6 +22,10 @@ def main(argv: list[str] | None = None) -> int:
     bu.add_argument("--region", required=True)
     bu.add_argument("--max-gib", type=float, default=1.9, help="volume size limit (GitHub assets: < 2 GiB)")
     bu.add_argument("--out", help="output root (default packs/_dist)")
+    ri = sub.add_parser("release-index", help="packs.json for a GitHub data release (0014, 0031)")
+    ri.add_argument("--tag", required=True, help="release tag, data-YYYY.MM")
+    ri.add_argument("--proxy", default=None, help="CORS proxy base URL (tools/pack-proxy); omit for links only")
+    ri.add_argument("--packs", default=None, help="comma list of pack ids (default: every pack in packs/_dist)")
     a = ap.parse_args(argv)
 
     if a.cmd == "build":
@@ -38,6 +42,13 @@ def main(argv: list[str] | None = None) -> int:
         from .bundle import bundle
         out = bundle(paths.PACKS / a.region, Path(a.out) if a.out else None, int(a.max_gib * (1 << 30)))
         print(out)
+    elif a.cmd == "release-index":
+        from .release import build_index, write
+        idx = build_index(a.tag, a.proxy, only=a.packs.split(",") if a.packs else None)
+        for p in write(idx):
+            print(p)
+        for pk in idx["packs"]:
+            print(f"  {pk['id']} {pk['version']}: {len(pk['volumes'])} volume(s), {pk['total_bytes'] / 1e6:,.1f} MB")
     elif a.cmd == "regions":
         from .regions import load
         for r in load().values():

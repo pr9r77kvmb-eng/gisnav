@@ -1,5 +1,5 @@
 // Dedicated worker: copies one pack file into OPFS (blobs/<sha256>) while hashing it, then checks size and sha256.
-// Sources: {kind: 'url', url} or {kind: 'file', file, offset} (a File from the picker, optionally an entry inside a
+// Sources: {kind: 'url', url}, {kind: 'url', url, offset} (a byte range of a release volume) or {kind: 'file', file, offset} (a File from the picker, optionally an entry inside a
 // .tar). Blobs are content-addressed, so bytes already on disk from an interrupted copy are a valid prefix whatever
 // their source: both kinds resume after re-hashing that prefix (the final sha256 check catches anything wrong).
 // {kind: 'rehash'} re-reads a stored blob and checks its sha256 (deep verify). Never holds a whole file in memory.
@@ -55,7 +55,30 @@ async function copy(id, job, signal) {
     } else if (have) {
       await restart();
     }
-    if (job.src.kind === 'url') {
+    if (job.src.kind === 'url' && job.src.offset != null) {
+      // One pack file inside a larger resource (a release volume, decision 0031): always an exact byte range.
+      if (pos < job.size) {
+        const a = job.src.offset + pos, z = job.src.offset + job.size - 1;
+        const r = await fetch(job.src.url, { headers: { Range: `bytes=${a}-${z}` }, cache: 'no-store', signal });
+        const cr = r.headers.get('Content-Range') || '';
+        if (r.status !== 206 || !cr.startsWith(`bytes ${a}-${z}/`)) {
+          if (r.body) r.body.cancel().catch(() => {});
+          throw new Error(r.status === 206 || r.status === 200
+            ? `${job.path}: the download server did not return the requested byte range (${cr || 'HTTP ' + r.status})`
+            : `HTTP ${r.status} for ${job.path}`);
+        }
+        const reader = r.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (pos + value.byteLength > job.size) { await restart(); throw new Error(`${job.path}: more bytes than the manifest lists`); }
+          await writeAll(h, value, pos, job.path);
+          hash.update(value);
+          pos += value.byteLength;
+          tick();
+        }
+      }
+    } else if (job.src.kind === 'url') {
       if (pos < job.size) {
         const headers = pos ? { Range: `bytes=${pos}-` } : {};
         const r = await fetch(job.src.url, { headers, cache: 'no-store', signal });

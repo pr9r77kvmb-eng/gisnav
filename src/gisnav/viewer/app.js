@@ -682,15 +682,16 @@ async function renderStorage() {
     const inc = p.missing && p.missing.length ? ` · <b>incomplete: ${p.missing.length} file(s) missing</b>` : '';
     const pend = p.pending ? `<div class="small" data-pending="1"><b>Update to v${esc(p.pending.pack_version)} not finished:</b> ` +
       `${p.pending.missing.length} file(s) still missing. The map keeps using v${esc(p.pack_version)} until it is complete. ` +
-      (p.pending.source && p.pending.source.kind === 'url' ? '<button type="button" data-act="resume">Resume download</button>'
-        : 'Import the remaining files.') + '</div>' : '';
+      (p.pending.source && (p.pending.source.kind === 'url' || p.pending.source.kind === 'release')
+        ? '<button type="button" data-act="resume">Resume download</button>' : 'Import the remaining files.') + '</div>' : '';
+    const online = p.source && (p.source.kind === 'url' || p.source.kind === 'release');
     li.innerHTML = `<div><b>${esc(p.name)}</b> <span class="small">v${esc(p.pack_version)} · ${mb(p.total_bytes)}` +
-      ` · from ${p.source && p.source.kind === 'url' ? esc(p.source.base) : 'Files'}${inc}</span></div>${pend}
+      ` · from ${sourceLabel(p.source)}${inc}</span></div>${pend}
       <div class="row">
         <button type="button" data-act="open">Open</button>
         <button type="button" data-act="verify">Verify</button>
         <button type="button" data-act="deep">Deep check</button>
-        <button type="button" data-act="update"${p.source && p.source.kind === 'url' ? '' : ' disabled title="Imported from Files: import the new files to update"'}>Check for updates</button>
+        <button type="button" data-act="update"${online ? '' : ' disabled title="Imported from Files: import the new files to update"'}>Check for updates</button>
         <button type="button" data-act="delete">Delete</button>
       </div><div class="small result"></div>`;
     const out = li.querySelector('.result');
@@ -712,9 +713,23 @@ async function renderStorage() {
       li.dataset.verify = problems.length ? 'bad' : 'ok';
     });
     const resume = li.querySelector('[data-act="resume"]');
-    if (resume) resume.addEventListener('click', () => downloadPack(p.pending.source.base));
+    if (resume) {
+      resume.addEventListener('click', () => (p.pending.source.kind === 'release'
+        ? downloadRelease(p.id) : downloadPack(p.pending.source.base)));
+    }
     li.querySelector('[data-act="update"]').addEventListener('click', async () => {
       out.textContent = 'Checking ...';
+      if (p.source && p.source.kind === 'release') {
+        const idx = await packio.listRelease();
+        const e = idx && idx.packs.find((x) => x.id === p.id);
+        if (!e) { out.textContent = 'Not in the online list (no connection, or the pack was withdrawn).'; return; }
+        if (e.manifest_sha256 === p.manifest_sha256 && !(p.missing || []).length && !p.pending) {
+          out.textContent = `Up to date (v${p.pack_version}).`; return;
+        }
+        out.innerHTML = `v${esc(e.version)} available online. <button type="button">Download changes</button>`;
+        out.querySelector('button').addEventListener('click', () => downloadRelease(p.id));
+        return;
+      }
       try {
         const u = await packio.checkUpdate(p);
         if (u.same) { out.textContent = `Up to date (v${p.pack_version}).`; return; }
@@ -735,6 +750,57 @@ async function renderStorage() {
       });
     });
     ul.appendChild(li);
+  }
+  renderOnline().catch((e) => log('Online list: ' + e.message));
+}
+
+function sourceLabel(src) {
+  if (src && src.kind === 'url') return esc(src.base);
+  if (src && src.kind === 'release') return `online (${esc(src.tag)})`;
+  return 'Files';
+}
+
+// "Get packs online" (decisions 0014, 0031): packs.json from the viewer's own site lists the packs of the current
+// GitHub release. With a download proxy each pack installs in one tap; without one, the volume links open in Safari
+// (save to Files, then Import from Files below).
+async function renderOnline() {
+  const box = $('st-online-box'), ul = $('st-online'), note = $('st-online-note');
+  const idx = await packio.listRelease();
+  box.hidden = !idx || !idx.packs.length;          // the committed placeholder lists no packs until a release
+  if (box.hidden) return;
+  const local = new Map((store.opfsSupported() ? await store.listPacks() : []).map((p) => [p.id, p]));
+  note.textContent = idx.proxy
+    ? `Release ${idx.tag}. Download installs straight into this device's storage; updates fetch changed files only. ` +
+      'Keep gisnav open on screen while it runs.'
+    : `Release ${idx.tag}. Tap each volume, save it to Files, then use Import from Files below with all the volumes ` +
+      'of the pack.';
+  ul.innerHTML = '';
+  for (const e of idx.packs) {
+    const li = document.createElement('li');
+    li.dataset.online = e.id;
+    const have = local.get(e.id);
+    const state_ = !have ? '' : have.manifest_sha256 === e.manifest_sha256 && !(have.missing || []).length && !have.pending
+      ? ' · on this device, up to date' : ` · on this device (v${esc(have.pack_version)}), update available`;
+    const links = idx.proxy ? '' : '<div class="small">' + e.volumes.map((v) =>
+      `<a href="${esc(v.url)}" download>${esc(v.name)}</a> (${mb(v.size_bytes)})`).join('<br>') + '</div>';
+    li.innerHTML = `<b>${esc(e.name)}</b> <span class="small">v${esc(e.version)} · ${mb(e.total_bytes)}${state_}</span>` +
+      (idx.proxy ? ` <button type="button">${have ? 'Download changes' : 'Download'}</button>` : '') + links;
+    const b = li.querySelector('button');
+    if (b) b.addEventListener('click', () => downloadRelease(e.id, idx));
+    ul.appendChild(li);
+  }
+}
+
+async function downloadRelease(id, idx = null) {
+  try {
+    idx = idx || await packio.listRelease();
+    const e = idx && idx.packs.find((x) => x.id === id);
+    if (!e) throw new Error('not in the online list (no connection?)');
+    log(`Downloading ${e.name} v${e.version} from release ${idx.tag} ...`);
+    const res = await packio.installFromRelease(idx, e, showProgress);
+    await finishInstall(res, 'downloaded');
+  } catch (err) {
+    log('Download failed: ' + err.message + ' (run it again to resume)');
   }
 }
 

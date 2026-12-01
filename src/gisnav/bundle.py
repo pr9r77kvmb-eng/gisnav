@@ -6,7 +6,8 @@ assets (docs/decisions/0011, 0014).
 Each volume is an uncompressed tar whose entries use pack-relative paths (manifest.json first in every volume, then
 whole files; a file is never split across volumes). Volumes stay under --max-gib (GitHub release assets must be
 under 2 GiB); a single file larger than that is an error: split the layer in the pipeline instead.
-Output: packs/_dist/<id>-<version>/<id>-<version>-<k>of<n>.tar plus bundle.json (volumes, sizes, sha256, files).
+Output: packs/_dist/<id>-<version>/<id>-<version>-<k>of<n>.tar plus bundle.json (volumes, sizes, sha256, files, and
+each member's byte offset inside its volume).
 """
 from __future__ import annotations
 
@@ -52,6 +53,13 @@ def _info(name: str, size: int) -> tarfile.TarInfo:
     return ti
 
 
+def entries(tar_path: Path) -> list[dict]:
+    """Where each member's bytes start inside the volume: [{"path", "offset", "size"}]. The web viewer downloads a
+    pack file as that byte range of the release asset (decision 0031)."""
+    with tarfile.open(tar_path, "r:") as tf:
+        return [{"path": ti.name, "offset": ti.offset_data, "size": ti.size} for ti in tf if ti.isfile()]
+
+
 def bundle(pack_dir: Path, out_root: Path | None = None, max_bytes: int = DEFAULT_MAX) -> Path:
     pack_dir = Path(pack_dir)
     mbytes = (pack_dir / "manifest.json").read_bytes()
@@ -81,6 +89,6 @@ def bundle(pack_dir: Path, out_root: Path | None = None, max_bytes: int = DEFAUL
         if size > max_bytes:
             raise AssertionError(f"{name}: {size} bytes > {max_bytes}")
         index["volumes"].append({"name": name, "size_bytes": size, "sha256": h.hexdigest(),
-                                 "files": [f["path"] for f in items]})
+                                 "files": [f["path"] for f in items], "entries": entries(path)})
     (out / "bundle.json").write_text(json.dumps(index, indent=1) + "\n", encoding="utf-8")
     return out
