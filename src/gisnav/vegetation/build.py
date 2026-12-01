@@ -33,7 +33,7 @@ CFG_PATH = paths.REPO / "src" / "gisnav" / "config" / "vegetation.yaml"
 CRS = 5070
 GRID_ORIGIN = (-2415585.0, 3314805.0)   # NLCD / TCC / LANDFIRE CONUS 30 m grid (a pixel's upper left corner)
 RES = 30.0
-COVER_CLASSES = ["shrubland", "woodland", "woodland_closed"]   # drawn in this order, each nested in the previous
+COVER_CLASSES = ["shrubland", "woodland", "woodland_closed"]   # drawn in this order; closed lies inside woodland
 WETLAND_CLASSES = ["marsh", "wooded_marsh", "mangrove"]
 EVC_NODATA = -9999
 
@@ -193,37 +193,74 @@ def read_rasters(bbox: list[float], region: str | None = None, evc: Path | None 
 
 # ------------------------------------------------------------------ classes
 def cover_masks(evc: np.ndarray, cc: np.ndarray, c: dict | None = None) -> dict[str, np.ndarray]:
-    """Nested 0/1 masks: shrubland (dense shrub or woodland), woodland, woodland_closed.
-    LANDFIRE EVC codes: 2xx = shrub lifeform with xx % cover; 11 open water; 12 snow/ice."""
+    """0/1 masks: woodland, woodland_closed (inside woodland) and shrubland (dense brush outside woodland).
+    LANDFIRE EVC codes: 2xx = shrub lifeform with xx % cover; 11 open water; 12 snow/ice; 13-15 and 22-24
+    developed (trees in built-up areas are left out, as on the quads). EVC no-data blocks shrubland only."""
     c = c or cfg()["classify"]
-    valid = (evc != EVC_NODATA) & ~np.isin(evc, c["no_veg_evc"])
-    wood = valid & (cc != 255) & (cc >= c["woodland_min_tcc"])
+    water = np.isin(evc, c["no_veg_evc"])
+    wood = ~water & ~np.isin(evc, c["no_woodland_evc"]) & (cc != 255) & (cc >= c["woodland_min_tcc"])
     closed = wood & (cc >= c["closed_min_tcc"])
-    shrub = valid & (evc >= 200 + c["shrub_min_cover"]) & (evc < 300)
-    return {"shrubland": shrub | wood, "woodland": wood, "woodland_closed": closed}
+    shrub = ~wood & (evc >= 200 + c["shrub_min_cover"]) & (evc < 300)
+    return {"shrubland": shrub, "woodland": wood, "woodland_closed": closed}
 
 
 _NWI = re.compile(r"^(?P<sys>[PELRM])(?P<sub>\d?)(?P<cls>[A-Z]{2})")
+_MIXED = re.compile(r"^\d*/(?P<cls>[A-Z]{2})")
 
 
 def nwi_class(code: str, c: dict | None = None) -> tuple[str | None, int]:
-    """Cowardin code (NWI ATTRIBUTE) -> (symbol class or None, submerged 0/1)."""
+    """Cowardin code (NWI ATTRIBUTE) -> (symbol class or None, submerged 0/1). A mixed code takes its first
+    vegetated class (PSS1/EM1C -> wooded marsh; PUB/EM1F -> marsh)."""
     c = c or cfg()["classify"]["nwi"]
     m = _NWI.match(code or "")
     if not m:
         return None, 0
-    sys_, cls = m["sys"], m["cls"]
-    if cls in ("EM", "ML"):
-        out = c["emergent"]
-    elif cls in ("FO", "SS"):
-        out = c["forested"] if sys_ in ("P", "L", "R") else c["estuarine_woody"]
-    else:
+    sys_, rest = m["sys"], code[m.end():]
+    classes = [m["cls"]] + ([mx["cls"]] if (mx := _MIXED.match(rest)) else [])
+    out = None
+    for cls in classes:
+        if cls in ("EM", "ML"):
+            out = c["emergent"]
+        elif cls in ("FO", "SS"):
+            out = c["forested"] if sys_ in ("P", "L", "R") else c["estuarine_woody"]
+        if out:
+            break
+    if out is None:
         return None, 0
-    rest = code[m.end():]
     rest = re.sub(r"^\d*(/([A-Z]{2})?\d*)?", "", rest)   # subclass, mixed class (PSS1/EM1C) or subclass (PFO2/3F)
     regime = rest[:1]
     return out, int(regime in c["submerged"])
 
+
+def water_polygons(region: str | None, bbox: list[float]) -> gpd.GeoSeries:
+    """Inland water areas (lakes, ponds, reservoirs, rivers) of the region's inland group, EPSG:5070. Empty when
+    the inland group has not been built."""
+    if not region:
+        return gpd.GeoSeries([], crs=CRS)
+    p = paths.DATA / "work" / region / "inland" / "inland_water.gpkg"
+    if not p.exists():
+        return gpd.GeoSeries([], crs=CRS)
+    g = gpd.read_file(p, bbox=tuple(bbox), columns=["class"])
+    return g.geometry.to_crs(CRS).make_valid()
+
+
+def minus_water(geoms: gpd.GeoSeries, water: gpd.GeoSeries, mmu_m2: float) -> gpd.GeoSeries:
+    """Cut water areas out of vegetation polygons (small ponds that the 1-acre hole rule filled, lake shores the
+    blur crossed); pieces left under mmu_m2 are dropped."""
+    if water.empty or geoms.empty:
+        return geoms
+    wv = shapely.get_parts(water.values)
+    wv = wv[shapely.get_type_id(wv) == 3]
+    tree = shapely.STRtree(wv)
+    out = []
+    for gm in geoms.values:
+        idx = tree.query(gm, predicate="intersects")
+        if len(idx):
+            gm = shapely.difference(gm, shapely.union_all(wv[idx]))
+        for p in shapely.get_parts(gm):
+            if shapely.get_type_id(p) == 3 and p.area >= mmu_m2:
+                out.append(p)
+    return gpd.GeoSeries(out, crs=geoms.crs)
 
 # ------------------------------------------------------------------ polygons
 def contour_polygons(mask: np.ndarray, transform, workdir: Path, name: str, s: dict | None = None):
@@ -268,13 +305,14 @@ def sieve(geoms: gpd.GeoSeries, mmu_m2: float, simplify_m: float) -> gpd.GeoSeri
     g = g[(g.geom_type == "Polygon") & ~g.is_empty]
     return g.reset_index(drop=True)
 
-
 def cover(bbox: list[float], workdir: Path, region: str | None = None, log=print, rasters=None) -> gpd.GeoDataFrame:
     evc, cc, transform = rasters or read_rasters(bbox, region)
     masks = cover_masks(evc, cc)
+    water = water_polygons(region, bbox)
+    mmu = cfg()["smooth"]["mmu_m2"]
     frames = []
     for cls in COVER_CLASSES:
-        g = contour_polygons(masks[cls], transform, workdir, cls)
+        g = minus_water(contour_polygons(masks[cls], transform, workdir, cls), water, mmu)
         log(f"  {cls}: {int(masks[cls].sum()) * RES * RES / 1e6:.0f} km2 of pixels -> {len(g)} polygons")
         frames.append(gpd.GeoDataFrame({"class": [cls] * len(g)}, geometry=g.values, crs=CRS))
     out = pd.concat(frames, ignore_index=True)
@@ -291,7 +329,9 @@ def clip_box(g: gpd.GeoDataFrame, bbox: list[float]) -> gpd.GeoDataFrame:
 
 def wetlands(bbox: list[float], states: list[str], region: str | None = None, log=print,
              zips: dict | None = None) -> gpd.GeoDataFrame:
-    """NWI wetlands in bbox as (class, submerged) polygons, same class and flag dissolved."""
+    """NWI wetlands in bbox as (class, submerged) polygons, same class and flag dissolved. Water areas are cut out
+    of all but submerged marsh, which the style draws with a translucent tint over the water (the sheet's
+    "submerged marsh": tufts on blue)."""
     s = cfg()["sources"]["fws-nwi"]
     parts = []
     for st in states:
@@ -309,5 +349,13 @@ def wetlands(bbox: list[float], states: list[str], region: str | None = None, lo
     g = g[g["class"].notna()]
     g["geometry"] = g.geometry.make_valid()
     d = g.dissolve(by=["class", "submerged"], as_index=False)[["class", "submerged", "geometry"]]
-    d = gpd.GeoDataFrame(d, crs=CRS)
+    d = gpd.GeoDataFrame(d, crs=CRS).explode(index_parts=False).reset_index(drop=True)
+    water = water_polygons(region, bbox)
+    keep = (d["class"] == "marsh") & (d["submerged"] == 1)
+    frames = [d[keep]]
+    for (cls, sub), grp in d[~keep].groupby(["class", "submerged"]):
+        geo = minus_water(grp.geometry, water, 0.0)
+        frames.append(gpd.GeoDataFrame({"class": [cls] * len(geo), "submerged": [int(sub)] * len(geo)},
+                                      geometry=geo.values, crs=CRS))
+    d = gpd.GeoDataFrame(pd.concat(frames, ignore_index=True), crs=CRS)
     return clip_box(d, bbox)

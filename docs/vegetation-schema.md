@@ -8,13 +8,12 @@ keeps `data/work/<region>/vegetation/cover.gpkg` and `wetlands.gpkg`.
 
 | source-layer | geometry | `class` | other attributes | source |
 | --- | --- | --- | --- | --- |
-| `cover` | polygon | `shrubland`, `woodland`, `woodland_closed` | none | `woodland`: Tree Canopy Cover >= 20 %; `woodland_closed`: >= 50 %; `shrubland`: LANDFIRE EVC shrub cover >= 30 %, or woodland |
-| `wetland` | polygon | `marsh`, `wooded_marsh`, `mangrove` | `submerged` (1 = water regime F, G, H, K, L, M, N, T or V) | NWI Cowardin code: EM/ML -> marsh; palustrine FO/SS -> wooded_marsh; estuarine FO/SS -> mangrove |
+| `cover` | polygon | `shrubland`, `woodland`, `woodland_closed` | none | `woodland`: Tree Canopy Cover >= 20 % outside developed land (LANDFIRE EVC 13-15, 22-24); `woodland_closed`: >= 50 %; `shrubland` (dense brush): LANDFIRE EVC shrub cover >= 40 %, outside woodland |
+| `wetland` | polygon | `marsh`, `wooded_marsh`, `mangrove` | `submerged` (1 = water regime F, G, H, L, M, T or V) | NWI Cowardin code: EM/ML -> marsh; palustrine, lacustrine, riverine FO/SS -> wooded_marsh; estuarine FO/SS -> mangrove; a mixed code takes its first vegetated class |
 
-Cover classes are nested: every `woodland_closed` area is also `woodland`, and every `woodland` area is also
-`shrubland`. The style draws shrubland dots, then woodland, then closed woodland on top with opaque fills, so the
-dots show only where there is dense shrub and no woodland. Tapping a forest therefore lists up to three cover
-features.
+Closed woodland lies inside woodland (the style draws it on top). Shrubland lies outside woodland. Inland water
+areas of the pack (lakes, ponds, reservoirs, rivers) are cut out of every polygon except submerged marsh, which the
+style draws translucent over the water.
 
 Edges: each class mask (30 m pixels) is Gaussian-blurred (sigma 1 px) and the 0.5 contour is traced (interpolated, so
 no stair steps); polygons and holes under 1 acre (4,047 m2) are dropped; simplified by 4 m. Water and snow/ice pixels
@@ -22,5 +21,5 @@ no stair steps); polygons and holes under 1 acre (4,047 m2) are dropped; simplif
 
 Thinning: a polygon first appears at the zoom where it covers 64 screen pixels (as `landcover` in the land layer).
 
-Where the pack has this layer, the style hides OSM `forest`, `scrub` and `wetland` land cover (style `overrides` in
-the vegetation fragment); other OSM land cover (grass, rock, ice, sand, farmland, developed) stays.
+Where the pack has this layer, the style hides OSM `forest` and `scrub` land cover (style `overrides` in the
+vegetation fragment). OSM `wetland` stays as a fallback where NWI has no polygon; other OSM land cover stays.

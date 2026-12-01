@@ -23,29 +23,41 @@ VEG_REGIONS = ["greater-yellowstone", "canyon-country", "sierra-tahoe", "south-f
 # ------------------------------------------------------------------------------------------------ rules
 @pytest.mark.parametrize("code,expected", [
     ("PEM1C", ("marsh", 0)), ("PEM1F", ("marsh", 1)), ("PEM1/SS1B", ("marsh", 0)),
-    ("L2EM2H", ("marsh", 1)), ("E2EM1P", ("marsh", 0)), ("E2EM1N", ("marsh", 1)), ("PML", ("marsh", 0)),
+    ("L2EM2H", ("marsh", 1)), ("E2EM1P", ("marsh", 0)), ("E2EM1N", ("marsh", 0)), ("PML", ("marsh", 0)),
+    ("PEM1K", ("marsh", 0)), ("PUB/EM1F", ("marsh", 1)), ("PAB/SS1C", ("wooded_marsh", 0)), ("PFO1/4F", ("wooded_marsh", 1)),
     ("PSS1/EM1C", ("wooded_marsh", 0)), ("PFO1A", ("wooded_marsh", 0)), ("PSS1F", ("wooded_marsh", 1)),
     ("PFO2/3Fh", ("wooded_marsh", 1)),
-    ("E2FO3P", ("mangrove", 0)), ("E2SS3N", ("mangrove", 1)),
+    ("E2FO3P", ("mangrove", 0)), ("E2SS3N", ("mangrove", 0)), ("E2SS3L", ("mangrove", 1)),
     ("PUBH", (None, 0)), ("PABF", (None, 0)), ("R4SBC", (None, 0)), ("L1UBH", (None, 0)), ("", (None, 0)),
 ])
 def test_nwi_class(code, expected):
     assert build.nwi_class(code) == expected
 
 
-def test_cover_masks_rules_and_nesting():
+def test_cover_masks_rules():
     c = build.cfg()["classify"]
-    # columns: canopy 0, 19, 20, 49, 50, 90 over vegetation; then water (EVC 11) with canopy 80; nodata EVC
-    cc = np.array([[0, 19, 20, 49, 50, 90, 80, 80]], dtype=np.uint8)
-    evc = np.array([[229, 230, 150, 150, 150, 150, 11, build.EVC_NODATA]], dtype=np.int16)
+    assert c["shrub_min_cover"] == 40 and c["woodland_min_tcc"] == 20
+    # canopy 0, 19, 20, 49, 50, 90 over vegetation; water (EVC 11); EVC no-data; developed (22, 13); dense shrub
+    # under 20 % canopy; dense shrub under woodland
+    cc = np.array([[0, 19, 20, 49, 50, 90, 80, 80, 80, 80, 10, 30]], dtype=np.uint8)
+    evc = np.array([[239, 240, 150, 150, 150, 150, 11, build.EVC_NODATA, 22, 13, 260, 260]], dtype=np.int16)
     m = build.cover_masks(evc, cc, c)
-    assert m["woodland"].tolist() == [[False, False, True, True, True, True, False, False]]
-    assert m["woodland_closed"].tolist() == [[False, False, False, False, True, True, False, False]]
-    # shrub cover 29 % (EVC 229) is sparse; 30 % (230) is dense; woodland is always inside shrubland
-    assert m["shrubland"].tolist() == [[False, True, True, True, True, True, False, False]]
-    assert not (m["woodland_closed"] & ~m["woodland"]).any() and not (m["woodland"] & ~m["shrubland"]).any()
+    assert m["woodland"].tolist() == [[0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1]]
+    assert m["woodland_closed"].tolist() == [[0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0]]
+    # shrub cover 39 % (EVC 239) is not dense brush, 40 % (240) is; shrubland never overlaps woodland
+    assert m["shrubland"].tolist() == [[0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]]
+    assert not (m["woodland_closed"] & ~m["woodland"]).any() and not (m["woodland"] & m["shrubland"]).any()
     # canopy no-data (255) is never woodland
     assert not build.cover_masks(np.array([[150]], np.int16), np.array([[255]], np.uint8), c)["woodland"].any()
+
+
+def test_minus_water_cuts_ponds_and_drops_slivers():
+    wood = gpd.GeoSeries([shapely.box(0, 0, 1000, 1000)], crs=5070)
+    water = gpd.GeoSeries([shapely.box(100, 100, 150, 150), shapely.box(990, -10, 1100, 1100)], crs=5070)
+    out = build.minus_water(wood, water, 4047)
+    assert len(out) == 1 and out.iloc[0].area == pytest.approx(990 * 1000 - 50 * 50)
+    assert len(out.iloc[0].interiors) == 1
+    assert build.minus_water(wood, gpd.GeoSeries([], crs=5070), 4047).iloc[0].area == 1e6
 
 
 def test_grid_is_aligned_to_the_national_30m_grid():
@@ -99,7 +111,7 @@ def test_steps_apply_to_the_us_land_packs_only():
         assert all(s.applies(regions.get(rid)) for s in steps), rid
         assert build.cfg()["nwi_states"][rid]
     assert not any(s.applies(regions.get("bahamas")) for s in steps)
-    assert pipeline.GROUPS.index("vegetation") < pipeline.GROUPS.index("assemble")
+    assert pipeline.GROUPS.index("inland") < pipeline.GROUPS.index("vegetation") < pipeline.GROUPS.index("assemble")
 
 
 # ------------------------------------------------------------------------------------------------ style
@@ -161,7 +173,8 @@ def test_osm_forest_scrub_wetland_give_way_only_where_the_pack_has_vegetation():
     without = gstyle.compose("t", "day", {"land"})
     ids_with = {lyr["id"]: lyr for lyr in with_veg["layers"]}
     ids_without = {lyr["id"]: lyr for lyr in without["layers"]}
-    assert "land-landcover-wetland" in ids_without and "land-landcover-wetland" not in ids_with
+    # OSM wetland stays (fallback where NWI is missing; NWI wetlands draw on top)
+    assert "land-landcover-wetland" in ids_without and "land-landcover-wetland" in ids_with
     assert "filter" not in ids_without["land-landcover"]
     assert ids_with["land-landcover"]["filter"] == _frag()["overrides"]["land-landcover"]["filter"]
     # night palette still applies to the overridden layer
@@ -209,5 +222,5 @@ def test_built_vegetation_layer(region):
         assert srcs[sid]["licence"] and srcs[sid]["edition"], sid
     st = json.loads((paths.PACKS / region / "styles" / "day.json").read_text(encoding="utf-8"))
     assert "vegetation" in st["sources"]
-    assert not [x for x in st["layers"] if x["id"] == "land-landcover-wetland"]
+    assert [x for x in st["layers"] if x["id"] == "land-landcover"][0].get("filter")
     _ = re

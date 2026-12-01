@@ -61,6 +61,24 @@ VIEWS = {
     "st-z13-mt-whitney": ("sierra-tahoe", 13, 36.578, -118.29, "day", "standard"),
     "st-z11-lake-tahoe+boat": ("sierra-tahoe", 11, 39.09, -120.03, "day", "full"),
     "st-z15-emerald-bay+imgp": ("sierra-tahoe", 15, 38.952, -120.10, "day", "full"),
+    # Phase 4 (decision 0030): vegetation and wetland symbols; one forested, one marsh, one dry view per pack.
+    # Quad comparisons for veg-gy-z13-oxbow and veg-cc-z13-windows: docs/screenshots/quad-*.png
+    "veg-gy-z13-oxbow": ("greater-yellowstone", 13, 43.855, -110.57, "day", "standard"),
+    "veg-gy-z13-oxbow-night": ("greater-yellowstone", 13, 43.855, -110.57, "night", "standard"),
+    "veg-gy-z15-oxbow": ("greater-yellowstone", 15, 43.857, -110.555, "day", "standard"),
+    "veg-gy-z11-jackson-hole": ("greater-yellowstone", 11, 43.80, -110.65, "day", "standard"),
+    "veg-gy-z13-teton-pass": ("greater-yellowstone", 13, 43.50, -110.95, "day", "standard"),
+    "veg-gy-z12-green-river-basin": ("greater-yellowstone", 12, 42.85, -109.75, "day", "standard"),
+    "veg-cc-z13-windows": ("canyon-country", 13, 38.69, -109.56, "day", "standard"),
+    "veg-cc-z13-kaibab": ("canyon-country", 13, 36.40, -112.10, "day", "standard"),
+    "veg-cc-z13-fish-lake": ("canyon-country", 13, 38.55, -111.72, "day", "standard"),
+    "veg-st-z13-yosemite-valley": ("sierra-tahoe", 13, 37.735, -119.57, "day", "standard"),
+    "veg-st-z14-upper-truckee-marsh": ("sierra-tahoe", 14, 38.935, -119.995, "day", "standard"),
+    "veg-st-z12-owens-valley": ("sierra-tahoe", 12, 37.20, -118.35, "day", "standard"),
+    "veg-st-z13-yosemite-valley-night": ("sierra-tahoe", 13, 37.735, -119.57, "night", "standard"),
+    "veg-sf-z14-flamingo-mangrove": ("south-florida", 14, 25.19, -80.84, "day", "standard"),
+    "veg-sf-z13-shark-valley": ("south-florida", 13, 25.75, -80.77, "day", "standard"),
+    "veg-sf-z13-long-pine-key": ("south-florida", 13, 25.40, -80.66, "day", "standard"),
 }
 
 

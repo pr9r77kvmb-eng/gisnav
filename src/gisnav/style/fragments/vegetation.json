@@ -4,7 +4,7 @@
   "vegetation": {
    "type": "vector",
    "url": "pmtiles://{PACK}/tiles/vegetation.pmtiles",
-   "attribution": "Woodland: USDA Forest Service Tree Canopy Cover 2025; shrubland: LANDFIRE 2025 EVC; wetlands: USFWS National Wetlands Inventory (public domain)"
+   "attribution": "Woodland: USDA Forest Service NLCD Tree Canopy Cover v2025-6; dense brush: LANDFIRE 2025 EVC; wetlands: USFWS National Wetlands Inventory"
   }
  },
  "overrides": {
@@ -19,19 +19,74 @@
      ],
      [
       "forest",
-      "scrub",
-      "wetland"
+      "scrub"
      ],
      true,
      false
     ]
    ]
-  },
-  "land-landcover-wetland": null
+  }
  },
  "layers": [
   {
    "id": "veg-shrubland",
+   "type": "fill",
+   "source": "vegetation",
+   "source-layer": "cover",
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "shrubland"
+   ],
+   "metadata": {
+    "gisnav:order": 302,
+    "gisnav:group": "land cover",
+    "gisnav:display": "base",
+    "gisnav:legend": [
+     {
+      "label": "Woodland, open canopy 20-50 %",
+      "color": "#cfe8ae"
+     },
+     {
+      "label": "Woodland, closed canopy 50 % and over",
+      "color": "#bcdd95"
+     },
+     {
+      "label": "Dense brush (green dots)",
+      "color": "#e2efcf"
+     },
+     {
+      "label": "Marsh or swamp (blue tufts)",
+      "color": "#3f86c8"
+     },
+     {
+      "label": "Submerged marsh (tufts on blue)",
+      "color": "#ddeef5"
+     },
+     {
+      "label": "Wooded marsh or swamp (tufts on green)",
+      "color": "#cfe8ae"
+     },
+     {
+      "label": "Mangrove (blue sprigs on green)",
+      "color": "#d4eac4"
+     },
+     {
+      "label": "Orchard, vineyard (dot and square grids)",
+      "color": "#8fbf6a"
+     }
+    ]
+   },
+   "paint": {
+    "fill-color": "#e2efcf",
+    "fill-antialias": false
+   }
+  },
+  {
+   "id": "veg-shrubland-dots",
    "type": "fill",
    "source": "vegetation",
    "source-layer": "cover",
@@ -47,33 +102,7 @@
    "metadata": {
     "gisnav:order": 302,
     "gisnav:group": "land cover",
-    "gisnav:display": "standard",
-    "gisnav:legend": [
-     {
-      "label": "Woodland, open canopy 20-50 %",
-      "color": "#cfe8ae"
-     },
-     {
-      "label": "Woodland, closed canopy 50 % and over",
-      "color": "#bcdd95"
-     },
-     {
-      "label": "Shrubland (green dots)",
-      "color": "#8fbf6a"
-     },
-     {
-      "label": "Marsh or swamp (blue tufts); on blue: submerged",
-      "color": "#3f86c8"
-     },
-     {
-      "label": "Wooded marsh or swamp (tufts on green)",
-      "color": "#cfe6d9"
-     },
-     {
-      "label": "Orchard, vineyard (dot and square grids)",
-      "color": "#8fbf6a"
-     }
-    ]
+    "gisnav:display": "standard"
    },
    "paint": {
     "fill-pattern": "veg-shrub",
@@ -169,7 +198,7 @@
        ],
        1
       ],
-      "#ddeef5",
+      "#8fbde6",
       "#f3f8f7"
      ],
      "wooded_marsh",
@@ -193,7 +222,34 @@
      "#d4eac4",
      "#f3f8f7"
     ],
-    "fill-antialias": false
+    "fill-antialias": false,
+    "fill-opacity": [
+     "case",
+     [
+      "all",
+      [
+       "==",
+       [
+        "get",
+        "class"
+       ],
+       "marsh"
+      ],
+      [
+       "==",
+       [
+        "to-number",
+        [
+         "get",
+         "submerged"
+        ]
+       ],
+       1
+      ]
+     ],
+     0.35,
+     1
+    ]
    }
   },
   {
@@ -236,6 +292,9 @@
  ],
  "night": {
   "veg-shrubland": {
+   "fill-color": "#182219"
+  },
+  "veg-shrubland-dots": {
    "fill-pattern": "veg-shrub-night",
    "fill-opacity": 0.6
   },
@@ -266,7 +325,7 @@
       ],
       1
      ],
-     "#16252e",
+     "#2c5a80",
      "#141c1e"
     ],
     "wooded_marsh",
