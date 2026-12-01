@@ -96,7 +96,7 @@ Without this step the profile is installed but Safari still warns, and the Pages
 1. Safari: open **https://pr9r77kvmb-eng.github.io/gisnav/**. A first run says "No packs on this device yet".
 2. Share button > **Add to Home Screen** > Add. Open **gisnav** from the Home Screen icon and do the rest there (the
    Home Screen app has its own storage, separate from Safari tabs).
-3. Tap **Layers** > **Storage**. Check "Persisted": iOS may answer **no** at first; it may change to yes after the app
+3. Tap **Menu** > **Storage**. Check "Persisted": iOS may answer **no** at first; it may change to yes after the app
    has been used for a while. Tap **Ask again** after a pack is stored.
 4. Get a pack, one of:
    - **From the laptop** (same Wi-Fi, server running as in B): in "Download from a pack server" type
@@ -114,8 +114,8 @@ Without this step the profile is installed but Safari still warns, and the Pages
 2. Swipe gisnav away (force quit). Open it again from the Home Screen icon.
 3. Pan and zoom at every zoom level, from the whole region down to the closest zoom, over:
    Key Largo, Biscayne Bay, Key West, the Dry Tortugas.
-4. Tap **GPS** (top left, under Layers): the blue dot appears (outdoors or near a window).
-5. Layers > Storage > **Verify** next to the pack: it should say "OK".
+4. Tap **Menu** > **GPS**: the blue dot appears (outdoors or near a window).
+5. Menu > Storage > **Verify** next to the pack: it should say "OK".
 6. Record, and send it to the main session:
 
    | item | result |
@@ -146,11 +146,11 @@ itself is this test.
 Recording works only while gisnav is open on screen: iOS stops a web app's position when the phone locks or another
 app is in front. That time is drawn as a thin dashed line, never as a path taken.
 
-1. Outdoors, GPS on. Tap **Rec** (under GPS): it turns red ("● Rec"). Walk or drive for about 5 minutes.
+1. Outdoors, GPS on. Tap **Menu** > **Rec**: it turns red ("● Rec") and the Menu button shows a red dot. Walk or drive for about 5 minutes.
 2. Lock the phone for 2 minutes while moving, then unlock and reopen gisnav: Rec is still red, and the locked time is
    a thin dashed line.
 3. Force quit gisnav while Rec is on, reopen it: the same track continues.
-4. Tap **Rec** to stop. **Tracks**: the track shows distance (nm), duration and points. Rename it, change its colour,
+4. Tap **Menu** > **Rec** to stop. **Route** > **Tracks**: the track shows distance (nm), duration and points. Rename it, change its colour,
    tap **Hide all past tracks**, then show it again. Force quit and reopen: the hidden/shown state stays.
 5. **GPX** (or **Share GPX**): save the file to Files and open it, or AirDrop it to the laptop.
 6. Optional: tick **Keep screen awake** and leave the phone untouched for 3 minutes: the screen should stay on.

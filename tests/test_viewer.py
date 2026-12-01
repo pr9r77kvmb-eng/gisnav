@@ -106,6 +106,21 @@ def rendered(page):
 
 
 
+
+def open_tracks(page):
+    """Route panel, Tracks tab (Tracks and Route share one panel since 2026-12-01). The panel opens on Plan, which
+    loads routing/trails.json; the fixture pack has none, so serve the synthetic network (no 404 in the console)."""
+    import json as _json
+    if not getattr(page, "_gisnav_trails", False):
+        g = _json.loads((Path(__file__).parent / "fixtures" / "routing-synthetic.json").read_text(encoding="utf-8"))
+        page.route("**/routing/trails.json",
+                   lambda route: route.fulfill(body=_json.dumps(g["graph"]), content_type="application/json"))
+        page._gisnav_trails = True
+    if page.locator("#routes").is_hidden():
+        page.click("#route")
+    page.click("#tab-tracks")
+    page.wait_for_selector("#tracks:not([hidden])")
+
 def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
     app = serve.create_app(packs_dir=packs)
     with Server(app, *tls_cert) as srv:
@@ -130,11 +145,9 @@ def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
         page.wait_for_timeout(300)
         by = rendered(page)
         assert "fx-lines" not in by and by.get("fx-areas")
-        # Night palette swaps the style.
-        page.click('[data-palette="night"]')
-        page.wait_for_function("document.body.classList.contains('night')")
-        page.wait_for_timeout(500)
-        assert page.evaluate("window.gisnav.map.getPaintProperty('background', 'background-color')") == "#101418"
+        # No night mode (owner, 2026-12-01): no palette switch; the day style is used.
+        assert page.locator("[data-palette]").count() == 0
+        assert page.evaluate("window.gisnav.state.palette") == "day"
         # Tap-to-inspect lists attributes.
         page.select_option("#level", "full")
         page.locator('#layers li[data-group="points"] input').check()
@@ -159,10 +172,31 @@ def test_phone_width_layout(packs, browser):
         page.goto(srv.url + "/?sw=0")
         wait_ready(page)
         assert page.locator("#panel").is_hidden()
+        # On the map: only Menu, Find and Route (owner, 2026-12-01); GPS and Rec live in the Menu.
+        assert page.locator("#panel-toggle").inner_text() == "Menu"
+        assert page.locator("#open-search").is_visible() and page.locator("#route").is_visible()
+        assert page.locator("#gps").is_hidden() and page.locator("#rec").is_hidden()
         page.click("#panel-toggle")
         assert page.locator("#panel").is_visible()
+        assert page.locator("#gps").is_visible() and page.locator("#rec").is_visible()
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
+        # No page zoom from the menus: 16 px fields (no iOS focus zoom), no pinch/double-tap on panels.
+        assert page.evaluate("getComputedStyle(document.getElementById('pack')).fontSize") == "16px"
+        assert "maximum-scale=1" in page.get_attribute('meta[name="viewport"]', "content")
+        assert page.evaluate("getComputedStyle(document.getElementById('panel')).touchAction") == "pan-y"
+        page.screenshot(path=str(SCREENSHOT.with_name("viewer-check-phone-menu.png")))
+        # Route opens one sheet with Plan and Tracks tabs, and closes the Menu sheet (both are bottom sheets).
+        page.click("#route")
+        assert page.locator("#routes").is_visible() and page.locator("#panel").is_hidden()
+        assert page.locator("#plan").is_visible() and page.locator("#tracks").is_hidden()
+        page.click("#tab-tracks")
+        assert page.locator("#tracks").is_visible() and page.locator("#plan").is_hidden()
+        assert page.evaluate("window.gisnav.plan.active()") is False      # map taps do not add points on Tracks
+        page.click("#close-routes")
+        assert page.locator("#routes").is_hidden()
         page.screenshot(path=str(SCREENSHOT.with_name("viewer-check-phone.png")))
+        # Opening Route asks for routing/trails.json, which this fixture pack does not have (404, handled).
+        errors = [e for e in errors if "404" not in e]
         assert not errors, errors
         ctx.close()
 
@@ -567,13 +601,10 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
         page.locator('#layers li[data-group="lines"] input').uncheck()      # any layer-list change re-sorts
         page.locator('#layers li[data-group="lines"] input').check()
         check_order()
-        page.click('[data-palette="night"]')                                 # a style reload re-adds them
-        page.wait_for_function("document.body.classList.contains('night')")
+        page.evaluate("window.gisnav.loadStyle()")                           # a style reload re-adds them
         page.wait_for_function("!!window.gisnav.map.getLayer('gisnav-track-line')")
         check_order()
         assert len(track_features(page)) == 3
-        page.click('[data-palette="day"]')
-        page.wait_for_function("!document.body.classList.contains('night')")
 
         # Close and reopen while recording: the same track resumes.
         page.reload()
@@ -597,7 +628,7 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
         page.wait_for_function("window.gisnav.tracks._state.active === null")
         page.evaluate("""async () => { const T = window.gisnav.tracks;
             for (const r of await T.listTracks()) if (r.id !== %d) await T.deleteTrack(r.id); }""" % st["active"])
-        page.click("#open-tracks")
+        open_tracks(page)
         li = page.locator("#tr-list li[data-track]")
         li.first.wait_for()
         assert li.count() == 1
@@ -614,7 +645,7 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
         wait_ready(page)
         page.wait_for_timeout(500)
         assert track_features(page) == []
-        page.click("#open-tracks")
+        open_tracks(page)
         row = page.locator("#tr-list li[data-track]").first
         row.wait_for()
         assert row.locator('[data-act="name"]').input_value() == "Biscayne <test>"
@@ -628,7 +659,7 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
         assert by.get("gisnav-track-line") and by.get("gisnav-track-gap"), by
         page.screenshot(path=str(SCREENSHOT.with_name("viewer-check-tracks.png")))
         # GPX: one trkseg per solid run (split at the gap), every point, the new name.
-        page.click("#open-tracks")
+        open_tracks(page)
         row = page.locator("#tr-list li[data-track]").first
         with page.expect_download() as dl:
             row.locator('[data-act="gpx"]').click()
@@ -814,9 +845,9 @@ def test_route_planner_follows_trails_and_matches_scipy(packs, browser, tmp_path
         # save as track -> listed with the planned distance
         page.click("#pl-save")
         page.wait_for_function("document.querySelector('#status').innerText.includes('Saved')")
-        page.click("#open-tracks")
+        open_tracks(page)
         page.wait_for_function("document.querySelector('#tr-list').innerText.includes('planned route')")
-        page.click("#close-tracks")
+        page.click("#close-routes")
         # reload: the plan comes back when Route is opened again
         page.reload()
         wait_ready(page)
@@ -1022,7 +1053,7 @@ def test_tracks_record_tide_samples_and_gpx(browser, tmp_path):
             assert s["station"] == "A1" and s["name"] == "Alpha Marina" and s["distance_m"] < 200
             assert abs(s["h_m"] - h) < 0.0011 and s["trend"] == trend, (s, h, trend)
         assert not rec["tide"].get("outside")
-        page.click("#open-tracks")
+        open_tracks(page)
         row = page.locator("#tr-list li[data-track]").first
         row.wait_for()
         txt = row.locator("[data-tide]").inner_text()

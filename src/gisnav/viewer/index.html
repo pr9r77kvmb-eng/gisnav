@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>gisnav</title>
 <meta name="description" content="Offline map packs: charts, topo, trails and imagery on the phone.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,23 +21,18 @@
 <body>
 <div id="map" aria-label="Map"></div>
 
-<button id="panel-toggle" type="button" aria-controls="panel" aria-expanded="false">Layers</button>
-<button id="gps" class="mapbtn" type="button" aria-pressed="false" title="Show my position">GPS</button>
-<button id="rec" class="mapbtn" type="button" aria-pressed="false" title="Start recording a track">Rec</button>
-<button id="open-tracks" class="mapbtn" type="button" aria-controls="tracks">Tracks</button>
+<button id="panel-toggle" type="button" aria-controls="panel" aria-expanded="false">Menu</button>
 <button id="open-search" class="mapbtn" type="button" aria-controls="search">Find</button>
-<button id="route" class="mapbtn" type="button" aria-pressed="false" aria-controls="plan" title="Plan a route along trails">Route</button>
+<button id="route" class="mapbtn" type="button" aria-pressed="false" aria-controls="routes" title="Plan a route; saved tracks">Route</button>
 <aside id="panel" hidden>
+  <div class="row btns">
+    <button id="gps" type="button" aria-pressed="false" title="Show my position">GPS</button>
+    <button id="rec" type="button" aria-pressed="false" title="Start recording a track">Rec</button>
+    <button id="centre" type="button" title="Centre on position">Centre on me</button>
+  </div>
   <div class="row">
     <label for="pack">Pack</label>
     <select id="pack"></select>
-  </div>
-  <div class="row">
-    <span class="lbl">Palette</span>
-    <div class="seg" role="group" aria-label="Palette">
-      <button type="button" data-palette="day" aria-pressed="true">Day</button>
-      <button type="button" data-palette="night" aria-pressed="false">Night</button>
-    </div>
   </div>
   <div class="row">
     <label for="preset">View</label>
@@ -51,8 +46,7 @@
       <option value="full">Full</option>
     </select>
   </div>
-  <div class="row">
-    <button id="centre" type="button" title="Centre on position">Centre on me</button>
+  <div class="row btns">
     <button id="open-storage" type="button">Storage</button>
   </div>
   <div id="posinfo" class="small" aria-live="polite"></div>
@@ -89,37 +83,43 @@
   <ul id="sr-list"></ul>
 </section>
 
-<section id="tracks" hidden aria-labelledby="tracks-h">
-  <header><h2 id="tracks-h">Tracks</h2><button id="close-tracks" type="button" aria-label="Close tracks">Close</button></header>
-  <p class="small">Recording works while gisnav is open on screen. When the phone locks or another app is in front,
-    iOS stops the position; that time shows as a thin dashed line.</p>
-  <div class="row">
-    <button id="tr-hide-all" type="button">Hide all past tracks</button>
-    <label class="check"><input id="tr-wake" type="checkbox"> Keep screen awake</label>
+<section id="routes" hidden aria-label="Route and tracks">
+  <header>
+    <div class="seg" role="tablist" aria-label="Route or tracks">
+      <button id="tab-plan" type="button" role="tab" aria-selected="true" aria-controls="plan">Plan</button>
+      <button id="tab-tracks" type="button" role="tab" aria-selected="false" aria-controls="tracks">Tracks</button>
+    </div>
+    <button id="close-routes" type="button" aria-label="Close route and tracks">Close</button>
+  </header>
+  <div id="plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+    <div id="pl-modes" class="row" hidden>
+      <button id="pl-land" type="button" aria-pressed="true">Land</button>
+      <button id="pl-water" type="button" aria-pressed="false">Water</button>
+      <label id="pl-depth-l" hidden>Min depth <input id="pl-depth" type="range" min="3" max="16" step="1" value="4">
+        <output id="pl-depth-v" for="pl-depth">4 ft</output></label>
+    </div>
+    <p id="pl-stats" aria-live="polite"></p>
+    <p id="pl-tide" class="small"></p>
+    <p id="pl-legs" class="small"></p>
+    <p id="pl-note" class="small"></p>
+    <div class="row">
+      <button id="pl-undo" type="button">Undo</button>
+      <button id="pl-clear" type="button">Clear</button>
+      <button id="pl-save" type="button">Save as track</button>
+      <button id="pl-gpx" type="button">GPX</button>
+    </div>
+    <p id="pl-help" class="small">Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way;
+      grey points are off the network and join with a straight dashed line.</p>
   </div>
-  <ul id="tr-list"></ul>
-</section>
-
-<section id="plan" hidden aria-labelledby="plan-h">
-  <header><h2 id="plan-h">Route</h2><button id="close-plan" type="button" aria-label="Stop planning">Done</button></header>
-  <div id="pl-modes" class="row" hidden>
-    <button id="pl-land" type="button" aria-pressed="true">Land</button>
-    <button id="pl-water" type="button" aria-pressed="false">Water</button>
-    <label id="pl-depth-l" hidden>Min depth <input id="pl-depth" type="range" min="3" max="16" step="1" value="4">
-      <output id="pl-depth-v" for="pl-depth">4 ft</output></label>
+  <div id="tracks" role="tabpanel" aria-labelledby="tab-tracks" hidden>
+    <p class="small">Recording (Menu &gt; Rec) works while gisnav is open on screen. When the phone locks or another app
+      is in front, iOS stops the position; that time shows as a thin dashed line.</p>
+    <div class="row">
+      <button id="tr-hide-all" type="button">Hide all past tracks</button>
+      <label class="check"><input id="tr-wake" type="checkbox"> Keep screen awake</label>
+    </div>
+    <ul id="tr-list"></ul>
   </div>
-  <p id="pl-stats" aria-live="polite"></p>
-  <p id="pl-tide" class="small"></p>
-  <p id="pl-legs" class="small"></p>
-  <p id="pl-note" class="small"></p>
-  <div class="row">
-    <button id="pl-undo" type="button">Undo</button>
-    <button id="pl-clear" type="button">Clear</button>
-    <button id="pl-save" type="button">Save as track</button>
-    <button id="pl-gpx" type="button">GPX</button>
-  </div>
-  <p id="pl-help" class="small">Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way;
-    grey points are off the network and join with a straight dashed line.</p>
 </section>
 
 <div id="packmsg" role="alertdialog" aria-live="assertive" hidden></div>

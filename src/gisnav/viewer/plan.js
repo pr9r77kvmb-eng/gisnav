@@ -411,8 +411,7 @@ function renderTide(n) {
 export async function setOn(on) {
   P.on = on;
   const $ = ctx.$;
-  $('route').setAttribute('aria-pressed', String(on));
-  $('plan').hidden = !on;
+  $('plan').hidden = !on;          // the Plan tab of the Route panel (app.js opens and closes the panel)
   document.body.classList.toggle('planning', on);
   if (on && waterOn()) {
     await restore();
@@ -463,8 +462,6 @@ export async function init(c) {
   const { map, $ } = c;
   map.on('style.load', () => { ensureLayers(); render(); });
   ensureLayers();
-  $('route').addEventListener('click', () => setOn(!P.on));
-  $('close-plan').addEventListener('click', () => setOn(false));
   $('pl-undo').addEventListener('click', undo);
   $('pl-land').addEventListener('click', () => setMode('land'));
   $('pl-water').addEventListener('click', () => setMode('water'));

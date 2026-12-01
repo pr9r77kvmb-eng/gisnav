@@ -47,3 +47,12 @@ apps when the screen locks or another app is in front, and web apps cannot track
 - Tracks live only on the device that recorded them; GPX export is the way to keep or move one. Deleting the Home
   Screen app deletes its tracks.
 - Not verified on an iPhone yet: wake lock and GPX download/share in a Home Screen app (docs/iphone-setup.md H).
+
+## Owner ruling 2026-12-01: one menu, no night mode
+- The map shows three buttons: Menu, Find and Route. The Menu (formerly "Layers") holds GPS, Rec, Centre on me,
+  pack, view, detail, Storage and the layer list. While recording, the Menu button carries a red dot.
+- Route opens one panel with two tabs, Plan and Tracks (the former Tracks sheet). Map taps add route points only on
+  the Plan tab. The panel opens on Plan.
+- No night mode: the viewer always uses the day style and light panels; the pipeline stops writing night styles.
+- No page zoom from the menus: 16 px form fields, `maximum-scale=1`, and no pinch or double-tap zoom on the panels.
+  The map keeps pinch, double-tap and the + / - buttons.

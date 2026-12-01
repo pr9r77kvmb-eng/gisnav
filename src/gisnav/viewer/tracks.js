@@ -285,11 +285,10 @@ function ensureLayers() {
   try {
     if (!map.getSource(SRC)) map.addSource(SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   } catch (e) { return; }   // the style is still loading; style.load calls again
-  const night = document.body.classList.contains('night');
   const add = (l) => { if (!map.getLayer(l.id)) map.addLayer({ ...l, source: SRC, metadata: { 'gisnav:group': 'tracks' } }); };
   add({ id: 'gisnav-track-casing', type: 'line', filter: ['!', ['get', 'gap']],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': night ? '#000000' : '#ffffff', 'line-opacity': night ? 0.5 : 0.75,
+        paint: { 'line-color': '#ffffff', 'line-opacity': 0.75,
                  'line-width': ['interpolate', ['linear'], ['zoom'], 8, 4, 16, 7] } });
   add({ id: 'gisnav-track-line', type: 'line', filter: ['!', ['get', 'gap']],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
@@ -375,7 +374,10 @@ function renderButton() {
   b.setAttribute('aria-pressed', String(!!T.active));
   b.textContent = T.active ? '● Rec' : 'Rec';
   b.title = T.active ? `Recording "${T.active.name}": tap to stop` : 'Start recording a track';
+  ctx.$('panel-toggle').classList.toggle('recording', !!T.active);   // Rec sits in the menu: show it on the Menu button
 }
+
+export const show = () => renderList();   // the Tracks tab of the Route panel was opened
 
 async function renderList() {
   const $ = ctx.$;
@@ -419,7 +421,7 @@ async function renderList() {
       if (!r.visible) { r.visible = true; await save(); await reloadPast(); }
       let w = 180, s = 90, e = -180, n = -90;
       for (const p of pts) { w = Math.min(w, p.lon); e = Math.max(e, p.lon); s = Math.min(s, p.lat); n = Math.max(n, p.lat); }
-      ctx.$('tracks').hidden = true;
+      if (ctx.closeRoutes) ctx.closeRoutes();   // show the map, not the panel
       ctx.map.fitBounds([[w, s], [e, n]], { padding: 60, maxZoom: 16, animate: false });
     });
     li.querySelector('[data-act="gpx"]').addEventListener('click', () => exportGpx(r, false));
@@ -451,8 +453,6 @@ export async function init(c) {
   map.on('style.load', ensureLayers);
   ensureLayers();
   $('rec').addEventListener('click', () => setTracking(!T.active).catch((e) => c.status('Tracking: ' + e.message, 6000)));
-  $('open-tracks').addEventListener('click', () => { $('tracks').hidden = false; renderList(); });
-  $('close-tracks').addEventListener('click', () => { $('tracks').hidden = true; });
   $('tr-hide-all').addEventListener('click', hideAllPast);
   $('tr-wake').addEventListener('change', (e) => setWake(e.target.checked));
   if (localStorage.getItem('gisnav:wake') === '1') setWake(true);

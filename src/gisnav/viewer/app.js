@@ -21,7 +21,7 @@ maplibregl.addProtocol('pmtiles', protocol.tile);
 const state = {
   packs: [],           // [{id, name, pack_version, total_bytes, where: 'device'|'server', record?}]
   packId: null, packWhere: null, manifest: null, packUrl: null,
-  palette: params.get('palette') || pref('palette') || 'day',
+  palette: 'day',      // night mode removed from the viewer (owner, 2026-12-01)
   level: params.get('level') || pref('level') || 'standard',
   layers: [],          // [{id, order, group, display, idx}] in the pack's style order
   groups: [],          // group names, index 0 = top of the list = drawn on top within a band
@@ -73,7 +73,7 @@ map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-ri
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-window.gisnav = { map, state, store, packio, tracks, plan, tides };
+window.gisnav = { map, state, store, packio, tracks, plan, tides, loadStyle: () => loadStyle() };
 
 // Glyphs, sprites and other small pack files of an on-device pack: gisnavpack://<pack id>/<path>.
 maplibregl.addProtocol('gisnavpack', async (p) => {
@@ -271,8 +271,6 @@ async function loadStyle() {
   delete style.center; delete style.zoom; delete style.bearing; delete style.pitch;
   readLayers(style);
   arrange(style);
-  document.body.classList.toggle('night', state.palette === 'night');
-  for (const b of document.querySelectorAll('[data-palette]')) b.setAttribute('aria-pressed', String(b.dataset.palette === state.palette));
   $('level').value = state.level;
   $('pack').value = `${state.packWhere}:${state.packId}`;
   map.setStyle(style, { diff: false });
@@ -835,11 +833,13 @@ $('close-storage').addEventListener('click', closeStorage);
 
 // ----------------------------------------------------------------------------------------------- UI wiring
 
-$('panel-toggle').addEventListener('click', () => {
-  const p = $('panel');
-  p.hidden = !p.hidden;
-  $('panel-toggle').setAttribute('aria-expanded', String(!p.hidden));
-});
+const narrow = () => window.matchMedia('(max-width: 600px)').matches;   // phone: Menu and Route are both bottom sheets
+function openMenu(open) {
+  $('panel').hidden = !open;
+  $('panel-toggle').setAttribute('aria-expanded', String(open));
+  if (open && narrow() && !$('routes').hidden) openRoutes(false);
+}
+$('panel-toggle').addEventListener('click', () => openMenu($('panel').hidden));
 if (window.matchMedia('(min-width: 601px)').matches) { $('panel').hidden = false; $('panel-toggle').setAttribute('aria-expanded', 'true'); }
 $('pack').addEventListener('change', (e) => {
   const [where, ...rest] = e.target.value.split(':');
@@ -847,14 +847,30 @@ $('pack').addEventListener('change', (e) => {
 });
 $('preset').addEventListener('change', (e) => applyPreset(e.target.value));
 $('level').addEventListener('change', (e) => { state.level = e.target.value; pref('level', state.level); applyToMap(); });
-for (const b of document.querySelectorAll('[data-palette]')) {
-  b.addEventListener('click', () => {
-    if (state.palette === b.dataset.palette) return;
-    state.palette = b.dataset.palette;
-    pref('palette', state.palette);
-    loadStyle().catch((err) => status(err.message));
-  });
+
+// Route panel: one panel, two tabs. Map taps add route points only while the Plan tab is open.
+function routesTab(tab) {
+  $('tab-plan').setAttribute('aria-selected', String(tab === 'plan'));
+  $('tab-tracks').setAttribute('aria-selected', String(tab === 'tracks'));
+  $('tracks').hidden = tab !== 'tracks';
+  if (tab === 'tracks') tracks.show().catch((e) => status('Tracks: ' + e.message, 6000));
+  plan.setOn(tab === 'plan').catch((e) => status('Route: ' + e.message, 6000));
 }
+function openRoutes(open) {
+  if (open && narrow() && !$('panel').hidden) openMenu(false);
+  $('routes').hidden = !open;
+  $('route').setAttribute('aria-pressed', String(open));
+  if (open) routesTab('plan');
+  else { $('tracks').hidden = true; plan.setOn(false).catch(() => {}); }
+}
+$('route').addEventListener('click', () => openRoutes($('routes').hidden));
+$('close-routes').addEventListener('click', () => openRoutes(false));
+$('tab-plan').addEventListener('click', () => routesTab('plan'));
+$('tab-tracks').addEventListener('click', () => routesTab('tracks'));
+
+// No page zoom: only the map zooms. iOS ignores user-scalable=no for pinches, so stop its gesture events too
+// (MapLibre zooms from touch events, which this leaves alone).
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault());
 $('gps').addEventListener('click', () => (pos.on ? stopGps() : startGps()));
 $('centre').addEventListener('click', () => {
   if (own.fix) map.easeTo({ center: [own.fix.lon, own.fix.lat], zoom: Math.max(map.getZoom(), 13) });
@@ -879,7 +895,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && params.get('sw') !
     });
   }).catch((e) => console.warn('service worker:', e.message));
 }
-tracks.init({ map, pos, startGps, stopGps, status, $, tides: packTides }).catch((e) => status('Tracks: ' + e.message, 6000));
+tracks.init({ map, pos, startGps, stopGps, status, $, tides: packTides, closeRoutes: () => openRoutes(false) }).catch((e) => status('Tracks: ' + e.message, 6000));
 plan.init({ map, $, status, packText, packArchive, tides: packTides, manifest: () => state.manifest, saveRoute: tracks.saveRoute,
             download: tracks.download })
   .catch((e) => status('Route: ' + e.message, 6000));

@@ -5,16 +5,14 @@
   --panel-border: #c8c8c8;
   --accent: #1d5fa8;
 }
-body.night {
-  --panel-bg: rgba(18, 22, 26, 0.96);
-  --panel-fg: #c9c0b0;
-  --panel-border: #3a3f44;
-  --accent: #b07030;
-}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #f2efe6;
-  font: 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-body.night { background: #101418; }
+  font: 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* No page zoom from the menus (owner, 2026-12-01): no double-tap or pinch zoom on panels, and 16 px text fields so
+   iOS does not zoom in when one gets focus. The map canvas keeps its own gestures. */
+#panel, #storage, #search, #routes, #packmsg { touch-action: pan-y; }
+input, select, textarea { font-size: 16px !important; }
 
 #map { position: absolute; inset: 0; }
 
@@ -35,18 +33,22 @@ body.night { background: #101418; }
 .row > label, .row > .lbl { width: 62px; flex: none; font-weight: 600; }
 .row select { flex: 1; min-width: 0; min-height: 34px; font: inherit; color: inherit; background: transparent;
   border: 1px solid var(--panel-border); border-radius: 5px; }
-body.night .row select option { background: #12161a; }
 button { cursor: pointer; }
 .seg { display: flex; flex: 1; }
-.seg button, #centre, #open-storage, #layers button {
+.seg button, #panel .btns button, #layers button {
   font: inherit; color: inherit; background: transparent; border: 1px solid var(--panel-border);
   min-height: 34px; padding: 0 10px;
 }
 .seg button { flex: 1; }
 .seg button:first-child { border-radius: 5px 0 0 5px; }
 .seg button:last-child { border-radius: 0 5px 5px 0; border-left: none; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
-#centre, #open-storage { border-radius: 5px; }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+#panel .btns { flex-wrap: wrap; }
+#panel .btns button { border-radius: 5px; min-height: 40px; min-width: 56px; font-weight: 600; }
+#panel .btns button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+#panel #rec[aria-pressed="true"] { background: #c62828; border-color: #c62828; }
+#panel-toggle.recording { border-color: #c62828; box-shadow: inset 4px 0 0 #c62828; }
+#panel-toggle.recording::after { content: " CF"; color: #c62828; }
 .small { font-size: 12px; opacity: 0.8; }
 #posinfo { min-height: 1em; }
 #layers { list-style: none; margin: 0; padding: 0; }
@@ -70,8 +72,6 @@ button { cursor: pointer; }
 
 /* Inspect popup */
 .maplibregl-popup-content { max-height: 50vh; overflow: auto; padding: 8px 10px; font-size: 12px; }
-body.night .maplibregl-popup-content { background: #1b2026; color: #d0c8b8; }
-body.night .maplibregl-popup-tip { border-top-color: #1b2026; border-bottom-color: #1b2026; }
 .inspect h3 { font-size: 12px; margin: 6px 0 2px; }
 .inspect h3:first-child { margin-top: 0; }
 .inspect table { border-collapse: collapse; }
@@ -89,26 +89,19 @@ body.night .maplibregl-popup-tip { border-top-color: #1b2026; border-bottom-colo
 .acc { border-radius: 50%; background: rgba(26,115,232,.15); border: 1px solid rgba(26,115,232,.5);
   pointer-events: none; }
 
-/* Map buttons (GPS, tracking) under the Layers button */
+/* Map buttons: only Find and Route sit on the map (everything else is in the Menu) */
 .mapbtn {
   position: fixed; z-index: 900; left: 10px; min-height: 40px; min-width: 52px; padding: 8px 10px;
   border-radius: 6px; border: 1px solid var(--panel-border); background: var(--panel-bg); color: var(--panel-fg);
   font: inherit; font-weight: 600;
 }
-#gps { top: calc(var(--top) + 58px); }
-#rec { top: calc(var(--top) + 106px); }
-#open-tracks { top: calc(var(--top) + 154px); }
-#open-search { top: calc(var(--top) + 202px); }
-#route { top: calc(var(--top) + 250px); }
+#open-search { top: calc(var(--top) + 58px); }
+#route { top: calc(var(--top) + 106px); }
 .mapbtn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
-#rec[aria-pressed="true"] { background: #c62828; border-color: #c62828; }
 @media (min-width: 601px) {
-  #gps, #rec, #open-tracks, #open-search, #route { left: auto; right: 10px; }
-  #gps { top: calc(var(--top) + 90px); }
-  #rec { top: calc(var(--top) + 138px); }
-  #open-tracks { top: calc(var(--top) + 186px); }
-  #open-search { top: calc(var(--top) + 234px); }
-  #route { top: calc(var(--top) + 282px); }
+  #open-search, #route { left: auto; right: 10px; }
+  #open-search { top: calc(var(--top) + 90px); }
+  #route { top: calc(var(--top) + 138px); }
 }
 
 /* Storage sheet and pack messages */
@@ -116,7 +109,7 @@ body.night .maplibregl-popup-tip { border-top-color: #1b2026; border-bottom-colo
   position: fixed; z-index: 1000; inset: 0; overflow: auto; padding: calc(var(--top) + 10px) 14px 24px;
   background: var(--panel-bg); color: var(--panel-fg);
 }
-#storage[hidden], #packmsg[hidden], #tracks[hidden], #search[hidden], #plan[hidden] { display: none; }
+#storage[hidden], #packmsg[hidden], #tracks[hidden], #search[hidden], #plan[hidden], #routes[hidden] { display: none; }
 #storage header { display: flex; align-items: center; justify-content: space-between; }
 #storage h2 { margin: 0; font-size: 18px; }
 #storage h3 { font-size: 14px; margin: 16px 0 6px; }
@@ -140,27 +133,11 @@ body.night .maplibregl-popup-tip { border-top-color: #1b2026; border-bottom-colo
   #panel { left: 0; right: 0; width: auto; top: auto; bottom: 0; border-radius: 12px 12px 0 0;
     max-height: 55%; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
-/* Night: no white map controls (attribution, zoom buttons). */
-body.night .maplibregl-ctrl-attrib, body.night .maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(18, 22, 26, 0.85); color: #a8a090; }
-body.night .maplibregl-ctrl-attrib a { color: #c8b898; }
-body.night .maplibregl-ctrl-group { background: #1b2026; }
-body.night .maplibregl-ctrl-group button span { filter: invert(0.8); }
-body.night .maplibregl-ctrl-scale { background: rgba(18, 22, 26, 0.7); color: #c8c0b0; border-color: #c8c0b0; }
 #storage .note { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--accent); }
 
-/* Tracks sheet (tracks.js): same sheet as Storage */
-#tracks {
-  position: fixed; z-index: 1000; inset: 0; overflow: auto; padding: calc(var(--top) + 10px) 14px 24px;
-  background: var(--panel-bg); color: var(--panel-fg);
-}
-#tracks header { display: flex; align-items: center; justify-content: space-between; }
-#tracks h2 { margin: 0; font-size: 18px; }
+/* Tracks tab of the Route panel (tracks.js) */
 #tracks ul { list-style: none; margin: 10px 0 0; padding: 0; }
 #tracks li { padding: 6px 0; border-top: 1px solid var(--panel-border); }
-#tracks .row { flex-wrap: wrap; }
-#tracks button { font: inherit; color: inherit; background: transparent; min-height: 36px; padding: 0 10px;
-  border: 1px solid var(--panel-border); border-radius: 5px; }
-#tracks button:disabled { opacity: 0.45; }
 #tracks input[type="checkbox"] { width: 22px; height: 22px; }
 #tracks input[type="color"] { width: 36px; height: 30px; padding: 0; border: 1px solid var(--panel-border); background: transparent; }
 #tracks input[type="text"] { flex: 1; min-width: 0; min-height: 34px; font: inherit; color: inherit; background: transparent;
@@ -183,24 +160,27 @@ body.night .maplibregl-ctrl-scale { background: rgba(18, 22, 26, 0.7); color: #c
 #sr-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
   padding: 8px 4px; font: inherit; color: inherit; background: transparent; border: none; min-height: 44px; }
 
-/* Route planner (O5, plan.js): a bottom sheet; the map above it stays usable for taps */
-#plan {
-  position: fixed; z-index: 950; left: 0; right: 0; bottom: 0; max-height: 40vh; overflow: auto;
+/* Route panel: Plan (O5, plan.js) and Tracks tabs in one bottom sheet; the map above it stays usable for taps */
+#routes {
+  position: fixed; z-index: 950; left: 0; right: 0; bottom: 0; max-height: 45vh; overflow: auto;
   padding: 8px 14px calc(env(safe-area-inset-bottom) + 10px); background: var(--panel-bg); color: var(--panel-fg);
   border-top: 1px solid var(--panel-border); box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.2);
 }
-#plan header { display: flex; align-items: center; justify-content: space-between; }
-#plan h2 { margin: 0; font-size: 17px; }
-#plan p { margin: 6px 0; }
+#routes header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#routes header .seg { max-width: 240px; }
+#routes p { margin: 6px 0; }
 #pl-stats { font-weight: 600; }
-#plan .row { flex-wrap: wrap; gap: 6px; }
-#plan button { font: inherit; color: inherit; background: transparent; min-height: 40px; padding: 0 12px;
+#routes .row { flex-wrap: wrap; gap: 6px; }
+#routes button { font: inherit; color: inherit; background: transparent; min-height: 40px; padding: 0 12px;
   border: 1px solid var(--panel-border); border-radius: 5px; }
-#plan button:disabled { opacity: 0.45; }
+#routes .seg button:first-child { border-radius: 5px 0 0 5px; }
+#routes .seg button:last-child { border-radius: 0 5px 5px 0; border-left: none; }
+#routes .seg button[aria-selected="true"] { background: #6a1b9a; color: #fff; border-color: #6a1b9a; }
+#routes button:disabled { opacity: 0.45; }
 #route[aria-pressed="true"] { background: #6a1b9a; border-color: #6a1b9a; }
 #plan #pl-modes button[aria-pressed="true"] { background: #6a1b9a; color: #fff; border-color: #6a1b9a; }
 #pl-depth-l { display: flex; align-items: center; gap: 6px; min-height: 40px; }
 #pl-depth { width: 130px; }
 #pl-depth-v { min-width: 3.2em; font-weight: 600; }
 #pl-modes[hidden], #pl-depth-l[hidden] { display: none; }
-@media (min-width: 601px) { #plan { left: auto; right: 10px; bottom: 30px; width: 380px; border-radius: 8px; border: 1px solid var(--panel-border); } }
+@media (min-width: 601px) { #routes { left: auto; right: 10px; bottom: 30px; width: 400px; max-height: 60vh; border-radius: 8px; border: 1px solid var(--panel-border); } }
