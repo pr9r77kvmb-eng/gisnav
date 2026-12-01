@@ -66,36 +66,37 @@ def _polys(g) -> shapely.Geometry:
     return shapely.union_all(out) if out else shapely.Polygon()
 
 
-def _to_m(g):
-    return gpd.GeoSeries([shapely.segmentize(g, 0.01)], crs="EPSG:4326").to_crs(METRIC).iloc[0]
+def _to_m(g, crs=METRIC):
+    return gpd.GeoSeries([shapely.segmentize(g, 0.01)], crs="EPSG:4326").to_crs(crs).iloc[0]
 
 
-def _to_ll(g):
-    return gpd.GeoSeries([g], crs=METRIC).to_crs("EPSG:4326").iloc[0]
+def _to_ll(g, crs=METRIC):
+    return gpd.GeoSeries([g], crs=crs).to_crs("EPSG:4326").iloc[0]
 
 
-def buffer_m(g, metres: float, simplify_m: float = 2.0):
+def buffer_m(g, metres: float, simplify_m: float = 2.0, crs=METRIC):
     if g is None or g.is_empty:
         return shapely.Polygon()
-    m = _to_m(g)
+    m = _to_m(g, crs)
     if simplify_m:
         m = m.simplify(simplify_m)
-    return _to_ll(m.buffer(metres, quad_segs=4))
+    return _to_ll(m.buffer(metres, quad_segs=4), crs)
 
 
-def area_km2(g) -> float:
+def area_km2(g, crs=METRIC) -> float:
     if g is None or g.is_empty:
         return 0.0
-    return _to_m(g).area / 1e6
+    return _to_m(g, crs).area / 1e6
 
 
 def write_mask(path: Path, layers: dict[str, list[tuple[str, shapely.Geometry]]]) -> None:
-    """layers: name -> [(kind, geometry)]; geometries are exploded to polygons."""
+    """layers: name -> [(kind, geometry)]; geometries are exploded to polygons. The six LAYERS are always written
+    (empty when absent); further names (e.g. bahamas `shallow`) are written after them."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp.gpkg")
     if tmp.exists():
         tmp.unlink()
-    for name in LAYERS:
+    for name in LAYERS + [k for k in layers if k not in LAYERS]:
         rows = []
         for kind, g in layers.get(name, []):
             g = _polys(g)
@@ -273,7 +274,13 @@ def build_box_only(ctx: Ctx) -> dict:
 
 
 def build(ctx: Ctx) -> None:
-    stats = build_south_florida(ctx) if ctx.region.id == "south-florida" else build_box_only(ctx)
+    if ctx.region.id == "south-florida":
+        stats = build_south_florida(ctx)
+    elif ctx.region.rules.get("mask") == "osm-coastline":
+        from .coastmask import build_osm_coastline
+        stats = build_osm_coastline(ctx)
+    else:
+        stats = build_box_only(ctx)
     ctx.log(json.dumps(stats.get("area_km2", {}), indent=None)[:400])
     if not ctx.tiny_bbox:
         mark_ready()
@@ -295,10 +302,13 @@ def mark_ready() -> None:
 
 # ---------------------------------------------------------------- must_contain check
 
-def geocode(name: str, region_name: str, viewbox: list[float], bounded: bool = False) -> list:
+COUNTRY = {"bahamas": "bs"}       # Nominatim countrycodes per region; default us
+
+
+def geocode(name: str, region_name: str, viewbox: list[float], bounded: bool = False, country: str = "us") -> list:
     """OSM Nominatim, generic User-Agent, 1 request/s. First unbounded (so a place outside the box shows up as a
     miss), then bounded to the box as a fallback for ambiguous names."""
-    q = urllib.parse.urlencode({"q": name, "format": "jsonv2", "limit": 5, "countrycodes": "us",
+    q = urllib.parse.urlencode({"q": name, "format": "jsonv2", "limit": 5, "countrycodes": country,
                                 "viewbox": ",".join(str(v) for v in viewbox), "bounded": int(bounded)})
     url = f"https://nominatim.openstreetmap.org/search?{q}"
     req = urllib.request.Request(url, headers={"User-Agent": UA})
@@ -325,11 +335,12 @@ def check_must_contain(log=print) -> dict:
                 res[r.id].append(prev)
                 continue
             q = f"{name}, {state[r.id]}" if state.get(r.id) else name
-            hits = geocode(q, r.name, r.box.bbox) or []
+            cc = COUNTRY.get(r.id, "us")
+            hits = geocode(q, r.name, r.box.bbox, country=cc) or []
             inside = [h for h in hits if r.box.contains(float(h["lon"]), float(h["lat"]))]
             how = "unbounded"
             if not inside:
-                hits2 = geocode(q, r.name, r.box.bbox, bounded=True) or []
+                hits2 = geocode(q, r.name, r.box.bbox, bounded=True, country=cc) or []
                 inside = [h for h in hits2 if r.box.contains(float(h["lon"]), float(h["lat"]))
                           and name.lower().split()[0] in h.get("display_name", "").lower()]
                 how = "bounded-to-box fallback (unbounded top hit was outside)" if inside else "miss"
@@ -354,7 +365,13 @@ def _must_contain_step(ctx: Ctx) -> None:
     ctx.log(f"must_contain misses: {r['misses'] or 'none'}")
 
 
+def _coast_step(ctx: Ctx) -> None:
+    from .coast import run
+    run(ctx)
+
+
 STEPS = [
     Step("mask.build", build),
     Step("mask.must_contain", _must_contain_step),
+    Step("mask.coast", _coast_step, regions={"bahamas"}, requires=["mask.build"]),
 ]

@@ -8,7 +8,7 @@ Personal offline map platform for iPhone: land topo, hillshade, trails, campsite
 - **This laptop (Windows)** is the master data store. A Python pipeline builds one *region pack* per area into `packs/<region>/`.
 - **Region pack** = PMTiles (vector + raster/terrain) + GeoPackage features + MapLibre `style.json` + `manifest.json`.
 - **iPhone** receives packs over Wi-Fi from a local server on this laptop (no cloud).
-- **iPhone app** (Swift + MapLibre Native) is built on GitHub's cloud Macs and installed with a free Apple ID via Sideloadly/SideStore. QField is the fallback viewer.
+- **Web viewer** (src/gisnav/viewer, GitHub Pages, packs stored on the phone) is the only supported app (decision 0025). The native iPhone app in `ios/` is frozen and unsupported. QField is the fallback viewer.
 
 ## Test regions
 
@@ -26,8 +26,7 @@ Phase 1 in progress; the item table with every item's status is `docs/phase1-iss
 - a duplicate-band test for chart aids and lines.
 
 Open: the iPhone tests (`docs/iphone-setup.md` G and H), full packs with water imagery (0017), pack hosting on
-GitHub Releases (0014), and the QGIS/QField gate. The native app is re-signed weekly with Sideloadly
-(`docs/ios-build-and-install.md` section 4).
+GitHub Releases (0014), and the QGIS/QField gate.
 
 Quick start (Windows, Git Bash): `. scripts/env.sh`, then `python -m gisnav build --region south-florida --layers all`
 and `python -m gisnav serve` (HTTPS on the LAN; phone setup in `docs/iphone-setup.md`). Tests: `python -m pytest`

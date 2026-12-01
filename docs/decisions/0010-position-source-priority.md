@@ -1,5 +1,6 @@
 # 0010 Position source priority
 Status: ACCEPTED (owner, 2026-11-28)
+Applies to the native app only, frozen by 0025 (2026-11-30).
 Date: 2026-11-28
 
 ## Context

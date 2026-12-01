@@ -81,6 +81,8 @@ Priority: external NMEA (Wi-Fi) > external Bluetooth GNSS > phone GPS. See decis
 
 ## 7. iOS local-network permission (native app)
 
+Native app frozen by 0025 (2026-11-30); the web viewer is the only supported app. Kept for reference.
+
 - Info.plist `NSLocalNetworkUsageDescription` is required; iOS 14+ shows a prompt on first local-network access.
   Without it the connection fails silently. `NSBonjourServices` is needed only if the app browses Bonjour services
   (e.g. to discover `_signalk-ws._tcp` or the LAN pack server); not needed for a typed IP.
@@ -97,6 +99,8 @@ Priority: external NMEA (Wi-Fi) > external Bluetooth GNSS > phone GPS. See decis
 - Free-account sideloading re-signs entitlements; the multicast entitlement cannot be added.
 
 ## 8. How the native app consumes it
+
+Native app frozen by 0025 (2026-11-30); the web viewer is the only supported app. Kept for reference.
 
 Network.framework: `NWConnection(host:port:using:.tcp)` with `receive(minimumIncompleteLength:1,maximumLength:4096)`
 loop, line-buffering to CRLF, auto-reconnect with backoff (`stateUpdateHandler` .failed/.waiting); for UDP unicast

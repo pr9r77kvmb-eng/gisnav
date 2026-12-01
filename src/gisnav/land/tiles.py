@@ -60,7 +60,7 @@ def _write_named(g, path, name, lyr):
     g.to_file(path, layer=name, driver="GPKG", promote_to_multi=KIND[lyr] != "point")
 
 
-def gdal_pmtiles(src: Path, out: Path, conf: dict, description: str, log=print) -> float:
+def gdal_pmtiles(src: Path, out: Path, conf: dict, description: str, log=print, name: str = "land") -> float:
     t = cfg()["tiles"]
     conf_p = src.with_suffix(".conf.json")
     conf_p.write_text(json.dumps(conf), encoding="utf-8")
@@ -73,7 +73,7 @@ def gdal_pmtiles(src: Path, out: Path, conf: dict, description: str, log=print) 
            "-dsco", f"SIMPLIFICATION={t['simplification']}",
            "-dsco", f"SIMPLIFICATION_MAX_ZOOM={t['simplification_maxzoom']}",
            "-dsco", f"MAX_SIZE={t['max_size']}", "-dsco", "MAX_FEATURES=200000",
-           "-dsco", "NAME=land", "-dsco", f"DESCRIPTION={description}", "-dsco", "TYPE=overlay"]
+           "-dsco", f"NAME={name}", "-dsco", f"DESCRIPTION={description}", "-dsco", "TYPE=overlay"]
     t0 = time.time()
     subprocess.run(cmd, check=True)
     dt = time.time() - t0

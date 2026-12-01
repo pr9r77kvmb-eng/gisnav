@@ -140,8 +140,8 @@ def run_extrapolation(ctx: Ctx) -> None:
 
 
 def water_layer(ctx: Ctx) -> None:
-    """Package the finished water-imagery store (decision 0017) into the pack: imagery-lakes (GY) or imagery-shallow
-    (SF). The store itself is built by water.build_full as a detached job; this step never reads NAIP."""
+    """Package the finished water-imagery store (decision 0017) into the pack: imagery-lakes (GY), imagery-shallow
+    (SF), imagery-s2 and imagery-noaa (Bahamas). The store itself is built by water.build_full as a detached job; this step never reads NAIP."""
     from . import water as W
 
     if ctx.tiny_bbox:
@@ -150,6 +150,9 @@ def water_layer(ctx: Ctx) -> None:
     if ctx.region.id == "south-florida":       # aerial (NAIP 2025 + fills, merged) and Sentinel-2: decision 0019
         from . import gapfill as G
         G.package_sf(ctx.region.box.bbox, ctx.log)
+    elif ctx.region.id == "bahamas":           # imagery-s2 and imagery-noaa: decisions 0021, 0022, 0024
+        from . import bahamas as B
+        B.package(ctx.log)
     else:
         W.package(ctx.region.id, ctx.region.box.bbox, ctx.log)
 
@@ -159,5 +162,5 @@ STEPS = [
     Step("imagery.measure", measure_and_pack, requires=["imagery.download"]),
     Step("imagery.shallow", shallow_layer, regions={"south-florida"}, requires=["imagery.measure"]),
     # After imagery.shallow, which would otherwise put the Biscayne demo layer back. always: a new store repackages.
-    Step("imagery.water", water_layer, regions={"south-florida", "greater-yellowstone"}, always=True),
+    Step("imagery.water", water_layer, regions={"south-florida", "greater-yellowstone", "bahamas"}, always=True),
 ]

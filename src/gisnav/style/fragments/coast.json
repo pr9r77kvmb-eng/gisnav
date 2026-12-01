@@ -1,0 +1,101 @@
+{
+ "group": "coast",
+ "sources": {
+  "coast": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/coast.pmtiles",
+   "attribution": "(c) OpenStreetMap contributors; GEBCO Compilation Group (2026) GEBCO 2026 Grid."
+  }
+ },
+ "layers": [
+  {
+   "id": "coast-water",
+   "type": "fill",
+   "source": "coast",
+   "source-layer": "water",
+   "metadata": {
+    "gisnav:order": 100,
+    "gisnav:group": "base",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "fill-color": [
+     "match",
+     [
+      "get",
+      "class"
+     ],
+     "shallow",
+     "#b2cde9",
+     "inland",
+     "#aecbf8",
+     "#f4f8fc"
+    ],
+    "fill-antialias": true
+   }
+  },
+  {
+   "id": "coast-land",
+   "type": "fill",
+   "source": "coast",
+   "source-layer": "land",
+   "metadata": {
+    "gisnav:order": 103,
+    "gisnav:group": "base",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "fill-color": "#efe4c4"
+   }
+  },
+  {
+   "id": "coast-shoreline",
+   "type": "line",
+   "source": "coast",
+   "source-layer": "land",
+   "metadata": {
+    "gisnav:order": 104,
+    "gisnav:group": "base",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "line-color": "#8a8370",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.2,
+     14,
+     1.0
+    ]
+   }
+  }
+ ],
+ "night": {
+  "coast-water": {
+   "fill-color": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    "shallow",
+    "#1d3a5a",
+    "inland",
+    "#14222f",
+    "#26476b"
+   ]
+  },
+  "coast-land": {
+   "fill-color": "#2b2a22"
+  },
+  "coast-shoreline": {
+   "line-color": "#6b6656"
+  }
+ }
+}

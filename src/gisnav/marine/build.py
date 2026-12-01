@@ -183,11 +183,14 @@ def lean(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
 
 
 def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpkg: Path, features_gpkg: Path,
-            log=print, full_gpkg: Path | None = None) -> dict:
+            log=print, full_gpkg: Path | None = None, clip: shapely.Geometry | None = None,
+            tile_exclude: set[str] | frozenset = frozenset()) -> dict:
     """Write the per-zoom-range tiling GeoPackage and the inspect GeoPackages (lean pack copy at features_gpkg,
-    full-attribute full-precision copy at full_gpkg). Returns the layer plan (CONF)."""
+    full-attribute full-precision copy at full_gpkg). Returns the layer plan (CONF).
+    clip: area everything is cut to (default the bbox; Bahamas: marine_clip, decision 0026). tile_exclude: S-57
+    classes kept in the GeoPackages but left out of the tiles (Bahamas: LNDARE, COALNE)."""
     cfg = bands.config()
-    clipbox = shapely.box(*bbox)
+    clipbox = shapely.box(*bbox) if clip is None else clip
     covr = s57.load(all_gpkg, "M_COVR")
     cov = bands.coverage(covr, clipbox)
     cell_cov = bands.cell_coverage(covr, clipbox)
@@ -246,6 +249,8 @@ def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpk
                                         promote_to_multi=False)
             pyogrio.write_dataframe(lean(full), features_gpkg, layer=target, geometry_type="Unknown",
                                     promote_to_multi=False)
+        if cls in tile_exclude:
+            continue
         if cls in hazards:
             hz = shape(cls, fine, dates, of)
             emit(f"{target}__all", target, hz, cfg["tile_minzoom"], cfg["tile_maxzoom"])

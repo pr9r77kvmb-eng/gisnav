@@ -33,6 +33,19 @@ def test_feet_conversion_snaps_noaa_rounded_metres():
     assert symbols.ft(-0.6) == -2 and symbols.ft(None) is None
 
 
+def test_feet_conversion_reads_noaa_truncated_metres():
+    # NOAA truncates feet-compiled values to 0.1 m: these read 1 ft shoal under a nearest-foot snap
+    assert [symbols.ft(m) for m in (3.6, 5.4, 4.5, 6.0, 10.9)] == [12, 18, 15, 20, 36]
+    assert symbols.ft(3.6, 1) == 12.0 and symbols.ft(3.7) == 12 and symbols.ft(3.7, 1) == 12.0   # metric 3.7 still 12
+
+
+def test_feet_conversion_matches_router_rule():
+    from gisnav import waterroute as W
+    for dm in range(-50, 3001):
+        m = dm / 10
+        assert symbols.ft(m) == W.charted_ft(m), m
+
+
 def test_us_lateral_icons_red_right_returning():
     assert symbols.buoy_icon("BOYLAT", "3", "1") == "marine-boy-nun-red"     # red nun = starboard
     assert symbols.buoy_icon("BOYLAT", "4", "2") == "marine-boy-can-green"   # green can = port
@@ -104,6 +117,64 @@ def test_seam_hazard_on_finer_cell_edge_is_kept():
     seam = bands.seam_hazards(raw, fine, cells, clipbox)
     assert list(seam.index) == [0]
 
+
+
+def _cell(name, status="Active", ring=((0, 0), (1, 0), (1, 1), (0, 1))):
+    from gisnav.marine.catalog import Cell
+    return Cell(name=name, lname=name, cscale=45000, status=status, edition="1", update="0", update_date=None,
+                issue_date=None, zip_url="", zip_size=0, coverage=[list(ring)])
+
+
+def test_select_names_fixed_list_fails_on_inactive_or_missing():
+    """Decision 0026: the Bahamas cells are a fixed list; a cancelled or missing cell fails the build."""
+    from gisnav.marine.catalog import select_names
+    cat = [_cell("US4PQ1V0"), _cell("US4PP2Z0", ring=((5, 5), (6, 5), (6, 6), (5, 6))), _cell("US2EC01M", "Cancelled")]
+    assert [c.name for c in select_names(cat, ["US4PP2Z0", "US4PQ1V0"])] == ["US4PP2Z0", "US4PQ1V0"]
+    assert [c.name for c in select_names(cat, ["US4PP2Z0", "US4PQ1V0"], bbox=[0.2, 0.2, 0.4, 0.4])] == ["US4PQ1V0"]
+    for names in (["US2EC01M"], ["US9NOPE0"]):
+        with pytest.raises(RuntimeError, match="not Active"):
+            select_names(cat, names)
+
+
+def test_source_entry_region_extra_overrides_licence():
+    from gisnav.marine.catalog import source_entry
+    recs = [{"name": "US4PQ1V0", "band": 4, "cscale": 45000, "edition": "3", "update": "0",
+             "issue_date": "2024-01-02", "update_date": None}]
+    assert source_entry(recs)["licence"].startswith("US Government work")
+    e = source_entry(recs, {"licence": "NOAA ENC user agreement", "attribution": "Chart data: NOAA", "survey_note": "old"})
+    assert e["licence"] == "NOAA ENC user agreement" and e["attribution"] == "Chart data: NOAA"
+    assert e["survey_note"] == "old" and e["cells"][0]["name"] == "US4PQ1V0"
+
+
+def test_prepare_clips_to_area_and_leaves_excluded_classes_out_of_tiles(tmp_path):
+    """Bahamas (0026): features are cut to marine_clip, not the bbox; LNDARE / COALNE stay in the GeoPackages
+    (island names for search) but not in the tiles."""
+    import geopandas as gpd
+    import pyogrio
+
+    from gisnav.marine import build
+    allg = tmp_path / "all.gpkg"
+    base = {"cell": ["C4"], "band": [4], "cscale": [45000]}
+    lay = {"m_covr": ({**base, "CATCOV": [1]}, box(0, 0, 1, 1)),
+           "depare": ({**base, "DRVAL1": [1.8], "DRVAL2": [3.6]}, box(0, 0, 1, 1)),
+           "lndare": ({**base, "OBJNAM": ["Cay"]}, box(0.4, 0.4, 0.5, 0.5)),
+           "coalne": (base, shapely.LineString([(0.4, 0.4), (0.5, 0.4)]))}
+    for name, (cols, g) in lay.items():
+        pyogrio.write_dataframe(gpd.GeoDataFrame(cols, geometry=[g], crs="EPSG:4326"), allg, layer=name)
+    wrecks = gpd.GeoDataFrame({"cell": ["C4"] * 2, "band": [4] * 2, "cscale": [45000] * 2, "CATWRK": ["2"] * 2},
+                              geometry=[shapely.Point(0.2, 0.2), shapely.Point(0.8, 0.8)], crs="EPSG:4326")
+    pyogrio.write_dataframe(wrecks, allg, layer="wrecks")
+    clip = box(0, 0, 0.6, 0.6)                            # the bbox is the whole cell; the clip is a corner
+    tiling, feats, full = tmp_path / "tiling.gpkg", tmp_path / "marine.gpkg", tmp_path / "full.gpkg"
+    plan = build.prepare(allg, [0, 0, 1, 1], [{"name": "C4", "issue_date": None}], tiling, feats,
+                         log=lambda *_: None, full_gpkg=full, clip=clip, tile_exclude={"LNDARE", "COALNE"})
+    targets = {c["target_name"] for c in plan["conf"].values()}
+    assert "lndare" not in targets and "coalne" not in targets and {"depare", "wrecks"} <= targets
+    for name in pyogrio.list_layers(tiling)[:, 0]:
+        g = pyogrio.read_dataframe(tiling, layer=name).geometry
+        assert all(clip.buffer(1e-9).covers(x) for x in g), name
+    assert len(pyogrio.read_dataframe(tiling, layer="wrecks__all")) == 1
+    assert {"lndare", "coalne"} <= set(pyogrio.list_layers(full)[:, 0])
 
 def test_overscale_zoom():
     # lat 25: z13 ~1:31k, z14 ~1:15.5k, z15 ~1:7.7k
@@ -264,7 +335,7 @@ def test_no_lnam_from_two_bands_at_any_zoom():
 RAW_CELLS = paths.DATA / "raw" / "noaa-enc" / "cells"
 HAZ_CLASSES = ("WRECKS", "OBSTRN", "UWTROC")
 HAZ_MERGE_M = 30.0
-_RAW_HAZ: list = []
+_RAW_HAZ: dict = {}        # region -> merged hazards
 R_MERC = 6378137.0
 
 
@@ -275,23 +346,41 @@ def _merc(c):
 
 
 AID_CLASSES = ("BOYLAT", "BOYCAR", "BOYSAW", "BOYSPP", "BOYISD", "BCNLAT", "BCNCAR", "BCNSPP", "BCNISD", "LIGHTS")
-_RAW: dict = {}
+_RAW: dict = {}            # region -> {cov, feats}
 
 
-def _raw_cells() -> dict:
+def _region_area(region: str):
+    """Where the region's marine layer may draw: the box, or for rules.marine_clip = mask (Bahamas, 0026) the mask's
+    marine_clip inside the box."""
+    r = regions.get(region)
+    reg = box(*r.box.bbox)
+    if r.rules.get("marine_clip") == "mask":
+        from gisnav.mask import read_layer
+        reg = shapely.make_valid(read_layer(region, "marine_clip")).intersection(reg)
+    shapely.prepare(reg)
+    return reg
+
+
+def _pm(region: str):
+    return paths.PACKS / region / "tiles" / "marine.pmtiles"
+
+
+def _raw_cells(region: str = REGION) -> dict:
     """One pass over the raw .000 cells with OGR (independent of gisnav.marine), cached:
     {"cov": [(band, M_COVR CATCOV=1 union)], "feats": [(class, band, cell, geometry_lonlat, rep_point)]} for the
     hazard and aid classes whose representative point lies in the region box."""
-    if _RAW:
-        return _RAW
+    if region in _RAW:
+        return _RAW[region]
     from osgeo import gdal
     from shapely import wkb
     gdal.UseExceptions()
-    w, s, e, n = regions.get(REGION).box.bbox
-    reg = box(w, s, e, n)
+    reg = _region_area(region)
+    listed = regions.get(region).rules.get("marine_cells")     # fixed list (0026): other cached cells are not used
     cov, feats = [], []
     for f in sorted(RAW_CELLS.glob("*/ENC_ROOT/*/*.000")):
         name, band = f.stem, int(f.stem[2])
+        if listed is not None and name not in listed:
+            continue
         ds = gdal.OpenEx(str(f), gdal.OF_VECTOR, open_options=["SPLIT_MULTIPOINT=ON", "RETURN_PRIMITIVES=OFF",
                                                                 "UPDATES=APPLY"])
         polys = []
@@ -316,20 +405,20 @@ def _raw_cells() -> dict:
                 if reg.covers(rep):
                     feats.append((cls, band, name, geom, rep))
         del ds
-    assert len(cov) > 100 and feats, f"raw ENC cells not found under {RAW_CELLS}"
-    _RAW.update(cov=cov, feats=feats)
-    return _RAW
+    assert len(cov) >= (len(listed) if listed else 100) and feats, f"raw ENC cells not found under {RAW_CELLS}"
+    _RAW[region] = {"cov": cov, "feats": feats}
+    return _RAW[region]
 
 
-def _raw_hazards() -> list:
+def _raw_hazards(region: str = REGION) -> list:
     """Expected hazards from the raw cells: every WRECKS / OBSTRN / UWTROC whose representative point lies in the
     region box and is not strictly inside the M_COVR CATCOV=1 coverage of a cell of a finer band; then merged
     within 30 m, finest band first. Returns [(class, band, cell, geometry_lonlat, rep_point)]."""
-    if _RAW_HAZ:
-        return _RAW_HAZ
+    if region in _RAW_HAZ:
+        return _RAW_HAZ[region]
     import math
     from collections import defaultdict
-    raw = _raw_cells()
+    raw = _raw_cells(region)
     cov = raw["cov"]
     haz = [h for h in raw["feats"] if h[0] in HAZ_CLASSES]
     kept = [h for h in haz if not any(cb > h[1] and cg.contains(h[4]) for cb, cg in cov)]
@@ -344,11 +433,11 @@ def _raw_hazards() -> list:
             continue
         grid[k].append((x, y))
         out.append(h)
-    _RAW_HAZ.extend(out)
-    return _RAW_HAZ
+    _RAW_HAZ[region] = out
+    return out
 
 
-def _hazard_tile_points(z: int, tiles_needed: set) -> dict:
+def _hazard_tile_points(z: int, tiles_needed: set, pm=PM) -> dict:
     """{layer: (N, 2) array of EPSG:3857 coordinates} of every vertex of wrecks/obstrn/uwtroc in the given tiles."""
     import gzip
 
@@ -363,7 +452,7 @@ def _hazard_tile_points(z: int, tiles_needed: set) -> dict:
         else:
             for q in c:
                 yield from flat(q)
-    with PM.open("rb") as f:
+    with pm.open("rb") as f:
         rd = Reader(MmapSource(f))
         for x, y in tiles_needed:
             d = rd.get(z, x, y)
@@ -385,10 +474,10 @@ def _hazard_tile_points(z: int, tiles_needed: set) -> dict:
 
 
 @pytest.mark.slow
-@needs_pack
 @pytest.mark.skipif(not RAW_CELLS.exists(), reason="raw ENC cells not downloaded")
+@pytest.mark.parametrize("region", [REGION, "bahamas"])
 @pytest.mark.parametrize("z", [4, 6, 8, 10, 12, 14])
-def test_hazards_from_raw_cells_present_at_zoom(z):
+def test_hazards_from_raw_cells_present_at_zoom(z, region):
     """Owner rule: rocks, wrecks and obstructions visible at every zoom. Every hazard from the raw cells (finest
     band by M_COVR coverage, merged within 30 m) has a feature of its class in the tiles within max(50 m, 2 tile
     units) of its charted geometry (exact Web-Mercator decoding of tile coordinates)."""
@@ -396,13 +485,16 @@ def test_hazards_from_raw_cells_present_at_zoom(z):
 
     import mercantile
     from scipy.spatial import cKDTree
-    haz = _raw_hazards()
+    pm = _pm(region)
+    if not pm.exists():
+        pytest.skip(f"{region} marine pack not built")
+    haz = _raw_hazards(region)
     unit = 2 * math.pi * R_MERC / 2 ** z / bands.config()["mvt_extent"]
     need = set()
     for h in haz:
         t = mercantile.tile(h[4].x, h[4].y, z)
         need |= {(t.x + dx, t.y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
-    pts = _hazard_tile_points(z, need)
+    pts = _hazard_tile_points(z, need, pm)
     trees = {k: cKDTree(v) if len(v) else None for k, v in pts.items()}
     missing = []
     for cls, band, cell, geom, rep in haz:
@@ -421,6 +513,24 @@ def test_hazards_from_raw_cells_present_at_zoom(z):
             missing.append((cls, band, cell, round(rep.x, 7), round(rep.y, 7)))
     assert not missing, f"z{z}: {len(missing)} of {len(haz)} raw-cell hazards missing from the tiles: {missing[:5]}"
 
+
+
+@pytest.mark.slow
+def test_bahamas_tiling_inside_marine_clip_and_no_enc_land():
+    """0026: every feature that goes into the Bahamas tiles lies in marine_clip (no Florida side of the band-3
+    cells), and LNDARE / COALNE stay out of the tiles."""
+    import pyogrio
+    t = paths.DATA / "work" / "bahamas" / "marine" / "tiling.gpkg"
+    if not t.exists():
+        pytest.skip("bahamas marine not built")
+    reg = _region_area("bahamas").buffer(1e-7)
+    shapely.prepare(reg)
+    names = list(pyogrio.list_layers(t)[:, 0])
+    assert not any(n.startswith(("lndare__", "coalne__")) for n in names)
+    for name in names:
+        g = np.asarray(pyogrio.read_dataframe(t, layer=name).geometry.values, dtype=object)
+        out = ~shapely.covers(reg, g)
+        assert not out.any(), f"{name}: {int(out.sum())} of {len(g)} features outside marine_clip"
 
 @pytest.mark.slow
 def test_manifest_part_cells_match_schema_and_dsid():

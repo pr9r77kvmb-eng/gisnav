@@ -4,8 +4,12 @@
 //   without saved points longer than CFG.gapS is drawn as a thin dashed line, never as a path actually taken;
 // - a track left ON when the app is closed or locked resumes when the app is opened again;
 // - a track list: show/hide, colour, rename, delete (with confirmation), "hide all past tracks", GPX export.
-// Storage (IndexedDB, store.js): tracks {id, name, start, end, color, visible, dist_m, n}
+// Storage (IndexedDB, store.js): tracks {id, name, start, end, color, visible, dist_m, n, tide?}
 //                                points {id, track, t, lat, lon, acc, spd}   (t ms since epoch, acc m, spd m/s)
+// Tide (decision 0027 item 4; packs with routing/tides.json, tides.js): rec.tide = {datum: 'MLLW', samples: [{t, lon,
+// lat, station, name, distance_m, h_m, trend, next_t, next_h_m}], outside?: true}, sampled at the nearest station at
+// the first point, every TIDE_EVERY_MS and at the last point; a saved route gets one sample at its departure (when
+// saved). outside: a sample fell outside the pack's tide table window, so no tide was recorded for it.
 // The active track id is kept in localStorage ('gisnav:track'), so a reload resumes it.
 import * as store from './store.js';
 
@@ -23,6 +27,8 @@ const SRC = 'gisnav-tracks';
 const LAYERS = ['gisnav-track-casing', 'gisnav-track-line', 'gisnav-track-gap'];
 const KEY = 'gisnav:track';
 const R = 6371008.8;
+export const TIDE_EVERY_MS = 10 * 60000;
+const FT = 0.3048;
 
 let ctx = null;          // {map, pos, startGps, stopGps, status, $}
 const T = {
@@ -32,6 +38,8 @@ const T = {
   jumps: 0,              // consecutive fixes rejected as jumps
   past: new Map(),       // track id -> points, for visible past tracks
   chain: Promise.resolve(),
+  tides: null,           // the pack's tide table (tides.js Tides) while a track is logged, or null
+  tideTry: null,         // time of the last tide sample attempt
 };
 
 export function dist(a, b) {
@@ -75,6 +83,43 @@ export async function deleteTrack(id) {
   T.past.delete(id);
 }
 
+// ------------------------------------------------------------------------------------------------ tide
+
+async function tideTable() {
+  try { return ctx && ctx.tides ? await ctx.tides() : null; } catch (e) { return null; }
+}
+
+// Adds a tide sample for point p to rec (no-op without a table). Returns true when rec changed.
+export function addTide(rec, table, p) {
+  if (!table) return false;
+  rec.tide = rec.tide || { datum: 'MLLW', samples: [] };
+  const s = table.sample(p.lon, p.lat, p.t);
+  if (!s) { if (rec.tide.outside) return false; rec.tide.outside = true; return true; }
+  const last = rec.tide.samples[rec.tide.samples.length - 1];
+  if (last && last.t === p.t) return false;
+  rec.tide.samples.push({ ...s, lon: +p.lon.toFixed(6), lat: +p.lat.toFixed(6) });
+  return true;
+}
+
+// A sample is due at the first point and TIDE_EVERY_MS after the last attempt.
+export const tideDue = (lastTry, t) => lastTry == null || t - lastTry >= TIDE_EVERY_MS;
+
+const ft = (m) => (m / FT).toFixed(1);
+export function tideText(s) {
+  const at = new Date(s.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `${at} ${ft(s.h_m)} ft ${s.trend} (${s.name}, ${(s.distance_m / 1000).toFixed(1)} km)`;
+}
+function tideLine(rec) {
+  const t = rec.tide;
+  if (!t) return '';
+  const ss = t.samples;
+  const parts = [];
+  if (ss.length) parts.push(`Tide above MLLW: start ${tideText(ss[0])}`);
+  if (ss.length > 1) parts.push(`end ${tideText(ss[ss.length - 1])}`);
+  if (t.outside) parts.push(ss.length ? 'later samples outside the pack tide table' : 'No tide: outside the pack tide table');
+  return parts.join(' · ');
+}
+
 // Distance and duration over the solid segments plus the straight chord across each gap (a lower bound for it).
 function stats(rec) {
   if (rec.kind === 'route') return `planned route · ${(rec.dist_m / 1609.344).toFixed(2)} mi`;
@@ -92,6 +137,7 @@ async function startTrack() {
                 color: COLORS.find((c) => !used.has(c)) || COLORS[(await listTracks()).length % COLORS.length] };
   rec.id = await store.put('tracks', rec);
   T.active = rec; T.pts = []; T.last = null; T.jumps = 0;
+  T.tides = await tideTable(); T.tideTry = null;
   localStorage.setItem(KEY, String(rec.id));
   return rec;
 }
@@ -100,6 +146,9 @@ async function resumeTrack(id) {
   const rec = await store.get('tracks', id);
   if (!rec) { localStorage.removeItem(KEY); return null; }
   T.active = rec; T.pts = await trackPoints(id); T.last = T.pts[T.pts.length - 1] || null; T.jumps = 0;
+  T.tides = await tideTable();
+  const ss = rec.tide ? rec.tide.samples : [];
+  T.tideTry = ss.length ? ss[ss.length - 1].t : (T.pts.length ? T.pts[0].t : null);
   rec.visible = true;
   return rec;
 }
@@ -120,6 +169,7 @@ function onFix(f) {
   rec.n += 1;
   rec.end = fix.t;
   if (rec.n === 1) rec.start = Math.min(rec.start, fix.t);
+  if (T.tides && tideDue(T.tideTry, fix.t)) { T.tideTry = fix.t; addTide(rec, T.tides, p); }
   draw();
   T.chain = T.chain.then(() => store.tx(['points', 'tracks'], 'readwrite', (t) => {
     t.objectStore('points').add(p).onsuccess = (e) => { p.id = e.target.result; };
@@ -137,6 +187,9 @@ export async function setTracking(on) {
       ctx.startGps();
     } else if (!on && T.active) {
       await T.chain;
+      const last = T.pts[T.pts.length - 1];
+      if (last && addTide(T.active, T.tides, last)) await store.put('tracks', T.active);   // end sample
+      T.tides = null;
       T.past.set(T.active.id, T.pts);
       T.active = null; T.pts = [];
       localStorage.removeItem(KEY);
@@ -160,6 +213,7 @@ export async function saveRoute(name, coords, distM) {
   const used = new Set(recs.map((r) => r.color));
   const rec = { name, start: now, end: now + coords.length, dist_m: distM, n: coords.length, visible: true, kind: 'route',
                 color: COLORS.find((c) => !used.has(c)) || COLORS[recs.length % COLORS.length] };
+  if (coords.length) addTide(rec, await tideTable(), { lon: coords[0][0], lat: coords[0][1], t: now });   // departure
   rec.id = await store.put('tracks', rec);
   await store.tx(['points'], 'readwrite', (t) => {
     const os = t.objectStore('points');
@@ -248,6 +302,19 @@ function ensureLayers() {
 
 // ------------------------------------------------------------------------------------------------ GPX
 
+// Tide samples go in the track's <extensions> (GPX 1.1 allows any namespace there), heights in metres and feet.
+export const GPX_NS = 'urn:gisnav:gpx:1';
+function gpxTide(rec) {
+  const t = rec.tide;
+  if (!t || (!t.samples.length && !t.outside)) return '';
+  const iso = (ms) => (ms == null ? '' : new Date(ms).toISOString());
+  const smp = t.samples.map((s) => `        <gisnav:sample time="${iso(s.t)}" lat="${s.lat}" lon="${s.lon}" ` +
+    `station="${xml(s.station)}" name="${xml(s.name)}" distance_m="${s.distance_m}" height_m="${s.h_m.toFixed(3)}" ` +
+    `height_ft="${ft(s.h_m)}" trend="${s.trend}" next_time="${iso(s.next_t)}" ` +
+    `next_height_m="${s.next_h_m == null ? '' : s.next_h_m.toFixed(3)}"/>\n`).join('');
+  return `    <extensions>\n      <gisnav:tide datum="${xml(t.datum)}" source="NOAA CO-OPS predictions"` +
+    `${t.outside ? ' outside_table="true"' : ''}>\n${smp}      </gisnav:tide>\n    </extensions>\n`;
+}
 const xml = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]));
 export function gpx(rec, pts) {
   const segs = [[]];
@@ -259,9 +326,9 @@ export function gpx(rec, pts) {
   const trkpt = (p) => `      <trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}">` +
     (p.ele != null ? `<ele>${p.ele.toFixed(1)}</ele>` : '') + (route ? '' : `<time>${new Date(p.t).toISOString()}</time>`) + '</trkpt>';
   return '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<gpx version="1.1" creator="gisnav web viewer" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+    `<gpx version="1.1" creator="gisnav web viewer" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gisnav="${GPX_NS}">\n` +
     `  <metadata><name>${xml(rec.name)}</name><time>${new Date(rec.start).toISOString()}</time></metadata>\n` +
-    `  <trk>\n    <name>${xml(rec.name)}</name>\n` +
+    `  <trk>\n    <name>${xml(rec.name)}</name>\n` + gpxTide(rec) +
     segs.filter((s) => s.length).map((s) => `    <trkseg>\n${s.map(trkpt).join('\n')}\n    </trkseg>\n`).join('') +
     '  </trk>\n</gpx>\n';
 }
@@ -327,6 +394,7 @@ async function renderList() {
         <input type="text" data-act="name" value="${xml(r.name)}" aria-label="Name" maxlength="80">
       </div>
       <div class="small">${new Date(r.start).toLocaleDateString()} · ${stats(r)} · ${r.n} points${isActive ? ' · <b>recording</b>' : ''}</div>
+      ${r.tide ? `<div class="small" data-tide>${xml(tideLine(r))}</div>` : ''}
       <div class="row">
         <button type="button" data-act="zoom">Show on map</button>
         <button type="button" data-act="gpx">GPX</button>

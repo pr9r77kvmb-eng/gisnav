@@ -102,7 +102,14 @@
 
 <section id="plan" hidden aria-labelledby="plan-h">
   <header><h2 id="plan-h">Route</h2><button id="close-plan" type="button" aria-label="Stop planning">Done</button></header>
+  <div id="pl-modes" class="row" hidden>
+    <button id="pl-land" type="button" aria-pressed="true">Land</button>
+    <button id="pl-water" type="button" aria-pressed="false">Water</button>
+    <label id="pl-depth-l" hidden>Min depth <input id="pl-depth" type="range" min="3" max="16" step="1" value="4">
+      <output id="pl-depth-v" for="pl-depth">4 ft</output></label>
+  </div>
   <p id="pl-stats" aria-live="polite"></p>
+  <p id="pl-tide" class="small"></p>
   <p id="pl-legs" class="small"></p>
   <p id="pl-note" class="small"></p>
   <div class="row">
@@ -111,7 +118,7 @@
     <button id="pl-save" type="button">Save as track</button>
     <button id="pl-gpx" type="button">GPX</button>
   </div>
-  <p class="small">Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way;
+  <p id="pl-help" class="small">Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way;
     grey points are off the network and join with a straight dashed line.</p>
 </section>
 

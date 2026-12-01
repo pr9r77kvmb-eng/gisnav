@@ -39,6 +39,15 @@ def _center(r: Region) -> list[float]:
     return [round((b.west + b.east) / 2, 4), round((b.south + b.north) / 2, 4)]
 
 
+def apply_attribution(st: dict, override: dict | None) -> dict:
+    """Region text (rules.attribution {source id: text}) replaces a fragment's fixed attribution (Bahamas: OSM-only
+    land, NOAA ENC agreement wording). Sources the style lacks are ignored; no override leaves the style as is."""
+    for sid, text in (override or {}).items():
+        if sid in st["sources"]:
+            st["sources"][sid]["attribution"] = text
+    return st
+
+
 def assemble(region: Region) -> dict:
     pack = paths.pack(region.id)
     layers, sources = [], {}
@@ -62,6 +71,7 @@ def assemble(region: Region) -> dict:
     layer_ids = {lyr["id"]: lyr for lyr in layers}
     for palette in ("day", "night"):
         st = style.compose(region.name, palette, layer_ids, center=_center(region), zoom=8)
+        apply_attribution(st, region.rules.get("attribution"))
         style.write(st, pack / "styles" / f"{palette}.json")
     from .assets import build_assets, source_entry
     build_assets(region.id)
@@ -69,6 +79,10 @@ def assemble(region: Region) -> dict:
     search.write(region.id, pack, region.box.bbox)    # offline name search (O2): search/names.json
     from . import routing
     routing.write(region.id, pack, region.box.bbox)   # route planning (O5): routing/trails.json
+    from . import waterroute
+    depth = waterroute.ship(region.id, pack)           # water routing (0027): routing/depth.pmtiles
+    from . import tides
+    tide = tides.ship(region.id, pack)                 # tide table for tracks (0027 item 4): routing/tides.json
     sources.setdefault(source_entry()["id"], source_entry())
     mpath = pack / "manifest.json"
     prev = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else None
@@ -84,6 +98,9 @@ def assemble(region: Region) -> dict:
         "sources": list(sources.values()),
         "styles": [{"id": p, "file": f"styles/{p}.json", "palette": p} for p in ("day", "night")],
     }
+    routing_entry = {k: v for k, v in (("depth", depth), ("tides", tide)) if v}
+    if routing_entry:
+        base["routing"] = routing_entry
     base["pack_version"] = _bump(prev, manifest.list_files(pack, {lyr["file"] for lyr in layers}), base["sources"])
     return manifest.write(pack, base)
 

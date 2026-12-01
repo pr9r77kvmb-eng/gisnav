@@ -71,7 +71,19 @@ def _run(cmd: list[str]) -> None:
     subprocess.run([str(c) for c in cmd], check=True)
 
 
+def region_extract(region_id: str) -> Path | None:
+    """Non-US regions name one Geofabrik extract in their rules (osm_extract, e.g. central-america/bahamas); the
+    newest downloaded copy is used (the mask was built from it)."""
+    from ..coastmask import extract_pbf
+    from ..regions import get
+    rules = get(region_id).rules
+    return extract_pbf(rules) if "osm_extract" in rules else None
+
+
 def state_files(region_id: str) -> list[Path]:
+    one = region_extract(region_id)
+    if one is not None:
+        return [one]
     o = cfg()["osm"]
     out = []
     for st in o["states"][region_id]:
@@ -80,8 +92,14 @@ def state_files(region_id: str) -> list[Path]:
     return out
 
 
-def edition_date() -> str:
-    e = str(cfg()["osm"]["edition"])
+def edition(region_id: str | None = None) -> str:
+    """Geofabrik extract date YYMMDD: the region's own extract file, else the shared US state edition."""
+    one = region_extract(region_id) if region_id else None
+    return one.stem.split("-")[-1].split(".")[0] if one is not None else str(cfg()["osm"]["edition"])
+
+
+def edition_date(region_id: str | None = None) -> str:
+    e = edition(region_id)
     return dt.date(2000 + int(e[:2]), int(e[2:4]), int(e[4:6])).isoformat()
 
 
@@ -108,7 +126,7 @@ def extract(region_id: str, bbox: list[float], workdir: Path, tag: str = "") -> 
     filt = workdir / "osm-tags-filter.txt"
     filt.write_text(TAG_FILTER, encoding="utf-8")
     _run(["osmium", "tags-filter", "--overwrite", "-e", filt, "-o", out, merged])
-    rec = {"source": cfg()["osm"]["source_id"], "edition": cfg()["osm"]["edition"], "bbox": bbox,
+    rec = {"source": cfg()["osm"]["source_id"], "edition": edition(region_id), "bbox": bbox,
            "downloaded_bytes": sum(f.stat().st_size for f in raw),
            "files": {f.name: f.stat().st_size for f in raw},
            "clipped_bytes": merged.stat().st_size, "kept_bytes": out.stat().st_size}
@@ -206,9 +224,9 @@ def _point_kind(t) -> tuple[str, str, str | None, int, dict] | None:
     return None
 
 
-def parse(pbf: Path, out_gpkg: Path, bbox: list[float]) -> dict[str, int]:
+def parse(pbf: Path, out_gpkg: Path, bbox: list[float], region_id: str | None = None) -> dict[str, int]:
     """Parse the filtered extract into land-schema rows (one GeoPackage layer per source-layer)."""
-    src, src_date = cfg()["osm"]["source_id"], edition_date()
+    src, src_date = cfg()["osm"]["source_id"], edition_date(region_id)
     col = _Collector(src, src_date)
     wkb = osmium.geom.WKBFactory()
     fp = (osmium.FileProcessor(str(pbf)).with_locations().with_areas()

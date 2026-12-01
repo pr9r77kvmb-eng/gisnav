@@ -5,6 +5,8 @@ Steps (python -m gisnav build --region south-florida --layers marine):
   marine.prepare   band-per-zoom clipping, attributes (m + ft), light labels and sectors
   marine.tiles     PMTiles via GDAL, size per zoom
   marine.manifest  manifest-part.json (layer + noaa-enc source with cells[])
+  marine.depth     water-routing depth raster (decision 0027; gisnav.waterroute), regions in waterroute.REGIONS
+  marine.tides     NOAA high/low tide table for tracks (decision 0027 item 4; gisnav.tides)
 """
 from __future__ import annotations
 
@@ -12,11 +14,15 @@ import datetime as dt
 import json
 import time
 
+import shapely
+
 from .. import paths
+from .. import tides as _tides
+from .. import waterroute as _wr
 from ..pipeline import Ctx, Step
 from . import bands, build, catalog, steps, tiles
 
-REGIONS = {"south-florida"}
+REGIONS = {"south-florida", "bahamas"}
 
 
 def _out(ctx: Ctx) -> dict:
@@ -33,15 +39,33 @@ def _out(ctx: Ctx) -> dict:
             "pmtiles": pk / "tiles" / "marine.pmtiles", "part": w / "manifest-part.json", "sizes": w / "sizes.json"}
 
 
+def run_depth(ctx: Ctx) -> None:
+    _wr.run_step(ctx)
+
+
+def run_tides(ctx: Ctx) -> None:
+    _tides.run_step(ctx)
+
+
 def run_cells(ctx: Ctx) -> None:
     steps.ensure_s57_all(ctx)
+
+
+def clip_area(ctx: Ctx):
+    """None (clip to the bbox), or for a region with rules.marine_clip = mask: mask.gpkg marine_clip in the bbox
+    (Bahamas, decision 0026: keeps the Florida side of the band-3 cells out)."""
+    if ctx.region.rules.get("marine_clip") != "mask":
+        return None
+    from ..mask import read_layer
+    return shapely.make_valid(read_layer(ctx.region.id, "marine_clip")).intersection(shapely.box(*ctx.bbox))
 
 
 def run_prepare(ctx: Ctx) -> None:
     o = _out(ctx)
     tag = "-tiny" if ctx.tiny_bbox else ""
     build.prepare(ctx.work("marine") / f"s57_all{tag}.gpkg", ctx.bbox, steps.ensure_cells(ctx), o["tiling"],
-                  o["features"], ctx.log, full_gpkg=o["full"])
+                  o["features"], ctx.log, full_gpkg=o["full"], clip=clip_area(ctx),
+                  tile_exclude=set(ctx.region.rules.get("marine_tile_exclude", [])))
 
 
 def run_tiles(ctx: Ctx) -> None:
@@ -72,7 +96,7 @@ def run_manifest(ctx: Ctx) -> None:
                       f"~0.5 m and quantised 1e-6 deg (full copy on the laptop: "
                       f"data/work/<region>/marine/marine-full.gpkg); "
                       f"built {dt.date.today().isoformat()}"}
-    part = {"layers": [layer], "sources": [catalog.source_entry(recs)]}
+    part = {"layers": [layer], "sources": [catalog.source_entry(recs, ctx.region.rules.get("marine_source"))]}
     o["part"].write_text(json.dumps(part, indent=1), encoding="utf-8")
 
 
@@ -81,4 +105,6 @@ STEPS = [
     Step("marine.prepare", run_prepare, regions=REGIONS, requires=["marine.cells"]),
     Step("marine.tiles", run_tiles, regions=REGIONS, requires=["marine.prepare"]),
     Step("marine.manifest", run_manifest, regions=REGIONS, requires=["marine.tiles"]),
+    Step("marine.depth", run_depth, regions=REGIONS & _wr.REGIONS, requires=["marine.prepare"]),
+    Step("marine.tides", run_tides, regions=REGIONS & _tides.REGIONS),
 ]

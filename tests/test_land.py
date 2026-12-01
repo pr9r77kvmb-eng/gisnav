@@ -295,6 +295,23 @@ def test_presets_and_legend_in_composed_style():
     assert len(own[0]) >= 10
 
 
+
+def test_compose_drops_groups_the_tiles_cannot_draw():
+    """Bahamas land is OSM-only (no `protected`, `protected_label`, `boundaries`): the ownership and boundaries
+    groups and the Ownership preset are left out. A group with any drawable layer keeps all its layers (SF and GY
+    compose unchanged), and a manifest layer without vector_layers keeps everything (unknown contents)."""
+    from gisnav import style as gstyle
+    land = ["transportation", "trails", "poi", "campsites", "landcover", "places"]
+    st = gstyle.compose("t", "day", {"land": {"id": "land", "vector_layers": land}})
+    groups = {lyr["metadata"].get("gisnav:group") for lyr in st["layers"]}
+    assert "ownership" not in groups and "boundaries" not in groups and "labels" in groups
+    assert [p["id"] for p in st["metadata"]["gisnav:presets"]] == ["hiking"]
+    every = land + ["protected", "protected_label", "boundaries"]
+    full = gstyle.compose("t", "day", {"land": {"id": "land", "vector_layers": every}})
+    assert "ownership" in [p["id"] for p in full["metadata"]["gisnav:presets"]]
+    unknown = gstyle.compose("t", "day", {"land": {"id": "land"}})
+    assert [lyr["id"] for lyr in unknown["layers"]] == [lyr["id"] for lyr in full["layers"]]
+
 def test_peak_names_lose_embedded_elevation():
     """NPS peak names carry the elevation; labels showed it twice ("Rockchuck Peak 11144'" + "11,122 ft")."""
     from gisnav.land.merge import clean_peak_name

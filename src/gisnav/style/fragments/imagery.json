@@ -124,9 +124,87 @@
    "minzoom": 10,
    "maxzoom": 17,
    "attribution": "NAIP (USDA FSA)"
+  },
+  "imagery-s2": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-s2.pmtiles",
+   "tileSize": 256,
+   "minzoom": 8,
+   "maxzoom": 14,
+   "attribution": "Contains modified Copernicus Sentinel data 2024-2026"
+  },
+  "imagery-noaa": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-noaa.pmtiles",
+   "tileSize": 256,
+   "minzoom": 15,
+   "maxzoom": 17,
+   "attribution": "Imagery: NOAA National Geodetic Survey, Hurricane Dorian Emergency Response Imagery (2019)"
+  },
+  "imagery-noaa-detail": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-noaa-detail.pmtiles",
+   "tileSize": 256,
+   "minzoom": 18,
+   "maxzoom": 19,
+   "attribution": "Imagery: NOAA National Geodetic Survey, Hurricane Dorian Emergency Response Imagery (2019)"
   }
  },
  "layers": [
+  {
+   "id": "imagery-s2",
+   "type": "raster",
+   "source": "imagery-s2",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery over water to 18 m, satellite (Sentinel-2 2024-2026, 10 m)"
+   }
+  },
+  {
+   "id": "imagery-noaa",
+   "type": "raster",
+   "source": "imagery-noaa",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery over water to 18 m, aerial (NOAA Dorian 2019, Abaco and Grand Bahama)"
+   }
+  },
+  {
+   "id": "imagery-noaa-detail",
+   "type": "raster",
+   "source": "imagery-noaa-detail",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery over water to 18 m, aerial detail z18-19 (NOAA Dorian 2019, harbours, cuts, dive and fishing spots)"
+   }
+  },
   {
    "id": "imagery-lakes",
    "type": "raster",
@@ -456,6 +534,18 @@
    "raster-saturation": -0.3
   },
   "imagery-biscayne-bay-z17": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-s2": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-noaa": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-noaa-detail": {
    "raster-brightness-max": 0.55,
    "raster-saturation": -0.3
   }

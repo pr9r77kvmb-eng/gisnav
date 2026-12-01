@@ -46,6 +46,7 @@ QUALITY = 90                  # owner 2026-11-29; q85 is the fallback (0017)
 MIN_WATER_KM2 = 0.05          # provisional: set with the size estimate (0017)
 PART_LIMIT = int(1.9 * 2 ** 30)
 VRT_MAX_AGE_S = 20 * 60       # the anonymous SAS token expires (a 403 came after about 45 min); rebuild before
+SNAP_TOL = 3.0                # decision 0024 d: opaque tiles with every channel's std under this become one flat colour
 
 
 def workdir(region_id: str) -> Path:
@@ -180,20 +181,37 @@ def warp_retry(vrt, x: int, y: int, *args, **kw) -> dict:
         return warp_block(get(True), x, y, *args, **kw)
 
 
-def render(arr: np.ndarray, x: int, y: int, zmax: int, geom3857) -> dict[int, dict]:
-    """RGBA block array at zmax -> {z: {(tx, ty): tile}} for z15..zmax, alpha = NAIP data x water coverage."""
+def render(arr: np.ndarray, x: int, y: int, zmax: int, geom3857, hi: tuple | None = None) -> dict[int, dict]:
+    """RGBA block array at zmax -> {z: {(tx, ty): tile}} for z15..zmax, alpha = NAIP data x water coverage.
+    hi = (zcut, narrower mask): zooms zcut..zmax are cut with the narrower mask instead (Bahamas high-res: z18-19 only
+    in P1-P2, decision 0024 b); the lower zooms are still reduced from the full mask."""
     n = arr.shape[0]
-    a = mask_alpha(piece(geom3857, x, y), T.tile_bounds_3857(BLOCK_Z, x, y), n).astype(np.uint16)
-    arr = arr.copy()
-    arr[..., 3] = (arr[..., 3].astype(np.uint16) * a // 255).astype(np.uint8)
     k = zmax - BLOCK_Z
-    levels = {zmax: T.cut_tiles(arr, x << k, y << k)}
+
+    def cut(g):
+        a = mask_alpha(piece(g, x, y), T.tile_bounds_3857(BLOCK_Z, x, y), n).astype(np.uint16)
+        m = arr.copy()
+        m[..., 3] = (m[..., 3].astype(np.uint16) * a // 255).astype(np.uint8)
+        return T.cut_tiles(m, x << k, y << k)
+
+    levels = {zmax: cut(geom3857)}
     for z in range(zmax - 1, BLOCK_Z - 1, -1):
         levels[z] = T.reduce_level(levels[z + 1])
+    if hi is not None:
+        zcut, g = hi
+        levels[zmax] = cut(g)
+        for z in range(zmax - 1, zcut - 1, -1):
+            levels[z] = T.reduce_level(levels[z + 1])
     return levels
 
 
-def encode(tile: np.ndarray, q: int) -> bytes:
+def encode(tile: np.ndarray, q: int, snap: bool = False) -> bytes:
+    """WebP, alpha dropped when fully opaque. snap: a near-uniform opaque tile is stored as its quantised mean colour,
+    so neighbouring flat tiles get identical bytes and PMTiles stores them once (decision 0024 d)."""
+    if snap:
+        from . import compact as K
+        if K.is_near_uniform(tile, SNAP_TOL):
+            tile = K.snap(tile)
     img = Image.fromarray(tile[..., :3] if bool((tile[..., 3] == 255).all()) else tile)
     b = io.BytesIO()
     img.save(b, "WEBP", quality=q, method=6)
@@ -231,6 +249,27 @@ def noaa_keys_items(bbox: list[float]) -> list[dict]:
             for u, g in zip(df["url"], df.geometry)]
 
 
+NOAA_DORIAN = "https://noaa-eri-pds.s3.amazonaws.com/"
+
+
+def noaa_dorian_items(bbox: list[float]) -> list[dict]:
+    """NOAA NGS Hurricane Dorian 2019 Bahamas COGs (public domain, ~25 cm, JPEG q75, EPSG:4326, 1.5' tiles named by
+    their upper-left corner) from the key list cached by the Bahamas research (data/raw/noaa-ngs-storms)."""
+    import re
+    keys = json.loads((paths.DATA / "raw" / "noaa-ngs-storms" / "eri-dorian-bahamas-keys.json").read_text("utf-8"))
+    out, w, s, e, n = [], *bbox
+    for flight, ks in sorted(keys.items()):
+        for k, _size in ks:
+            m = re.search(r"C(\d{3})(\d{2})(\d{2})w(\d{2})(\d{2})(\d{2})n", k)
+            lon = -(int(m[1]) + int(m[2]) / 60 + int(m[3]) / 3600)
+            lat = int(m[4]) + int(m[5]) / 60 + int(m[6]) / 3600
+            g = shapely.box(lon, lat - 0.025, lon + 0.025, lat)
+            if g.intersects(shapely.box(w, s, e, n)):
+                out.append({"id": Path(k).stem, "href": NOAA_DORIAN + k, "flight": flight,
+                            "geometry": shapely.geometry.mapping(g)})
+    return out
+
+
 # Block sources (decision 0019): NAIP newest year (the main layers), NAIP 2021 and the NOAA 2019 Keys mosaic (gap-fill).
 SOURCES = {
     "naip": {"fetch": lambda b: stac.latest_items(b), "token": True, "log_id": S.SOURCE,
@@ -239,6 +278,9 @@ SOURCES = {
                  "label": "NAIP 2021 COG windows (Planetary Computer)", "cache": "naip2021-items"},
     "noaa2019": {"fetch": noaa_keys_items, "token": False, "log_id": "noaa-ngs-2019-keys",
                  "label": "NOAA NGS 2019 Florida Keys COG windows (coastalimagery blob)", "cache": "noaa2019-items"},
+    "noaa-dorian": {"fetch": noaa_dorian_items, "token": False, "log_id": "noaa-ngs-dorian-2019",
+                    "label": "NOAA NGS Hurricane Dorian 2019 COG windows (noaa-eri-pds)", "cache": "noaa-dorian-items",
+                    "bands": None},     # RGB + an Alpha band (unflown = 0): keep all four so warp uses the alpha
 }
 
 
@@ -285,8 +327,9 @@ class BlockSource:
         lst.write_text("\n".join(stac.vsi(i["href"], tok) if tok else f"/vsicurl/{i['href']}"
                                  for i in sorted(hit, key=lambda i: i["id"])), encoding="utf-8")
         try:
-            gdalio.run("gdalbuildvrt", ["-overwrite", "-q", "-b", "1", "-b", "2", "-b", "3", "-input_file_list", str(lst),
-                                        str(vrt)])
+            bands = SOURCES[self.source].get("bands", (1, 2, 3))     # NAIP and the Keys mosaic: RGB of RGBN
+            sel = [a for b in bands for a in ("-b", str(b))] if bands else []
+            gdalio.run("gdalbuildvrt", ["-overwrite", "-q", *sel, "-input_file_list", str(lst), str(vrt)])
         finally:
             lst.unlink(missing_ok=True)    # holds the token
         return vrt
@@ -470,13 +513,18 @@ def _unpng(b: bytes) -> np.ndarray:
 def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: int | None = None,
                min_km2: float = MIN_WATER_KM2, workers: int = 3, tag: str = "", log=print,
                max_blocks: int | None = None, ovr: str | None = None, inland: bool = True,
-               sample_seed: int | None = None, source: str = "naip", geom4326=None) -> dict:
+               sample_seed: int | None = None, source: str = "naip", geom4326=None, hi: tuple | None = None,
+               snap: bool = False, pyramid_to: int | None = MINZOOM) -> dict:
     """Render every water block in bbox into the SQLite store (resumable), then pyramid and PMTiles parts.
 
     ovr: NAIP overview level to read ("1" = 1.2 m for a z17 cap, decision 0017 amendment); None = GDAL's choice.
     sample_seed: render the blocks in a seeded random order, so a max_blocks run is a sample of the whole region
     (budget-guard rate check) rather than its northern strip.
-    source / geom4326: another block source and its own mask (gap-fill, decision 0019; the store is named by `tag`)."""
+    source / geom4326: another block source and its own mask (gap-fill, decision 0019; the store is named by `tag`).
+    hi = (zcut, mask EPSG:4326): zooms from zcut up drawn only inside that narrower mask (render); a block that does
+    not touch it is read and rendered only up to zcut-1 (from the source's overviews: a z17 read is 1/16 of a z19 one).
+    snap: encode with the 0024 d snap; pyramid_to: lowest zoom reduced from the z15 tiles, None for none (Bahamas
+    high-res: z15-19). A block that fails (HTTP error, bad COG) is logged and skipped; a rerun retries it."""
     zmax = zmax or ZMAX[region_id]
     wd = workdir(region_id)
     name = f"water-{region_id}{tag}-q{quality}"
@@ -486,6 +534,8 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     else:
         g4326, todo_all = geom4326, blocks(geom4326)
     g3857 = Pieces(to3857(g4326))
+    hi3857 = (hi[0], Pieces(to3857(hi[1]))) if hi is not None else None
+    hi_blocks = set(blocks(hi[1])) if hi is not None else set()
     done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
     todo = [b for b in todo_all if b not in done]
     if sample_seed is not None:
@@ -498,17 +548,28 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
     def one(b):
         x, y = b
         f = tmp / f"{x}-{y}.tif"
-        w = warp_retry(vrt, x, y, zmax, f, region_id, ovr=ovr, source=source)
-        lv = render(S.read_rgba(f), x, y, zmax, g3857)
-        f.unlink(missing_ok=True)
-        (tmp / f"{x}-{y}.vrt").unlink(missing_ok=True)
-        enc = {(z, tx, ty): encode(t, quality) for z, tt in lv.items() for (tx, ty), t in tt.items()}
+        try:
+            z, h = block_zmax(b, zmax, hi3857, hi_blocks)
+            w = warp_retry(vrt, x, y, z, f, region_id, ovr=ovr, source=source)
+            lv = render(S.read_rgba(f), x, y, z, g3857, h)
+        except Exception as e:          # noqa: BLE001 - one bad block must not stop a multi-hour build
+            return b, e, None, None, None
+        finally:
+            f.unlink(missing_ok=True)
+            (tmp / f"{x}-{y}.vrt").unlink(missing_ok=True)
+        enc = {(z, tx, ty): encode(t, quality, snap) for z, tt in lv.items() for (tx, ty), t in tt.items()}
         base = {k: _png(t) for k, t in lv[BLOCK_Z].items()}
-        return b, w, enc, base, covered_km2(lv[zmax], zmax)
+        zc = min(z, hi[0] - 1) if hi is not None else z          # water drawn with the full mask
+        return b, w, enc, base, covered_km2(lv[zc], zc)
 
     t0 = time.time()
+    failed = []
     with cf.ThreadPoolExecutor(workers) as ex:
         for i, (b, w, enc, base, km2) in enumerate(ex.map(one, todo)):
+            if isinstance(w, Exception):
+                failed.append(b)
+                log(f"  block {b[0]}/{b[1]} failed, skipped: {str(w)[:300]}")
+                continue
             db.executemany("INSERT OR REPLACE INTO tiles VALUES (?, ?, ?, ?)",
                            [(z, x, y, d) for (z, x, y), d in enc.items()])
             db.executemany("INSERT OR REPLACE INTO base VALUES (?, ?, ?)", [(x, y, p) for (x, y), p in base.items()])
@@ -517,12 +578,15 @@ def build_full(region_id: str, bbox: list[float], quality: int = QUALITY, zmax: 
             if i % 25 == 0:
                 el = time.time() - t0
                 log(f"  {i + 1}/{len(todo)} blocks, {el / 60:.1f} min, ETA {el / (i + 1) * (len(todo) - i - 1) / 3600:.1f} h")
+    for leftover in tmp.iterdir():
+        leftover.unlink()
     tmp.rmdir()
     remaining = len(todo_all) - db.execute("SELECT COUNT(*) FROM done").fetchone()[0]
     if remaining:
-        return {"name": name, "remaining_blocks": remaining}
-    if todo or not db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (BLOCK_Z - 1,)).fetchone():
-        pyramid(db, quality, log)     # a resumed build that rendered nothing new keeps its z10-z14
+        return {"name": name, "remaining_blocks": remaining, "failed": failed}
+    if pyramid_to is not None and (
+            todo or not db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (BLOCK_Z - 1,)).fetchone()):
+        pyramid(db, quality, log, zmin=pyramid_to, snap=snap)   # a resumed build that rendered nothing new keeps it
     return {"name": name, "remaining_blocks": 0, "db": str(wd / f"{name}.sqlite")}
 
 
@@ -533,13 +597,21 @@ def plan(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2, inla
     return g4326, blocks(g4326)
 
 
-def pyramid(db: sqlite3.Connection, quality: int, log=print, top: int = BLOCK_Z) -> None:
-    """Reduce the `base` tiles (zoom `top`) to top-1 .. MINZOOM."""
+def block_zmax(b: tuple[int, int], zmax: int, hi3857, hi_blocks: set) -> tuple[int, tuple | None]:
+    """(zoom to read and render block b at, the `hi` to render with): blocks outside the narrower mask stop below it."""
+    if hi3857 is None:
+        return zmax, None
+    return (zmax, hi3857) if b in hi_blocks else (hi3857[0] - 1, None)
+
+
+def pyramid(db: sqlite3.Connection, quality: int, log=print, top: int = BLOCK_Z, zmin: int = MINZOOM,
+            snap: bool = False) -> None:
+    """Reduce the `base` tiles (zoom `top`) to top-1 .. zmin."""
     lv = {(x, y): _unpng(p) for x, y, p in db.execute("SELECT x, y, png FROM base")}
-    for z in range(top - 1, MINZOOM - 1, -1):
+    for z in range(top - 1, zmin - 1, -1):
         lv = T.reduce_level(lv)
         db.executemany("INSERT OR REPLACE INTO tiles VALUES (?, ?, ?, ?)",
-                       [(z, x, y, encode(t, quality)) for (x, y), t in lv.items()])
+                       [(z, x, y, encode(t, quality, snap)) for (x, y), t in lv.items()])
         db.commit()
         log(f"  pyramid z{z}: {len(lv)} tiles")
 
@@ -575,16 +647,19 @@ def partition(sizes: dict[int, int], counts_by_zoom_x: dict[int, dict[int, int]]
 
 
 def write_parts(db_path: Path, layer_id: str, out_dir: Path, bbox: list[float], meta: dict,
-                limit: int = PART_LIMIT, log=print) -> list[dict]:
-    """PMTiles parts from the SQLite store. One part -> `<layer_id>.pmtiles`; more -> `<layer_id>-<n>.pmtiles`."""
+                limit: int = PART_LIMIT, log=print, zooms: tuple[int, int] | None = None) -> list[dict]:
+    """PMTiles parts from the SQLite store. One part -> `<layer_id>.pmtiles`; more -> `<layer_id>-<n>.pmtiles`.
+    zooms = (lo, hi): only those zooms of the store (Bahamas NOAA: z15-17 and z18-19 as two layers)."""
     from pmtiles.tile import Compression, TileType, zxy_to_tileid
     from pmtiles.writer import Writer
 
     db = sqlite3.connect(db_path)
-    sizes = dict(db.execute("SELECT z, SUM(LENGTH(data)) FROM tiles GROUP BY z"))
+    lo, hi = zooms or (0, 99)
+    sizes = {z: b for z, b in db.execute("SELECT z, SUM(LENGTH(data)) FROM tiles GROUP BY z") if lo <= z <= hi}
     cols: dict[int, dict[int, int]] = {}
     for z, x, b in db.execute("SELECT z, x, SUM(LENGTH(data)) FROM tiles GROUP BY z, x"):
-        cols.setdefault(z, {})[x] = b
+        if lo <= z <= hi:
+            cols.setdefault(z, {})[x] = b
     parts = partition(sizes, cols, limit)
     out = []
     for n, p in enumerate(parts):
@@ -635,6 +710,9 @@ BUILDS = {
                       "mask_sources": ["noaa-enc"],
                       "what": "water under 20 ft (Biscayne Bay, the Keys, the Dry Tortugas, the west coast)",
                       "note": "z17 read from NAIP's 1.2 m overview"},
+    # Bahamas (decisions 0021/0022/0024): two layers with their own specs, built and packaged by imagery/bahamas.py;
+    # write_layer reads only the mask sources from here.
+    "bahamas": {"layer": "imagery-noaa", "mask_sources": ["gebco", "geofabrik-osm"], "what": "water to 18 m"},
 }
 ATTRIBUTION = "NAIP (USDA FSA)"
 
@@ -681,7 +759,7 @@ def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, b
     """PMTiles parts of a finished store -> out_dir, and their layers + their source -> the imagery manifest part.
     Replaces earlier parts of the same layer (and the SF Biscayne demo `imagery-shallow`); sizing layers are kept.
 
-    spec (SF layers, decision 0019): {layer, head, attribution, notes, sources?}; the layer cites source["id"], the
+    spec (SF layers, decision 0019): {layer, head, attribution, notes, sources?, zooms?}; the layer cites source["id"], the
     ids of spec["sources"] (more source entries, also written) and the region's mask sources. Without spec: the
     region's NAIP layer from BUILDS."""
     cfg = BUILDS[region_id]
@@ -695,7 +773,7 @@ def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, b
             f.unlink()
     meta = {"attribution": spec["attribution"], "description": spec["head"]}
     extra = spec.get("sources", [])
-    parts = write_parts(db_path, lid, out_dir, bounds, meta, limit=limit, log=log)
+    parts = write_parts(db_path, lid, out_dir, bounds, meta, limit=limit, log=log, zooms=spec.get("zooms"))
     layers = []
     for n, p in enumerate(parts, 1):
         desc = (f"{spec['head']}, WebP q{QUALITY} with alpha outside the water, "
@@ -757,11 +835,11 @@ def layer_bounds(bbox: list[float], g) -> list[float]:
             round(min(bbox[2], b[2] + 1e-4), 5), round(min(bbox[3], b[3] + 1e-4), 5)]
 
 
-def store_state(db_path: Path, todo: set) -> tuple[set, bool]:
-    """(blocks of `todo` not rendered, whether the z10 pyramid exists) for a store."""
+def store_state(db_path: Path, todo: set, zmin: int | None = MINZOOM) -> tuple[set, bool]:
+    """(blocks of `todo` not rendered, whether the pyramid down to zmin exists; always True for zmin None) for a store."""
     db = sqlite3.connect(db_path)
     done = {(x, y) for x, y in db.execute("SELECT x, y FROM done")}
-    has_pyramid = bool(db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (MINZOOM,)).fetchone())
+    has_pyramid = zmin is None or bool(db.execute("SELECT 1 FROM tiles WHERE z = ? LIMIT 1", (zmin,)).fetchone())
     db.close()
     return todo - done, has_pyramid
 

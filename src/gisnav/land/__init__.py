@@ -16,7 +16,8 @@ from . import agency, merge, osm, tiles
 from .common import LAYER_ID, SOURCE_LAYERS, cfg
 
 MASK_LAYER = "land_clip"
-MASK_REGIONS = {"south-florida"}   # land layers clip to land_clip; GY is land-only (box clip)
+MASK_REGIONS = {"south-florida", "bahamas"}   # land layers clip to land_clip; GY is land-only (box clip)
+AGENCY_REGIONS = {"south-florida", "greater-yellowstone"}   # US agency services; other regions are OSM only
 
 
 def wdir(ctx: Ctx) -> Path:
@@ -37,12 +38,12 @@ def _osm(ctx: Ctx) -> None:
     out = w / "osm.gpkg"
     if out.exists():
         out.unlink()
-    counts = osm.parse(pbf, out, ctx.bbox)
+    counts = osm.parse(pbf, out, ctx.bbox, ctx.region.id)
     ctx.log(f"  osm rows: {counts}")
 
 
 def _agency(ctx: Ctx) -> None:
-    metas = agency.fetch_all(ctx.region.id, ctx.bbox, ctx.region.box.bbox)
+    metas = agency.fetch_all(ctx.region.id, ctx.bbox, ctx.region.box.bbox) if ctx.region.id in AGENCY_REGIONS else {}
     (wdir(ctx) / "agency-metas.json").write_text(json.dumps(metas, indent=1), encoding="utf-8")
     for k, m in metas.items():
         ctx.log(f"  {k}: {m['count']} features, {m['bytes']:,} bytes")
@@ -79,9 +80,12 @@ def sources(ctx: Ctx) -> list[dict]:
     metas = json.loads((w / "agency-metas.json").read_text(encoding="utf-8"))
     today = dt.date.today().isoformat()
     o = cfg()["osm"]
-    out = [{"id": o["source_id"], "name": "OpenStreetMap via Geofabrik (" + ", ".join(o["states"][ctx.region.id]) + ")",
-            "url": o["base_url"], "licence": "ODbL 1.0 (c) OpenStreetMap contributors",
-            "edition": str(o["edition"]), "edition_date": osm.edition_date(), "retrieved": today}]
+    ext = ctx.region.rules.get("osm_extract")
+    out = [{"id": o["source_id"],
+            "name": f"OpenStreetMap via Geofabrik ({ext or ', '.join(o['states'][ctx.region.id])})",
+            "url": f"https://download.geofabrik.de/{ext}" if ext else o["base_url"],
+            "licence": "ODbL 1.0 (c) OpenStreetMap contributors",
+            "edition": osm.edition(ctx.region.id), "edition_date": osm.edition_date(ctx.region.id), "retrieved": today}]
     srcs = dict(cfg()["agency"])
     if cfg().get("ridb"):
         r = cfg()["ridb"]

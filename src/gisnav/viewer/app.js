@@ -8,6 +8,7 @@ import * as tracks from './tracks.js';
 import * as padus from './padus.js';
 import * as search from './search.js';
 import * as plan from './plan.js';
+import * as tides from './tides.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -72,7 +73,7 @@ map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-ri
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-window.gisnav = { map, state, store, packio, tracks, plan };
+window.gisnav = { map, state, store, packio, tracks, plan, tides };
 
 // Glyphs, sprites and other small pack files of an on-device pack: gisnavpack://<pack id>/<path>.
 maplibregl.addProtocol('gisnavpack', async (p) => {
@@ -551,6 +552,22 @@ async function packText(path) {
   return r.text();
 }
 
+// A pack's PMTiles archive for direct tile reads (water routing, 0027): from the device store or the pack server
+// (HTTP range requests); null when the pack does not list it.
+function packArchive(path) {
+  const f = state.manifest && state.manifest.files.find((x) => x.path === path);
+  if (!f) return null;
+  if (state.packWhere === 'device') return new pmtiles.PMTiles(new packio.BlobSource(`opfs/${state.packId}/${path}`, f.sha256));
+  return new pmtiles.PMTiles(`${state.packUrl}/${path}`);
+}
+
+// The pack's tide table (0027 item 4, routing/tides.json), parsed once per pack version; null when it has none.
+function packTides() {
+  const m = state.manifest;
+  if (!m || !m.routing || !m.routing.tides) return Promise.resolve(null);
+  return tides.load(packText, `${state.packWhere}:${state.packId}@${m.pack_version}`, m.routing.tides.file);
+}
+
 async function searchIndex() {
   if (state.searchIndex) return state.searchIndex;
   let text;
@@ -862,7 +879,8 @@ if ('serviceWorker' in navigator && window.isSecureContext && params.get('sw') !
     });
   }).catch((e) => console.warn('service worker:', e.message));
 }
-tracks.init({ map, pos, startGps, stopGps, status, $ }).catch((e) => status('Tracks: ' + e.message, 6000));
-plan.init({ map, $, status, packText, saveRoute: tracks.saveRoute, download: tracks.download })
+tracks.init({ map, pos, startGps, stopGps, status, $, tides: packTides }).catch((e) => status('Tracks: ' + e.message, 6000));
+plan.init({ map, $, status, packText, packArchive, tides: packTides, manifest: () => state.manifest, saveRoute: tracks.saveRoute,
+            download: tracks.download })
   .catch((e) => status('Route: ' + e.message, 6000));
 window.gisnav.started = true;

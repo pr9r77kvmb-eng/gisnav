@@ -35,6 +35,9 @@ VIEWS = {
     "sf-z12-cutler-bay": ("south-florida", 12.5, 25.58, -80.34, "day", "standard"),
     # Phase 1 D3: Black Point Channel daybeacons at z11 (aid symbols made smaller up to z11).
     "sf-z11-black-point": ("south-florida", 11, 25.53, -80.31, "day", "standard"),
+    # Feet labels (NOAA truncation fix, 2026-12-01): Black Point entrance soundings, 2.7 / 3.6 / 3.9 m
+    "sf-z15-black-point-soundings": ("south-florida", 15, 25.532, -80.318, "day", "full"),
+    "sf-z15-stiltsville-soundings": ("south-florida", 15, 25.639, -80.201, "day", "full"),
     # Water imagery (decision 0017): GY lakes at z18, SF shallow water at z17; "+imgp" = the Imagery preset.
     "gy-z16-jenny-lake+imgp": ("greater-yellowstone", 16, 43.7555, -110.7270, "day", "full"),
     "gy-z18-jenny-lake+imgp": ("greater-yellowstone", 18, 43.7557, -110.7225, "day", "full"),
@@ -49,6 +52,11 @@ VIEWS = {
     # "+boat" = the Boating preset: lake depth fills draw below lake imagery (owner 2026-11-30)
     "gy-z16-jenny-lake+boat": ("greater-yellowstone", 16, 43.7555, -110.7270, "day", "full"),
     "gy-z12-yellowstone-lake+boat": ("greater-yellowstone", 12, 44.43, -110.38, "day", "full"),
+    # Bahamas (Phase 2): OSM coast + land, ENC on Cay Sal / Bimini only (0026), imagery (0020-0024)
+    "bs-z7-region": ("bahamas", 7, 24.4, -77.3, "day", "standard"),
+    "bs-z12-bimini+boat": ("bahamas", 12, 25.72, -79.27, "day", "full"),
+    "bs-z11-cay-sal+boat": ("bahamas", 11, 23.95, -80.35, "day", "full"),
+    "bs-z14-hope-town+imgp": ("bahamas", 14, 26.54, -76.96, "day", "full"),
 }
 
 

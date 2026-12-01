@@ -17,7 +17,8 @@ def ensure_cells(ctx) -> list[dict]:
     p = cells_json(ctx)
     if p.exists() and not ctx.force:
         return json.loads(p.read_text(encoding="utf-8"))
-    recs = catalog.fetch_cells(ctx.bbox, ctx.region.id, ctx.log)
+    recs = catalog.fetch_cells(ctx.bbox, ctx.region.id, ctx.log, names=ctx.region.rules.get("marine_cells"),
+                               tiny=bool(ctx.tiny_bbox))
     p.write_text(json.dumps(recs, indent=1), encoding="utf-8")
     return recs
 

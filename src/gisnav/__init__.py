@@ -1,6 +1,6 @@
 """gisnav: offline region-pack pipeline."""
 __version__ = "0.1.0"
-FORMAT_VERSION = "0.2.0"
+FORMAT_VERSION = "0.2.2"
 
 # Make GDAL/PROJ data discoverable when the conda env is used without activation.
 import os as _os

@@ -4,7 +4,7 @@ import json
 import jsonschema
 import pytest
 
-from gisnav import manifest, paths, regions
+from gisnav import FORMAT_VERSION, manifest, paths, regions
 
 
 def test_schema_is_valid_draft_2020_12():
@@ -42,7 +42,7 @@ def _minimal(tmp_path):
 
 def test_minimal_manifest_validates(tmp_path):
     m = manifest.write(tmp_path, _minimal(tmp_path))
-    assert m["total_bytes"] == 3 and m["format_version"] == "0.2.0"
+    assert m["total_bytes"] == 3 and m["format_version"] == FORMAT_VERSION
     assert "not_for_navigation" not in m          # removed in format 0.2.0 (owner, 2026-11-29; decision 0013)
 
 

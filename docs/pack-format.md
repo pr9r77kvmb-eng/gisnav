@@ -1,6 +1,7 @@
 # Region pack format (contract)
 
-Format version: **0.2.0** (0.1.0 packs still validate; 0.2.0 removed `not_for_navigation`, decision 0013). Readers: every pipeline workstream, the web viewer, the LAN server, the iOS app.
+Format version: **0.2.2** (0.2.1, 0.2.0 and 0.1.0 packs still validate; 0.2.0 removed `not_for_navigation`, decision 0013;
+0.2.1 added the optional `routing` manifest key and `routing/depth.pmtiles`, 0.2.2 `routing/tides.json`, decision 0027). Readers: every pipeline workstream, the web viewer, the LAN server, the iOS app.
 Machine-checkable part: `schemas/manifest.schema.json`. A change to this file bumps the format version.
 
 ## 1. Directory layout
@@ -16,6 +17,8 @@ packs/<region-id>/
   assets/sprites/sprite.json, sprite.png, sprite@2x.json, sprite@2x.png
   search/names.json             # optional offline name index (below); listed in files[] like any other file
   routing/trails.json           # optional route-planning network (below, decision 0018)
+  routing/depth.pmtiles         # optional water-routing depth raster (below, decision 0027)
+  routing/tides.json            # optional tide table for tracks (below, decision 0027)
 ```
 
 `search/names.json` (owner item O2, written by `gisnav.search` in the assemble step):
@@ -33,6 +36,33 @@ network. `{"version": 1, "scale": 100000, "classes": ["trail", "track", "road", 
 (metres of ascent and descent from u to v), `geom` (flat dx, dy deltas from node u through each further vertex; the last
 vertex is node v exactly) and `ele` (metres at each vertex including both ends, null where the DEM has no value).
 A pack without it simply has no route network: the planner then joins points with straight lines.
+
+`routing/depth.pmtiles` (owner item O7, decision 0027, built by the `marine.depth` step, `gisnav.waterroute`; copied in
+by the assemble step): one raster for every minimum-depth value, from NOAA ENC depth objects of band 3 or finer
+(finest band per location). PMTiles v3, tile type unknown, gzip; z14 (fine, 8.7 m cells at lat 25) and z11 (coarse).
+Each tile is two 256 x 256 uint8 planes, row-major, north row first. Plane 0, depth: 0 = land, drying, UNSARE, no
+DRVAL1 or a blocking hazard; 1-250 = ceil(charted ft x 3.048) decimetres, charted 0 ft water coded 1; 251 = deeper than
+25.0 m; 255 = no depth coverage. A cell holds the shoalest value touching it (DEPARE/DRGARE DRVAL1, soundings,
+hazards with a known VALSOU); hazards with unknown VALSOU or WATLEV 1, 2, 4, 5 block their cell and the 8 around it.
+Plane 1, CATZOC: 1-6 = A1, A2, B, C, D, U; 0 = none. At z11 plane 0 is the deepest value of each 8 x 8 block of z14
+cells (255 only where all are 255) and plane 1 is 0. A tile absent from the archive is all 255 / 0. The test for a
+minimum of d feet: cell >= ceil(d x 3.048) and cell != 255. Charted feet come from NOAA's metres by its truncation to
+0.1 m (12 ft is stored as 3.6 m). Depths are charted (MLLW for US cells); tide is never added. The manifest describes
+it under `routing.depth`: `file`, `format` ("gisnav-depth-v1"), `fine_zoom`, `coarse_zoom`, `depth_unit`, `min_band`,
+`sounding_datum` (cells per datum, e.g. {"MLLW": 120}) and `cells_not_mllw` (cell names). A pack without it has no
+water routing.
+
+`routing/tides.json` (decision 0027 item 4, built by the `marine.tides` step, `gisnav.tides`; copied in by the
+assemble step): NOAA CO-OPS high/low tide predictions (MLLW, GMT) for every tide-prediction station inside the region
+box and within 2 km of its marine area. `{"format": "gisnav-tides-v1", "datum": "MLLW", "time": "minutes since
+1970-01-01 UTC", "height": "mm", "window": [first day, last day], "source", "retrieved", "stations": [...]}`. A station:
+`id`, `name`, `lon`, `lat`, `kind` ("R" harmonic, "S" subordinate), `ref` (reference station id or null), `t0` (first
+extreme, minutes), `dt` (minutes from the previous extreme, one fewer than extremes), `h` (heights in mm, one per
+extreme) and `first` ("H" or "L"; extremes alternate). A station whose extremes do not alternate has `types`
+("HLLH...") instead of `first`. Extremes run from a day before the window to a day after it. Readers interpolate
+between extremes with a half cosine and give no tide outside the window. The manifest describes it under
+`routing.tides`: `file`, `format`, `datum`, `window`, `stations` (count), `retrieved`. A pack without it records no
+tide.
 
 Paths in the manifest and styles are relative to the pack root, forward slashes only.
 
@@ -121,7 +151,7 @@ change), `created` (ISO datetime), `generator` (`name`, `version`, `git_commit`)
 `size_bytes`, `sha256`, `sources[]`), `sources[]` (`id`, `name`, `url`, `licence`, `edition`, `edition_date`,
 `retrieved`; marine adds `cells[]` with `name`, `band`, `cscale`, `edition`, `update`, `issue_date`), `styles[]`,
 `files[]` (every file in the pack except manifest.json: `path`, `size_bytes`, `sha256`), `total_bytes`. Format 0.1.0
-also had `not_for_navigation: true`; readers ignore it.
+also had `not_for_navigation: true`; readers ignore it. Optional: `routing.depth` (0.2.1) and `routing.tides` (0.2.2), described with their files in section 1.
 
 ## 5. Delivery API (LAN server, read by the viewer and the app)
 
