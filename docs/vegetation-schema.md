@@ -8,7 +8,7 @@ keeps `data/work/<region>/vegetation/cover.gpkg` and `wetlands.gpkg`.
 
 | source-layer | geometry | `class` | other attributes | source |
 | --- | --- | --- | --- | --- |
-| `cover` | polygon | `shrubland`, `woodland`, `woodland_closed` | none | `woodland`: Tree Canopy Cover >= 20 % outside developed land (LANDFIRE EVC 13-15, 22-24); `woodland_closed`: >= 50 %; `shrubland` (dense brush): LANDFIRE EVC shrub cover >= 40 %, outside woodland |
+| `cover` | polygon | `shrubland`, `woodland`, `woodland_closed` | none | `woodland`: Tree Canopy Cover >= 10 % outside developed land (LANDFIRE EVC 13-15, 22-24); `woodland_closed`: >= 50 %; `shrubland` (dense brush): LANDFIRE EVC shrub cover >= 40 %, outside woodland |
 | `wetland` | polygon | `marsh`, `wooded_marsh`, `mangrove` | `submerged` (1 = water regime F, G, H, L, M, T or V) | NWI Cowardin code: EM/ML -> marsh; palustrine, lacustrine, riverine FO/SS -> wooded_marsh; estuarine FO/SS -> mangrove; a mixed code takes its first vegetated class |
 
 Closed woodland lies inside woodland (the style draws it on top). Shrubland lies outside woodland. Inland water

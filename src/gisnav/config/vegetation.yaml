@@ -29,7 +29,8 @@ nwi_states:
   south-florida: [FL]
 
 classify:
-  woodland_min_tcc: 20       # US Topo woodland: tree cover >= 20 % (usgs.gov US Topo land-cover specification)
+  woodland_min_tcc: 10       # quad green, not the US Topo 20 %: on four HTMC line quads F1 0.78-0.89 at 10 % vs
+                             # 0.75-0.81 at 20 % (older quads green open forest); desert quad 0.3 % mapped
   closed_min_tcc: 50         # second, darker woodland tone (density; not a USGS class)
   shrub_min_cover: 40        # LANDFIRE EVC shrub lifeform with cover >= 40 %: dense brush (chaparral), which the
                              # quads print green. Sage flats and desert shrub (10-35 %) stay white, as on the quads

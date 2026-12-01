@@ -36,10 +36,10 @@ def test_nwi_class(code, expected):
 
 def test_cover_masks_rules():
     c = build.cfg()["classify"]
-    assert c["shrub_min_cover"] == 40 and c["woodland_min_tcc"] == 20
-    # canopy 0, 19, 20, 49, 50, 90 over vegetation; water (EVC 11); EVC no-data; developed (22, 13); dense shrub
+    assert c["shrub_min_cover"] == 40 and c["woodland_min_tcc"] == 10
+    # canopy 0, 9, 10, 49, 50, 90 over vegetation; water (EVC 11); EVC no-data; developed (22, 13); dense shrub
     # under 20 % canopy; dense shrub under woodland
-    cc = np.array([[0, 19, 20, 49, 50, 90, 80, 80, 80, 80, 10, 30]], dtype=np.uint8)
+    cc = np.array([[0, 9, 10, 49, 50, 90, 80, 80, 80, 80, 5, 30]], dtype=np.uint8)
     evc = np.array([[239, 240, 150, 150, 150, 150, 11, build.EVC_NODATA, 22, 13, 260, 260]], dtype=np.int16)
     m = build.cover_masks(evc, cc, c)
     assert m["woodland"].tolist() == [[0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1]]
@@ -81,6 +81,18 @@ def test_contour_polygons_smooth_sieve_and_holes(tmp_path):
     assert len(p.interiors) == 1
     assert abs(p.area - (540_000 - 32_400)) / 540_000 < 0.05
     assert not list(tmp_path.glob("t-*")), "temporary rasters are removed"
+
+
+def test_contour_tiles_match_one_pass(tmp_path, monkeypatch):
+    """Seam handling: a mask cut into 16 x 16 px windows gives the same polygons as one window."""
+    from scipy.ndimage import gaussian_filter
+    m = gaussian_filter(np.random.default_rng(0).random((90, 90)), 2) > 0.5
+    s = dict(build.cfg()["smooth"], tile_px=16)
+    a = build.contour_polygons(m, from_origin(0, 0, 30, 30), tmp_path, "a", s)
+    s["tile_px"] = 4096
+    b = build.contour_polygons(m, from_origin(0, 0, 30, 30), tmp_path, "b", s)
+    assert len(a) == len(b)
+    assert abs(a.area.sum() - b.area.sum()) / b.area.sum() < 0.002
 
 
 def test_sieve_drops_small_parts():

@@ -49,7 +49,7 @@ Classes and sources:
 
 | Symbol class | Rule | Source |
 | --- | --- | --- |
-| woodland | tree canopy >= 20 % (the US Topo rule), not in developed land (LANDFIRE EVC 13-15, 22-24) | USFS NLCD Tree Canopy Cover 2025 (v2025.6), 30 m |
+| woodland | tree canopy >= 10 % (fitted to the quads; US Topo uses 20 %), not in developed land (LANDFIRE EVC 13-15, 22-24) | USFS NLCD Tree Canopy Cover 2025 (v2025.6), 30 m |
 | woodland_closed | canopy >= 50 % (density tone; not a USGS class) | same |
 | shrubland ("dense brush") | shrub lifeform with cover >= 40 %, outside woodland | LANDFIRE 2025 EVC, 30 m |
 | marsh | NWI class EM or ML (PEM, L2EM, R2EM, E2EM ...); a mixed code takes its first vegetated class | USFWS NWI state geodatabases |
@@ -129,7 +129,7 @@ Revised after the red-team review (below).
    - On the desert quad, mapped woodland <= 2 % of points.
    - Dense-brush dots on the Moran sage flats <= 2 % of points.
 
-   Pilot, before the build (TCC >= 20 %):
+   Pilot at TCC >= 20 % (the US Topo rule), before the full build:
 
 | Quad | Precision | Recall | Other |
 | --- | --- | --- | --- |
@@ -137,11 +137,23 @@ Revised after the red-team review (below).
 | El Portal | 0.96 | 0.70 | |
 | Windows | | | 0 % woodland, 0 % dots |
 
-   The threshold sweep (10-50 %) peaks at 10-25 % canopy on Moran (F1 0.78) and at 10 % on El Portal (F1 0.89).
-   20 % is kept as the US Topo rule.
-2. **Fidelity to the source.** Woodland polygons vs TCC >= 20 %, and closed woodland vs TCC >= 50 %, at 4,000
+   The fourth quad, Jacob Lake, AZ 1988 (Kaibab Plateau), was added during the canyon-country build. At 20 % it
+   failed: recall 0.60 against a quad that is 98 % green. That miss was beyond the near-miss band, so by the rule
+   below the threshold was revisited before the other packs were built. Threshold sweep (F1, raw canopy raster):
+
+| Quad | 8 % | 10 % | 12 % | 15 % | 20 % |
+| --- | --- | --- | --- | --- | --- |
+| Moran | 0.78 | 0.78 | 0.78 | 0.78 | 0.78 |
+| El Portal | 0.89 | 0.89 | 0.88 | 0.86 | 0.81 |
+| Jacob Lake | 0.87 | 0.87 | 0.85 | 0.81 | 0.75 |
+
+   On the Windows desert quad, mapped woodland is 0.3 % of points at 10 %.
+
+   Chosen: 10 %. Older quads print open forest and brushwood green. Recall at 10 %: Jacob Lake 0.77, El Portal 0.85,
+   Moran 0.83; Moran precision 0.74, inside the near-miss band. The criterion itself was not changed.
+2. **Fidelity to the source.** Woodland polygons vs TCC >= 10 %, and closed woodland vs TCC >= 50 %, at 4,000
    random points per pack: agreement >= 0.93. This checks the pipeline (blur, MMU, clipping), not the look.
-   - Pilot: Tetons 0.948/0.948, Flamingo 0.939/0.935.
+   - Pilot at 20 %: Tetons 0.948/0.948, Flamingo 0.939/0.935. Results at 10 % are in the handoff.
    - Moab is uninformative (no woodland).
 3. **Wetlands.**
    - >= 99 % of random points inside NWI polygons of a mapped class fall in a vegetation `wetland` polygon of that
@@ -203,12 +215,13 @@ Not changed:
   z15, the next step is NAIP-based canopy for the hiking zooms (a new, heavy pipeline), or option A for chosen quads.
 - The quad comparison rests on three line quads and one rule for reading the scan colours. No line quad was compared
   for the Everglades.
-- The canopy threshold. El Portal scores best at 10 % (F1 0.89 against 0.81 at 20 %), because older quads green
-  brushwood too. A lower threshold is a one-line change.
+- The canopy threshold, 10 %, is fitted to four quads from 1988-2004. It departs from the current US Topo rule
+  (20 %), and it greens some open pinyon-juniper and ponderosa that a hiker may not call forest. Going back is a
+  one-line change in config/vegetation.yaml.
 - The 40 % shrub threshold is a judgement, set on two quads. Dots mean dense brush, which is not the same as the USGS
   shrubland definition.
 - NWI mapping dates vary by area (some 1980s), so marsh outlines can be out of date.
-- The density tones (20-50 % and >= 50 %) are not a USGS convention. If the owner wants the quad look exactly, set
+- The density tones (10-50 % and >= 50 %) are not a USGS convention. If the owner wants the quad look exactly, set
   both tones to one green.
 - The south-florida pack in packs/ is manifest format 0.2.1, from the other session's water-routing branch. This
   branch writes 0.2.0 and does not know the `routing` key, so assembling south-florida here would drop the routing

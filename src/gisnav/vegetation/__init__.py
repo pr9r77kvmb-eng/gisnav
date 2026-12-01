@@ -136,7 +136,7 @@ def _tiles(ctx: Ctx) -> None:
     layer = {"id": LAYER_ID, "file": f"tiles/{LAYER_ID}.pmtiles", "kind": "vector", "encoding": "mvt",
              "minzoom": t["minzoom"], "maxzoom": t["maxzoom"], "bounds": tiles.bounds(out),
              "sources": [s["id"] for s in srcs], "vector_layers": tiles.vector_layer_names(out),
-             "description": "Vegetation and wet ground: woodland (tree canopy >= 20 %, closed >= 50 %), shrubland, "
+             "description": "Vegetation and wet ground: woodland (tree canopy >= 10 %, closed >= 50 %), dense brush, "
                             "marsh, wooded marsh, mangrove (docs/vegetation-schema.md).",
              "notes": f"Overzoom above z{t['maxzoom']}. Cover classes are nested: shrubland includes woodland."}
     part_path.write_text(json.dumps({"layers": [layer], "sources": srcs}, indent=1), encoding="utf-8")

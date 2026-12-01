@@ -17,7 +17,7 @@ sierra-tahoe, south-florida (land style, 2026-12-01, branch phase3).
 
 | Sheet symbol | How the sheet draws it | Packs today | Source that can supply it |
 | --- | --- | --- | --- |
-| Woodland | flat green tint, no outline | OSM wood/forest, flat #dcedcc; western wilderness forest is mostly missing (OSM gaps) | Tree Canopy Cover >= 20 % (USFS/NLCD), NLCD 41/42/43 |
+| Woodland | flat green tint, no outline | OSM wood/forest, flat #dcedcc; western wilderness forest is mostly missing (OSM gaps) | Tree Canopy Cover >= 10 % (USFS/NLCD; decision 0030), NLCD 41/42/43 |
 | Shrubland | irregular green dots on white | OSM scrub, flat #e6f1da; sage flats missing | NLCD 52 Shrub/Scrub |
 | Orchard | regular grid of green dots | folded into farmland, flat | OSM landuse=orchard (NLCD has no orchard class) |
 | Vineyard | fine grid of green squares | folded into farmland, flat | OSM landuse=vineyard |

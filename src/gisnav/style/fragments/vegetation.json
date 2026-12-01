@@ -47,7 +47,7 @@
     "gisnav:display": "base",
     "gisnav:legend": [
      {
-      "label": "Woodland, open canopy 20-50 %",
+      "label": "Woodland, open canopy 10-50 %",
       "color": "#cfe8ae"
      },
      {
