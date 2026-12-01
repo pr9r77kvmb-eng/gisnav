@@ -83,16 +83,25 @@ def test_contour_polygons_smooth_sieve_and_holes(tmp_path):
     assert not list(tmp_path.glob("t-*")), "temporary rasters are removed"
 
 
-def test_contour_tiles_match_one_pass(tmp_path, monkeypatch):
-    """Seam handling: a mask cut into 16 x 16 px windows gives the same polygons as one window."""
+def test_contour_tiles_match_one_pass(tmp_path):
+    """Seams: a mask traced in 16 x 16 px windows covers the same ground as one window (pieces are not merged)."""
     from scipy.ndimage import gaussian_filter
     m = gaussian_filter(np.random.default_rng(0).random((90, 90)), 2) > 0.5
-    s = dict(build.cfg()["smooth"], tile_px=16)
-    a = build.contour_polygons(m, from_origin(0, 0, 30, 30), tmp_path, "a", s)
+    s = dict(build.cfg()["smooth"], tile_px=16, simplify_m=0)
+    a = shapely.union_all(build.contour_polygons(m, from_origin(0, 0, 30, 30), tmp_path, "a", s).values)
     s["tile_px"] = 4096
-    b = build.contour_polygons(m, from_origin(0, 0, 30, 30), tmp_path, "b", s)
-    assert len(a) == len(b)
-    assert abs(a.area.sum() - b.area.sum()) / b.area.sum() < 0.002
+    b = shapely.union_all(build.contour_polygons(m, from_origin(0, 0, 30, 30), tmp_path, "b", s).values)
+    assert shapely.symmetric_difference(a, b).area / b.area < 0.002
+    assert len(shapely.get_parts(a)) == len(shapely.get_parts(b))
+
+
+def test_raster_sieve():
+    m = np.zeros((20, 20), bool)
+    m[2:12, 2:12] = True
+    m[5, 5] = False          # 1-px hole: filled
+    m[15, 15:17] = True      # 2-px speck: removed
+    out = build.raster_sieve(m, 5)
+    assert out[5, 5] and not out[15, 15] and out[2:12, 2:12].all() and out.sum() == 100
 
 
 def test_sieve_drops_small_parts():

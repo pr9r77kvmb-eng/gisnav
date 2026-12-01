@@ -263,14 +263,35 @@ def minus_water(geoms: gpd.GeoSeries, water: gpd.GeoSeries, mmu_m2: float) -> gp
     return gpd.GeoSeries(out, crs=geoms.crs)
 
 # ------------------------------------------------------------------ polygons
+def raster_sieve(mask: np.ndarray, min_px: int) -> np.ndarray:
+    """Remove connected patches (8-connected) and fill holes smaller than min_px pixels: the minimum mapping unit,
+    applied before tracing so that no step needs whole-region polygons."""
+    from scipy.ndimage import label
+    st = np.ones((3, 3), bool)
+    lab, n = label(mask, structure=st)
+    if n:
+        keep = np.bincount(lab.ravel()) >= min_px
+        keep[0] = False
+        mask = keep[lab]
+    lab, n = label(~mask, structure=st)
+    if n:
+        small = np.bincount(lab.ravel()) < min_px
+        small[0] = False
+        mask = mask | small[lab]
+    return mask
+
+
 def contour_polygons(mask: np.ndarray, transform, workdir: Path, name: str, s: dict | None = None):
-    """Polygons of the 0.5 level of the blurred mask (EPSG:5070), MMU-sieved and simplified."""
+    """Polygons of the 0.5 level of the blurred, raster-sieved mask (EPSG:5070), simplified. Returned in pieces cut
+    at window seams (a region-wide forest is never one polygon; fills draw the pieces seamlessly)."""
     import rasterio
     from scipy.ndimage import gaussian_filter
     s = s or cfg()["smooth"]
     if not mask.any():
         return gpd.GeoSeries([], crs=CRS)
+    mask = raster_sieve(mask, int(np.ceil(s["mmu_m2"] / (RES * RES))))
     f = gaussian_filter(mask.astype(np.float32), s["sigma_px"], mode="nearest")
+    del mask
     # Pad with zeros so every polygon closes inside the grid (the margin keeps the box itself unaffected).
     f = np.pad(f, 1)
     tif = workdir / f"{name}-blur.tif"
@@ -279,15 +300,21 @@ def contour_polygons(mask: np.ndarray, transform, workdir: Path, name: str, s: d
     with rasterio.open(tif, "w", driver="GTiff", width=f.shape[1], height=f.shape[0], count=1, dtype="float32",
                        crs=f"EPSG:{CRS}", transform=t, compress="deflate", tiled=True) as dst:
         dst.write(f, 1)
-    polys = _contour_tiled(tif, f.shape, t, workdir / f"{name}-tiles", s.get("tile_px", 2048))
+    shape = f.shape
+    del f
+    polys = _contour_tiled(tif, shape, t, workdir / f"{name}-tiles", s.get("tile_px", 1024), s["mmu_m2"],
+                           s["simplify_m"])
     tif.unlink(missing_ok=True)
-    return sieve(gpd.GeoSeries(polys, crs=CRS), s["mmu_m2"], s["simplify_m"])
+    return gpd.GeoSeries(polys, crs=CRS)
 
 
-def _contour_tiled(tif: Path, shape: tuple[int, int], t, tdir: Path, step: int) -> np.ndarray:
-    """gdal_contour polygon mode on windows of step+1 pixels (adjacent windows share one pixel column/row, so their
-    polygons meet on the seam), in parallel; polygons touching a seam are unioned. gdal_contour -p on a whole
-    region (1e8 pixels) is too slow; the tiled result matched it to 0.02 % of area on a test raster."""
+def _contour_tiled(tif: Path, shape: tuple[int, int], t, tdir: Path, step: int, mmu_m2: float,
+                   simplify_m: float) -> np.ndarray:
+    """gdal_contour polygon mode on windows of step+1 pixels, 8 in parallel. Adjacent windows share one pixel
+    column/row and each window's polygons are clipped to the rectangle of its first and last pixel centres, so
+    neighbours meet exactly on the shared centre line. Pieces are not merged across seams: a region-wide union took
+    over 20 minutes on greater-yellowstone. Holes under mmu_m2 are dropped per piece; pieces under mmu_m2 only when
+    they do not touch a seam (they may be the corner of a larger polygon)."""
     import shutil
     from concurrent.futures import ThreadPoolExecutor
     h, w = shape
@@ -306,29 +333,28 @@ def _contour_tiled(tif: Path, shape: tuple[int, int], t, tdir: Path, step: int) 
                         str(vrt), str(out)], check=True, capture_output=True)
         g = gpd.read_file(out)
         geo = g.geometry.values[(g["amin"] >= 0.5 - 1e-6).to_numpy()]
-        # gdal_contour closes polygons at the window's pixel edge; keep only the part between the first and last
-        # pixel centres, so neighbouring windows meet exactly on the shared centre line.
         x0, x1 = t.c + (c0 + 0.5) * t.a, t.c + (c0 + ww - 0.5) * t.a
         y0, y1 = t.f + (r0 + hh - 0.5) * t.e, t.f + (r0 + 0.5) * t.e
-        return shapely.clip_by_rect(geo, x0, y0, x1, y1)
+        parts = shapely.get_parts(shapely.clip_by_rect(geo, x0, y0, x1, y1))
+        parts = parts[shapely.get_type_id(parts) == 3]
+        out_p = []
+        for p in parts:
+            holes = [r for r in p.interiors if shapely.Polygon(r).area >= mmu_m2]
+            q = shapely.Polygon(p.exterior, holes)
+            b = q.bounds
+            seam = b[0] <= x0 + 1 or b[2] >= x1 - 1 or b[1] <= y0 + 1 or b[3] >= y1 - 1
+            if q.area >= mmu_m2 or seam:
+                out_p.append(q)
+        if not out_p:
+            return []
+        s = shapely.make_valid(shapely.simplify(np.array(out_p, dtype=object), simplify_m, preserve_topology=True))
+        s = shapely.get_parts(s)
+        return list(s[(shapely.get_type_id(s) == 3) & ~shapely.is_empty(s)])
 
     with ThreadPoolExecutor(max_workers=8) as ex:
-        parts = [p for arr in ex.map(one, wins) for p in shapely.get_parts(arr)]
+        parts = [p for lst in ex.map(one, wins) for p in lst]
     shutil.rmtree(tdir, ignore_errors=True)
-    if not parts:
-        return np.array([], dtype=object)
-    parts = np.array(parts, dtype=object)
-    # seams: the pixel-centre lines of the shared columns and rows
-    xs = np.array([t.c + (c0 + 0.5) * t.a for c0 in range(step, w - 1, step)])
-    ys = np.array([t.f + (r0 + 0.5) * t.e for r0 in range(step, h - 1, step)])
-    b = shapely.bounds(parts)
-    on = np.zeros(len(parts), bool)
-    for x in xs:
-        on |= (b[:, 0] <= x + 1) & (b[:, 2] >= x - 1)
-    for y in ys:
-        on |= (b[:, 1] <= y + 1) & (b[:, 3] >= y - 1)
-    merged = shapely.get_parts(shapely.union_all(parts[on], grid_size=0.01)) if on.any() else []
-    return np.concatenate([parts[~on], np.asarray(merged, dtype=object)])
+    return np.array(parts, dtype=object)
 
 
 def sieve(geoms: gpd.GeoSeries, mmu_m2: float, simplify_m: float) -> gpd.GeoSeries:
@@ -346,6 +372,8 @@ def sieve(geoms: gpd.GeoSeries, mmu_m2: float, simplify_m: float) -> gpd.GeoSeri
     g = g[(g.geom_type == "Polygon") & ~g.is_empty]
     return g.reset_index(drop=True)
 
+
+
 def cover(bbox: list[float], workdir: Path, region: str | None = None, log=print, rasters=None) -> gpd.GeoDataFrame:
     evc, cc, transform = rasters or read_rasters(bbox, region)
     masks = cover_masks(evc, cc)
@@ -353,8 +381,10 @@ def cover(bbox: list[float], workdir: Path, region: str | None = None, log=print
     mmu = cfg()["smooth"]["mmu_m2"]
     frames = []
     for cls in COVER_CLASSES:
+        t0 = time.time()
         g = minus_water(contour_polygons(masks[cls], transform, workdir, cls), water, mmu)
-        log(f"  {cls}: {int(masks[cls].sum()) * RES * RES / 1e6:.0f} km2 of pixels -> {len(g)} polygons")
+        log(f"  {cls}: {int(masks[cls].sum()) * RES * RES / 1e6:.0f} km2 of pixels -> {len(g)} polygons "
+            f"in {time.time() - t0:.0f}s")
         frames.append(gpd.GeoDataFrame({"class": [cls] * len(g)}, geometry=g.values, crs=CRS))
     out = pd.concat(frames, ignore_index=True)
     return clip_box(gpd.GeoDataFrame(out, crs=CRS), bbox)
