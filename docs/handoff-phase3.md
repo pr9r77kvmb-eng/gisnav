@@ -116,7 +116,7 @@ All in docs/screenshots/, with 0 console errors each:
 1. Done: inland attribution by region (issue 2).
 2. **Playa filter (issue 4).** Measure first how many km² it removes in canyon-country, and whether it changes GY's lake list (GY must be unchanged). Acceptance: rebuild the imagery only if it saves more than 50 MB.
 3. **Tahoe RESARE dissolve (issue 1).** Acceptance: st-z11-lake-tahoe-boat shows no seam lines, and the SF and Bahamas marine tiles are unchanged.
-4. **Phase 5, salish-cascades** (after Phase 4, docs/handoff-phase4.md). Start from docs/phase3-options.md, row 3.
+4. **Phase 5, salish-cascades**: Phase 4 is done; the current brief is docs/handoff-phase5.md.
    - First: a coastal mask for a US region (0023's osm-coastline is the starting point) and a cut of Canadian waters.
    - Write a PROPOSED decision before building.
 
