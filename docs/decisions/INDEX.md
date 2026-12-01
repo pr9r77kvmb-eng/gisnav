@@ -28,4 +28,4 @@
 | 0024 | [Bahamas imagery compaction](0024-bahamas-imagery-compaction.md) | ACCEPTED | 2026-11-30 |
 | 0025 | [Drop native app support; the HTML web viewer is the only app](0025-drop-native-app-html-only.md) | ACCEPTED | 2026-11-30 |
 | 0026 | [Bahamas: NOAA ENC for Cay Sal Bank and Bimini (amends 0023)](0026-bahamas-enc-cay-sal-bimini.md) | ACCEPTED | 2026-11-30 |
-| 0027 | [Water route planning with a minimum charted depth; tide state on tracks](0027-water-route-planning.md) | ACCEPTED; amendment 1 PROPOSED | 2026-11-30 |
+| 0027 | [Water route planning with a minimum charted depth; tide state on tracks](0027-water-route-planning.md) | ACCEPTED; amendment 1 ACCEPTED | 2026-11-30 |

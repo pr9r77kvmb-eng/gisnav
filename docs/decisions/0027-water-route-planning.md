@@ -128,7 +128,7 @@ pack (0023); free NOAA cells exist only for Cay Sal Bank (1:45k, 1:12k) and Bimi
 - What would change it: a pilot pack over about 50 MB or legs over 2 s on the iPhone (move to a mesh or coarser
   cells); owner wanting tide added to charted depth (a new decision); a free large-scale Bahamas depth source.
 
-## Amendment 1 (owner rulings 2026-12-01 on the step 1 pilot; status PROPOSED)
+## Amendment 1 (owner rulings 2026-12-01 on the step 1 pilot; status ACCEPTED, owner 2026-12-01)
 Pilot figures: docs/water-routing-pilot.md. The owner ruled:
 - Step 2 goes ahead (full SF build, routing/depth.pmtiles).
 - No-passage legs: option B from the start, replacing "else the dashed leg" in item 2. When no route keeps every cell
@@ -141,3 +141,9 @@ Pilot figures: docs/water-routing-pilot.md. The owner ruled:
 - Budgets for the step 2-3 tests: routing/depth.pmtiles under 10 MB per region; 95 % of legs under 3 s in Playwright
   WebKit on the laptop (raised from 2 s); iPhone timing checked by the owner once the route panel exists. Under
   "What would change it", 2 s on the iPhone reads 3 s.
+
+## Owner ruling on step 7 (2026-12-01)
+Build the Bahamas raster with the Cay Sal cells on their own datum, not converted to MLLW. Built (pack bahamas 0.1.5):
+11 cells MLLW (Bimini and the western Great Bahama Bank), 4 Cay Sal 1:45k cells MLW (US4PP2U0, US4PP2Z0, US4PQ1Q0,
+US4PQ1V0) and the Cay Sal 1:12k cell US5PP2U4 on LAT. All five are listed in the manifest's
+routing.depth.cells_not_mllw. Depths are used as charted (no datum shift).
