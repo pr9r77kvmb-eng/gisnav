@@ -32,6 +32,7 @@ export async function handle(request, fetchImpl = fetch) {
   const m = PATH_RE.exec(new URL(request.url).pathname);
   if (!m) return reply(404, 'expected /data-YYYY.MM/<asset>.tar or .json');
   let url = `https://github.com/${REPO}/releases/download/${m[1]}/${m[2]}`;
+  /** @type {Record<string, string>} */
   const headers = {};
   const range = request.headers.get('Range');
   if (range) {
