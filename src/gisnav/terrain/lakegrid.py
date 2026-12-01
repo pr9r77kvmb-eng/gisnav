@@ -27,6 +27,7 @@ EXTRA_EDGES_FT = [60, 100, 150, 200, 300, 400, 500, 600]    # deeper bands for b
 CELL_M = 6.0                 # contouring grid (the 2 m survey averaged); z14 is about 7.6 m/px at 37 N
 SMOOTH_PX = 1.0              # gaussian sigma on the contouring grid, pixels
 SIMPLIFY_M = 2.0
+MIN_LINE_M = 60.0             # contour pieces shorter than this are sonar speckle (Powell: 74 % of lines, 3 % of length)
 
 
 def edges_ft() -> list[float]:
@@ -140,13 +141,16 @@ def build_lake(spec: dict, work: Path, region_id: str, log=print, tif: Path | No
     import shapely
     tif = tif or fetch.fetch(spec["url"], spec["source"], spec["file"], region=region_id, timeout=3600)
     surface = surface or surface_level(spec, work / f"surface-{spec['source']}.json", log)
+    t0 = time.time()
     depth, gt, wkt = depth_grid(tif, surface["elev_m"], work)
     dft = depth / FT
+    log(f"  {spec['lake']}: depth grid {depth.shape} in {time.time() - t0:.0f}s")
     e = edges_ft()
     top = float(np.nanmax(dft)) if np.isfinite(dft).any() else 0.0
     levels = [v for v in e if v < top] + [top + 0.01]      # the deepest band ends at the deepest point
     poly = _contour(dft, gt, wkt, levels, polygons=True)
     poly = poly[poly.ELEV_MIN.notna()]
+    log(f"  {spec['lake']}: {len(poly)} band polygons at {time.time() - t0:.0f}s")
     poly["geometry"] = poly.geometry.simplify(SIMPLIFY_M, preserve_topology=True)
     poly = poly[~poly.geometry.is_empty]
     d1 = (poly.ELEV_MIN.to_numpy(float) * FT).round(2)
@@ -161,7 +165,7 @@ def build_lake(spec: dict, work: Path, region_id: str, log=print, tif: Path | No
     lines = _contour(dft, gt, wkt, lv, polygons=False) if lv else gpd.GeoDataFrame(
         {"ELEV": []}, geometry=[], crs=wkt)
     lines["geometry"] = lines.geometry.simplify(SIMPLIFY_M)
-    lines = lines[~lines.geometry.is_empty]
+    lines = lines[~lines.geometry.is_empty & (lines.length >= MIN_LINE_M)]
     ft = lines.ELEV.to_numpy(float)
     cnt = gpd.GeoDataFrame({"depth_m": (ft * FT).round(2), "depth_ft": np.rint(ft).astype(np.int32),
                             "index": (np.rint(ft) % index_ft == 0), "valdco": (ft * FT).round(2), **common},
