@@ -1,6 +1,7 @@
 """Bahamas POI review page: the 120 research features with a `review` list, numbered for a one-by-one check.
 
-    python -m gisnav.review_bahamas
+    python -m gisnav.review_bahamas          # page + decisions template
+    python -m gisnav.review_bahamas apply    # verdicts -> poi-verified.geojson (apply_verdicts)
 
 Writes data/work/bahamas/review/review.html (self-contained: data inline, MapLibre and basemaps from the web; open
 it from disk in a browser) and, only if it does not exist yet, decisions.json (one empty verdict per item; the
@@ -10,6 +11,8 @@ Items are ordered by their first issue in ISSUE_ORDER, then island group, then n
 key back to the research file is `poi_idx` (feature index in poi-verified.geojson) plus `name`.
 Verdicts the review chat may record (VERDICTS): keep (no change), verified (position confirmed on imagery: confidence
 to med), move / redraw (new_geometry, GeoJSON in EPSG:4326), demote (stops driving imagery), drop (removed).
+`apply` reads the research file as it was before any verdict (poi-verified.pre-review.geojson, copied once on the
+first run), so it can be rerun after verdicts change; poi_idx stays valid because drops are removed last.
 Context layers: the other 296 POIs, the 18 m line (`shallow`, decision 0021) and the P1/P2 class areas (0020),
 simplified to about 50 m. Basemaps are for looking only; nothing from them goes into a pack.
 """
@@ -43,6 +46,11 @@ ISSUE_LABEL = {
     "flat_drawn_as_rough_rectangle": "flat drawn as rough rectangle",
 }
 VERDICTS = ["keep", "verified", "move", "redraw", "demote", "drop"]
+CONF_RANK = {"low": 0, "med": 1, "high": 2}
+# attributes computed from the old geometry; cleared when the geometry changes
+STALE_ON_MOVE = ("on_land", "land_dist_m", "gebco_depth_m", "gebco_tid", "deep", "depth_uncertain")
+GEOM_FAMILY = {"Point": "point", "MultiPoint": "point", "LineString": "line", "MultiLineString": "line",
+               "Polygon": "polygon", "MultiPolygon": "polygon"}
 SIMPLIFY_DEG = 0.0005  # about 50 m
 
 
@@ -267,5 +275,92 @@ renderList();
 </script></body></html>
 """
 
+
+def _raise_conf(p: dict) -> None:
+    """Owner-confirmed position: confidence at least med (1 km buffer, not 2); never lowers high."""
+    if CONF_RANK.get(p.get("confidence"), 0) < CONF_RANK["med"]:
+        p["confidence"] = "med"
+
+
+def apply_verdicts(features: list[dict], decisions: list[dict], bbox: list[float]) -> tuple[list[dict], dict]:
+    """Return (new feature list, counts per verdict). Raises ValueError on any inconsistency; nothing is half-done.
+
+    Every decision must carry a verdict in VERDICTS, a poi_idx whose name matches, and at most one decision per
+    poi_idx. move needs a Point; redraw needs the same geometry family as the old feature (a route stays a line, a
+    flat stays a polygon), valid and inside bbox (lon/lat). Each reviewed feature gets review_id, review_verdict and
+    review_note; the original `review` list is kept."""
+    out = [json.loads(json.dumps(f)) for f in features]
+    seen, drop, errs = set(), set(), []
+    counts = {v: 0 for v in VERDICTS}
+    x0, y0, x1, y1 = bbox
+    for d in decisions:
+        rid, i, v, g = d.get("id"), d.get("poi_idx"), d.get("verdict"), d.get("new_geometry")
+        if v not in VERDICTS:
+            errs.append(f"{rid}: verdict {v!r}")
+            continue
+        if not isinstance(i, int) or not 0 <= i < len(out) or i in seen:
+            errs.append(f"{rid}: poi_idx {i!r} missing or repeated")
+            continue
+        seen.add(i)
+        f = out[i]
+        p = f["properties"]
+        if p.get("name") != d.get("name"):
+            errs.append(f"{rid}: name {d.get('name')!r} != {p.get('name')!r} at poi_idx {i}")
+            continue
+        if v in ("move", "redraw"):
+            try:
+                geom = shapely.geometry.shape(g)
+            except Exception as e:  # noqa: BLE001 - any parse error is a bad verdict
+                errs.append(f"{rid}: new_geometry unreadable ({e})")
+                continue
+            want = "point" if v == "move" else GEOM_FAMILY.get(f["geometry"]["type"])
+            if GEOM_FAMILY.get(geom.geom_type) != want or geom.is_empty or not geom.is_valid:
+                errs.append(f"{rid}: {v} needs a valid {want}, got {geom.geom_type}")
+                continue
+            bx0, by0, bx1, by1 = geom.bounds
+            if bx0 < x0 or by0 < y0 or bx1 > x1 or by1 > y1:
+                errs.append(f"{rid}: new_geometry outside the region box")
+                continue
+            f["geometry"] = mapping(geom)
+            for k in STALE_ON_MOVE:
+                if k in p:
+                    p[k] = None
+            _raise_conf(p)
+        elif g is not None:
+            errs.append(f"{rid}: {v} must not carry new_geometry")
+            continue
+        if v == "verified":
+            _raise_conf(p)
+        elif v == "demote":
+            p["drives_imagery"] = False
+        elif v == "drop":
+            drop.add(i)
+        p.update(review_id=rid, review_verdict=v, review_note=d.get("note", ""))
+        counts[v] += 1
+    if errs:
+        raise ValueError("verdicts not applied:\n  " + "\n  ".join(errs))
+    return [f for i, f in enumerate(out) if i not in drop], counts
+
+
+def apply(log=print) -> dict:
+    """decisions.json -> research/poi-verified.geojson, from the pre-review copy (made on the first run)."""
+    from .regions import get
+    research = paths.DATA / "work" / "bahamas" / "research"
+    cur, orig = research / "poi-verified.geojson", research / "poi-verified.pre-review.geojson"
+    if not orig.exists():
+        orig.write_bytes(cur.read_bytes())
+        log(f"  kept the pre-review file as {orig.name}")
+    fc = json.loads(orig.read_text(encoding="utf-8"))
+    dec = json.loads((out_dir() / "decisions.json").read_text(encoding="utf-8"))
+    n0 = len(fc["features"])
+    feats, counts = apply_verdicts(fc["features"], dec, get("bahamas").box.bbox)
+    fc["features"] = feats
+    tmp = cur.with_suffix(".tmp")
+    tmp.write_text(json.dumps(fc, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(cur)
+    return {"features_before": n0, "features_after": len(feats), "verdicts": counts}
+
+
 if __name__ == "__main__":
-    print(json.dumps(build(), indent=1))
+    import sys
+    print(json.dumps(apply() if sys.argv[1:] == ["apply"] else build(), indent=1))
