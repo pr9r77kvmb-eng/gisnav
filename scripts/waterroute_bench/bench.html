@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- served from a folder holding: this page, waterrouting.js and pmtiles.js (src/gisnav/viewer), sf-depth.pmtiles
+     (python -m gisnav.waterroute, full SF box) and pathfinding-browser.min.js (npm pathfinding 0.4.18,
+     visual/lib; sha512 checked against the registry). run_bench.py stages and serves them. -->
+<script src="pmtiles.js"></script><script src="pathfinding-browser.min.js"></script></head><body>
+<script type="module">
+import * as WR from './waterrouting.js';
+async function open() {
+  const buf = await (await fetch('sf-depth.pmtiles')).arrayBuffer();
+  const p = new pmtiles.PMTiles(new pmtiles.FileSource(new File([buf], 'sf-depth.pmtiles')));
+  await p.getHeader();
+  return new WR.Depth(async (z, x, y) => { const r = await p.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; });
+}
+const hav = (a, b) => { const r = Math.PI / 180, s = Math.sin((b[1]-a[1])*r/2)**2 + Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin((b[0]-a[0])*r/2)**2; return 2*6371008.8*Math.asin(Math.sqrt(s)); };
+const len = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0);
+window.runBench = async (legs, depths, withPF) => {
+  const out = [];
+  for (const [name, a, b] of legs) for (const d of depths) {
+    const depth = await open();                     // cold cache per run: includes tile reads + gunzip
+    const r = await WR.routeLeg(depth, a, b, d);
+    const rec = { name, d, found: !!r.coords, reason: r.reason ?? null, km: r.coords ? +(len(r.coords)/1000).toFixed(2) : null,
+                  straight_km: +(hav(a, b)/1000).toFixed(2), ...Object.fromEntries(Object.entries(r.stats).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(1) : v])) };
+    const warm = await WR.routeLeg(depth, a, b, d); rec.warm_ms = +warm.stats.total_ms?.toFixed(1);
+    if (withPF && r.raw) {                          // PathFinding.js on the bbox window of our fine path (+200 cells)
+      const xs = r.raw.map(p => p[0]), ys = r.raw.map(p => p[1]);
+      const x0 = Math.min(...xs) - 200, y0 = Math.min(...ys) - 200, w = Math.max(...xs) - x0 + 201, h = Math.max(...ys) - y0 + 201;
+      const nd = WR.need(d), t0 = performance.now();
+      const grid = new PF.Grid(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = depth.v(14, x0 + x, y0 + y); if (!(v !== 255 && v >= nd)) grid.setWalkableAt(x, y, false); }
+      const t1 = performance.now();
+      const f = new PF.AStarFinder({ allowDiagonal: true, dontCrossCorners: true });
+      const s = r.raw[0], e = r.raw[r.raw.length - 1];
+      const path = f.findPath(s[0] - x0, s[1] - y0, e[0] - x0, e[1] - y0, grid.clone());
+      const t2 = performance.now();
+      const sm = path.length ? PF.Util.smoothenPath(grid, path) : [];
+      const t3 = performance.now();
+      const ll = sm.map(([x, y]) => WR.cellLonLat(x0 + x + 0.5, y0 + y + 0.5, 14));
+      Object.assign(rec, { pf_window_cells: w * h, pf_grid_ms: +(t1 - t0).toFixed(1), pf_astar_ms: +(t2 - t1).toFixed(1),
+                           pf_smooth_ms: +(t3 - t2).toFixed(1), pf_km: path.length ? +(len(ll)/1000).toFixed(2) : null, pf_vertices: sm.length });
+    }
+    out.push(rec);
+  }
+  return out;
+};
+window.ready = true;
+</script></body></html>
