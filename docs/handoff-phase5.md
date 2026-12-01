@@ -13,15 +13,12 @@ Follow CLAUDE.md (both levels):
 - research and options before building;
 - a pilot before pass criteria;
 - PROPOSED decisions only;
-- commit at checkpoints, never push.
+- commit at checkpoints; push only when the owner says so.
 
 ## Where to work
-- Repository C:\Users\Pierre\Desktop\Claude\OFFLINE GIS NAV. Phases 2, 3 and 4 were merged on 2026-12-01 into
-  branch `integrate-phases-2-4` (worktree .claude/worktrees/integrate) and local `main` was moved to it; whether it
-  is pushed is the owner's call. Create `phase5` from `main`:
-  `git worktree add .claude/worktrees/phase5 -b phase5 main`.
-- Work in a worktree, not the main checkout (it may still be on `phase2-bahamas` for the water-routing follow-ups,
-  docs/handoff-phase2h.md).
+- Repository C:\Users\Pierre\Desktop\Claude\OFFLINE GIS NAV. Phases 2, 3 and 4 and the 2026-12-01 owner changes
+  (below) are on `main`. Create `phase5` from `main`:
+  `git worktree add .claude/worktrees/phase5 -b phase5 main`. Work in a worktree, not the main checkout.
 - Environment (Git Bash):
   - `. "/c/Users/Pierre/Desktop/Claude/OFFLINE GIS NAV/scripts/env.sh"`
   - `export PYTHONPATH="$(cygpath -w "<worktree>/src")"`. Quote the path: it has spaces, and an unquoted cygpath
@@ -31,14 +28,26 @@ Follow CLAUDE.md (both levels):
 - Git identity before the first commit: `git config user.name "PETRAGARRIGA"` and
   `git config user.email "362543284+pr9r77kvmb-eng@users.noreply.github.com"`. Commits end with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- Tests: `python -m pytest -q -m "not slow"` (about 80 s) before each code commit; the full `python -m pytest -q`
-  (about 11 min) before ending.
-- Since the merge, steps marked `exact` run only for the regions they list: neither a template recipe nor
-  `rules.enable_groups` turns them on (marine.depth and marine.tides have tables for south-florida and bahamas
-  only). For salish-cascades, add the region to waterroute.REGIONS / tides.REGIONS explicitly if it gets them.
+- Tests: `python -m pytest -q -m "not slow"` (about 2 min) before each code commit; the full `python -m pytest -q`
+  (about 10 min) before ending. After a viewer change run `python scripts/stamp_sw.py` (CI checks the stamp).
+- Steps marked `exact` run only for the regions they list: neither a template recipe nor `rules.enable_groups`
+  turns them on (marine.depth and marine.tides have tables for south-florida and bahamas only). For
+  salish-cascades, add the region to waterroute.REGIONS / tides.REGIONS explicitly if it gets them.
+
+## Owner changes of 2026-12-01 (done; affect Phase 5)
+- Decisions 0028, 0029, 0030 ACCEPTED; vegetation defaults kept (canopy 10 %, two tones, #cfe8ae, brush dots).
+- Viewer UI (0012 ruling): map buttons are Menu, Find and Route only; GPS, Rec, Centre, pack, view, detail,
+  Storage and layers are in the Menu; Route opens one panel with Plan and Tracks tabs; no night mode; no page
+  zoom from the menus; no + / - buttons (pinch, double-tap, mouse wheel).
+- Pipeline: day style only (assemble.PALETTES); the marine overscale hatch is cut to water (chart land of the
+  finest band); harmonic tide stations carry NOAA hourly predictions, interpolated with Catmull-Rom in the viewer
+  (all 35 SF harmonic stations within 3.4 mm of NOAA's 6-minute values; 0027 ruling). A new marine pack gets both.
+- Hosting (0031, PROPOSED): `python -m gisnav release-index --tag data-YYYY.MM --proxy <Worker URL>` writes
+  packs.json; tools/pack-proxy/worker.js is the Cloudflare Worker; Storage > Get packs online installs a pack by
+  byte ranges of the release volumes. Owner steps in docs/release-packs.md. Add salish-cascades to the next release.
 
 ## Phase 4 state (verified 2026-12-01)
-Decision 0030 (PROPOSED). New pipeline group and pack layer `vegetation`. Sources:
+Decision 0030 (ACCEPTED 2026-12-01). New pipeline group and pack layer `vegetation`. Sources:
 
 | Class | Source and rule |
 | --- | --- |
@@ -52,20 +61,18 @@ plus OSM orchard and vineyard patterns. Schema: docs/vegetation-schema.md. Sourc
 landfire-evc.md, fws-nwi.md, mrlc-nlcd.md (tested, unused, deleted) and usgs-htmc.md (reference quads).
 Symbol gaps against the sheet: docs/usgs-symbol-gaps.md.
 
-Packs:
+Packs (rebuilt 2026-12-01 after the owner changes; bundles in packs/_dist):
 
 | Pack | Version | Total | Vegetation layer | Quad check |
 | --- | --- | --- | --- | --- |
-| greater-yellowstone | 0.1.13 | 1,031.1 MB | 33.1 MB | Moran 1996: precision 0.74, recall 0.82 |
-| canyon-country | 0.1.9 | 1,408.9 MB | 16.6 MB | Jacob Lake 1988: 0.99 / 0.79; The Windows Section: 0 % woodland |
-| sierra-tahoe | 0.1.5 | 1,524.8 MB | 27.2 MB | El Portal 2004: 0.94 / 0.88 |
-| south-florida | 0.1.21 | 1,195.9 MB | 21.0 MB | — (no HTMC quad compared) |
+| greater-yellowstone | 0.1.14 | 1,031.0 MB | 33.1 MB | Moran 1996: precision 0.74, recall 0.82 |
+| canyon-country | 0.1.10 | 1,408.9 MB | 16.6 MB | Jacob Lake 1988: 0.99 / 0.79; The Windows Section: 0 % woodland |
+| sierra-tahoe | 0.1.6 | 1,524.7 MB | 27.2 MB | El Portal 2004: 0.94 / 0.88 |
+| south-florida | 0.1.23 | 1,202.2 MB | 21.0 MB | — (no HTMC quad compared) |
+| bahamas | 0.1.8 | 858.2 MB | — | — |
 
-- Bundles for all four, and bahamas 0.1.7, are in packs/_dist.
 - Moran's 0.74 precision is a near miss on the 0.75 bar, noted in 0030.
 - Largest tile under 300 KB, against a 500 KB GDAL cap.
-- The docs/screenshots/veg-* images were taken before the tiling fix. They are still representative: the fix
-  restores small patches at z13 only.
 
 Pass criteria and results are in 0030. The independent verifier found a GDAL tiling loss (clockwise rings and the
 default tile buffer); it is fixed and re-measured, as recorded in 0030. Quad numbers above were measured on the
@@ -81,24 +88,24 @@ The method, and what was rejected:
 - TCC at 20 % failed the Jacob Lake quad, so the threshold went to 10 %.
 - The red-team review and its changes are recorded in 0030.
 
-## Open items from Phase 4 (do these first, they are small)
-1. Done 2026-12-01 after the merge: south-florida 0.1.21 assembled with vegetation (format 0.2.2, routing depth
-   and tides kept), veg-sf-* screenshots retaken, bundle in packs/_dist. The parked copy
-   data/work/south-florida/vegetation/pending-phase4/ is now redundant; the owner may delete it.
-2. Owner questions, all reversible, with defaults applied:
-   - (a) Canopy threshold 10 % (quad look) or 20 % (US Topo). Default 10 %.
-   - (b) Two woodland density tones, or one quad green. Default two.
-   - (c) The woodland green #cfe8ae amends the 0015 tint #dcedcc. Default: keep.
-   - (d) Dense-brush dots (shrub cover >= 40 %). Default: on.
-3. The SF marine "Overscale" hatch draws over the whole land view at z13+ (veg-sf-* screenshots) and muddles the
-   marsh and mangrove patterns. Pre-existing; owner's call whether it should stay off land.
-4. Done 2026-12-01 (owner): unused NLCD download and superseded bundles deleted. packs/_dist holds
-   greater-yellowstone 0.1.13, canyon-country 0.1.9 and sierra-tahoe 0.1.5; since the merge also south-florida
-   0.1.21 and bahamas 0.1.7.
-5. The land layer uses the same GDAL MVT writer with its default buffer and unoriented polygons, so OSM land cover
-   may lose parts the same way. Check with a coverage test like the one in 0030; if it does, apply the same fix
-   (orient the polygons, BUFFER 0 for fills).
-   The owner publishes.
+## Open items
+1. The land layer uses the same GDAL MVT writer with its default buffer and unoriented polygons, so OSM land cover
+   may lose parts the same way vegetation did. Check with a coverage test like the one in 0030; if it does, apply
+   the same fix (orient the polygons, BUFFER 0 for fills).
+2. Hosting waits for the owner (docs/release-packs.md): Pages source, the Worker, the data-2026.12 upload. Then
+   check one byte range through the Worker, run release-index with the Worker URL, commit
+   src/gisnav/viewer/packs.json and push (owner said to push).
+3. Great Bahama Bank in water routing (0027 ruling 2026-12-01): the owner asked whether satellite imagery can show
+   the deeper water. Research of 2026-12-01 (source-finder, not verified further):
+   - No ready-made, redistributable SDB grid of the whole bank.
+   - The workable route is our own SDB from Sentinel-2, calibrated with NASA ICESat-2 ATL24 bathymetry points.
+     ATL24 needs a free NASA Earthdata login (the owner signs up). Its licence is probably CC0 under NASA policy;
+     not confirmed.
+   - Method reference: Thomas et al. 2021 GRL; Thomas et al. 2022 TGRS reports 0.32 m RMSE around Andros.
+   - The IEEE DataPort "Bahamas Median DEM" (CC BY 4.0, Andros only, 30 m) is a possible check; access may need a
+     subscription.
+   A phase-sized job: options, a PROPOSED decision and a pilot first (0021 had rejected building SDB in Phase 2).
+4. iPhone test of the new UI, the rebuilt packs and a Get packs online download (after the owner's hosting steps).
 
 ## Phase 5 notes that come from Phase 4
 - **Vegetation sources are CONUS only.** TCC, LANDFIRE CONUS and NWI stop at the border. The salish-cascades box
@@ -130,7 +137,6 @@ The method, and what was rejected:
 - Sevier playa in the lake imagery.
 - Lake Tahoe RESARE cell-edge seams.
 - State agency access points for UT/AZ/CA/NV.
-- Owner rulings on 0028 and 0029.
 - iPhone test of the packs.
 
 ## Files to read first
