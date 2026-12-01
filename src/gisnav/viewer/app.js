@@ -69,7 +69,7 @@ const map = new maplibregl.Map({
   dragRotate: false,
 });
 map.touchZoomRotate.disableRotation();
-map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+// No + / - buttons (owner, 2026-12-01): zoom with pinch, double-tap or the mouse wheel.
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');

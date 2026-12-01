@@ -176,6 +176,7 @@ def test_phone_width_layout(packs, browser):
         assert page.locator("#panel-toggle").inner_text() == "Menu"
         assert page.locator("#open-search").is_visible() and page.locator("#route").is_visible()
         assert page.locator("#gps").is_hidden() and page.locator("#rec").is_hidden()
+        assert page.locator(".maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out").count() == 0   # gestures only
         page.click("#panel-toggle")
         assert page.locator("#panel").is_visible()
         assert page.locator("#gps").is_visible() and page.locator("#rec").is_visible()

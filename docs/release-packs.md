@@ -38,10 +38,15 @@ Old releases can be deleted from the Releases page. Before deleting one, make su
 a newer tag.
 
 ## Release note (licences)
-Map data in these packs:
-- Public domain (US Government works): USGS 3DEP, NHD, PAD-US and NWIS; NOAA ENC and NOAA NGS imagery; USDA NAIP;
-  USFS (tree canopy cover), USFWS (National Wetlands Inventory), LANDFIRE, NPS, BLM.
+Map data in these packs (attribution for each layer is shown in the map's footer):
+- Public domain (US Government works): USGS 3DEP, NHD, PAD-US, NWIS and the 2017 Lake Powell survey; NOAA NCEI
+  CUDEM and NOAA NGS imagery; USDA NAIP; USDA Forest Service (tree canopy cover, recreation), LANDFIRE; USFWS
+  National Wetlands Inventory; NPS; BLM.
+- NOAA Electronic Navigational Charts: free to use and redistribute under the NOAA ENC user agreement.
 - OpenStreetMap data, ODbL 1.0: (c) OpenStreetMap contributors.
-- Copernicus Sentinel-2 data (contains modified Copernicus Sentinel data); GEBCO grid (public domain).
-- RIDB (Recreation.gov) open data.
-Attribution for each layer is shown in the map's footer.
+- Contains modified Copernicus Sentinel data (Sentinel-2), under the Copernicus data legal notice.
+- GEBCO grid: public domain; GEBCO Compilation Group (2026) GEBCO 2026 Grid.
+- State public records: Florida Fish and Wildlife Conservation Commission, South Florida Water Management District,
+  Idaho Department of Fish and Game, Wyoming Game and Fish Department.
+- Recreation.gov (RIDB) US Government open data.
+- Fonts: Open Sans, Apache License 2.0.

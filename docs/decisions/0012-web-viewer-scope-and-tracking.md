@@ -55,4 +55,4 @@ apps when the screen locks or another app is in front, and web apps cannot track
   the Plan tab. The panel opens on Plan.
 - No night mode: the viewer always uses the day style and light panels; the pipeline stops writing night styles.
 - No page zoom from the menus: 16 px form fields, `maximum-scale=1`, and no pinch or double-tap zoom on the panels.
-  The map keeps pinch, double-tap and the + / - buttons.
+  The map zooms with pinch, double-tap or the mouse wheel; there are no + / - buttons (owner, 2026-12-01).
