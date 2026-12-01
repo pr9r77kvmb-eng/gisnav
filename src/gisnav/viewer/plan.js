@@ -345,6 +345,7 @@ function render() {
   $('pl-note').textContent = notes.join(' ');
   for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n;
   for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = n < 2;
+  renderTide(0);
 }
 
 function renderModes() {
@@ -380,6 +381,29 @@ function renderWater(t, n) {
   $('pl-note').textContent = notes.join(' ');
   for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n || P.busy;
   for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = n < 2 || P.busy;
+  renderTide(n);
+}
+
+// Tide now at the station nearest the first point (0027 item 5; packs with routing/tides.json): predicted height
+// above MLLW, rising or falling, and the next high or low. Shown, never added to the route's depths.
+let tideGen = 0;
+const hhmm = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+export function tideNowText(s) {
+  if (!s) return 'Tide now: none, outside the pack tide table.';
+  const nx = s.next_t == null ? '' : `; ${s.trend === 'rising' ? 'high' : 'low'} ${(s.next_h_m / 0.3048).toFixed(1)} ft at ${hhmm(s.next_t)}`;
+  return `Tide now ${(s.h_m / 0.3048).toFixed(1)} ft above MLLW, ${s.trend}${nx} (${s.name}, ` +
+    `${(s.distance_m / 1000).toFixed(1)} km).`;
+}
+function renderTide(n) {
+  const el = ctx.$('pl-tide');
+  const gen = ++tideGen;
+  if (!el) return;
+  if (!n || !ctx.tides) { el.textContent = ''; return; }
+  const p = P.pts[0];
+  ctx.tides().then((td) => {
+    if (gen !== tideGen) return;
+    el.textContent = td ? tideNowText(td.sample(p.lon, p.lat, Date.now())) : '';
+  }).catch(() => { if (gen === tideGen) el.textContent = ''; });
 }
 
 // ----------------------------------------------------------------------------------------------- mode, pack, GPX

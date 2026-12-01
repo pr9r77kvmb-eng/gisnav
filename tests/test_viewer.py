@@ -833,6 +833,7 @@ def test_route_planner_water_mode(browser, tmp_path):
     m["total_bytes"] = sum(x["size_bytes"] for x in m["files"])
     _manifest.validate(m)
     (pack / "manifest.json").write_text(_json.dumps(m, indent=2), encoding="utf-8")
+    _add_tides(pack, int(time.time() * 1000))
     A, B, C = (-80.265, 25.535), (-80.235, 25.535), (-80.24, 25.56)     # B -> C ends inside the 3 ft shoal
     app = serve.create_app(packs_dir=root)
     with Server(app) as srv:
@@ -855,6 +856,9 @@ def test_route_planner_water_mode(browser, tmp_path):
         assert l1["shallow_m"] > 100 and any(p["kind"] == "shoal" for p in l1["pieces"]) and l1["shoalest_ft"] == 3
         assert "charted shallower than 4 ft" in page.locator("#pl-note").inner_text()
         assert " nm (" in page.locator("#pl-stats").inner_text()
+        page.wait_for_function("document.querySelector('#pl-tide').textContent.length > 0")
+        tide = page.locator("#pl-tide").inner_text()                         # 0027 item 5: tide now, first point
+        assert tide.startswith("Tide now ") and "ft above MLLW" in tide and "Alpha Marina" in tide, tide
         assert l0["zoc_m"] > 0.9 * l0["dist_m"] - 600 and "survey zone C, D or U" in page.locator("#pl-note").inner_text()
         # slider to 16 ft (release): every leg re-routed, the 12 ft basin is now red too
         page.evaluate("""() => { const s = document.querySelector('#pl-depth'); s.value = '16';
@@ -874,6 +878,7 @@ def test_route_planner_water_mode(browser, tmp_path):
         page.wait_for_function("!window.gisnav.plan._state.busy && window.gisnav.plan._state.legs.length === 2")
         assert page.evaluate("window.gisnav.plan._state.legs[0].offTrail") is True
         assert page.locator("#pl-depth-l").is_hidden()
+        assert page.locator("#pl-tide").inner_text() == ""
         assert not page.evaluate("!!window.gisnav.map.getLayer('gisnav-plan-tint')")
         assert not [e for e in errors if "404" not in e], errors
         ctx.close()
@@ -886,4 +891,113 @@ def test_route_planner_water_mode(browser, tmp_path):
         wait_ready(page)
         page.click("#route")
         assert page.locator("#pl-modes").is_hidden()
+        ctx.close()
+
+
+def _tide_pack(tmp_path, now_ms):
+    root = tmp_path / "packs"
+    shutil.copytree(FIXTURE, root)
+    return root, _add_tides(root / "fixture-tiny", now_ms)
+
+
+def _add_tides(pack, now_ms):
+    """Adds a synthetic routing/tides.json to a pack: station Alpha at the test position, Bravo 40 km away; highs of
+    0.9 m and lows of 0.1 m every 372-373 min from 10 h before now, window yesterday..tomorrow (UTC)."""
+    import datetime as _dt
+    import json as _json
+
+    from gisnav import manifest as _manifest
+    from gisnav import tides as TD
+    t0 = now_ms // 60000 - 600
+    day = _dt.datetime.fromtimestamp(now_ms / 1000, _dt.timezone.utc).date()
+    st = lambda i, n, lon, lat: {"id": i, "name": n, "lon": lon, "lat": lat, "kind": "S", "ref": "R", "t0": t0,
+                                 "dt": [372 + k % 2 for k in range(11)], "h": [900, 100] * 6, "first": "H"}
+    table = {"format": TD.FORMAT, "datum": "MLLW", "time": "minutes since 1970-01-01 UTC", "height": "mm",
+             "window": [str(day - _dt.timedelta(days=1)), str(day + _dt.timedelta(days=1))], "source": "test",
+             "retrieved": str(day), "stations": [st("A1", "Alpha Marina", -80.271, 25.531),
+                                                 st("B2", "Bravo", -79.9, 25.6)]}
+    (pack / "routing").mkdir(exist_ok=True)
+    f = pack / TD.PACK_PATH
+    f.write_text(_json.dumps(table), encoding="utf-8")
+    m = _json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
+    m["format_version"] = "0.2.2"
+    m.setdefault("routing", {})["tides"] = {"file": TD.PACK_PATH, "format": TD.FORMAT, "datum": "MLLW",
+                                            "window": table["window"], "stations": 2, "retrieved": table["retrieved"]}
+    m["files"].append({"path": TD.PACK_PATH, "size_bytes": f.stat().st_size, "sha256": _manifest.sha256(f)})
+    m["total_bytes"] = sum(x["size_bytes"] for x in m["files"])
+    _manifest.validate(m)
+    (pack / "manifest.json").write_text(_json.dumps(m, indent=2), encoding="utf-8")
+    return table
+
+
+def _tide_at(table, i, t_ms):
+    import math
+    from gisnav import tides as TD
+    ex = TD.decode_station(table["stations"][i])
+    m = t_ms / 60000
+    k = max(j for j, e in enumerate(ex) if e[0] <= m)
+    (t1, h1, _), (t2, h2, y2) = ex[k], ex[k + 1]
+    h = h1 + (h2 - h1) * (1 - math.cos(math.pi * (m - t1) / (t2 - t1))) / 2
+    return round(h) / 1000, "rising" if y2 == "H" else "falling"
+
+
+def test_tracks_record_tide_samples_and_gpx(browser, tmp_path):
+    """0027 step 5: a logged track carries tide samples at its start, every 10 min and its end (nearest station,
+    cosine height, trend); the list shows them in feet; GPX carries them in a gisnav extension; a saved route gets one
+    sample at departure; outside the table's window the track says it has no tide."""
+    import xml.etree.ElementTree as ET
+    root, table = _tide_pack(tmp_path, int(time.time() * 1000))
+    app = serve.create_app(packs_dir=root)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700}, permissions=["geolocation"],
+                                  geolocation={"latitude": 25.53, "longitude": -80.27, "accuracy": 5},
+                                  accept_downloads=True)
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0&level=full")
+        wait_ready(page)
+        page.click("#rec")
+        page.wait_for_function("window.gisnav.tracks._state.pts.length === 1", timeout=10000)
+        page.evaluate("navigator.geolocation.clearWatch(window.gisnav.pos.watch)")
+        feed(page, [[60 * k, 10 * k, 0, 5] for k in range(1, 26)])          # 25 min, a point a minute
+        assert page.evaluate(TRACK_STATE)["n"] == 26
+        page.click("#rec")
+        page.wait_for_function("window.gisnav.tracks._state.active === null")
+        rec = page.evaluate("window.gisnav.tracks.listTracks().then((t) => t[0])")
+        ss = rec["tide"]["samples"]
+        t0 = rec["start"]
+        assert [round((s["t"] - t0) / 1000) for s in ss] == [0, 600, 1200, 1500], ss
+        for s in ss:
+            h, trend = _tide_at(table, 0, s["t"])
+            assert s["station"] == "A1" and s["name"] == "Alpha Marina" and s["distance_m"] < 200
+            assert abs(s["h_m"] - h) < 0.0011 and s["trend"] == trend, (s, h, trend)
+        assert not rec["tide"].get("outside")
+        page.click("#open-tracks")
+        row = page.locator("#tr-list li[data-track]").first
+        row.wait_for()
+        txt = row.locator("[data-tide]").inner_text()
+        assert txt.startswith("Tide above MLLW: start") and " ft " in txt and "Alpha Marina" in txt and "end" in txt, txt
+        with page.expect_download() as dl:
+            row.locator('[data-act="gpx"]').click()
+        path = tmp_path / dl.value.suggested_filename
+        dl.value.save_as(path)
+        ns = {"g": "http://www.topografix.com/GPX/1/1", "x": "urn:gisnav:gpx:1"}
+        gx = ET.parse(path).getroot()
+        smp = gx.findall("g:trk/g:extensions/x:tide/x:sample", ns)
+        assert len(smp) == 4 and gx.find("g:trk/g:extensions/x:tide", ns).get("datum") == "MLLW"
+        assert float(smp[0].get("height_m")) == ss[0]["h_m"] and smp[0].get("station") == "A1"
+        assert abs(float(smp[0].get("height_ft")) - ss[0]["h_m"] / 0.3048) < 0.06
+        assert [c.tag.split("}")[1] for c in gx.find("g:trk", ns)][:3] == ["name", "extensions", "trkseg"]
+        # a planned route saved as a track: one sample at departure (when saved), at its first point
+        r = page.evaluate("""async () => { const r = await window.gisnav.tracks.saveRoute('Plan',
+                                 [[-79.9, 25.6], [-79.95, 25.6]], 5000); return r; }""")
+        assert len(r["tide"]["samples"]) == 1 and r["tide"]["samples"][0]["t"] == r["start"]
+        assert r["tide"]["samples"][0]["station"] == "B2"
+        # outside the window: no sample, and the track says so
+        out = page.evaluate("""(tb) => { const td = new window.gisnav.tides.Tides(tb); const rec = {};
+            const T = window.gisnav.tracks;
+            T.addTide(rec, td, { lon: -80.27, lat: 25.53, t: Date.parse('2032-06-01T00:00:00Z') });
+            return rec.tide; }""", table)
+        assert out == {"datum": "MLLW", "samples": [], "outside": True}
+        assert not errors, errors
         ctx.close()
