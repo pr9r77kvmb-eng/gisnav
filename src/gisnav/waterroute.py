@@ -5,7 +5,8 @@
 One raster serves every slider value. Fine level z14 (256 x 256 cells per tile, 8.7 m at lat 25), coarse level z11
 (deepest value per 8 x 8 fine cells). Each tile is two 256 x 256 uint8 planes, row-major, north row first:
   plane 0  depth: 0 = land / drying / no DRVAL1 / UNSARE / blocking hazard; 1-250 = ceil(charted ft x 3.048) dm
-           (so charted 3 ft = 10); 251 = deeper than 25.0 m; 255 = no ENC depth coverage (M_COVR)
+           with charted 0 ft water coded 1 (water that never passes, unlike 0 = land), charted 3 ft = 10;
+           251 = deeper than 25.0 m; 255 = no ENC depth coverage (M_COVR)
   plane 1  CATZOC code 1-6 (A1, A2, B, C, D, U), 0 = none
 gzip-compressed, PMTiles tile_type UNKNOWN. A tile absent from the archive is all 255 / 0.
 The viewer test for slider d ft: cell >= need(d) = ceil(d x 3.048), and cell != 255.

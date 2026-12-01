@@ -21,6 +21,14 @@ app), scripts/waterroute_bench/ (Playwright timing). Data: data/work/south-flori
   SF soundings 3.6 m x 1,285 vs 3.7 m x 43). The router reads them correctly. The existing chart labels do not: see
   "Found on the way".
 
+Independent check (fresh subagent, own PMTiles reader, depth areas read straight from the raw .000 cells, finest
+band by M_COVR; report in the 2026-11-30 session scratchpad, verify/verify_report.md): 2,997 points, 98.7 % equal,
+38 shoaler, 0 deeper, provided charted 0 ft water counts as code 1 (as built; now stated in the format text).
+28 of the 38 shoaler points lie within one pixel of a shoaler area; 10 are blocked (code 0) for a reason the check did
+not find (8 in 0 ft areas, 1 near a 0 m rock, 1 in a 6 ft area). Shoaler only, so safe; to explain in step 2. The
+truncation finding was confirmed on 165 cells (24,489 soundings fit only truncation, 564 only rounding; 20 ft = 6.096 m
+is stored as 6.0, so it is a floor, not a biased rounding).
+
 ## Timing (0027 limit: 2 s per leg on the iPhone; measured in Playwright WebKit 27.2 on the laptop only)
 | Leg (SF raster, cold tile cache) | Result at 4 / 6 ft | Our search | PathFinding.js 0.4.18 |
 |---|---|---|---|
@@ -55,6 +63,12 @@ Options measured:
   water the chart does not promise.
 - C. Use soundings inside 0-6 ft areas (a cell passes if every sounding within 100-200 m is at least d): adds
   15-115 km2 of scattered patches, connects none of the failing legs. Rejected.
+
+- D (not measured): soundings lines as channels. The verifier found the Black Point entrance charted only as a line
+  of soundings (2.7 m at 475 m, 3.6 m at 1.2 km, 3.9 m at 1.6 km ESE of the marina) inside a 0-6 ft area, with no
+  dredged area or fairway within 3 km. C's 100-200 m radius cannot join soundings that far apart; a channel needs a
+  different rule (e.g. corridors between consecutive soundings >= d along a recommended track), which is a new
+  design question.
 
 Recommended: A now (step 2 to 6 as written), B as a later step once A works on the phone, because B changes what the
 route means (it will route across water the chart calls 0-6 ft) and that is the owner's call.
