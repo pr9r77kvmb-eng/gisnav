@@ -6,6 +6,7 @@ Steps (python -m gisnav build --region south-florida --layers marine):
   marine.tiles     PMTiles via GDAL, size per zoom
   marine.manifest  manifest-part.json (layer + noaa-enc source with cells[])
   marine.depth     water-routing depth raster (decision 0027; gisnav.waterroute), regions in waterroute.REGIONS
+  marine.tides     NOAA high/low tide table for tracks (decision 0027 item 4; gisnav.tides)
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ import time
 import shapely
 
 from .. import paths
+from .. import tides as _tides
 from .. import waterroute as _wr
 from ..pipeline import Ctx, Step
 from . import bands, build, catalog, steps, tiles
@@ -39,6 +41,10 @@ def _out(ctx: Ctx) -> dict:
 
 def run_depth(ctx: Ctx) -> None:
     _wr.run_step(ctx)
+
+
+def run_tides(ctx: Ctx) -> None:
+    _tides.run_step(ctx)
 
 
 def run_cells(ctx: Ctx) -> None:
@@ -100,4 +106,5 @@ STEPS = [
     Step("marine.tiles", run_tiles, regions=REGIONS, requires=["marine.prepare"]),
     Step("marine.manifest", run_manifest, regions=REGIONS, requires=["marine.tiles"]),
     Step("marine.depth", run_depth, regions=REGIONS & _wr.REGIONS, requires=["marine.prepare"]),
+    Step("marine.tides", run_tides, regions=REGIONS & _tides.REGIONS),
 ]

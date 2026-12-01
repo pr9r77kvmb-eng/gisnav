@@ -1,7 +1,7 @@
 # Region pack format (contract)
 
-Format version: **0.2.1** (0.2.0 and 0.1.0 packs still validate; 0.2.0 removed `not_for_navigation`, decision 0013;
-0.2.1 added the optional `routing` manifest key and `routing/depth.pmtiles`, decision 0027). Readers: every pipeline workstream, the web viewer, the LAN server, the iOS app.
+Format version: **0.2.2** (0.2.1, 0.2.0 and 0.1.0 packs still validate; 0.2.0 removed `not_for_navigation`, decision 0013;
+0.2.1 added the optional `routing` manifest key and `routing/depth.pmtiles`, 0.2.2 `routing/tides.json`, decision 0027). Readers: every pipeline workstream, the web viewer, the LAN server, the iOS app.
 Machine-checkable part: `schemas/manifest.schema.json`. A change to this file bumps the format version.
 
 ## 1. Directory layout
@@ -18,6 +18,7 @@ packs/<region-id>/
   search/names.json             # optional offline name index (below); listed in files[] like any other file
   routing/trails.json           # optional route-planning network (below, decision 0018)
   routing/depth.pmtiles         # optional water-routing depth raster (below, decision 0027)
+  routing/tides.json            # optional tide table for tracks (below, decision 0027)
 ```
 
 `search/names.json` (owner item O2, written by `gisnav.search` in the assemble step):
@@ -50,6 +51,18 @@ minimum of d feet: cell >= ceil(d x 3.048) and cell != 255. Charted feet come fr
 it under `routing.depth`: `file`, `format` ("gisnav-depth-v1"), `fine_zoom`, `coarse_zoom`, `depth_unit`, `min_band`,
 `sounding_datum` (cells per datum, e.g. {"MLLW": 120}) and `cells_not_mllw` (cell names). A pack without it has no
 water routing.
+
+`routing/tides.json` (decision 0027 item 4, built by the `marine.tides` step, `gisnav.tides`; copied in by the
+assemble step): NOAA CO-OPS high/low tide predictions (MLLW, GMT) for every tide-prediction station inside the region
+box and within 2 km of its marine area. `{"format": "gisnav-tides-v1", "datum": "MLLW", "time": "minutes since
+1970-01-01 UTC", "height": "mm", "window": [first day, last day], "source", "retrieved", "stations": [...]}`. A station:
+`id`, `name`, `lon`, `lat`, `kind` ("R" harmonic, "S" subordinate), `ref` (reference station id or null), `t0` (first
+extreme, minutes), `dt` (minutes from the previous extreme, one fewer than extremes), `h` (heights in mm, one per
+extreme) and `first` ("H" or "L"; extremes alternate). A station whose extremes do not alternate has `types`
+("HLLH...") instead of `first`. Extremes run from a day before the window to a day after it. Readers interpolate
+between extremes with a half cosine and give no tide outside the window. The manifest describes it under
+`routing.tides`: `file`, `format`, `datum`, `window`, `stations` (count), `retrieved`. A pack without it records no
+tide.
 
 Paths in the manifest and styles are relative to the pack root, forward slashes only.
 
@@ -138,7 +151,7 @@ change), `created` (ISO datetime), `generator` (`name`, `version`, `git_commit`)
 `size_bytes`, `sha256`, `sources[]`), `sources[]` (`id`, `name`, `url`, `licence`, `edition`, `edition_date`,
 `retrieved`; marine adds `cells[]` with `name`, `band`, `cscale`, `edition`, `update`, `issue_date`), `styles[]`,
 `files[]` (every file in the pack except manifest.json: `path`, `size_bytes`, `sha256`), `total_bytes`. Format 0.1.0
-also had `not_for_navigation: true`; readers ignore it. Optional (0.2.1): `routing.depth`, described with routing/depth.pmtiles in section 1.
+also had `not_for_navigation: true`; readers ignore it. Optional: `routing.depth` (0.2.1) and `routing.tides` (0.2.2), described with their files in section 1.
 
 ## 5. Delivery API (LAN server, read by the viewer and the app)
 

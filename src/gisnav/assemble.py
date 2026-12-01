@@ -81,6 +81,8 @@ def assemble(region: Region) -> dict:
     routing.write(region.id, pack, region.box.bbox)   # route planning (O5): routing/trails.json
     from . import waterroute
     depth = waterroute.ship(region.id, pack)           # water routing (0027): routing/depth.pmtiles
+    from . import tides
+    tide = tides.ship(region.id, pack)                 # tide table for tracks (0027 item 4): routing/tides.json
     sources.setdefault(source_entry()["id"], source_entry())
     mpath = pack / "manifest.json"
     prev = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else None
@@ -96,8 +98,9 @@ def assemble(region: Region) -> dict:
         "sources": list(sources.values()),
         "styles": [{"id": p, "file": f"styles/{p}.json", "palette": p} for p in ("day", "night")],
     }
-    if depth:
-        base["routing"] = {"depth": depth}
+    routing_entry = {k: v for k, v in (("depth", depth), ("tides", tide)) if v}
+    if routing_entry:
+        base["routing"] = routing_entry
     base["pack_version"] = _bump(prev, manifest.list_files(pack, {lyr["file"] for lyr in layers}), base["sources"])
     return manifest.write(pack, base)
 
