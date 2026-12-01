@@ -59,4 +59,6 @@ tiles:
   simplification: 4
   simplification_maxzoom: 1
   max_size: 500000
+  buffer: 0                  # fills only: no tile buffer. With GDAL's default (80 units) its clipper dropped whole
+                             # parts of some clipped polygons (verifier, 2026-12-01; decision 0030)
   area_px2: 64               # a polygon first appears at the zoom where it covers 64 screen px (as land cover)

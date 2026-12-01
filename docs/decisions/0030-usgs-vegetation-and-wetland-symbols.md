@@ -197,6 +197,50 @@ Not changed:
 - The datum concern: GDAL applies EPSG:1175 (7 m), not a ballpark shift.
 - The 0015 colour amendment remains the owner's call (below).
 
+## Independent verification (2026-12-01) and the tiling fix
+An independent-verifier subagent checked all four layers against the sources with its own code. It did not read the
+pipeline.
+
+Results that passed:
+
+| Check | Result |
+| --- | --- |
+| Interior points (5 x 5 pixel blocks of one class) | 99.98-100 % agreement |
+| Woodland pixel IoU against blur + threshold | 0.977-0.990 |
+| NWI to tile wetland, exact class and submerged flag | 98.9-100 % |
+| Tile wetland to NWI | 98.3-100 % |
+| Cover over inland water | 0 % |
+| Woodland on interior developed pixels | 0 % |
+
+It also found a real defect: woodland patches of up to 684 ha, and Florida wetlands of up to 291 ha, missing from
+the tiles while present in the built polygons. The cause was GDAL's MVT writer:
+- It lost parts of polygons whose exterior ring is clockwise.
+- With its default tile buffer (80 units), it dropped whole parts of some clipped polygons. The same polygon tiled
+  correctly with BUFFER 0 or >= 200.
+
+Fix:
+- Tile input is oriented OGC-style (exterior counter-clockwise).
+- The vegetation tile buffer is 0 (fills only).
+- Regression test test_tile_input_is_ogc_oriented_and_unbuffered.
+
+After the fix, random points inside the built polygons are covered by the decoded z13 tiles as follows, and every
+missed point lies within 2 m of a tile polygon (quantisation):
+
+| Region | Woodland | Wetland |
+| --- | --- | --- |
+| greater-yellowstone | 99.98 % | 99.30 % |
+| canyon-country | 99.95 % | 99.37 % |
+| sierra-tahoe | 99.95 % | 99.60 % |
+| south-florida | 99.88 % | 100 % |
+
+The land layer goes through the same GDAL writer with the default buffer, so OSM land cover may have the same loss
+(follow-up, not checked).
+
+Other verifier notes:
+- Wetlands are sparse below z10 (minzoom by area). This is intended thinning, but marsh shows late in dry regions.
+- Closed woodland shrinks at low zoom for the same reason.
+- Window seams every 30,720 m are continuous and invisible with unoutlined fills.
+
 ## Alternatives considered
 - Annual NLCD 2024 Shrub/Scrub (class 52) for shrubland: it covered 94 % of the Moab box, which the quads leave white,
   and it has no cover threshold.

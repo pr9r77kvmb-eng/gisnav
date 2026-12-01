@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 import geopandas as gpd
+import shapely
 import pandas as pd
 
 from .. import paths
@@ -65,6 +66,14 @@ def tile_input(cover: gpd.GeoDataFrame, wet: gpd.GeoDataFrame, path: Path, lat: 
     for lyr, g, cols in (("cover", cover, ["class"]), ("wetland", wet, ["class", "submerged"])):
         if g is None or g.empty:
             continue
+        # GDAL's MVT writer loses parts of polygons whose exterior ring is clockwise (found by the independent
+        # verifier, 2026-12-01: woodland present at z10, missing in some z13 tiles). Orient as OGC: exterior
+        # counter-clockwise, holes clockwise.
+        g = g.copy()
+        g["geometry"] = shapely.make_valid(g.geometry.values)
+        g = g.explode(index_parts=False)
+        g = g[g.geom_type == "Polygon"]
+        g["geometry"] = shapely.orient_polygons(g.geometry.values, exterior_cw=False)
         area = g.to_crs(build.CRS).area
         mz = area.map(lambda a: area_minzoom(a, lat, t["minzoom"], t["maxzoom"], t["area_px2"]))
         for z in sorted(mz.unique()):

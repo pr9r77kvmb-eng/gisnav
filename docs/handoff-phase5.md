@@ -53,16 +53,20 @@ Packs:
 
 | Pack | Version | Total | Vegetation layer | Quad check |
 | --- | --- | --- | --- | --- |
-| greater-yellowstone | 0.1.12 | 1,033.6 MB | 35.6 MB | Moran 1996: precision 0.74, recall 0.82 |
-| canyon-country | 0.1.8 | 1,410.2 MB | 17.8 MB | Jacob Lake 1988: 0.99 / 0.79; The Windows Section: 0 % woodland |
-| sierra-tahoe | 0.1.4 | 1,526.9 MB | 29.3 MB | El Portal 2004: 0.94 / 0.88 |
-| south-florida | not assembled | — | 22.5 MB, built | — |
+| greater-yellowstone | 0.1.13 | 1,031.1 MB | 33.1 MB | Moran 1996: precision 0.74, recall 0.82 |
+| canyon-country | 0.1.9 | 1,408.9 MB | 16.6 MB | Jacob Lake 1988: 0.99 / 0.79; The Windows Section: 0 % woodland |
+| sierra-tahoe | 0.1.5 | 1,524.8 MB | 27.2 MB | El Portal 2004: 0.94 / 0.88 |
+| south-florida | not assembled | — | 21.0 MB, built | — |
 
 - Bundles for the first three are in packs/_dist.
 - Moran's 0.74 precision is a near miss on the 0.75 bar, noted in 0030.
-- Largest tile 291 KB, against a 500 KB GDAL cap.
+- Largest tile under 300 KB, against a 500 KB GDAL cap.
+- The docs/screenshots/veg-* images were taken before the tiling fix. They are still representative: the fix
+  restores small patches at z13 only.
 
-Pass criteria and results are in 0030. Independent verifier: see "Verifier" below.
+Pass criteria and results are in 0030. The independent verifier found a GDAL tiling loss (clockwise rings and the
+default tile buffer); it is fixed and re-measured, as recorded in 0030. Quad numbers above were measured on the
+built polygons and are unchanged by the tiling fix.
 
 The method, and what was rejected:
 - Masks are traced as Gaussian blur (sigma 30 m) plus gdal_contour at 0.5, in 1,024 px windows, 8 in parallel.
@@ -94,7 +98,12 @@ The method, and what was rejected:
    - (e) Delete data/raw/mrlc-nlcd (2.8 GB, unused). Ask; deleting data needs the owner.
 3. The SF marine "Overscale" hatch draws over the whole land view at z13+ (veg-sf-* screenshots) and muddles the
    marsh and mangrove patterns. Pre-existing; owner's call whether it should stay off land.
-4. Old bundles canyon-country-0.1.5/0.1.6 and sierra-tahoe-0.1.2/0.1.3 are still in packs/_dist; delete or ignore.
+4. packs/_dist holds superseded bundles: canyon-country 0.1.5, 0.1.6, 0.1.8; sierra-tahoe 0.1.2, 0.1.3, 0.1.4;
+   greater-yellowstone 0.1.12. These predate the tiling fix. Current: greater-yellowstone 0.1.13, canyon-country
+   0.1.9, sierra-tahoe 0.1.5. Delete or ignore the old ones.
+5. The land layer uses the same GDAL MVT writer with its default buffer and unoriented polygons, so OSM land cover
+   may lose parts the same way. Check with a coverage test like the one in 0030; if it does, apply the same fix
+   (orient the polygons, BUFFER 0 for fills).
    The owner publishes.
 
 ## Phase 5 notes that come from Phase 4

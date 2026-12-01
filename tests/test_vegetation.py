@@ -248,3 +248,19 @@ def test_built_vegetation_layer(region):
     assert "vegetation" in st["sources"]
     assert [x for x in st["layers"] if x["id"] == "land-landcover"][0].get("filter")
     _ = re
+
+
+def test_tile_input_is_ogc_oriented_and_unbuffered(tmp_path):
+    """Verifier finding (2026-12-01): GDAL's MVT writer lost parts of clockwise polygons and, with its default tile
+    buffer, whole parts of some clipped polygons. Tile input is oriented OGC-style and the tile buffer is 0."""
+    import pyogrio
+    cw = shapely.Polygon([(-110.6, 43.7), (-110.6, 43.8), (-110.5, 43.8), (-110.5, 43.7)],
+                         [[(-110.58, 43.72), (-110.52, 43.72), (-110.52, 43.78), (-110.58, 43.78)]])
+    assert not cw.exterior.is_ccw
+    cover = gpd.GeoDataFrame({"class": ["woodland"]}, geometry=[cw], crs=4326)
+    vegetation.tile_input(cover, None, tmp_path / "in.gpkg", 43.75)
+    for name, _ in pyogrio.list_layers(tmp_path / "in.gpkg"):
+        for g in gpd.read_file(tmp_path / "in.gpkg", layer=name).geometry:
+            for p in shapely.get_parts(g):
+                assert p.exterior.is_ccw and all(not r.is_ccw for r in p.interiors)
+    assert build.cfg()["tiles"]["buffer"] == 0

@@ -76,6 +76,8 @@ def gdal_pmtiles(src: Path, out: Path, conf: dict, description: str, log=print, 
            "-dsco", f"SIMPLIFICATION_MAX_ZOOM={t['simplification_maxzoom']}",
            "-dsco", f"MAX_SIZE={t['max_size']}", "-dsco", "MAX_FEATURES=200000",
            "-dsco", f"NAME={name}", "-dsco", f"DESCRIPTION={description}", "-dsco", "TYPE=overlay"]
+    if "buffer" in t:   # tile buffer in tile units (GDAL default 80); see config/vegetation.yaml
+        cmd += ["-dsco", f"BUFFER={t['buffer']}"]
     t0 = time.time()
     subprocess.run(cmd, check=True)
     dt = time.time() - t0
