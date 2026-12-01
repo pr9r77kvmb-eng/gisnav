@@ -33,6 +33,11 @@ def _synthetic(limit_days=400):
         calls.append((q["begin_date"], q["end_date"]))
         if (b - a).days > limit_days:
             return b"<html><head><title>504 Gateway Time-out</title></head></html>"
+        if q.get("interval") == "h":                     # hourly: the same M2 curve as the extremes below
+            t0 = (a - T.EPOCH).total_seconds() / 60
+            out = [{"t": (a + dt.timedelta(hours=k)).strftime("%Y-%m-%d %H:%M"),
+                    "v": f"{_m2(t0 + 60 * k):.3f}"} for k in range(int((b - a).total_seconds() // 3600) + 1)]
+            return json.dumps({"predictions": out}).encode()
         lo, hi = (a - T.EPOCH).total_seconds() / 60, (b - T.EPOCH).total_seconds() / 60
         k0, k1 = math.ceil(lo / (PERIOD / 2)), math.floor(hi / (PERIOD / 2))
         jit = 1 if a.month == 12 else 0
@@ -46,6 +51,11 @@ def _synthetic(limit_days=400):
         return json.dumps({"predictions": out}).encode()
     get.calls = calls
     return get
+
+
+def _m2(t):
+    """Synthetic tide (m) at minute t: highs 0.800 at k * PERIOD, lows 0.050 half way."""
+    return 0.425 + 0.375 * math.cos(2 * math.pi * t / PERIOD)
 
 
 @pytest.fixture
@@ -119,6 +129,34 @@ def test_encode_decode_round_trip():
     assert rec["types"] == "HLL" and T.decode_station(rec) == odd
 
 
+def test_hourly_encoding_and_cubic():
+    hs = [round(1000 * _m2(60 * k)) for k in range(30)]
+    rec = T.encode_hourly(0, hs)
+    assert T.decode_hourly(rec) == (0, 60, hs)
+    assert T.hourly_at(0, 60, hs, 60 * 5) == hs[5]                     # on a sample: the sample
+    worst = max(abs(T.hourly_at(0, 60, hs, m) - 1000 * _m2(m)) for m in range(60, 60 * 27, 6))
+    assert worst < 2.5, worst                                          # mm, M2 sampled hourly (rounding included)
+    assert T.hourly_at(0, 60, hs, 30) is None and T.hourly_at(0, 60, hs, 60 * 28.5) is None   # no neighbour
+
+
+def test_hourly_gap_is_reported_not_fatal(raw_tmp, monkeypatch):
+    """A station whose hourly series has a hole keeps its extremes (cosine in the viewer) and is reported."""
+    monkeypatch.setattr(T, "station_list", lambda: [
+        {"id": "R1", "name": "Ref", "lng": -80.2, "lat": 25.5, "type": "R", "reference_id": ""}])
+    good = _synthetic()
+
+    def holey(u):
+        body = good(u)
+        if "interval=h" in u:
+            d = json.loads(body)
+            del d["predictions"][5]
+            body = json.dumps(d).encode()
+        return body
+    win = (dt.date(2027, 1, 1), dt.date(2027, 1, 31))
+    rep = T.build("x", [-81, 25, -80, 26], None, T.work_file("x"), log=lambda *_: None, get=holey, window=win)
+    assert rep["stations"] == 1 and rep["hourly"] == 0 and "R1" in rep["no_hourly"]
+
+
 def test_select_stations_near_marine(tmp_path):
     import geopandas as gpd
     from shapely.geometry import box
@@ -137,6 +175,11 @@ def test_build_and_ship_manifest_entry(raw_tmp, tmp_path, monkeypatch):
     win = (dt.date(2027, 1, 1), dt.date(2027, 1, 31))
     rep = T.build("x", [-81, 25, -80, 26], None, T.work_file("x"), log=lambda *_: None, get=_synthetic(), window=win)
     assert rep["stations"] == 1 and not rep["failed"] and not rep["not_alternating"] and not rep["window_not_covered"]
+    assert rep["hourly"] == 1 and not rep["no_hourly"] and rep["hourly_values"] == 33 * 24   # padded a day each side, 00:00-23:00
+    st = json.loads(T.work_file("x").read_text(encoding="utf-8"))["stations"][0]
+    t0, step, hs = T.decode_hourly(st["hourly"])
+    assert t0 == T.minutes("2026-12-31 00:00") and step == 60
+    assert all(abs(h - round(_m2(t0 + 60 * k) * 1000)) <= 1 for k, h in enumerate(hs))
     pack = tmp_path / "pack"
     e = T.ship("x", pack)
     assert (pack / T.PACK_PATH).read_bytes() == T.work_file("x").read_bytes()
@@ -215,6 +258,28 @@ def test_js_interpolation_on_synthetic_table(page):
     assert before is None and after is None
 
 
+def test_js_hourly_series_used_between_extremes(page):
+    """Owner 2026-12-01: a station with an hourly series interpolates it (Catmull-Rom); extremes stay exact."""
+    pg, errors = page
+    t0 = T.minutes("2027-01-01 00:00")
+    ex = [(t0 + round(k * PERIOD / 2), 800 if k % 2 == 0 else 50) for k in range(6)]
+    hs = [round(1000 * _m2(60 * k)) for k in range(40)]
+    tb = {"format": T.FORMAT, "datum": "MLLW", "window": ["2027-01-01", "2027-01-02"], "stations": [
+        {"id": "A", "name": "Alpha", "lon": -80.2, "lat": 25.5, "kind": "R", "ref": None, "t0": ex[0][0],
+         "dt": [b[0] - a[0] for a, b in zip(ex, ex[1:])], "h": [h for _, h in ex], "first": "H",
+         "hourly": T.encode_hourly(t0, hs)}]}
+    ms = [(t0 + m) * 60000 for m in (0, 100, 200, 333, 500, ex[1][0] - t0)]
+    r = pg.evaluate("""([tb, ms]) => { const td = new window.TD.Tides(tb); return ms.map((t) => td.at(0, t)); }""",
+                    [tb, ms])
+    assert errors == []
+    assert r[0]["h_m"] == 0.8 and r[5]["h_m"] == 0.05                  # extremes exact
+    for (m, v) in zip((100, 200, 333, 500), r[1:5]):
+        want = T.hourly_at(t0, 60, hs, t0 + m) / 1000
+        assert abs(v["h_m"] - round(want * 1000) / 1000) <= 0.001, (m, v, want)   # JS cubic = Python cubic
+        assert abs(v["h_m"] - _m2(m)) < 0.003, (m, v)
+    assert r[1]["trend"] == "falling" and r[4]["trend"] == "rising"
+
+
 def test_js_load_caches_per_pack(page):
     pg, errors = page
     n = pg.evaluate("""async (tb) => { let n = 0; const txt = async () => { n++; return JSON.stringify(tb); };
@@ -264,6 +329,7 @@ def test_table_matches_fresh_api_call(station):
 SIX_MIN_MONTHS = [(dt.date(2026, 12, 1), dt.date(2026, 12, 31)), (dt.date(2027, 3, 1), dt.date(2027, 3, 28)),
                   (dt.date(2027, 6, 1), dt.date(2027, 6, 28)), (dt.date(2027, 9, 1), dt.date(2027, 9, 28))]
 SIX_MIN_BUDGET_M = 0.03     # pilot 2026-12-01: max 0.015 m over these months; 0027 allows 0.10 m
+HOURLY_BUDGET_M = 0.01      # hourly series + Catmull-Rom: max 0.0034 m at the 35 SF harmonic stations (2026-12-01)
 
 
 @pytest.mark.slow
@@ -288,3 +354,30 @@ def test_js_matches_noaa_extremes_and_six_minute_values(page):
     assert errors == []
     assert r["n"] > 7000 and r["exBad"] == 0
     assert r["worst"] <= SIX_MIN_BUDGET_M, r
+
+
+@pytest.mark.slow
+def test_js_hourly_matches_noaa_six_minute_values_at_every_harmonic_station(page):
+    """Owner ruling 2026-12-01 (0027): with the hourly series, the viewer's tide at every south-florida harmonic station
+    is within HOURLY_BUDGET_M of NOAA's 6-minute predictions (2027-07 and 2028-01, cached in
+    data/raw/noaa-coops/check/<station>/). The cosine alone was up to 0.21 m off (8724493)."""
+    pg, errors = page
+    t = _table_for("south-florida")
+    check = paths.raw(T.SOURCE) / "check"
+    worst = {}
+    for i, rec in enumerate(t["stations"]):
+        if rec["kind"] != "R":
+            continue
+        assert "hourly" in rec, rec["id"]
+        six = []
+        for f in sorted((check / rec["id"]).glob("*-6min.json")):
+            six += [[T.minutes(r["t"]) * 60000, float(r["v"])] for r in T._parse(f.read_bytes())]
+        if not six:
+            continue
+        worst[rec["id"]] = pg.evaluate("""([tb, i, six]) => { const td = new window.TD.Tides(tb); let w = 0;
+            for (const [ms, v] of six) { const a = td.at(i, ms); if (a) w = Math.max(w, Math.abs(a.h_m - v)); }
+            return w; }""", [t, i, six])
+    assert errors == []
+    assert len(worst) >= 30, worst
+    bad = {k: v for k, v in worst.items() if v > HOURLY_BUDGET_M}
+    assert not bad, bad

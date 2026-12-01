@@ -39,6 +39,10 @@ def _center(r: Region) -> list[float]:
     return [round((b.west + b.east) / 2, 4), round((b.south + b.north) / 2, 4)]
 
 
+# Day only: the owner removed night mode on 2026-12-01 (0012). Fragments keep their "night" overrides, unused.
+PALETTES = ("day",)
+
+
 def apply_attribution(st: dict, override: dict | None) -> dict:
     """Region text (rules.attribution {source id: text}) replaces a fragment's fixed attribution (Bahamas: OSM-only
     land, NOAA ENC agreement wording). Sources the style lacks are ignored; no override leaves the style as is."""
@@ -69,7 +73,10 @@ def assemble(region: Region) -> dict:
     used = {sid for lyr in layers for sid in lyr.get("sources", [])}
     sources = {k: v for k, v in sources.items() if k in used}
     layer_ids = {lyr["id"]: lyr for lyr in layers}
-    for palette in ("day", "night"):
+    for old in (pack / "styles").glob("*.json"):       # a palette no longer built (night) must not ship
+        if old.stem not in PALETTES:
+            old.unlink()
+    for palette in PALETTES:
         st = style.compose(region.name, palette, layer_ids, center=_center(region), zoom=8)
         grids = region.rules.get("lake_grids")
         if grids and "lake-bathy" in st["sources"]:   # the fragment credits Yellowstone Lake's survey (GY)
@@ -102,7 +109,7 @@ def assemble(region: Region) -> dict:
         "units": {**UNITS, "depth_bands_ft": _depth_edges()},
         "layers": layers,
         "sources": list(sources.values()),
-        "styles": [{"id": p, "file": f"styles/{p}.json", "palette": p} for p in ("day", "night")],
+        "styles": [{"id": p, "file": f"styles/{p}.json", "palette": p} for p in PALETTES],
     }
     routing_entry = {k: v for k, v in (("depth", depth), ("tides", tide)) if v}
     if routing_entry:

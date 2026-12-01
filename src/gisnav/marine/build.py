@@ -182,6 +182,28 @@ def lean(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     return res
 
 
+def overscale_land(lnd: gpd.GeoDataFrame, finest: dict) -> shapely.Geometry | None:
+    """Union of chart land areas, each location from its finest band (a coarse band's land must not cut a finer
+    band's channel). None when the charts have no land areas."""
+    if lnd is None or lnd.empty:
+        return None
+    lnd = lnd[lnd.geometry.notna() & lnd.geometry.geom_type.isin(["Polygon", "MultiPolygon"])]
+    parts = [bands.clip(lnd[lnd["band"] == b], reg) for b, reg in finest.items()]
+    geoms = [g for p in parts if not p.empty for g in p.geometry.values if g is not None and not g.is_empty]
+    if not geoms:
+        return None
+    return shapely.union_all(shapely.make_valid(np.asarray(geoms, dtype=object)))
+
+
+def water_only(gdf: gpd.GeoDataFrame, land: shapely.Geometry | None) -> gpd.GeoDataFrame:
+    """Coverage polygons with the chart land cut out; empty results dropped."""
+    if land is None or gdf.empty:
+        return gdf
+    out = gdf.copy()
+    out["geometry"] = shapely.difference(shapely.make_valid(out.geometry.values), land)
+    return out[~out.geometry.is_empty & out.geometry.notna()]
+
+
 def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpkg: Path, features_gpkg: Path,
             log=print, full_gpkg: Path | None = None, clip: shapely.Geometry | None = None,
             tile_exclude: set[str] | frozenset = frozenset()) -> dict:
@@ -220,6 +242,9 @@ def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpk
         pyogrio.write_dataframe(gdf, tiling_gpkg, layer=layer, geometry_type="Unknown", promote_to_multi=False)
         conf[layer] = {"target_name": target, "minzoom": zmin, "maxzoom": zmax}
         counts[layer] = len(gdf)
+
+    # Overscale hatch on water only (owner, 2026-12-01; 0030 rulings): M_COVR minus the finest band's chart land.
+    land = overscale_land(s57.load(all_gpkg, "LNDARE", bbox=tuple(bbox)), finest)
 
     for cls in TILE_CLASSES:
         raw = s57.load(all_gpkg, cls, bbox=tuple(bbox))
@@ -268,6 +293,8 @@ def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpk
             if not parts:
                 continue
             sel = shape(cls, pd.concat(parts), dates, of)
+            if cls == "M_COVR":
+                sel = water_only(sel, land)
             emit(f"{target}__{r.tag}", target, sel, r.zmin, r.zmax)
             if cls == "LIGHTS" and r.zmax >= ls["minzoom"]:
                 sec = light_sectors(sel, ls["arc_radius_m"], ls["leg_max_m"])

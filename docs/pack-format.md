@@ -10,7 +10,7 @@ Machine-checkable part: `schemas/manifest.schema.json`. A change to this file bu
 packs/<region-id>/
   manifest.json                 # see section 4; validated by schemas/manifest.schema.json
   styles/day.json               # MapLibre style v8, day palette
-  styles/night.json             # night palette (dimmed, no white backgrounds)
+  (styles/night.json            # night palette; not written since 2026-12-01, 0012; readers use the day style)
   tiles/<layer-id>.pmtiles      # one PMTiles v3 archive per layer (table below)
   features/<name>.gpkg          # GeoPackage per layer group (marine, land, inland-water), trimmed attributes for inspect / QField
   assets/glyphs/<fontstack>/<start>-<end>.pbf

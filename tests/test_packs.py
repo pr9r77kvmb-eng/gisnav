@@ -63,3 +63,12 @@ def test_marine_pack_carries_cell_editions(mpath):
     enc = next(s for s in m["sources"] if s["id"] == "noaa-enc")
     assert len(enc.get("cells", [])) > 0
     assert all(c["edition"] and c["update"] is not None for c in enc["cells"])
+
+
+@pytest.mark.skipif(not PACKS, reason="no built packs")
+@pytest.mark.parametrize("mpath", PACKS, ids=[p.parent.name for p in PACKS])
+def test_day_style_only(mpath):
+    """Night mode removed (owner, 2026-12-01; 0012): packs ship styles/day.json only."""
+    m = json.loads(mpath.read_text(encoding="utf-8"))
+    assert [s["palette"] for s in m["styles"]] == ["day"]
+    assert not any(f["path"].startswith("styles/") and f["path"] != "styles/day.json" for f in m["files"])

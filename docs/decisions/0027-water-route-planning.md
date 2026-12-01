@@ -149,9 +149,13 @@ US4PQ1V0) and the Cay Sal 1:12k cell US5PP2U4 on LAT. All five are listed in the
 routing.depth.cells_not_mllw. Depths are used as charted (no datum shift).
 
 ## Owner rulings 2026-12-01 (session 2h questions)
-- Tide between highs and lows: for the harmonic stations whose cosine curve is more than 0.03 m off NOAA's 6-minute
-  predictions (23 of 35), the tide table also carries NOAA's own hourly predictions, and the viewer interpolates
-  those. Subordinate stations stay high/low with the cosine curve (NOAA gives them high/low only).
+- Tide between highs and lows: the tide table also carries NOAA's own hourly predictions, and the viewer
+  interpolates those (Catmull-Rom cubic). Done for every harmonic station, not only the 23 of 35 whose cosine curve
+  is more than 0.03 m off: about 2 MB more in south-florida and no per-station threshold to maintain. Check
+  2026-12-01: cubic on hourly values is within 3.4 mm of NOAA's 6-minute values at all 35 south-florida harmonic
+  stations (linear would be 23 mm; the cosine was up to 0.21 m); NOAA's hourly values equal its 6-minute values on
+  the hour (8724493, July 2027). Subordinate stations stay high/low with the cosine curve (NOAA gives them
+  high/low only).
 - Great Bahama Bank (charted as one 0-18 ft area, so every water leg across it is red): the owner asks whether
   satellite imagery can show the deeper water so routing follows it. Open: research of free satellite-derived
   bathymetry first; any use needs its own decision (0021 rejected building SDB in Phase 2). Until then the bank

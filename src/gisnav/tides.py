@@ -20,12 +20,19 @@ routing/tides.json (format gisnav-tides-v1):
                  "t0": first extreme (minutes), "dt": [minutes from the previous extreme, ...],
                  "h": [height mm, one per extreme], "first": "H"|"L"}]}
 Extremes alternate high and low at every station (checked at build); a station where they do not carries
-"types": "HLHL..." instead of "first". The viewer (viewer/tides.js) interpolates between extremes with a cosine.
+"types": "HLHL..." instead of "first".
+Harmonic stations ("R") also carry NOAA's hourly predictions (owner ruling 2026-12-01, 0027):
+  "hourly": {"t0": minutes of the first value, "step": 60, "h0": first height mm, "dh": [mm change per step, ...]}
+covering the padded window. Between extremes the viewer (viewer/tides.js) interpolates the hourly values with a
+cubic (Catmull-Rom; within 3.4 mm of NOAA's 6-minute values at all 35 south-florida harmonic stations, against up to
+0.21 m for the cosine), and uses the cosine between extremes where a station has no hourly series (subordinates:
+NOAA gives them high/low only). The key is optional and additive: a viewer that does not know it uses the cosine.
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import shutil
 import time
 import urllib.error
@@ -156,6 +163,59 @@ def fetch_range(station: str, begin: dt.date, end: dt.date, get=_get,
                                                                              end, get, min_days)
 
 
+def half_years(begin: dt.date, end: dt.date) -> list[tuple[dt.date, dt.date]]:
+    """Half-year pieces of [begin, end] (NOAA serves hourly predictions up to a year per request)."""
+    out, a = [], begin
+    while a <= end:
+        b = min(dt.date(a.year, 6, 30) if a.month <= 6 else dt.date(a.year, 12, 31), end)
+        out.append((a, b))
+        a = b + dt.timedelta(days=1)
+    return out
+
+
+def hourly(station: str, get=_get, window=WINDOW) -> tuple[int, list[int]]:
+    """NOAA's hourly predictions (MLLW, mm) over the padded window: (first minute, heights every 60 min). Hourly
+    values do not depend on the request window, so pieces do not overlap. Raises ChunkError on a gap."""
+    vals: dict[int, int] = {}
+    for a, b in half_years(window[0] - PAD, window[1] + PAD):
+        for r in fetch_chunk(station, a, b, get, interval="h", sub="hourly"):
+            vals[minutes(r["t"])] = round(float(r["v"]) * 1000)
+    ts = sorted(vals)
+    if len(ts) < 4:
+        raise ChunkError(f"{station}: no hourly predictions")
+    gaps = [(a, b) for a, b in zip(ts, ts[1:]) if b - a != 60]
+    if gaps:
+        raise ChunkError(f"{station}: hourly series not every 60 min ({len(gaps)} gaps, first at minute {gaps[0][0]})")
+    return ts[0], [vals[t] for t in ts]
+
+
+def encode_hourly(t0: int, hs: list[int]) -> dict:
+    return {"t0": t0, "step": 60, "h0": hs[0], "dh": [b - a for a, b in zip(hs, hs[1:])]}
+
+
+def decode_hourly(rec: dict) -> tuple[int, int, list[int]]:
+    hs = [rec["h0"]]
+    for d in rec["dh"]:
+        hs.append(hs[-1] + d)
+    return rec["t0"], rec["step"], hs
+
+
+def catmull(p0: float, p1: float, p2: float, p3: float, u: float) -> float:
+    """Cubic Hermite with centred slopes (Catmull-Rom) between p1 (u = 0) and p2 (u = 1); same as viewer/tides.js."""
+    m1, m2, u2 = (p2 - p0) / 2, (p3 - p1) / 2, u * u
+    u3 = u2 * u
+    return (2 * u3 - 3 * u2 + 1) * p1 + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2 + (u3 - u2) * m2
+
+
+def hourly_at(t0: int, step: int, hs: list[int], m: float) -> float | None:
+    """Height (mm) at minute m from the hourly series, or None where a neighbour value is missing."""
+    x = (m - t0) / step
+    k = math.floor(x)
+    if k < 1 or k + 2 >= len(hs):
+        return None
+    return catmull(hs[k - 1], hs[k], hs[k + 1], hs[k + 2], x - k)
+
+
 def minutes(t: str) -> int:
     """'2026-12-01 06:13' (GMT) -> minutes since 1970."""
     d = dt.datetime.strptime(t, "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc)
@@ -222,7 +282,7 @@ def build(region_id: str, bbox, marine_clip: Path | None, out: Path, log=print, 
           window=WINDOW) -> dict:
     sel = select_stations(station_list(), bbox, marine_clip)
     log(f"tides: {len(sel)} stations ({sum(s.get('type') == 'R' for s in sel)} harmonic)")
-    recs, failed, gaps, irregular = [], {}, [], []
+    recs, failed, gaps, irregular, no_hourly = [], {}, [], [], {}
     t_start = time.time()
     for i, s in enumerate(sel):
         try:
@@ -235,6 +295,12 @@ def build(region_id: str, bbox, marine_clip: Path | None, out: Path, log=print, 
             failed[s["id"]] = "fewer than 2 extremes"
             continue
         rec = encode_station(s, ex)
+        if rec["kind"] == "R":
+            try:
+                rec["hourly"] = encode_hourly(*hourly(s["id"], get, window))
+            except ChunkError as e:                      # extremes still work (cosine); report it
+                no_hourly[s["id"]] = str(e)
+                log(f"  {s['id']} {s['name']}: no hourly series ({e})")
         recs.append(rec)
         gaps.append((max(rec["dt"]), s["id"]))
         if "types" in rec:
@@ -245,16 +311,21 @@ def build(region_id: str, bbox, marine_clip: Path | None, out: Path, log=print, 
     uncovered = [r["id"] for r in recs if not (r["t0"] <= lo and r["t0"] + sum(r["dt"]) >= hi)]
     table = {"format": FORMAT, "datum": "MLLW", "time": "minutes since 1970-01-01 UTC", "height": "mm",
              "window": [window[0].isoformat(), window[1].isoformat()],
-             "source": "NOAA CO-OPS tide predictions (high/low, MLLW, GMT), api.tidesandcurrents.noaa.gov",
+             "source": "NOAA CO-OPS tide predictions (high/low; hourly at harmonic stations; MLLW, GMT), "
+                       "api.tidesandcurrents.noaa.gov",
              "retrieved": dt.date.today().isoformat(), "stations": recs}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(table, separators=(",", ":")), encoding="utf-8")
     rep = {"stations_selected": len(sel), "stations": len(recs), "failed": failed,
            "harmonic": sum(r["kind"] == "R" for r in recs), "extremes": sum(len(r["h"]) for r in recs),
+           "hourly": sum("hourly" in r for r in recs),
+           "hourly_values": sum(len(r["hourly"]["dh"]) + 1 for r in recs if "hourly" in r),
+           "no_hourly": no_hourly,
            "bytes": out.stat().st_size, "max_gap_min": max(gaps) if gaps else None,
            "not_alternating": irregular, "window_not_covered": uncovered}
     out.with_name("tides-report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
-    log(f"tides: {len(recs)} stations, {rep['extremes']:,} extremes, {rep['bytes'] / 1e6:.1f} MB; "
+    log(f"tides: {len(recs)} stations, {rep['extremes']:,} extremes, {rep['hourly']} hourly series, "
+        f"{rep['bytes'] / 1e6:.1f} MB; "
         f"failed {len(failed)}, not alternating {len(irregular)}, window not covered {len(uncovered)}")
     return rep
 

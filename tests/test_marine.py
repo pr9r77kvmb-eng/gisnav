@@ -735,3 +735,22 @@ def test_aids_and_lines_one_band_per_location(z, area):
     assert not r["wrong_band"], f"z{z} {area}: features from a band 0003 does not draw there: {r['wrong_band']}"
     assert not r["missing_aids"], (f"z{z} {area}: {len(r['missing_aids'])} of {r['aids_expected']} raw aids missing "
                                    f"from the tiles: {r['missing_aids'][:5]}")
+
+
+def test_overscale_hatch_is_cut_to_water():
+    """Owner 2026-12-01: the overscale hatch (M_COVR) is drawn on water only. Land comes from each location's finest
+    band, so a coarse band's land does not cut a finer band's channel."""
+    import geopandas as gpd
+    import shapely
+    from gisnav.marine.build import overscale_land, water_only
+    cov = gpd.GeoDataFrame({"ovz": [12]}, geometry=[shapely.box(0, 0, 10, 10)], crs="EPSG:4326")
+    lnd = gpd.GeoDataFrame({"band": [3, 5]}, crs="EPSG:4326",
+                           geometry=[shapely.box(0, 0, 4, 10),       # band 3 land over x 0-4
+                                     shapely.box(0, 0, 2, 10)])      # band 5 (finer) land only over x 0-2
+    finest = {5: shapely.box(0, 0, 4, 10), 3: shapely.box(4, 0, 10, 10)}   # band 5 is finest on x 0-4
+    land = overscale_land(lnd, finest)
+    assert abs(land.area - 20) < 1e-9                                  # band 5's 2 x 10, not band 3's 4 x 10
+    out = water_only(cov, land)
+    assert len(out) == 1 and abs(out.geometry.iloc[0].area - 80) < 1e-9 and out["ovz"].iloc[0] == 12
+    assert water_only(cov, None) is cov
+    assert overscale_land(lnd.iloc[0:0], finest) is None
