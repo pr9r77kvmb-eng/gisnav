@@ -16,10 +16,12 @@ Follow CLAUDE.md (both levels):
 - commit at checkpoints, never push.
 
 ## Where to work
-- Repository C:\Users\Pierre\Desktop\Claude\OFFLINE GIS NAV. Branch `phase4` (worktree .claude/worktrees/phase4,
-  head 24c3359 or later) holds Phase 3 and Phase 4. Create `phase5` from `phase4`:
-  `git worktree add .claude/worktrees/phase5 -b phase5 phase4`.
-- Never work in the main checkout. Another session owns it: branch `phase2-bahamas`, water routing.
+- Repository C:\Users\Pierre\Desktop\Claude\OFFLINE GIS NAV. Phases 2, 3 and 4 were merged on 2026-12-01 into
+  branch `integrate-phases-2-4` (worktree .claude/worktrees/integrate) and local `main` was moved to it; whether it
+  is pushed is the owner's call. Create `phase5` from `main`:
+  `git worktree add .claude/worktrees/phase5 -b phase5 main`.
+- Work in a worktree, not the main checkout (it may still be on `phase2-bahamas` for the water-routing follow-ups,
+  docs/handoff-phase2h.md).
 - Environment (Git Bash):
   - `. "/c/Users/Pierre/Desktop/Claude/OFFLINE GIS NAV/scripts/env.sh"`
   - `export PYTHONPATH="$(cygpath -w "<worktree>/src")"`. Quote the path: it has spaces, and an unquoted cygpath
@@ -30,9 +32,10 @@ Follow CLAUDE.md (both levels):
   `git config user.email "362543284+pr9r77kvmb-eng@users.noreply.github.com"`. Commits end with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Tests: `python -m pytest -q -m "not slow"` (about 80 s) before each code commit; the full `python -m pytest -q`
-  (about 11 min) before ending. Two known failures: test_packs for bahamas and south-florida. Their manifests are
-  built by the water-routing branch (format 0.2.1/0.2.2 with a `routing` key that this branch's schema does not
-  know). Record them and move on.
+  (about 11 min) before ending.
+- Since the merge, steps marked `exact` run only for the regions they list: neither a template recipe nor
+  `rules.enable_groups` turns them on (marine.depth and marine.tides have tables for south-florida and bahamas
+  only). For salish-cascades, add the region to waterroute.REGIONS / tides.REGIONS explicitly if it gets them.
 
 ## Phase 4 state (verified 2026-12-01)
 Decision 0030 (PROPOSED). New pipeline group and pack layer `vegetation`. Sources:
@@ -56,9 +59,9 @@ Packs:
 | greater-yellowstone | 0.1.13 | 1,031.1 MB | 33.1 MB | Moran 1996: precision 0.74, recall 0.82 |
 | canyon-country | 0.1.9 | 1,408.9 MB | 16.6 MB | Jacob Lake 1988: 0.99 / 0.79; The Windows Section: 0 % woodland |
 | sierra-tahoe | 0.1.5 | 1,524.8 MB | 27.2 MB | El Portal 2004: 0.94 / 0.88 |
-| south-florida | not assembled | — | 21.0 MB, built | — |
+| south-florida | 0.1.21 | 1,195.9 MB | 21.0 MB | — (no HTMC quad compared) |
 
-- Bundles for the first three are in packs/_dist.
+- Bundles for all four, and bahamas 0.1.7, are in packs/_dist.
 - Moran's 0.74 precision is a near miss on the 0.75 bar, noted in 0030.
 - Largest tile under 300 KB, against a 500 KB GDAL cap.
 - The docs/screenshots/veg-* images were taken before the tiling fix. They are still representative: the fix
@@ -79,17 +82,9 @@ The method, and what was rejected:
 - The red-team review and its changes are recorded in 0030.
 
 ## Open items from Phase 4 (do these first, they are small)
-1. **south-florida is not assembled with vegetation.**
-   - The SF pack in packs/ is manifest format 0.2.2 from the water-routing branch; this branch writes 0.2.0
-     without `routing`.
-   - The SF vegetation tiles and manifest part are parked in data/work/south-florida/vegetation/pending-phase4/,
-     and the vegetation.tiles done marker was removed.
-   - After `phase4` and the water-routing branch are merged, run
-     `python -m gisnav build --region south-florida --layers vegetation` with GISNAV_OPTIONAL_LAYERS set to SF's own
-     optional list (read its manifest first). That re-runs vegetation.tiles and assembles. Then delete the
-     pending-phase4 folder, take screenshots veg-sf-*, and bundle.
-   - Acceptance: test_built_vegetation_layer[south-florida] passes.
-   - Not before the owner merges.
+1. Done 2026-12-01 after the merge: south-florida 0.1.21 assembled with vegetation (format 0.2.2, routing depth
+   and tides kept), veg-sf-* screenshots retaken, bundle in packs/_dist. The parked copy
+   data/work/south-florida/vegetation/pending-phase4/ is now redundant; the owner may delete it.
 2. Owner questions, all reversible, with defaults applied:
    - (a) Canopy threshold 10 % (quad look) or 20 % (US Topo). Default 10 %.
    - (b) Two woodland density tones, or one quad green. Default two.
@@ -98,7 +93,8 @@ The method, and what was rejected:
 3. The SF marine "Overscale" hatch draws over the whole land view at z13+ (veg-sf-* screenshots) and muddles the
    marsh and mangrove patterns. Pre-existing; owner's call whether it should stay off land.
 4. Done 2026-12-01 (owner): unused NLCD download and superseded bundles deleted. packs/_dist holds
-   greater-yellowstone 0.1.13, canyon-country 0.1.9 and sierra-tahoe 0.1.5.
+   greater-yellowstone 0.1.13, canyon-country 0.1.9 and sierra-tahoe 0.1.5; since the merge also south-florida
+   0.1.21 and bahamas 0.1.7.
 5. The land layer uses the same GDAL MVT writer with its default buffer and unoriented polygons, so OSM land cover
    may lose parts the same way. Check with a coverage test like the one in 0030; if it does, apply the same fix
    (orient the polygons, BUFFER 0 for fills).
