@@ -49,6 +49,18 @@ VIEWS = {
     # "+boat" = the Boating preset: lake depth fills draw below lake imagery (owner 2026-11-30)
     "gy-z16-jenny-lake+boat": ("greater-yellowstone", 16, 43.7555, -110.7270, "day", "full"),
     "gy-z12-yellowstone-lake+boat": ("greater-yellowstone", 12, 44.43, -110.38, "day", "full"),
+    # Phase 3 (decision 0028): canyon-country and sierra-tahoe
+    "cc-z8-region": ("canyon-country", 8, 37.45, -111.30, "day", "standard"),
+    "cc-z12-zion": ("canyon-country", 12, 37.27, -112.95, "day", "standard"),
+    "cc-z13-arches": ("canyon-country", 13, 38.73, -109.57, "day", "standard"),
+    "cc-z12-grand-canyon": ("canyon-country", 12, 36.10, -112.10, "day", "standard"),
+    "cc-z12-lake-powell+boat": ("canyon-country", 12, 37.50, -110.72, "day", "full"),
+    "cc-z15-bullfrog+imgp": ("canyon-country", 15, 37.515, -110.73, "day", "full"),
+    "st-z8-region": ("sierra-tahoe", 8, 37.80, -119.15, "day", "standard"),
+    "st-z13-yosemite-valley": ("sierra-tahoe", 13, 37.735, -119.57, "day", "standard"),
+    "st-z13-mt-whitney": ("sierra-tahoe", 13, 36.578, -118.29, "day", "standard"),
+    "st-z11-lake-tahoe+boat": ("sierra-tahoe", 11, 39.09, -120.03, "day", "full"),
+    "st-z15-emerald-bay+imgp": ("sierra-tahoe", 15, 38.952, -120.10, "day", "full"),
 }
 
 
