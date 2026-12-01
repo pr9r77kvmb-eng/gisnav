@@ -40,16 +40,13 @@ docs/water-routing-pilot.md (all routing figures), docs/pack-format.md section 1
 - Full suite at 1e6f156: 299 passed, 3 skipped, 2 failed: test_pmtiles_bounds_inside_region[canyon-country,
   sierra-tahoe] (phase3 packs in the shared packs/ folder; their regions are only on branch phase3). Owner: leave.
 
-## In progress at handoff time
-- Bahamas imagery resume (handoff 2f task 2), started about 10:20: remask dry run found S2 0 and NOAA 648 of 2,479
-  z15 blocks stale; script scratchpad imagery_resume.py runs B.remask(), build_noaa, build_s2, package. See
-  "Imagery result" below (filled in when it finished, or still open).
-
-## Imagery result
-(not finished at the time of writing; if this section is still empty, check data/work/bahamas/imagery stores:
-`B.remask(dry_run=True)` must report 0 / 0, then `B.package()`, then re-assemble:
-`GISNAV_OPTIONAL_LAYERS=imagery-s2,imagery-noaa,imagery-noaa-detail python -m gisnav build --region bahamas
---layers land`; check layer sizes against pack 0.1.2 (imagery 998.7 MB) and take bs-* screenshots.)
+## Bahamas imagery (handoff 2f task 2): done
+- B.remask(): S2 0 stale blocks, NOAA 648 of 2,479 z15 blocks (55,587 tiles deleted; mask noaa_hi 523.5 -> 442.2
+  km2, noaa and s2 unchanged); build_noaa re-rendered them in 64 min; build_s2 nothing to do; package().
+- Pack bahamas 0.1.3 (format 0.2.1; GISNAV_OPTIONAL_LAYERS=imagery-s2,imagery-noaa,imagery-noaa-detail, --layers
+  land): 6 layers, 855.9 MB (0.1.2: 1,022.0). imagery-s2 152.5 MB (same), imagery-noaa 148.7 -> 148.2,
+  imagery-noaa-detail 697.5 -> 532.0, land 3.5, marine 7.2, coast 7.2. Screenshots bs-* retaken, 0 console errors;
+  test_packs (bahamas) and test_contract pass. This is the version to open on the iPhone.
 
 ## Decisions taken by Claude (reversible; say if you disagree)
 - Format 0.2.1 (not 0.3.0): additive optional key, so the frozen iOS app (reads 0.2.x) still opens packs.
@@ -64,18 +61,18 @@ docs/water-routing-pilot.md (all routing figures), docs/pack-format.md section 1
 
 ## Questions for the owner (recommended default first)
 1. iPhone: open SF 0.1.18 (python -m gisnav serve), Route -> Water, try Biscayne legs; report timing and feel.
+   Also open Bahamas 0.1.3 (refreshed imagery).
 2. 0027 amendment 1: accept (recommended) / change.
 3. Bahamas depth raster (0027 step 7): build it with Cay Sal on MLW, listed in cells_not_mllw (recommended) / wait.
 
 ## Next tasks (each ends with its check)
-1. Finish the imagery (above) if open. Check: package() ok; sizes vs 0.1.2; screenshots; commit.
-2. 0027 step 4 tides: gisnav.tides downloads NOAA CO-OPS hilo predictions (MLLW, GMT, 2026-12-01..2031-12-31, one
+1. 0027 step 4 tides: gisnav.tides downloads NOAA CO-OPS hilo predictions (MLLW, GMT, 2026-12-01..2031-12-31, one
    request per station inside the marine area; data/raw/noaa-coops/ cached), writes routing/tides.json; viewer
    cosine interpolation. Tests per 0027 step 4 (table vs a fresh API call for 9710441 and TEC4623; extremes equal;
    6-min values at 9710441 within 0.10 m). Check size against the 0027 estimate (a few MB gzip).
-3. 0027 step 5: tide samples on recorded tracks and routes saved as tracks; GPX extension. Test per 0027.
-4. Tide-now line in the water route summary (0027 item 5).
-5. 0027 step 7 after the owner's answer: waterroute.REGIONS += bahamas, build, datum report to the owner.
+2. 0027 step 5: tide samples on recorded tracks and routes saved as tracks; GPX extension. Test per 0027.
+3. Tide-now line in the water route summary (0027 item 5).
+4. 0027 step 7 after the owner's answer: waterroute.REGIONS += bahamas, build, datum report to the owner.
 
 Follow the session-handoff rule in CLAUDE.md again: plan from 350k, target 400k, ceiling 500k. A compacted history
 counts as over the target.
