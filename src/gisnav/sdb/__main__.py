@@ -6,7 +6,7 @@ import sys
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m gisnav.sdb")
-    ap.add_argument("step", choices=["refl", "atl24", "fit", "grid", "layers"])
+    ap.add_argument("step", choices=["refl", "atl24", "fit", "grid", "check", "layers"])
     ap.add_argument("--tiles", nargs="*", help="MGRS tile codes (default: all planned tiles)")
     ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args(argv)
@@ -26,6 +26,9 @@ def main(argv=None) -> int:
     elif a.step == "grid":
         from . import grid
         grid.build(a.tiles, a.workers, log)
+    elif a.step == "check":
+        from . import check
+        check.run(log)
     elif a.step == "layers":
         from . import layers
         layers.build(log)

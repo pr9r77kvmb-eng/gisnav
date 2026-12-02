@@ -10,9 +10,14 @@ waterroute/depth-merged.pmtiles: the ENC routing raster (waterroute.py) with SDB
   CATZOC plane, so the viewer marks routes over them amber like any survey zone C, D or U.
 
 Work is done per z9 block at z13 resolution (4096 px, about 17 m on the ground at 25 N; the rasters are 20 m). A block
-warps the MGRS depth tiles that touch it (nearest neighbour; the first tile in code order owns an overlap, as in the
-imagery) and keeps the pixels inside the imagery water mask (`shallow`, GEBCO at most 18 m: the water the picture
-shows). Contours and bands are traced on a Gaussian-smoothed copy (SMOOTH_PX); spots and routing use the raster as is.
+warps each MGRS depth tile that touches it (nearest neighbour) and takes the shoalest value where tiles overlap, then
+keeps the pixels inside the imagery water mask (`shallow`, GEBCO at most 18 m: the water the picture shows).
+Shoal-biased throughout: contours and bands are traced on a 3 x 3 minimum of the raster, Gaussian-smoothed
+(SMOOTH_PX), so smoothing moves a line towards deeper water, never over a shoal; small polygons are dropped only in
+the bands from DROP_FROM_FT down; spots are the shoalest pixel of their cell; the routing raster takes the 3 x 3
+minimum of the routing band, which closes channels narrower than about 50 m as the chart raster closes them.
+Every layer stops at the edge of the ENC coverage the routing raster uses (band 3 and finer): there the chart
+stands alone.
 
 Depth values: feet below MLLW for display (the pack's depth unit); the routing raster codes whole feet rounded down,
 as ceil(ft x 3.048) dm like charted soundings, and never more than ROUTE_CAP_FT.
@@ -34,7 +39,8 @@ Z_BLOCK, Z_RES = 9, 13
 N = 256 << (Z_RES - Z_BLOCK)
 SMOOTH_PX = 1.2
 CONTOURS_FT = [3, 6, 9, 12, 18, 24, 30]
-SPOT_LATTICE = [(256, 10), (128, 11), (64, 12), (24, 13)]     # (cell px at z13 resolution, minzoom)
+SPOT_LATTICE = [(256, 10), (128, 11), (64, 12), (32, 13)]     # (cell px at z13 resolution, minzoom); divide N
+DROP_FROM_FT = 12.0                                        # small polygons are dropped in this band and deeper only
 ROUTE_CAP_FT = 45
 MIN_AREA_PX = 12                                           # polygons under this many pixels are dropped
 TILE_CFG = {"minzoom": 10, "maxzoom": 13, "extent": 4096, "simplification": 4, "simplification_maxzoom": 2,
@@ -98,7 +104,9 @@ class Mosaic:
         return sorted(out)
 
     def read(self, x: int, y: int):
-        """(depth cm int16 with grid.NODATA outside data or mask, conf uint8) for block x, y; None when empty."""
+        """(depth cm, conf, routing depth cm) for block x, y, int16 / uint8 / int16 with grid.NODATA outside data or
+        mask; None when empty. Where tiles overlap the shoalest value wins in both depth bands (0 = not water is the
+        shoalest of all) and the lower confidence (higher code) is kept."""
         import shapely
         from osgeo import gdal
         from rasterio.features import rasterize
@@ -110,16 +118,26 @@ class Mosaic:
         idx = self.mask.sindex.query(bb, predicate="intersects")
         if not src or not len(idx):
             return None
-        ds = gdal.Warp("", src, format="MEM", dstSRS="EPSG:3857", outputBounds=b, width=N, height=N,
-                       resampleAlg="near", srcNodata=grid.NODATA, dstNodata=grid.NODATA)
-        d = ds.GetRasterBand(1).ReadAsArray()
-        c = ds.GetRasterBand(2).ReadAsArray()
+        d = np.full((N, N), grid.NODATA, np.int16)
+        r = np.full((N, N), grid.NODATA, np.int16)
+        c = np.zeros((N, N), np.int16)
+        for f in src:
+            ds = gdal.Warp("", f, format="MEM", dstSRS="EPSG:3857", outputBounds=b, width=N, height=N,
+                           resampleAlg="near", srcNodata=grid.NODATA, dstNodata=grid.NODATA)
+            for k, cur in ((1, d), (3, r)):
+                a = ds.GetRasterBand(k).ReadAsArray()
+                both = (a != grid.NODATA) & (cur != grid.NODATA)
+                cur[both] = np.minimum(cur[both], a[both])
+                new = (a != grid.NODATA) & (cur == grid.NODATA)
+                cur[new] = a[new]
+            c = np.maximum(c, ds.GetRasterBand(2).ReadAsArray())
         m = rasterize(((g, 1) for g in self.mask.iloc[idx].values), out_shape=(N, N), transform=from_bounds(*b, N, N),
                       fill=0, dtype="uint8").astype(bool)
         d[~m] = grid.NODATA
+        r[~m] = grid.NODATA
         if not (d != grid.NODATA).any():
             return None
-        return d, np.where(d > 0, c, 0).astype(np.uint8)
+        return d, np.where(d > 0, c, 0).astype(np.uint8), r
 
 
 # ---------------------------------------------------------------- vectors
@@ -181,11 +199,13 @@ def spots(d: np.ndarray, b) -> list[tuple[float, float, int, int]]:
 def block_vectors(d: np.ndarray, b) -> dict:
     import geopandas as gpd
     import shapely
-    from scipy.ndimage import gaussian_filter
+    from scipy.ndimage import gaussian_filter, minimum_filter
     valid = d != grid.NODATA
-    ft = np.where(valid, d / 30.48, 0.0).astype(np.float32)
+    shoal = minimum_filter(np.where(valid, d, 32767).astype(np.int16), size=3, mode="nearest")
+    ft = np.where(valid, shoal / 30.48, 0.0).astype(np.float32)
     w = gaussian_filter(valid.astype(np.float32), SMOOTH_PX)
     sm = np.where(valid, gaussian_filter(ft, SMOOTH_PX) / np.maximum(w, 1e-6), np.nan)
+    sm = np.where(valid, np.minimum(sm, d / 30.48), np.nan)     # smoothing may deepen nothing: a shoal keeps its depth
     sm[valid & (d == 0)] = -1.0                       # not water stays not water, with a sharp edge
     res = (b[2] - b[0]) / N
     edges = _edges_ft()
@@ -198,11 +218,13 @@ def block_vectors(d: np.ndarray, b) -> dict:
     if len(g):
         g = shapely.make_valid(g)
         a = gpd.GeoDataFrame({"up": up}, geometry=g, crs=3857).explode(index_parts=False)
-        a = a[(a.geom_type == "Polygon") & (a.geometry.area >= MIN_AREA_PX * res * res)]
+        a = a[a.geom_type == "Polygon"]
         k = np.array([int(np.argmin(np.abs(np.array(lv[1:]) - v))) for v in a.up.values], int)
         d1 = np.array([-1.0, 0.0] + inner[1:])               # not water, then the band edges
         d2 = np.array([0.0] + inner[1:] + [999.0])
         a["drval1_ft"], a["drval2_ft"] = d1[k], d2[k]
+        # a small deep patch may go (its hole shows the tint under it); a small shoal never does
+        a = a[(a.drval1_ft < DROP_FROM_FT) | (a.geometry.area >= MIN_AREA_PX * res * res)]
         a["geometry"] = shapely.orient_polygons(a.geometry.values, exterior_cw=False)
         out["sdb_area"] = a[["drval1_ft", "drval2_ft", "geometry"]]
     smw = np.where(sm < 0, 0.0, sm)                   # contours: not-water counts as depth 0
@@ -259,8 +281,11 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print) -> dict:
         r = mos.read(bx, by)
         if r is None:
             continue
-        d, c = r
-        v = route_values(d).repeat(2, axis=0).repeat(2, axis=1)        # z13 resolution -> z14 cells
+        from scipy.ndimage import minimum_filter
+        _, c, rd = r
+        low = minimum_filter(np.where(rd == grid.NODATA, 32767, rd).astype(np.int16), size=3, mode="nearest")
+        rd = np.where(rd == grid.NODATA, grid.NODATA, low).astype(np.int16)
+        v = route_values(rd).repeat(2, axis=0).repeat(2, axis=1)       # z13 resolution -> z14 cells
         c2 = c.repeat(2, axis=0).repeat(2, axis=1)
         st["blocks"] += 1
         for ty in range(1 << k):
@@ -322,9 +347,11 @@ def paths_bbox() -> list[float]:
 
 # ---------------------------------------------------------------- build
 
-def enc_cover(min_band: int = 4):
-    """Union of the ENC coverage (M_COVR) of approach scale and finer, EPSG:4326; None when the pack has none.
-    SDB contours and spot depths are left out there; the band fills stay (they draw under the chart's lines)."""
+def enc_cover(min_band: int | None = None):
+    """Union of the ENC coverage (M_COVR) the routing raster uses (waterroute.MIN_BAND and finer), EPSG:4326; None
+    when the pack has none. No SDB layer is drawn there."""
+    from .. import waterroute
+    min_band = waterroute.MIN_BAND if min_band is None else min_band
     import pyogrio
     import shapely
     f = paths.work(REGION, "marine") / "marine-full.gpkg"
@@ -354,6 +381,7 @@ def manifest_part(res: dict, out: Path) -> dict:
     p90 = sorted(key(r)["p90"] for r in shipped.values())
     nsamp = sum(key(r)["n"] for r in shipped.values())
     near = sorted(c for c, r in shipped.items() if r["verdict"] == "near")
+    routed = sorted(c for c, r in shipped.items() if r.get("routing"))
     left = sorted(c for c, r in rep["tiles"].items() if r["verdict"] not in grid.ZOC)
     grans = sorted({f.name.split("-", 1)[1][:4] for f in (atl24.root() / "bins").glob("*/*.csv.gz")})
     today = dt.date.today().isoformat()
@@ -377,7 +405,9 @@ def manifest_part(res: dict, out: Path) -> dict:
                       f"out of the calibration, depths 1-10 m, {nsamp:,} samples: median absolute error per tile "
                       f"{mae[0]:.2f}-{mae[-1]:.2f} m (median tile {mae[len(mae) // 2]:.2f} m), 90th percentile error "
                       f"{p90[0]:.2f}-{p90[-1]:.2f} m. Lower-confidence tiles (near miss): {near or 'none'}; tiles "
-                      f"without depths: {left or 'none'}. Overzoom above z{TILE_CFG['maxzoom']}."}
+                      f"without depths: {left or 'none'}. Routing depths (10th-percentile model, held-out false-open "
+                      f"rate at most {model.ROUTE_FALSE_OPEN:.0%} at 1-3 m) from {len(routed)} tiles. "
+                      f"Overzoom above z{TILE_CFG['maxzoom']}."}
     part = {"layers": [layer], "sources": src}
     (workdir() / "manifest-part.json").write_text(json.dumps(part, indent=1), encoding="utf-8", newline="\n")
     return part
@@ -405,12 +435,13 @@ def build(log=print, blocks=None, routing: bool = True, out_pm: Path | None = No
         if r is None:
             continue
         for k, g in block_vectors(r[0], block_bounds(x, y)).items():
-            if enc is not None and k != "sdb_area":      # the chart's own soundings and contours stand alone there
+            if enc is not None:                          # inside chart coverage the chart stands alone
                 hit = g.intersects(enc)
                 if hit.any():
                     g = g.copy()
                     g.loc[hit, "geometry"] = g.geometry[hit].difference(enc)
-                    g = g[~g.geometry.is_empty]
+                    g = g[~g.geometry.is_empty].explode(index_parts=False)
+                    g = g[g.geom_type.isin(["Polygon"] if k == "sdb_area" else ["LineString", "Point"])]
             parts = {k: g} if k != "sdb_spot" else {f"sdb_spot__z{mz}": g[g.mz == mz].drop(columns="mz")
                                                      for mz in sorted(g.mz.unique())}
             for name, part in parts.items():

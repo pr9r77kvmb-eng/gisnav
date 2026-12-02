@@ -4,7 +4,11 @@ models (decision 0032).
 Band 1  depth in cm below MLLW, int16: 0 = not water (drying sand, mangrove, surf: NDWI under model.NDWI_MIN),
         1..CAP_CM = water, -32768 = no data or OSM land.
 Band 2  confidence code on water pixels: the CATZOC-style code the routing raster carries, 4 (C) for a tile that
-        passed the validation, 5 (D) for a near miss (model.fit); 0 elsewhere.
+        passed the validation, 5 (D) for a near miss (model.fit) and for pixels built from fewer than MIN_SCENES
+        clear scenes; 0 elsewhere.
+Band 3  routing depth in cm below MLLW from the quantile model (model.Q_ROUTE: a depth the water exceeds about 9
+        times in 10), same coding; -32768 where the tile failed the routing gate, where the pixel's features lie
+        outside the range the model was trained on, or where it has fewer than MIN_SCENES scenes. 0 = not water.
 A tile whose verdict is fail or no-data is not written.
 
 Datum: the model predicts depth below the mean sea surface (ICESat-2 sea surface, EGM2008). MLLW = that minus Z0,
@@ -30,6 +34,7 @@ CAP_CM = 1500
 NODATA = -32768
 ZOC = {"pass": 4, "near": 5}
 Z0_DEFAULT_M = 0.40
+MIN_SCENES = 2                      # a pixel seen clear by one scene has no median behind it
 
 
 def workdir() -> Path:
@@ -62,7 +67,7 @@ def z0_at(lon: float, lat: float, stations=None) -> float:
     return float((a[k, 2] * w).sum() / w.sum())
 
 
-def predict_tile(code: str, mdl, zoc: int, z0: float) -> dict:
+def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool) -> dict:
     import geopandas as gpd
     import pyogrio
     import rasterio
@@ -71,7 +76,7 @@ def predict_tile(code: str, mdl, zoc: int, z0: float) -> dict:
     from scipy.ndimage import median_filter
     t0 = time.time()
     with rasterio.open(refl.tile_path(code)) as ds:
-        B, G, R, N = (ds.read(i) for i in (1, 2, 3, 4))
+        B, G, R, N, nsc = (ds.read(i) for i in (1, 2, 3, 4, 5))
         prof, tr, crs = ds.profile, ds.transform, ds.crs
         bb = transform_bounds(crs, 4326, *ds.bounds)
     valid = B > 0
@@ -86,27 +91,47 @@ def predict_tile(code: str, mdl, zoc: int, z0: float) -> dict:
     idx = np.flatnonzero(wat)
     step = 2_000_000
     d = np.empty(len(idx), np.float32)
+    q = np.empty(len(idx), np.float32)
+    inr = np.empty(len(idx), bool)
     for i in range(0, len(idx), step):
         j = idx[i:i + step]
-        d[i:i + step] = mdl.predict(model.features(B.flat[j], G.flat[j], R.flat[j], N.flat[j]))
-    cm = np.clip(np.rint((d - z0) * 100.0), 1, CAP_CM).astype(np.int16)
-    out.flat[idx] = cm
+        f = model.features(B.flat[j], G.flat[j], R.flat[j], N.flat[j])
+        d[i:i + step] = mdl["median"].predict(f)
+        q[i:i + step] = mdl["route"].predict(f)
+        inr[i:i + step] = model.in_range(f, mdl["range"])
+    q = np.minimum(q, d)                               # the routing depth never exceeds the best estimate
+    out.flat[idx] = np.clip(np.rint((d - z0) * 100.0), 1, CAP_CM).astype(np.int16)
     # despeckle: lesser of the pixel and the 3 x 3 median of the water around it
-    f = np.where(wat, out, CAP_CM).astype(np.int16)
-    med = median_filter(f, size=3, mode="nearest")
+    med = median_filter(np.where(wat, out, CAP_CM).astype(np.int16), size=3, mode="nearest")
     out[wat] = np.minimum(out[wat], med[wat])
+    few = wat & (nsc < MIN_SCENES)
     conf = np.where(wat, zoc, 0).astype(np.int16)
-    prof.update(count=2, dtype="int16", nodata=NODATA, compress="deflate", predictor=2, sparse_ok=True)
+    conf[few] = ZOC["near"]
+    route = np.full(B.shape, NODATA, np.int16)
+    if routing:
+        route[valid] = 0
+        route.flat[idx] = np.where(inr, np.clip(np.rint((q - z0) * 100.0), 1, CAP_CM), NODATA).astype(np.int16)
+        route[few] = NODATA
+        ok = route > 0
+        route[ok] = np.minimum(route[ok], out[ok])
+    prof.update(count=3, dtype="int16", nodata=NODATA, compress="deflate", predictor=2, sparse_ok=True)
     tmp = tile_path(code).with_suffix(".tmp.tif")
     with rasterio.open(tmp, "w", **prof) as o:
         o.write(out, 1)
         o.write(conf, 2)
+        o.write(route, 3)
     tmp.replace(tile_path(code))
     w = out[wat]
+    rw = route[wat]
     return {"code": code, "water_km2": round(float(wat.sum()) * 4e-4, 1),
             "dry_km2": round(float((valid & ~wat).sum()) * 4e-4, 1), "z0_m": round(z0, 3), "zoc": zoc,
             "depth_pct_m": [round(float(v) / 100, 2) for v in np.percentile(w, [5, 25, 50, 75, 95])] if len(w) else [],
             "at_cap_share": round(float((w >= CAP_CM).mean()), 4) if len(w) else None,
+            "few_scenes_share": round(float(few.sum() / max(1, wat.sum())), 4),
+            "out_of_range_share": round(float((~inr).mean()), 4) if len(inr) else None,
+            "routing_km2": round(float((rw > 0).sum()) * 4e-4, 1),
+            "route_minus_median_m": round(float(np.median((rw[rw > 0].astype(np.float32) - w[rw > 0]) / 100)), 2)
+            if (rw > 0).any() else None,
             "seconds": round(time.time() - t0, 1)}
 
 
@@ -117,6 +142,8 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print) -> dict:
     rep = json.loads((model.workdir() / "fit-report.json").read_text(encoding="utf-8"))
     models = joblib.load(model.workdir() / "models.joblib")
     st = station_z0()
+    if not st:
+        log(f"  no tide table found: Z0 = {Z0_DEFAULT_M} m everywhere (build marine.tides first)")
     out = {}
     for code, row in sorted(rep["tiles"].items()):
         if tiles and code not in tiles:
@@ -129,9 +156,11 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print) -> dict:
             bb = transform_bounds(ds.crs, 4326, *ds.bounds)
         z0 = z0_at((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, st)
         mdl = models[code] if row["model"] == "local" else models["pooled"]
-        out[code] = predict_tile(code, mdl, ZOC[row["verdict"]], z0)
+        out[code] = predict_tile(code, mdl, ZOC[row["verdict"]], z0, bool(row.get("routing")))
         r = out[code]
         log(f"  {code}: {r['water_km2']:,.0f} km2 water, {r['dry_km2']:,.0f} km2 not water, Z0 {r['z0_m']} m, "
-            f"depth pct {r['depth_pct_m']}, at cap {r['at_cap_share']}, {r['seconds']:.0f}s")
+            f"depth pct {r['depth_pct_m']}, at cap {r['at_cap_share']}, routing {r['routing_km2']:,.0f} km2 "
+            f"({r['route_minus_median_m']} m under the estimate), out of range {r['out_of_range_share']}, "
+            f"few scenes {r['few_scenes_share']}, {r['seconds']:.0f}s")
     (workdir() / "grid-report.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
     return out

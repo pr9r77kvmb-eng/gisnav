@@ -33,6 +33,8 @@ def test_verdict_uses_the_criteria_set_before_the_run():
     assert model.verdict({**ok, "1-10": {**ok["1-10"], "bias": -0.35}}) == "near"
     assert model.verdict({**ok, "danger": 0.03}) == "fail"   # shoal water called deep: no near-miss allowance
     assert model.verdict({"1-10": None, "danger": None}) == "no-data"
+    assert model.verdict({**ok, "1-10": {**ok["1-10"], "n": model.MIN_EVAL - 1}}) == "no-data"   # too few samples
+    assert model.verdict(ok, tracks=1) == "no-data"          # one track cannot be checked against another
     assert model.PASS == {"mae": 0.50, "p90": 1.50, "bias": 0.30, "danger": 0.02}
 
 
@@ -159,3 +161,60 @@ def test_pipeline_step_is_bahamas_only():
     assert not steps[0].applies(get("sierra-tahoe"))         # enable_groups does not switch an exact step on
     names = [s.name for s in pipeline.load_steps(pipeline.ALL)]
     assert names.index("marine.depth") < names.index("sdb.layers") < names.index("assemble.pack")
+
+
+def test_metrics_report_one_sided_shoal_errors():
+    y = np.array([1.0] * 100 + [6.0] * 100)
+    pred = y.copy()
+    pred[:10] += 0.7                                         # 10 % of the shoal samples shown 0.7 m too deep
+    pred[10:14] += 1.2
+    m = model.metrics(pred, y)
+    assert m["shoal_over_0.5"] == pytest.approx(0.14) and m["shoal_over_1.0"] == pytest.approx(0.04)
+    assert m["1-10"]["mae"] == 0.0 and m["1-10"]["mean_abs"] > 0     # the median hides what the mean shows
+
+
+def test_route_gate_counts_false_opens_per_threshold():
+    rng = np.random.default_rng(1)
+    y = rng.uniform(0.5, 6, 6000)
+    track = np.repeat([1, 2, 3], 2000)
+    q = y - 0.2                                              # always a little under the truth: nothing opens falsely
+    g = model.route_gate(q, y, track)
+    assert g["ok"] and all(v == 0 for v in g["false_open"].values()) and g["under_share"] == 1.0
+    bad = q.copy()
+    k = (y > 1.0) & (y < 1.6)
+    bad[k] = 2.6                                             # water 1-1.6 m deep coded 2.6 m
+    g = model.route_gate(bad, y, track)
+    assert not g["ok"] and g["false_open"]["2.5"] > model.ROUTE_FALSE_OPEN
+    assert not model.route_gate(q, y, np.ones_like(track))["ok"]          # shoal samples from one track only
+    assert not model.route_gate(q[:200], y[:200], track[:200])["ok"]      # too few shoal samples
+
+
+def test_quantile_model_sits_under_the_median_and_range_flags_unseen_pixels():
+    rng = np.random.default_rng(0)
+    n = 6000
+    depth = rng.uniform(0.5, 12, n)
+    G = 3000 * np.exp(-0.25 * depth) + 100
+    g = pd.DataFrame({"B": 2500 * np.exp(-0.12 * depth) + 100, "G": G, "R": 2500 * np.exp(-0.7 * depth) + 100,
+                      "N": 100.0, "y": depth + rng.normal(0, 0.5, n)})
+    med, low = model.train(g), model.train(g, model.Q_ROUTE)
+    pm, pq = model.predict(med, g), model.predict(low, g)
+    assert np.median(np.abs(pm - depth)) < 0.3
+    assert 0.80 < np.mean(pq <= g.y.values) < 0.97           # about 9 in 10 true depths are at least the routing depth
+    assert np.mean(pq < pm) > 0.9
+    f = model.features(g.B.values, g.G.values, g.R.values, g.N.values)
+    rng_ = model.feature_range(g)
+    assert model.in_range(f, rng_).mean() > 0.97
+    dark = model.features([105.0], [104.0], [103.0], [100.0])           # darker than anything in the training set
+    assert not model.in_range(dark, rng_)[0]
+    up = f.copy()
+    up[:, 1] += 0.05                                         # brighter green must never read deeper
+    assert (med.predict(up) <= med.predict(f) + 1e-6).all() and (low.predict(up) <= low.predict(f) + 1e-6).all()
+
+
+def test_bands_are_shoal_biased_and_small_shoals_survive():
+    d = np.full((layers.N, layers.N), 20 * 30.48, np.int16).astype(np.int16)    # 20 ft everywhere
+    d[1000:1002, 1000:1002] = 60                             # a 2 x 2 px shoal, 2 ft
+    d[3000:3002, 3000:3002] = 1400                           # a 2 x 2 px hole, 46 ft
+    a = layers.block_vectors(d, layers.block_bounds(146, 219))["sdb_area"]
+    assert (a.drval1_ft < 3).any(), "the small shoal must keep its own band polygon"
+    assert not (a.drval1_ft >= 30).any(), "a small deep patch is smoothed away or dropped"
