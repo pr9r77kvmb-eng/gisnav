@@ -40,7 +40,9 @@ the Florida pack as well if the data is better. Yes we accept the non commercial
 - The saved areas must stay in the owner's account until the files are downloaded (the site says so).
 - Arrived 2026-12-02 (owner download, moved to data/raw/allen-coral-atlas/package/, download-log.jsonl): Bahamas
   bathymetry (7,533,158,484 bytes; bathymetry_0.tif 10 m, int16 cm, 0 = no data); Florida 2020 mosaic
-  (5,576,173,920 bytes); Florida bathymetry (957,189,059 bytes). Still to come: the Bahamas 2020 mosaic + seagrass.
+  (5,576,173,920 bytes); Florida bathymetry (957,189,059 bytes); Bahamas 2020 mosaic + seagrass 2023-2024
+  (21,228,279,816 bytes, over the 20 GB guard, owner's yes of 2026-12-02; satellite_imagery_0.tif 21.9 GB, RGBA,
+  EPSG:3857, 4.777 m, 189,909 x 173,861 px; seagrass_2023_0.tif 97 MB).
 
 ## Bathymetry check (2026-12-02; `python scripts/aca_bathy_compare.py [--res 10]`, sdb/aca-compare[-10m].json)
 The atlas depths come from Sentinel-2 with one global blue/green ratio model, no local calibration and no tide datum
