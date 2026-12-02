@@ -17,7 +17,7 @@ accepted that layer (0036).
   0036, EOX look, 0034 corrections), and the commit that carries this file (0036 accepted).
 - Tests: fast 360 passed, 3 skipped (after 3c8741b). Full suite: 421 passed, 3 skipped (20 min, after 6bb4a19).
 - Pack `packs/bahamas` 0.1.10, 1,279.3 MB, unchanged. Not bundled, not released.
-- Decisions: 0032 ACCEPTED (owner rulings in it), 0033 ACCEPTED, 0034 PROPOSED (decision 2 amended by the owner;
+- Decisions: 0032 ACCEPTED (owner rulings in it), 0033 ACCEPTED, 0034 ACCEPTED (decision 2 amended by the owner;
   imagery-planet-nc superseded by 0036), 0035 ACCEPTED with an amendment, 0036 ACCEPTED (z15 only).
 
 ### Composite pilot (details and numbers in 0036)
@@ -50,16 +50,14 @@ accepted that layer (0036).
   screenshots needs manifest `files[]` entries (size, sha256) and a `bounds` per layer (benthic_pilot.make_pack).
 
 ## Open questions for the owner (defaults in brackets)
-1. Free disk on C: is 107 GB, under the 150 GB guard, and the drop since the morning is not this project's. Look at
-   what filled it, or allow work to go on below 150 GB? The national composite writes under 1 GB and downloads
-   nothing. [Ask before any download; go on with local builds.]
+1. Resolved 2026-12-02: the drop was the system-managed pagefile (108 GB; a reboot shrinks it). After an
+   owner-approved cleanup C: has 185 GB free; data/work/{sierra-tahoe,greater-yellowstone,canyon-country} are now
+   junctions to D:\OFFLINE GIS NAV\data\work (south-florida stays on C:).
 2. Atlas account cleanup: owner said "No need".
 3. Merge `bahamas-sdb`, bundle and release: after the composite and bottom-hard layers. [Wait for the owner.]
 
 ## Next tasks (each ends at a commit)
-1. Decision walkthrough with the owner, one decision at a time (owner's request): 0033 (OrbView-3 layer) next, then
-   0034 (the rest of it). Explain each in plain words, give a recommendation, record the owner's ruling in the record
-   ("ACCEPTED (owner, date)" with an "Owner ruling" section, as in 0032 and 0036) and in INDEX.md.
+1. Done 2026-12-02: decision walkthrough; 0033 and 0034 accepted by the owner as recommended.
 2. Module src/gisnav/imagery/composite.py beside orbview3.py: port compose/block_job/build from
    scripts/composite_pilot.py (z15 only; registration, gates, cloud mask unchanged); manifest entry with `optional`,
    the licence and attribution; a style fragment above imagery-s2 and below imagery-noaa and imagery-orbview3; tests

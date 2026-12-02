@@ -1,5 +1,5 @@
 # 0034 Allen Coral Atlas: maps and bathymetry in the packs, the Planet mosaic as a non-commercial layer (amends 0022)
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-02; decision 2 amended)
 Date: 2026-12-02
 
 ## Context
@@ -169,7 +169,14 @@ allows the mosaic inside one composite imagery layer (0036): Sentinel-2 gives th
 and the mosaic gives only detail finer than about 10 m where no sharper clean source has it. That layer carries the
 mosaic's licence (CC BY-NC-SA 4.0), its own attribution naming every source, and the non-commercial mark in the
 manifest; it stays an optional file. The free layers (imagery-s2, imagery-noaa, imagery-orbview3) are unchanged and
-keep no non-commercial term. The rest of 0034 stays PROPOSED.
+keep no non-commercial term.
+
+## Owner ruling (2026-12-02): the rest accepted as recommended
+- Decision 1 accepted: Allen Coral Atlas maps and bathymetry (CC BY 4.0) may enter the packs with attribution, each
+  use after its own check (the benthic map: 0035).
+- Bathymetry: no display fill and no routing from the atlas depths anywhere; they serve only as an independent
+  opinion on suspect ICESat-2 returns (0032).
+- Decision 3: South Florida gets no mosaic layer; for the Bahamas the question is settled by 0036 (the composite).
 
 ## Alternatives considered
 - Keep 0022 as it is (no non-commercial imagery): then nothing sharper than 10 m exists for most of the Bahamas.
