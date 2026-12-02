@@ -89,6 +89,74 @@ ground at 25 N), with no overviews. It covers the whole requested box, land incl
   only Sentinel-2 the mosaic gains a factor of two in pixel size but carries seam artefacts over open, turbid water.
   The Bahamas half of this look waits for the Bahamas mosaic.
 
+## Mosaic, first look: Bahamas (2026-12-02; `python scripts/planet_mosaic_look.py --region bahamas`)
+The file (satellite_imagery_0.tif, 21.9 GB) has the same grid as the Florida one: its pixels lie on the z15 tile grid
+(offset under 0.001 px), so tiles are cut from it without resampling. One pixel is 4.3 m on the ground at 25.7 N.
+- Coverage (docs/screenshots/bs-planet-mosaic-overview.jpg, a 1 % overview): every bank and island, land and a deep-water
+  rim included, with one hole: a square on Cay Sal Bank (23.57-23.72 N, 79.63-79.80 W, 305 km2, 297 km2 of it water the
+  pack's imagery covers). The overview shows purple and green specks on the banks west of Andros; at full resolution
+  the densest of them (24.78 N, 78.37 W) is plain water, so they come from the overview's averaging, not the data.
+- Cloud: small cumulus over deep water off the bank edges and a few haze patches on the banks. A scene seam with a glint
+  star crosses the bank west of Andros.
+- Sharpness (`--sharpness`, data/work/bahamas/planet-mosaic/sharpness.json): at 11 places where the pack has the 1 m
+  NOAA 2019 aerials (z13 cells with at least 14 of 16 z15 tiles, Abacos and Grand Bahama; the NOAA footprint has no
+  others), `blur_match` finds the Gaussian blur of the aerials whose fine detail (scales under about 30 m) best matches
+  each layer's. Mosaic: median 1.0 z15 pixel (0.75-1.5); imagery-s2: median 1.75 (0.75-4.0, the 4.0 a failed match).
+  The mosaic is sharper at 10 places and level at 1, never behind. Counting the z15 pixel's own blur (added in
+  quadrature), Sentinel-2's total blur is 1.7 times the mosaic's: the mosaic is about 1.7 times as sharp, a little
+  softer than its own 4.3 m pixel. The matches are weak (correlation 0.18-0.59): the aerials show turbid water after
+  Dorian. OrbView-3 cannot serve as the reference: that layer is the Sentinel-2 picture times the pan detail (0033),
+  so its 10-30 m detail is Sentinel-2's own (correlation 0.97 at Fresh Creek), and it shows 2005.
+- Against the pack at z15 (docs/screenshots/bs-z15-*-planet-vs-pack.jpg):
+  - Bimini: sharper than Sentinel-2 (canal, docks, seagrass patches); one small cloud over deep water.
+  - Marsh Harbour, West End: clearer than the NOAA aerials, which show the turbid water after Dorian; sharper than
+    Sentinel-2.
+  - Great Harbour Cay (Berry Islands): darker, with less bottom contrast on the shallow bank than Sentinel-2, and thin
+    red and blue streaks (single-band artefacts, a few pixels wide).
+  - Fresh Creek (the creek inland), Staniard Creek: crisper shores than Sentinel-2 and ripples in the channel;
+    OrbView-3 shows more bottom texture where it has pixels.
+- Colour: the tone differs from the Sentinel-2 composite by tile, both ways (median offset, red/green/blue of 255:
+  17RPJ -6/-2.5/-8, 18RTQ +18/+14/+15, 18QUM +21/+23/+24, 17RQH +25/+16/-2). On tidal flats and marsh the mosaic is
+  greyer. The change of tone shows wherever the layer meets imagery-s2.
+
+## Pilot layer imagery-planet-nc, four MGRS tiles (2026-12-02; `python scripts/planet_nc_pilot.py --tile <t>`)
+Built as decision 2 asks: its own file, the mosaic's pixels only, alpha = the mosaic's alpha x the imagery-water mask
+of the other Bahamas imagery layers (0021), WebP q90 with near-uniform tiles snapped (0024 d), z15 cut from the file,
+z14 and z13 by 2 x 2 means. data/work/bahamas/planet-nc-pilot/ (report-<tile>.json; not in any pack). 17RPJ is the
+priority tile asked for; 18RTQ (Abacos), 18QUM (Exumas) and 17RQH (west Andros, with the seam) were added after an
+independent review called one tile too few for a national size.
+
+| tile | imagery water km2 | z15 q90 MB | kB per km2: z15 q90 / z13-15 q90 / z15 q75 | bright / dark share | blocks over 1 % bright |
+|---|---|---|---|---|---|
+| 17RPJ Bimini | 3,428 | 12.6 | 3.6 / 5.0 / 1.2 | 0.36 % / 0.37 % | 25 of 208 |
+| 18RTQ Abacos | 6,850 | 26.3 | 3.8 / 5.5 / 1.5 | 1.03 % / 2.51 % | 130 of 446 |
+| 18QUM Exumas | 6,233 | 22.9 | 3.7 / 5.2 / 1.3 | 1.15 % / 1.39 % | 90 of 371 |
+| 17RQH west Andros | 9,707 | 24.4 | 2.5 / 3.3 / 0.8 | 1.10 % / 0.78 % | 148 of 585 |
+
+The mosaic covers all the imagery water of the four tiles (km2 imaged within 0.5 % of the mask's area; the difference
+is tile-area against equal-area arithmetic). Bright and dark: water pixels more than 40 of 255 above or below the
+composite after the block's median difference, on a 19 m grid. They count disagreement, not cloud: they catch cloud,
+shadow and seams in either picture and differences of tone, and miss thin haze and streaks a few pixels wide. The
+worst blocks (docs/screenshots/bs-z14-<tile>-planet-{bright,dark}-blocks.jpg, Sentinel-2 left, mosaic right):
+- 17RPJ: small cumulus in the mosaic over deep water off the bank edge (16 % of that block); a cloud and its shadow in
+  the pack's own Sentinel-2 composite (25.20-25.24 N, 78.97-79.01 W) that the mosaic does not have; tone on bright sand.
+- 18RTQ, 18QUM, 17RQH: differences of tone on tidal flats, marsh and inland ponds (the mosaic greyer, the composite
+  yellower), the composite's deep water darker, and a few small clouds in the mosaic. No large defect.
+
+National size, scaled from the four tiles (26,331 km2 imaged) over the 119,223 km2 of imagery water: z15 only q90 about
+390 MB (300-450 MB at the tiles' extremes); z14-15 q90 about 510 MB; z13-15 q90 about 540 MB; z15 only q75 about
+140 MB. For scale: the whole pack is 1,279 MB, imagery-s2 152 MB.
+
+## Recommendation (Bahamas mosaic)
+- Ship imagery-planet-nc as decision 2 describes: one optional file, off by default, z15 only (where imagery-noaa and
+  imagery-orbview3 start; imagery-s2 stops at z14 and is overzoomed above it), drawn above imagery-s2 and below
+  imagery-noaa and imagery-orbview3, nationally except the Cay Sal hole.
+- Do not let it replace imagery-s2: it is about 1.7 times as sharp, but its tone changes from tile to tile and on the
+  flats, and it has small clouds, seams and colour streaks that the median composite does not have. With both, the
+  owner can switch.
+- Quality: q90 as the other layers (about 390 MB) or q75 (about 140 MB); the owner chooses.
+- Found on the way: imagery-s2 has a cloud and shadow at 25.20-25.24 N, 78.97-79.01 W (south of Bimini).
+
 ## Alternatives considered
 - Keep 0022 as it is (no non-commercial imagery): then nothing sharper than 10 m exists for most of the Bahamas.
 - Mix the mosaic into the Sentinel-2 layer: the share-alike and non-commercial terms would then cover that layer too.
@@ -97,4 +165,4 @@ ground at 25 N), with no overviews. It covers the whole requested box, land incl
 - A pack that carries the mosaic layer is no longer free of restrictions: sharing it is fine, selling it or a
   product built on it is not, and derivatives of that layer carry the same licence. The GitHub release notes and
   the manifest must say so.
-- Nothing is built yet; this record is the licence ruling and the requests.
+- Nothing is in a pack yet; the only builds are the four pilot files in data/work/bahamas/planet-nc-pilot.
