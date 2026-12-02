@@ -207,6 +207,26 @@ a tile has one, else the 20 m raster, per tile (overlaps take the shoaler side, 
 - So no mask rule. What the check does show is the general one-sided error of the display layer in water under
   1 m (12 % drawn deeper than 1.5 m; see the one-sided figures under Results).
 
+Tile overlaps (2026-12-02; `python scripts/sdb_overlap_sides.py`, overlap-sides.json): the 9 pairs whose 20 m
+rasters differ by more than 0.5 m (median signed or absolute). A laser bin inside an overlap is a sample of both
+tiles, each with a held-out prediction and its own truth (depth under that tile's median sea surface S0). At the
+shared bins 1-10 m deep, held-out error and, not held out (the raster's model trained on the bin), the raster's error:
+
+| pair (raster gap) | bins, tracks | wrong side | held-out bias | raster bias | why |
+|---|---|---|---|---|---|
+| 18QTK-18QUK (-1.06) | 1,465, 2 | 18QTK too shallow | +0.06 | -0.88 | its model is right; the raster is pulled shoal, most likely by the pooled shoal guard (3-track tile) |
+| 18QTK-18QTL (-1.03) | 1,378, 2 | 18QTK too shallow | +0.03 | -0.93 | the same |
+| 18QUL-18QVK (+0.41) | 809, 2 | 18QUL too deep | +0.90 | +0.78 | a local bias near the tile edge; 18QVK right (+0.04) |
+| 18RTP-18RUN (-0.29) | 692, 2 | 18RUN too deep | +0.92 | +0.80 | pooled-model tile; 18RTP close (+0.04 raster) |
+| 18QVK-18QVL, 18QVL-18QWL, 18RUN-18RUP, 18QUM-18RUN | 296-1,710, 1-5 | neither at the bins | -0.15 to +0.37 | -0.16 to +0.15 | the gap lies where no track runs; cannot tell |
+| 18QXJ-18QXK | 0 | cannot tell | | | no shared bins |
+
+- Where a side is wrong, the product is safe in the overlap: it takes the shoaler side, so 18QTK's too-shallow
+  depths are drawn (18QTK has no routing) and the too-deep sides of 18QUL and 18RUN are not.
+- New: the per-tile S0 makes a datum step between neighbours: 0.40 m (18QUL-18QVK), 0.25 m (18QTK-18QTL), 0.21 m
+  (18RTP-18RUN), at most 0.16 m elsewhere. One S0 for the region (or per half-degree cell, from all passes) would
+  remove it; that is a refit of every tile, not done.
+
 Allen Coral Atlas bathymetry at the same samples (0034 "Bathymetry check"): median error 1.16 m against our 0.23 m;
 not used. At the 2018-12-27 returns it splits owner question 1's two passes: on track 1376 (17QPG, 17RPH) the atlas,
 which never saw ICESat-2, reads 6.0-6.1 m where ICESat-2 reads 1.3-1.5 m, as does our own model (5.4-6.0 m): two
