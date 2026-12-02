@@ -100,6 +100,21 @@ Checks that do not use the calibration data (`python -m gisnav.sdb check`):
   difference 0.27 m, 90 % within 1.26 m. 9 of 48 pairs differ by more than 0.5 m (worst 1.3 m: 18QVK-18QVL,
   18QXJ-18QXK, 18QTK-18QUK); the product takes the shoaler side.
 
+Truth filter (owner question 1, answered yes on 2026-12-01; tested 2026-12-02, NOT applied, no second run). The rule
+fixed in the handoff before the test: within one pass and beam, drop bins whose depth under the pass's own sea surface
+stays within 0.3 m of one value along more than 5 km of track while GEBCO there is over 4 m; stop if it touches more
+than 5 % of all bins. Counted with `python scripts/sdb_truth_filter_count.py` (no model predictions involved):
+- It touches 7.5-9.6 % of the 2,305,815 bins (173,029 to 221,059, in 49 to 96 of 170 passes, depending on whether a
+  hole in the bins of 200 m, 1 km or any length ends a run). Over the 5 % limit, so the fit was not re-run.
+- What it drops is real bank: the dropped bins sit a median 0.4 m deeper than GEBCO (5-11 m deep, flat for tens of
+  km on the Great Bahama Bank).
+- It drops none of the suspect returns: 0 of the 1,589 bins under 3 m of track 1376 (2018-12-27) and 0 of the 1,206
+  of track 1368. Those returns are not flat (0.8-3.0 m, 5-95 % range 1.1-2.5 m on beam gt3r, a 190 km stretch with
+  holes) and half of them lie over GEBCO water of 4 m or less.
+- So the verdicts of 18RTN, 17QPG, 17RPJ, 17RQL, 17RPL and 18RVN are unchanged (first run, above). A rule that removes
+  these returns is the owner's to choose; the two that need no model output: drop both passes of 2018-12-27 by name
+  (56,224 bins, 2.4 %), or leave the data as it is.
+
 Red-team review (independent agent, before the run): checks were symmetric while the harm is one-sided; routing used
 the median. Adopted: the routing model and gate, shoal-first overlaps, bands and contours, no SDB inside ENC
 coverage, 300-sample minimum, leak fix in the pooled check. Not done: error by bottom type (seagrass, rock, mats)
