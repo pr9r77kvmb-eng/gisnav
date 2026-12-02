@@ -35,3 +35,4 @@
 | 0031 | [One-tap pack download in the web viewer through a CORS proxy (amends 0014)](0031-one-tap-pack-download-via-cors-proxy.md) | PROPOSED | 2026-12-01 |
 | 0032 | [Bahamas: satellite-derived depths from Sentinel-2, calibrated with ICESat-2 (amends 0021, 0027)](0032-bahamas-satellite-derived-depths.md) | PROPOSED | 2026-12-01 |
 | 0033 | [Bahamas: OrbView-3 1 m imagery on the Andros east coast and at Freeport (optional layer; adds to 0022)](0033-bahamas-orbview3-imagery.md) | PROPOSED | 2026-12-02 |
+| 0034 | [Allen Coral Atlas: maps and bathymetry in the packs, the Planet mosaic as a non-commercial layer (amends 0022)](0034-allen-coral-atlas-data-and-nc-imagery.md) | PROPOSED | 2026-12-02 |

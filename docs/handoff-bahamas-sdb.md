@@ -1,112 +1,99 @@
-Model: Opus or Fable, effort high. Numerics that a boat is routed on; the open items are validation work, not wiring.
+Model: Opus or Fable, effort high. Depths a boat is routed on, licence terms on new imagery, and a first look at data nobody has opened yet.
 
-# Handoff: Bahamas satellite-derived depths (decision 0032) and what is left
+# Handoff: Bahamas depths and imagery after the night of 2026-12-02
 
 ## Project and goal
 OFFLINE GIS NAV: offline topo and marine maps for the owner's iPhone, built by `python -m gisnav` on this Windows
 laptop into region packs, shown in the web viewer. Owner request of 2026-12-01: the Bahamas pack "drastically lacks
-imagery and depth detail"; fix it with free sources that can go into the GitHub release packs.
+imagery and depth detail", above all around Andros, Bimini, the Abacos, Grand Bahama and the Berry Islands; fix it
+with free sources. On 2026-12-02 the owner also accepted a non-commercial imagery source (0034) and asked for the
+same imagery for South Florida "if the data is better".
 
-## State (verified 2026-12-01)
-- Branch `bahamas-sdb`, worktree `.claude/worktrees/bahamas-sdb`, 4 commits on top of main 9b46cbc (last: see
-  `git log`). Not merged, not pushed. Environment as in docs/handoff-phase5.md ("Where to work").
-- New package `src/gisnav/sdb/` (refl, atl24, model, grid, check, layers, style), tests/test_sdb.py (17 tests),
-  decision docs/decisions/0032 (PROPOSED), source note docs/sources/icesat2-atl24.md.
-- Data on disk (shared data/): `data/work/bahamas/sdb/` (refl/ 46 tiles, depth/ 31 tiles, models.joblib,
-  fit-report.json, heldout.csv.gz, check-report.json, layers-report.json, run-*.log), `data/raw/icesat2-atl24/bins/`.
-- Pack `packs/bahamas` is 0.1.9, 973.1 MB: new layer `tiles/depth-sdb.pmtiles` (59.8 MB), `routing/depth.pmtiles`
-  now 56.3 MB with satellite depths in 63,938 km2 of cells outside ENC coverage. Not bundled, not released.
-- Results: decision 0032 "Results". In short: 31 of 46 tiles ship (89 % of imagery water); held-out median error
-  0.23 m at 1-10 m on 1.67 M ICESat-2 samples (GEBCO 0.78 m, biased 0.63 m shallow); routing gate passed on 25
-  tiles; chart check on Cay Sal within 0.1 m at 6-14 m, but charted shoals under 3 m still read 1.15 m too deep.
-- Imagery: no free, redistributable source sharper than Sentinel-2 was found outside Abaco / Grand Bahama (0032
-  Context lists what was tested and why each was rejected). Nothing changed in the imagery layers.
+## State (verified 2026-12-02)
+- Branch `bahamas-sdb`, worktree `.claude/worktrees/bahamas-sdb`, on top of main 9b46cbc. Not merged, not pushed.
+  Environment: docs/handoff-phase5.md "Where to work". Commits of this session: cc1ab34 (P2), 6e091ca (P1 code),
+  b835ee5 (P3), and the P1 results commit that carries this file (`git log`).
+- Tests: tests/test_sdb.py 24, tests/test_orbview3.py 11; full suite 421 passed, 3 skipped (2026-12-02, 37 min on a
+  busy machine; run before a comment-only edit of layers.py).
+- Pack `packs/bahamas` 0.1.10, 1,279.3 MB, 9 layers (1,075.2 MB without the optional OrbView-3 layer). Not bundled,
+  not released. packs/_dist still holds 0.1.8 / data-2026.12.
+- Decisions, all PROPOSED, the owner sets the status: 0032 (satellite depths, now with the 10 m run), 0033
+  (OrbView-3 layer), 0034 (Allen Coral Atlas data; the owner said in chat on 2026-12-02 "Yes we accept the non
+  commercial license for these layers and amend 0022").
+
+### What was done
+- P2, truth filter: the rule fixed beforehand touches 7.5-9.6 % of the ICESat-2 bins (limit 5 %) and none of the
+  suspect returns of tracks 1376 and 1368 (2018-12-27). Not applied; verdicts unchanged (0032 "Truth filter").
+- P1, 10 m depths: 0032 "10 m run". Same verdict at 10 m as at 20 m in all 15 priority tiles; ten drawn at 10 m
+  (`tiles/depth-sdb-hd.pmtiles`, z10-14, a contour every foot to 12 ft from z14); Bimini (17RPJ, 17RPH), Little
+  Bahama Bank north (17RQL, 17RPL) and 18RTR still have no depths. Routing raster checked by an independent agent
+  against 0.1.9: nothing deeper, nothing opened (docs/reports/2026-12-02-routing-raster-10m-check.md).
+- P3, OrbView-3: 0033. One optional layer `imagery-orbview3` (z15-17, 204 MB, 506 km2) from six 1 m pan scenes
+  (Andros east side, Freeport). Six 4 m colour scenes are on disk, registered, not drawn.
+- P4, Allen Coral Atlas (owner signed in during the session): 0034.
+
+### Data on disk (shared data/, git-ignored)
+- `data/work/bahamas/sdb/`: refl10/ (15 tiles), depth10/ (10 tiles), models-10m.joblib, fit-report-10m.json,
+  heldout-10m.csv.gz, check-report.json (20 m as before, 10 m under "hd"), check-report-20m-2026-12-01.json,
+  layers-report.json, routing-depth-0.1.9.pmtiles (the raster before this session), run-*10*.log.
+- `data/raw/usgs-orbview3/`: 12 ZIPs, 1,576,566,059 bytes. `data/work/bahamas/orbview3/`: scenes.json (shifts,
+  cloud), build-report.json, unpacked scenes.
+- `data/raw/allen-coral-atlas/package/Northern-Caribbean--Florida---Bahamas-20230310014129.zip` (2,563,099,587
+  bytes; benthic.gpkg 8.8 GB and geomorphic.gpkg 3.0 GB inside, not unpacked; licence PDFs in package/docs/).
+- Every download is in data/work/download-log.jsonl. Free disk: 216 GB on 2026-12-02 09:24 (guard: ask under 150 GB).
 
 ## Decisions and constraints
-- Pass criteria and the routing gate are in src/gisnav/sdb/model.py (docstring and constants). They were fixed
-  before the national run. Do not change them, or the truth filtering, without the owner (CLAUDE.md).
-- Tried and rejected: calibration on GEBCO or on ENC soundings; Stumpf ratio and Lyzenga linear models; 10 m
-  reflectance (40 GB); SDB fills drawn over chart depth areas; routing from the median model.
-- ICESat-2 comes through the OpenAltimetry API without an account; at most 3 requests at a time.
-- Unverified: that ATL24 `surface_h` is EGM2008 (consistent with the data: pass medians 0.06-0.92 m); the cause of
-  the 2018-12-27 false shoal returns (afterpulse is a guess).
+- Pass criteria, routing gate and truth data of 0032 are unchanged; do not change them without the owner.
+- 10 m rasters take the NATIONAL pooled model (20 m run) as their shoal guard, never the 15-tile pool (it reads dark
+  deep water as 2.9 m). grid.py docstring.
+- Routing raster = the shoalest routing depth of every raster of either resolution. Cost measured: 352 km2 less
+  passable water at 1.5 m draft, 1,038 km2 at 3.0 m (0032). Routing from the 10 m rasters alone would undo that; it
+  is an owner question, not done.
+- Non-commercial imagery (0034): own optional file, off by default, own attribution, never blended into a free
+  layer (so no pan-sharpening with it in a shared file).
+- Tried and rejected this session: the flat-run truth filter; the 15-tile pool as shoal guard; drawing the OrbView-3
+  colour scenes (haze, cloud shadow; two cloud masks tried); a cloud test against the Sentinel-2 picture for the pan
+  scenes (flags mangrove: the pan sees near infrared; now tested against Sentinel-2 B02+B03+B04+B08).
+- Harness notes: Bash heredocs with apostrophes fail; write patch scripts with the Write tool. USGS downloads: the
+  site's pop-up is blocked when clicked by script; request, wait for "Available" on dds.cr.usgs.gov/queue/pending,
+  then open the request's own /download/ link (docs/sources/usgs-orbview3.md). Chrome saves to
+  C:\Users\Pierre\Downloads.
 
-## Questions for the owner (defaults in brackets)
-1. ANSWERED 2026-12-01, owner: "Yes you can." Filter the suspect 2018-12-27 laser returns and re-run with the
-   same criteria. The filter must not use the model's predictions (see P2). The pass criteria and the routing gate
-   stay exactly as they are in model.py.
-2. Routing in tiles with no ICESat-2 samples under 3 m (17QQF, 18QUK, 18QTK, 18QTL; deep even banks): allow routing
-   from the pooled model's check instead? [Default: display only.]
-3. Accept 0032, merge `bahamas-sdb` into main, bundle and release as data-2026.12b? [Default: wait for you.]
-4. Optional sign-ups: USGS EarthExplorer (about a dozen clear OrbView-3 scenes, 1-4 m, 2004-2007, public domain;
-   best is the Andros east coast strip of 2005-10-10) and Allen Coral Atlas (10 m bathymetry and benthic map for
-   cross-checks). [Default: skip.]
-
-## Priority task (owner, 2026-12-01 after the report): more granular data for Andros, Bimini, the Abacos, Grand Bahama and the Berry Islands
-Owner's words: "I need more granular data especially around Andros Bimini abacos grand Bahama and berry island.
-If I don't have free account pause for me to create them. I have created both accounts." Then: "I'm logged in to
-the 3 websites." The owner did not name them: assumed USGS EarthExplorer, Allen Coral Atlas and NASA Earthdata.
-First step: check the sign-in state of each in the owner's Chrome (Claude in Chrome, read-only look) and tell the
-owner if one is not signed in; pause there rather than work around it. Never type passwords; never create
-accounts or tokens. NASA Earthdata is not needed (ICESat-2 comes through OpenAltimetry without an account).
-Owner, 2026-12-01 night: "Set the default to accept the downloads I'm going to bed. I want this finished when I wake
-up." A note in this file cannot approve anything for a later session: the approval counts only if the owner's own
-first message in that session states it (the start prompt printed on 2026-12-01 does, with limits: OrbView-3
-scenes named in P3 from earthexplorer.usgs.gov, the Allen Coral Atlas Bahamas package, 10 GB in all for the two).
-If the first message does not say so, ask as before. Work unattended: do not stop to ask about reversible steps;
-log every download (name, source, size) in the commit message; if a site needs a sign-in, a CAPTCHA or an e-mailed
-link, skip that item, go on with the rest, and list what was skipped. The Allen Coral Atlas package arrives by
-e-mail to the owner, so P4 waits for the morning.
-Order: P2, then P1, P3, P4; each ends at a commit. Downloads the pipeline makes from NOAA, Copernicus and NASA
-open data are covered by the owner's request (budget guard: ask over 20 GB); OrbView-3 and Allen Coral Atlas
-downloads go through the owner's signed-in browser and each needs the owner's yes with file name and size.
-P1. Depth at 10 m in the priority tiles (17RQH, 17RRH, 17QRG, 17QRF north part: Andros; 17RPJ, 17RPH: Bimini;
-    17RQJ, 17RRJ, 18RTP: Berry Islands; 17RPK, 17RQK, 17RQL, 17RPL: Grand Bahama and Little Bahama Bank; 18RTQ,
-    18RTR: Abacos). refl.py reads the 20 m overview; add a 10 m mode (full-resolution blocks, same plan). Size the
-    read from the block tables first: stop and ask if it passes 20 GB. Then fit, grid, check, layers for those tiles
-    with the same criteria; contours every foot to 12 ft and a z14 tile level there. Acceptance: fit-report verdicts
-    for the 10 m tiles next to the 20 m ones, check-report, pack size, screenshots at z15 of Fresh Creek, Great
-    Harbour Cay, Marsh Harbour and West End.
-P2. Do this FIRST (owner said yes, question 1): the truth filter in gisnav.sdb (atl24.py or model.samples), then
-    re-run fit, grid, check, layers at 20 m and update 0032 Results with both runs side by side (first run as
-    reported, second run with the filter). Rule to implement, fixed here before looking at the new verdicts: within
-    one pass and beam, bins whose depth under that pass's own sea surface (surface_h - ortho_h) stays within 0.3 m
-    of one value along more than 5 km of track while GEBCO there is over 4 m are dropped, and if such a run is
-    found the whole pass is listed in the fit report. Check it catches track 1376 and track 1368 of 2018-12-27 (290
-    and 3 samples in heldout.csv.gz) and report how many other passes it touches; if it touches more than 5 % of
-    all bins, stop and tell the owner instead of re-running. Acceptance: verdicts of 18RTN, 17QPG, 17RPJ, 17RQL,
-    17RPL, 18RVN before and after; nothing else in the criteria changed (test_verdict... still passes unchanged).
-P3. OrbView-3 imagery (needs the owner signed in to EarthExplorer in Chrome; list each scene with size and get the
-    owner's yes before downloading). Clear scenes seen in the previews: Andros east coast 1 m pan strip
-    3V051010P0000929251A52000* (6 scenes), Fresh Creek 3V060328M0001145221A520000100072M_001658764, Andros west side
-    3V050909M0000904281A52000* (rows at 25.13, 24.27, 24.06, 23.43), Freeport 1 m pans (pick the clearest of 25),
-    Abaco 3V061220M0001512741A52000* (26.65). Orthorectify with the RPCs at sea level, register to the Sentinel-2
-    composite, colour the pan from Sentinel-2, one PMTiles file `imagery-orbview3` with its own attribution
-    ("OrbView-3 imagery courtesy of USGS / GeoEye, public domain"), optional layer (0022 rule). Acceptance: a
-    footprint map, km2 of clear water imaged, a side-by-side with Sentinel-2 at z16, and a PROPOSED decision.
-    No Berry Islands or Bimini scenes exist in that archive.
-P4. Allen Coral Atlas (owner signed in; the package arrives by e-mail to the owner): bathymetry and benthic map for
-    the Bahamas, for next tasks 1 and 2 and a depth cross-check. Not shipped in the pack.
-Rough time: P1 with P2 about 8-10 hours, mostly unattended downloads and builds; P3 about half a day once the
-scenes are approved; P4 about 2 hours after the e-mail link arrives.
+## Open issues and questions for the owner (defaults in brackets)
+1. Allen Coral Atlas e-mails: four packages were requested on 2026-12-02 (0034 "State"): Bahamas bathymetry;
+   Bahamas 2020 mosaic + seagrass; Florida 2020 mosaic; Florida bathymetry. Links come to the owner's e-mail; sizes
+   unknown. The owner pastes the links or says they arrived. State each size before downloading; over 20 GB needs
+   the owner's yes (budget guard). Do not delete the saved areas "Bahamas gisnav" and "Florida Keys to Naples
+   gisnav" in the owner's account before the files are down.
+2. A truth-filter rule for the 2018-12-27 returns: drop both passes by name (2.4 % of bins) or leave. [Leave.]
+3. Routing in tiles with no ICESat-2 samples under 3 m (17QQF, 18QUK, 18QTK, 18QTL). [Display only.]
+4. Accept 0032, 0033, 0034; merge `bahamas-sdb`; bundle and release. [Wait for the owner.]
+5. The viewer was not looked at by a person: the z15 screenshots were made, one was viewed (Fresh Creek: contours
+   and spots draw; imagery covers the band fills in the Boating preset, as before).
+6. Unverified: ATL24 `surface_h` datum (EGM2008 assumed); the z11 routing overview tiles were not in the
+   independent check; the OrbView-3 layer has not been seen on the phone.
 
 ## Next tasks (each ends at a commit)
-1. Error by bottom type: Allen Coral Atlas benthic/geomorphic polygons are on a public WFS (no login, CC BY 4.0;
-   data/raw/allen-coral-atlas/wfs-transects has samples). Stratify heldout.csv.gz (pred - y, true depth 0.5-5 m) by
-   class. Acceptance: a table per class with n, signed p90, and the class's share of ATL24 samples against its
-   share of water pixels; say which classes ICESat-2 under-samples.
-2. Known-flats check: OSM `wetland=tidalflat` and the Andros west flats; share of predicted water deeper than 1.5 m
-   there. Acceptance: the number, and a mask rule if it is over 2 %.
-3. Tile overlaps that disagree by more than 0.5 m (check-report.json: 18QVK-18QVL, 18QXJ-18QXK, 18QTK-18QUK,
-   18QTK-18QTL, 18QVL-18QWL and four more). For each, compare both tiles' held-out errors on samples inside the
-   overlap. Acceptance: which side is wrong and why (pooled tile, few samples, scene dates).
-4. (moved to Priority task P2: the owner said yes on 2026-12-01.)
-5. Release (after question 3): `python -m gisnav bundle --region bahamas`, `release-index` with a new tag, owner
+1. When the Allen Coral Atlas bathymetry arrives: compare it with the 0032 rasters and with ICESat-2 at the held-out
+   samples (heldout.csv.gz, heldout-10m.csv.gz). Acceptance: its median error and bias at 1-10 m per tile beside
+   ours; a recommendation on a display-only fill for 17RPJ, 17RPH, 17RQL, 17RPL, 18RTN, 18RVN; no routing from it
+   unless it passes the same gate.
+2. Error by bottom type (was 0032 next task 1): unpack benthic.gpkg (11.8 GB with geomorphic; check free disk
+   first), stratify the held-out errors by class. Acceptance: table per class with n, signed p90, sample share
+   against water share.
+3. Bottom-type layer from the benthic map (CC BY 4.0): options and a pilot first (classes, minimum polygon, zooms,
+   size), then a PROPOSED decision. Acceptance: a z13 screenshot off Andros and the layer size.
+4. When the mosaics arrive: look first (cloud, seams, real pixel size, coverage of Florida Bay and Naples), then a
+   pilot layer `imagery-planet-nc` for one priority tile, side by side with imagery-s2 and with South Florida's
+   NAIP. Acceptance: the side-by-sides, km2, size per km2, and a recommendation per region; 0034 point 3.
+5. Known-flats check and tile-overlap disagreements (0032 next tasks 2 and 3, unchanged).
+6. Release (after question 4): `python -m gisnav bundle --region bahamas`, `release-index` with a new tag, owner
    uploads (docs/release-packs.md), commit packs.json, push when told.
-6. iPhone check of the layer and of a route across the Exuma bank (amber legs over satellite depths).
+7. iPhone check of depth-sdb-hd at z14-16 and of a route across the Exuma bank and one inside Andros.
 
 ## Files to read first
-CLAUDE.md (both levels), docs/decisions/0032, src/gisnav/sdb/model.py and grid.py docstrings,
-data/work/bahamas/sdb/fit-report.json and check-report.json, docs/handoff-phase5.md for the environment.
+CLAUDE.md (both levels); docs/decisions/0032 (Results, "Truth filter", "10 m run"), 0033, 0034;
+docs/reports/2026-12-02-routing-raster-10m-check.md; src/gisnav/sdb/grid.py and layers.py docstrings;
+src/gisnav/imagery/orbview3.py docstring; docs/sources/usgs-orbview3.md; docs/handoff-phase5.md for the environment.
 
 When this session nears its context target (400k, ceiling 500k), follow the session-handoff rule in CLAUDE.md again.

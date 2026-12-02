@@ -29,8 +29,10 @@ the Abacos):
         8.7 m), same source-layers, a contour every foot to 12 ft (the extra ones from z14) and one more spot lattice
 Where a 10 m raster has data, BASE is cut away (it keeps a RIM_PX rim under HD so no gap shows) and HD draws that
 tile's 10 m depths; where a 20 m tile of another MGRS code overlaps, HD takes the shoaler of the two. The routing
-raster takes the shoalest routing depth of every raster of either resolution (10 m rasters are min-resampled onto
-its grid), so a finer raster can only close cells, never open one the 20 m raster keeps shut.
+raster takes the shoalest routing depth of every raster of either resolution that has one for the cell (10 m
+rasters are min-resampled onto its grid): a cell the 20 m raster gives a depth is never deeper with the 10 m raster
+in, and a cell only the 10 m raster covers takes the 10 m value (independent check of 2026-12-02 against the
+0.1.9 raster: 0 cells deeper, 0 blocked cells opened, 66.5 km2 newly filled, 18,637 km2 shoaler by a median 0.3 m).
 """
 from __future__ import annotations
 
@@ -160,10 +162,16 @@ class Mosaic:
         return sorted(out)
 
     def _warp(self, f, b, n: int, alg: str = "near"):
+        """The raster on the block grid. Keep the returned dataset in a variable while reading its bands: a band of
+        a dataset that has gone out of scope is a dangling pointer in the GDAL bindings."""
         from osgeo import gdal
         gdal.UseExceptions()
         return gdal.Warp("", str(f), format="MEM", dstSRS="EPSG:3857", outputBounds=b, width=n, height=n,
                          resampleAlg=alg, srcNodata=grid.NODATA, dstNodata=grid.NODATA)
+
+    def _band(self, f, b, n: int, band: int, alg: str = "near") -> np.ndarray:
+        ds = self._warp(f, b, n, alg)
+        return ds.GetRasterBand(band).ReadAsArray()
 
     def _mask(self, b, n: int, idx) -> np.ndarray:
         from rasterio.features import rasterize
@@ -196,7 +204,7 @@ class Mosaic:
         if prod.res == 20 and src[10]:
             cover = np.zeros((n, n), bool)
             for f in src[10]:
-                cover |= self._warp(f, b, n).GetRasterBand(1).ReadAsArray() != grid.NODATA
+                cover |= self._band(f, b, n, 1) != grid.NODATA
             d = cut_base(d, cover)
         elif prod.res == 10:
             own = {p.stem for p in src[10]}
@@ -225,8 +233,8 @@ class Mosaic:
         c = np.zeros((n, n), np.int16)
         for res, alg, calg in ((20, "near", "near"), (10, "min", "max")):
             for f in src[res]:
-                shoalest(r, self._warp(f, b, n, alg).GetRasterBand(3).ReadAsArray())
-                c = np.maximum(c, np.maximum(self._warp(f, b, n, calg).GetRasterBand(2).ReadAsArray(), 0))
+                shoalest(r, self._band(f, b, n, 3, alg))
+                c = np.maximum(c, np.maximum(self._band(f, b, n, 2, calg), 0))
         r[~self._mask(b, n, idx)] = grid.NODATA
         if not (r != grid.NODATA).any():
             return None

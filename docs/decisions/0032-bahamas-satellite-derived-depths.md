@@ -115,6 +115,49 @@ than 5 % of all bins. Counted with `python scripts/sdb_truth_filter_count.py` (n
   these returns is the owner's to choose; the two that need no model output: drop both passes of 2018-12-27 by name
   (56,224 bins, 2.4 %), or leave the data as it is.
 
+10 m run for the priority tiles (owner request of 2026-12-01: Andros, Bimini, the Berry Islands, Grand Bahama and
+Little Bahama Bank, the Abacos; run of 2026-12-02; fit-report-10m.json, check-report.json "hd", layers-report.json).
+Same samples, model, validation, criteria and routing gate; only the pixel is 10 m (16.98 GB of Sentinel-2 read for
+15 tiles; on the three tiles checked the 10 m medians averaged 2 x 2 match the 20 m ones, r 0.998-1.000).
+- Verdicts are the same at 10 m as at 20 m in all 15 tiles:
+
+  | tiles | 20 m | 10 m | drawn at 10 m |
+  |---|---|---|---|
+  | Andros 17RQH 17RRH 17QRG 17QRF | pass | pass | yes |
+  | Berry Islands 17RQJ 17RRJ 18RTP | pass | pass | yes |
+  | Abacos 18RTQ | pass | pass | yes |
+  | Grand Bahama 17RQK | pass, no routing (2.3 %) | pass, no routing (2.2 %) | yes |
+  | West End 17RPK | near miss | near miss | yes |
+  | Bimini 17RPJ, Orange Cay 17RPH | fail | fail | no (inside ENC coverage anyway) |
+  | Little Bahama Bank north 17RQL 17RPL | fail | fail | no |
+  | Abacos north tip 18RTR | no data | no data | no |
+
+- The ten tiles drawn at 10 m, held-out samples 1-10 m deep: 841,108 samples, median absolute error 0.22 m, 90 % of
+  errors within 0.73 m, bias +0.01 m (20 m, same tiles: 793,064 samples, 0.21 m, 0.71 m, +0.01 m). The finer pixel
+  does not make the depths more accurate, and not less: the laser data sets the limit. What it adds is detail.
+- 10 m against 20 m, pixel by pixel (10 m averaged over each 20 m pixel): median difference per tile 0.03-0.11 m, no
+  bias; in water under 3 m, 90 % within 0.07-0.23 m, and the 10 m raster is more than 0.5 m deeper in 0.03-0.7 % of
+  it (17RQK, which has no routing: 5.9 %). Overlaps between 10 m tiles: median 0.24 m (20 m: 0.27 m).
+- A fault found by that check and fixed before the layers were built: the pooled model of the 15 tiles alone read
+  dark deep water as 2.9 m where the tile models and the national pooled model read 10.8 m (a fifth of 18RTQ's water
+  came out at 8 ft). The 10 m rasters now take the national (46-tile, 20 m) pooled model as their shoal guard. The
+  20 m product does not have the fault (20 km2 of its 23,428 km2 of routed water shown 8 m or deeper carries a
+  routing depth of 2 m or less).
+- Pack 0.1.10 (not bundled, not released): `tiles/depth-sdb-hd.pmtiles` 125.3 MB, z10-14, a contour every foot to
+  12 ft from z14; `tiles/depth-sdb.pmtiles` 37.3 MB (was 59.8: cut away under the 10 m layer);
+  `routing/depth.pmtiles` 55.6 MB, satellite depths in 64,004 km2 of cells (was 63,938). Pack 1,279.3 MB with the
+  optional OrbView-3 layer of 0033, 1,075.2 MB without. Screenshots at z15: docs/screenshots/
+  bs-z15-fresh-creek-sdb-boat.png, bs-z15-great-harbour-cay-sdb-boat.png, bs-z15-marsh-harbour-sdb-boat.png,
+  bs-z15-west-end-sdb-boat.png.
+- Routing raster: every cell takes the shoalest routing depth of the rasters of either resolution that have one
+  (10 m rasters are min-resampled onto the routing grid). An independent agent compared it cell by cell with the
+  0.1.9 raster (z14 tiles; docs/reports/2026-12-02-routing-raster-10m-check.md): no chart cell changed; no cell
+  that had a depth is deeper; no blocked cell opened; no coverage lost; 66.5 km2 newly filled (cells the 20 m
+  rasters left without a routing depth, most of them 4.6-10 m deep, south of Andros). The cost of taking the
+  shoalest: 18,637 km2 read shoaler than in 0.1.9, by a median 0.3 m (one foot step), and 72.5 km2 went from a
+  depth to blocked (dry or not-water pixels the 20 m pixel averaged away). Water that no longer passes: 352 km2
+  at 1.5 m draft, 446 km2 at 2.0 m, 1,038 km2 at 3.0 m. Not checked by that agent: the z11 overview tiles.
+
 Red-team review (independent agent, before the run): checks were symmetric while the harm is one-sided; routing used
 the median. Adopted: the routing model and gate, shoal-first overlaps, bands and contours, no SDB inside ENC
 coverage, 300-sample minimum, leak fix in the pooled check. Not done: error by bottom type (seagrass, rock, mats)
