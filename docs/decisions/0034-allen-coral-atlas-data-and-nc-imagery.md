@@ -43,6 +43,9 @@ the Florida pack as well if the data is better. Yes we accept the non commercial
   (5,576,173,920 bytes); Florida bathymetry (957,189,059 bytes); Bahamas 2020 mosaic + seagrass 2023-2024
   (21,228,279,816 bytes, over the 20 GB guard, owner's yes of 2026-12-02; satellite_imagery_0.tif 21.9 GB, RGBA,
   EPSG:3857, 4.777 m, 189,909 x 173,861 px; seagrass_2023_0.tif 97 MB).
+- Deleted 2026-12-02 at the owner's request, after the ruling that South Florida gets no mosaic layer: the Florida
+  2020 mosaic archive (Florida-Keys-to-Naples-gisnav-20261202140720.zip). scripts/planet_mosaic_look.py
+  `--region south-florida` needs it downloaded again.
 
 ## Bathymetry check (2026-12-02; `python scripts/aca_bathy_compare.py [--res 10]`, sdb/aca-compare[-10m].json)
 The atlas depths come from Sentinel-2 with one global blue/green ratio model, no local calibration and no tide datum
