@@ -192,6 +192,21 @@ shown more than 1 m too deep; false-open = the routing gate's rate on routed til
 - Checked by an independent agent that did not see these scripts (point-in-polygon instead of rasterising): shares,
   errors and the rubble cluster agree within 0.02 m and 0.5 points (coral/algae sh>1: 6.8 % against 6.4 %).
 
+Known flats (2026-12-02; `python scripts/sdb_flats_check.py`, flats-check.json). Pass mark set before the run: a
+mask rule if more than 2 % of the drawn water on known flats reads deeper than 1.5 m. Drawn = the 10 m raster where
+a tile has one, else the 20 m raster, per tile (overlaps take the shoaler side, so the shares can only be lower).
+- OSM `wetland=tidalflat` and `natural=mud`: 6.9 km2 mapped, 1.1 km2 of it drawn as water; 0.05 % deeper than
+  1.5 m. Pass.
+- Andros west flats: neither OSM nor the atlas maps them as flats (atlas "Terrestrial Reef Flat" there: 0.1 km2).
+  Not checked.
+- Atlas "Terrestrial Reef Flat" (flats attached to land, 1,685 km2; 93 km2 drawn as water): 21 % reads deeper than
+  1.5 m, 5 % deeper than 3 m. But the class is a landform, not a depth: the 1,663 ICESat-2 samples inside it have
+  a median depth of 1.63 m, 57 % deeper than 1.5 m, 6 % deeper than 3 m; held-out error there median +0.05 m. Of
+  its samples truly under 1 m (281), 14 % are drawn deeper than 1.5 m (all tiles: 12 % of 17,685) and 1.1 % routed
+  deeper than 1.5 m (all tiles: 5.3 %). The flats read like the rest of the shallow water.
+- So no mask rule. What the check does show is the general one-sided error of the display layer in water under
+  1 m (12 % drawn deeper than 1.5 m; see the one-sided figures under Results).
+
 Allen Coral Atlas bathymetry at the same samples (0034 "Bathymetry check"): median error 1.16 m against our 0.23 m;
 not used. At the 2018-12-27 returns it splits owner question 1's two passes: on track 1376 (17QPG, 17RPH) the atlas,
 which never saw ICESat-2, reads 6.0-6.1 m where ICESat-2 reads 1.3-1.5 m, as does our own model (5.4-6.0 m): two
@@ -201,8 +216,7 @@ model 4.1-4.6 m, so those shoals look real and 18RTN's fail right. Dropping both
 
 Red-team review (independent agent, before the run): checks were symmetric while the harm is one-sided; routing used
 the median. Adopted: the routing model and gate, shoal-first overlaps, bands and contours, no SDB inside ENC
-coverage, 300-sample minimum, leak fix in the pooled check. Error by bottom type: done (above). Not done: a check on
-known tidal flats.
+coverage, 300-sample minimum, leak fix in the pooled check. Error by bottom type and known flats: done (above).
 
 Pack: see the manifest entry of `depth-sdb` and data/work/bahamas/sdb/layers-report.json for sizes.
 
