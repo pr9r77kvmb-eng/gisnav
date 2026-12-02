@@ -71,6 +71,22 @@ atlas covers 99.7 % of them. "Ours" = the 0032 held-out prediction at the same s
   ENC coverage, where no SDB is drawn anyway. What the atlas is good for: an independent opinion on suspect ICESat-2
   returns (0032, after "Error by bottom type").
 
+## Mosaic, first look: South Florida (2026-12-02; `python scripts/planet_mosaic_look.py --region south-florida`)
+The file (satellite_imagery_0.tif, 5.65 GB) is RGBA, EPSG:3857, 4.777 m pixels, which is the z15 pixel (4.3 m on the
+ground at 25 N), with no overviews. It covers the whole requested box, land included.
+- Coverage: all of Florida Bay, the Keys, the Gulf coast to Naples (docs/screenshots/sf-planet-mosaic-overview.jpg).
+- Cloud: scattered cumulus far out in the Gulf, outside the pack's water under 20 ft.
+- Seams: a grid of bright scene seams and glint stars across western Florida Bay and the Gulf west of Cape Sable,
+  which is the water where the pack has only Sentinel-2 (5,182 km2, docs/imagery-coverage-sf.md).
+- Against the pack at z15 (docs/screenshots/sf-z15-*-planet-vs-pack.jpg): the NAIP and NOAA aerials (1.2 m) are far
+  sharper at Key Largo; at the Marquesas the aerials are sharper but hazy, the mosaic softer with more contrast in
+  the channels; off Naples the mosaic is clear and a little sharper than Sentinel-2, with little bottom to show.
+- Size: WebP q75 at z15, 0.3-4.6 kB per km2 over the blocks looked at (smooth water compresses well), so a layer over
+  the 5,182 km2 Sentinel-2 area would be in the order of 10-30 MB (estimate, not built).
+- Recommendation for South Florida: no mosaic layer. Where the pack has aerials they are sharper, and where it has
+  only Sentinel-2 the mosaic gains a factor of two in pixel size but carries seam artefacts over open, turbid water.
+  The Bahamas half of this look waits for the Bahamas mosaic.
+
 ## Alternatives considered
 - Keep 0022 as it is (no non-commercial imagery): then nothing sharper than 10 m exists for most of the Bahamas.
 - Mix the mosaic into the Sentinel-2 layer: the share-alike and non-commercial terms would then cover that layer too.
