@@ -1,86 +1,86 @@
-Model: Opus or Fable, effort high. Next work is owner-gated: a national optional imagery layer, a national vector layer and release steps.
+Model: Opus or Fable, effort high. Next work: the 0033 walkthrough with the owner, then a new imagery module (numerics, registration) and a national build.
 
-# Handoff: Bahamas depths and imagery after 2026-12-02 (afternoon session)
+# Handoff: Bahamas imagery and depths after 2026-12-02 (evening session)
 
 ## Project and goal
 OFFLINE GIS NAV: offline topo and marine maps for the owner's iPhone, built by `python -m gisnav` on this Windows
 laptop into region packs, shown in the web viewer. Owner request of 2026-12-01: the Bahamas pack "drastically lacks
-imagery and depth detail", above all around Andros, Bimini, the Abacos, Grand Bahama and the Berry Islands; fix it
-with free sources. On 2026-12-02 the owner accepted a non-commercial imagery source (0034) and asked for the same
-imagery for South Florida "if the data is better" (looked at: no layer recommended).
+imagery and depth detail" (Andros, Bimini, the Abacos, Grand Bahama, the Berry Islands); fix it with free sources.
+On 2026-12-02 the owner allowed the Planet mosaic (CC BY-NC-SA) as detail inside one composite imagery layer and
+accepted that layer (0036).
 
 ## State (verified 2026-12-02)
 - Branch `bahamas-sdb`, worktree `.claude/worktrees/bahamas-sdb`, on top of main 9b46cbc. Not merged, not pushed.
-  Environment: docs/handoff-phase5.md "Where to work". Last commits: 68d3c9e (Bahamas mosaic look and
-  imagery-planet-nc pilot), and the commit that carries this file.
-- Tests: full suite 421 passed, 3 skipped (2026-12-02, 33 min, after 68d3c9e). The sessions on this branch changed
-  scripts and documents only, no package code.
+  Environment: docs/handoff-phase5.md "Where to work" (Git Bash: `. scripts/env.sh` of the main checkout, then
+  `export PYTHONPATH="$(cygpath -w "$PWD/src")"` from the worktree).
+- Commits of this session: 3c8741b (orbview3 reference readers: owning MGRS tile on top), 6bb4a19 (composite pilot,
+  0036, EOX look, 0034 corrections), and the commit that carries this file (0036 accepted).
+- Tests: fast 360 passed, 3 skipped (after 3c8741b). Full suite: 421 passed, 3 skipped (20 min, after 6bb4a19).
 - Pack `packs/bahamas` 0.1.10, 1,279.3 MB, unchanged. Not bundled, not released.
-- Decisions, all PROPOSED: 0032 (satellite depths), 0033 (OrbView-3), 0034 (atlas licence, bathymetry check, both
-  mosaic looks, the imagery-planet-nc pilot and its recommendation), 0035 (hard-bottom layer).
+- Decisions: 0032 ACCEPTED (owner rulings in it), 0033 PROPOSED, 0034 PROPOSED (decision 2 amended by the owner;
+  imagery-planet-nc superseded by 0036), 0035 ACCEPTED with an amendment, 0036 ACCEPTED (z15 only).
 
-### Results of this session (details in 0034)
-- Bahamas mosaic: covers every bank except a 297 km2 square of imagery water on Cay Sal Bank (23.57-23.72 N,
-  79.63-79.80 W). About 1.7 times as sharp as imagery-s2: at 11 NOAA sites it is sharper at 10 and level at 1, with
-  median blur 1.0 z15 px against 1.75 (`planet_mosaic_look.py --sharpness`). Its tone differs from the composite by
-  tile, in both directions, and on the flats. Small clouds, seams, thin colour streaks.
-- Pilot imagery-planet-nc on 17RPJ, 18RTQ, 18QUM and 17RQH (26,331 km2): z15 q90 2.5-3.8 kB/km2. Nationally about
-  390 MB at z15 q90 (300-450) or 140 MB at q75.
-- Recommendation (PROPOSED): one optional file, off by default, z15 only, above imagery-s2 and below imagery-noaa and
-  imagery-orbview3, never blended; it does not replace imagery-s2.
-- An independent review led to the three added tiles, the 11-site sharpness measure and the rewording of the cloud
-  measure ("disagreement", not an upper bound on cloud).
-- Found: imagery-s2 has a cloud and shadow at 25.20-25.24 N, 78.97-79.01 W (south of Bimini).
+### Composite pilot (details and numbers in 0036)
+- scripts/composite_pilot.py: Sentinel-2 colour (orbview3.reference) x detail ratio (luma over its 6 m blur, clipped
+  0.6-1.8) from one source per pixel: NOAA > OrbView-3 > mosaic. Mosaic registered per block (phase correlation;
+  SHIFT0 = (-1.40, -0.96) z15 px where weak). Gate per z15 tile: correlation of the two details blurred 2 px >= 0.3.
+  Mosaic cloud: brighter by 40 and by x1.4, white, 3x3 opening, grown 150 m. No Sentinel-2 cloud test.
+- Pilot files: data/work/bahamas/composite-pilot/ (17RPJ, 18RTQ, 17RRH, 17RQH, 18RTQ-no-noaa; report-*.json;
+  sharpness.json, sharpness-detail5m.json). National estimate z15 q90 about 445 MB; build about 40 min, 6 workers.
+- `--figures` and `--sharpness` options; scripts/eox_look.py (EOX rejected, tiles cached in data/raw/eox-s2cloudless/).
 
 ### Data on disk (shared data/, git-ignored)
-- data/raw/allen-coral-atlas/package/: the regional archive and the four e-mailed packages (download-log.jsonl).
-- data/work/allen-coral-atlas/: benthic.gpkg, geomorphic.gpkg, bahamas-bathy/, bahamas-mosaic/ (satellite_imagery_0.tif
-  21.9 GB, its pixels on the z15 tile grid; overview-1pct.png + .aux.xml; seagrass_2023_0.tif).
-- data/work/bahamas/planet-nc-pilot/: imagery-planet-nc-<tile>.pmtiles, report-<tile>.json, bright-<tile>.png,
-  run-<tile>.log for the four tiles. data/work/bahamas/planet-mosaic/: look.json, sharpness.json.
-- data/work/bahamas/sdb/, benthic-pilot/: as before (0032, 0035).
-- Free disk 219 GB on 2026-12-02. Guard: ask under 150 GB. D: has 836 GB free (unused).
+- As in 0034 and 0035 (allen-coral-atlas/, bahamas/sdb/, benthic-pilot/, planet-nc-pilot/, planet-mosaic/), plus
+  bahamas/composite-pilot/ and raw/eox-s2cloudless/.
+- Free disk on C: 107.1 GB at the end of this session (219 GB earlier the same day). Not from this project's data,
+  packs, worktrees or the tests (data 183.8 GB, packs 13.2 GB, Temp 9.7 GB). The guard (ask under 150 GB) applies.
+  D: had 836 GB free.
 
 ## Decisions and constraints
-- Pass criteria, routing gate and truth data of 0032 unchanged; do not change them without the owner.
-- Non-commercial imagery (0034): own optional file, off by default, own attribution naming Planet and CC BY-NC-SA 4.0,
-  manifest marks the licence, release notes say so; never blended into a free layer.
-- The Andros west flats, the z11 routing overview tiles and the ATL24 surface datum remain unchecked.
-- Rejected: atlas bathymetry as fill; a bottom-type routing rule; a flats mask; the Planet mosaic for South Florida;
-  OrbView-3 as a sharpness reference (its detail at 10-30 m is Sentinel-2's own).
+- 0034 decision 2 as amended: the mosaic only inside imagery-composite; that layer is its own optional file, off by
+  default, CC BY-NC-SA 4.0 marked in the manifest, attribution naming every source; release notes must say so. The
+  free layers (imagery-s2, imagery-noaa, imagery-orbview3) stay unchanged.
+- 0036 owner ruling: build nationally, z15 only (not z13-14); imagery-planet-nc is not built.
+- 0035 owner ruling: the cheap ENC check first; the bottom-hard style must read over the composite.
+- 0032 owner rulings: track 1376 stays in; 17QQF, 18QUK, 18QTK, 18QTL display only; one datum per tile.
+- Rejected (with evidence in the decisions): EOX cloudless; a Sentinel-2 cloud replacement in the composite; an
+  unblurred gate; DETAIL_M 8 m (over-sharpens: band test in 0036); the separate imagery-planet-nc layer.
 - Harness notes: Bash heredocs with apostrophes fail (write scripts with the Write tool). Create a log's folder before
-  redirecting into it. A throwaway pack for screenshots needs manifest `files[]` entries (size, sha256) and a `bounds`
-  per layer (benthic_pilot.make_pack).
+  redirecting into it. `rm` with a variable path is blocked: use `"${D:?}"` or literal paths. A throwaway pack for
+  screenshots needs manifest `files[]` entries (size, sha256) and a `bounds` per layer (benthic_pilot.make_pack).
 
 ## Open questions for the owner (defaults in brackets)
-1. imagery-planet-nc (0034 recommendation): build it nationally as an optional z15 layer? Quality q90 (about 390 MB)
-   or q75 (about 140 MB)? [Yes, q90, as the other imagery layers.]
-2. Accept 0035 (hard-bottom layer, about 53 MB)? [Wait for the owner.]
-3. Accept 0032-0035; merge `bahamas-sdb`; bundle and release. [Wait for the owner.]
-4. Atlas account: every requested file is down; the saved areas "Bahamas gisnav" and "Florida Keys to Naples gisnav"
-   may be deleted.
-5. Truth filter (0032): drop only track 1376 of 2018-12-27, or leave. [Leave.]
-6. Routing in tiles with no ICESat-2 samples under 3 m (17QQF, 18QUK, 18QTK, 18QTL). [Display only.]
-7. One sea-surface datum for the region instead of one per tile (about a day). [Not now.]
-8. The viewer has not been looked at by a person since 0.1.10.
+1. Free disk on C: is 107 GB, under the 150 GB guard, and the drop since the morning is not this project's. Look at
+   what filled it, or allow work to go on below 150 GB? The national composite writes under 1 GB and downloads
+   nothing. [Ask before any download; go on with local builds.]
+2. Atlas account cleanup: owner said "No need".
+3. Merge `bahamas-sdb`, bundle and release: after the composite and bottom-hard layers. [Wait for the owner.]
 
 ## Next tasks (each ends at a commit)
-1. If the owner says yes to question 1: a module `src/gisnav/imagery/planet_nc.py` beside orbview3.py
-   (block reader and masking from scripts/planet_nc_pilot.py; z15 only; WebP at the owner's quality, snapped).
-   Also: a manifest entry with `optional`, the licence marked, the source entry naming Planet, CC BY-NC-SA 4.0 and the
-   Allen Coral Atlas; a style fragment above imagery-s2; and tests. Acceptance: national size within the 0034
-   estimate, z15 screenshots at Bimini and the Berry Islands in the viewer, fast and full tests.
-2. If the owner accepts 0035: national `bottom-hard` build (a module beside sdb/layers.py, style fragment, manifest
-   entry with the CC BY 4.0 attribution), first the cheap check of 0035 (hard-bottom polygons against the ENC's
-   charted rocks and reefs on Cay Sal and Bimini). Acceptance: size, z13 and z15 screenshots, tests.
-3. Release (after question 3): `python -m gisnav bundle --region bahamas`, `release-index` with a new tag, owner
-   uploads (docs/release-packs.md), commit packs.json, push when told. The release notes must state the
-   non-commercial term if imagery-planet-nc is in the pack.
-4. iPhone check (owner) of depth-sdb-hd at z14-16 and of a route across the Exuma bank and one inside Andros.
+1. Decision walkthrough with the owner, one decision at a time (owner's request): 0033 (OrbView-3 layer) next, then
+   0034 (the rest of it). Explain each in plain words, give a recommendation, record the owner's ruling in the record
+   ("ACCEPTED (owner, date)" with an "Owner ruling" section, as in 0032 and 0036) and in INDEX.md.
+2. Module src/gisnav/imagery/composite.py beside orbview3.py: port compose/block_job/build from
+   scripts/composite_pilot.py (z15 only; registration, gates, cloud mask unchanged); manifest entry with `optional`,
+   the licence and attribution; a style fragment above imagery-s2 and below imagery-noaa and imagery-orbview3; tests
+   (detail ratio, gate null case, registration sign on a synthetic shift, grow equals a disc maximum filter).
+   Acceptance: fast tests; one tile rebuilt by the module equals the pilot's z15 tiles (or differs only by documented
+   changes).
+3. National build of imagery-composite into packs/bahamas. Acceptance: size within 0036's 260-650 MB range (about
+   445); z15 screenshots in the viewer at Bimini, Marsh Harbour, Fresh Creek and one place in the Exumas and the
+   Berry Islands (not piloted); look for seams, cloud and tile-edge source switches; full suite.
+4. 0035: ENC check of hard-bottom polygons on Cay Sal and Bimini, then the national `bottom-hard` layer styled to read
+   over the composite. Acceptance: size, z13 and z15 screenshots over the composite, tests.
+5. Release (after question 3): bundle, release-index, owner upload, commit packs.json, push only when told; release
+   notes state the non-commercial term of imagery-composite.
+6. iPhone check by the owner (after task 3): the composite at z15, depth-sdb-hd at z14-16, a route across the Exuma
+   bank and one inside Andros.
+Optional, low priority: measure the reference_pan order change (orbview3) over the OrbView-3 scenes; a blind check
+of the gate's rejected NOAA/OrbView-3 tiles; cloud-mask recall on hand-labelled blocks (weak points in 0036).
 
 ## Files to read first
-CLAUDE.md (both levels); docs/decisions/0034 (from "Mosaic, first look: Bahamas"), 0032 (Results to the end), 0035;
-scripts/planet_nc_pilot.py, scripts/planet_mosaic_look.py and src/gisnav/imagery/orbview3.py (the pattern for an
-optional imagery layer); docs/handoff-phase5.md for the environment.
+CLAUDE.md (both levels); docs/decisions/0036 (all), 0033, 0034 (from "Mosaic, first look: Bahamas"), 0035;
+scripts/composite_pilot.py; src/gisnav/imagery/orbview3.py (the pattern for an optional imagery layer: build,
+source_entry, manifest); docs/handoff-phase5.md for the environment.
 
 When this session nears its context target (400k, ceiling 500k), follow the session-handoff rule in CLAUDE.md again.

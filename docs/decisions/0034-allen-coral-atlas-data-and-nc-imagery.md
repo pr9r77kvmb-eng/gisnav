@@ -160,8 +160,8 @@ National size, scaled from the four tiles (26,331 km2 imaged) over the 119,223 k
 - Quality: q90 as the other layers (about 390 MB) or q75 (about 140 MB); the owner chooses.
 - Withdrawn: "imagery-s2 has a cloud and shadow at 25.20-25.24 N, 78.97-79.01 W". The cloud is in the neighbouring
   tile's median, which the measuring code read by mistake (0036); imagery-s2 is clean there.
-- Superseded by 0036 if the owner accepts it: the composite layer has the mosaic's sharpness without its tone
-  jumps, clouds and seams, and imagery-planet-nc would then not be built.
+- Superseded by 0036 (accepted by the owner, 2026-12-02): the composite layer has the mosaic's sharpness without its
+  tone jumps, clouds and seams; imagery-planet-nc is not built.
 
 ## Owner ruling (2026-12-02): decision 2 amended
 Owner: "Option A ... Change rule 0034 to allow for use of planet in this way and run the pilot." Decision 2 now also

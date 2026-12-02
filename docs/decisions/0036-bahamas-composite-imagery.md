@@ -1,6 +1,9 @@
 # 0036 Bahamas: one composite imagery layer, Sentinel-2 colour with the sharpest clean detail (uses 0034 as amended)
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-02)
 Date: 2026-12-02
+
+## Owner ruling (2026-12-02)
+Accepted as proposed: build imagery-composite nationally, z15 only (not z13-14), in place of imagery-planet-nc.
 
 ## Context
 The Bahamas pack has four imagery sources over water, each good at one thing:
