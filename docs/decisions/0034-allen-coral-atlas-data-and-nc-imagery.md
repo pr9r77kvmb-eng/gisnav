@@ -38,6 +38,38 @@ the Florida pack as well if the data is better. Yes we accept the non commercial
     bathymetry (composite depth), for comparison with the NOAA depths the Florida pack already has.
   The site also offers the 2019 and 2018 mosaics, one per request; not requested.
 - The saved areas must stay in the owner's account until the files are downloaded (the site says so).
+- Arrived 2026-12-02 (owner download, moved to data/raw/allen-coral-atlas/package/, download-log.jsonl): Bahamas
+  bathymetry (7,533,158,484 bytes; bathymetry_0.tif 10 m, int16 cm, 0 = no data); Florida 2020 mosaic
+  (5,576,173,920 bytes); Florida bathymetry (957,189,059 bytes). Still to come: the Bahamas 2020 mosaic + seagrass.
+
+## Bathymetry check (2026-12-02; `python scripts/aca_bathy_compare.py [--res 10]`, sdb/aca-compare[-10m].json)
+The atlas depths come from Sentinel-2 with one global blue/green ratio model, no local calibration and no tide datum
+(Methods-Bathymetry.pdf), so every ICESat-2 bin of 0032 is independent truth for them. Samples 1-10 m deep, the
+atlas covers 99.7 % of them. "Ours" = the 0032 held-out prediction at the same samples.
+
+| | samples | atlas: median error, bias, p90 abs | ours: median error, bias, p90 abs | 0032 verdict (why) |
+|---|---|---|---|---|
+| all 43 tiles with samples | 1,866,901 | 1.16, +0.40, 2.61 m (RMSE 1.62) | 0.23, +0.01, 0.81 m | |
+| 17RPJ Bimini | 70,136 | 0.86, +0.67, 1.76 | 0.33, +0.01, 1.50 | fail (2.1 % shoal shown > 5 m) |
+| 17RPH Orange Cay | 42,907 | 1.19, +1.04, 2.46 | 0.37, +0.04, 1.75 | fail (track 1376 artefact) |
+| 17RQL Little Bahama Bank N | 25,285 | 1.30, -0.34, 2.70 | 0.46, -0.01, 1.37 | fail (6.9 % shoal > 5 m) |
+| 17RPL Little Bahama Bank NW | 400 (too few to rank) | 1.28, +1.11, 2.74 | 1.36, +1.17, 3.43 | fail (pooled model) |
+| 18RTN Nassau | 27,783 | 1.67, -1.55, 3.32 | 0.17, +0.02, 0.59 | fail (7.9 % shoal > 5 m) |
+| 18RVN Cat Island | 6,248 | 1.33, +1.23, 2.41 | 0.27, +0.03, 0.73 | fail (3.7 % shoal > 5 m) |
+
+- The atlas's RMSE of 1.62 m is inside the 1.2-1.9 m it publishes. Under the 0032 display criteria it passes in one
+  tile of the 40 with enough data (18QTK; near miss 18QWK). Its bias swings from -1.55 to +1.89 m between tiles, but it
+  is not only an offset (the atlas states no vertical datum, so part of the bias may be datum): with one constant per
+  tile fitted on the other tracks it still fails everywhere except 18QTK (pass) and 17QQG, 18QWK (near miss). The 10 m
+  sample set gives the same (atlas 1.11 m, ours 0.23 m).
+- Checked by an independent agent that did not see this script (its own sampling, half-pixel shifts, rasterio
+  sample() on 20,000 points): every figure above agrees; half-pixel shifts move the totals by 0.002 m at most.
+- Routing gate with the atlas as the routing depth: passes in 9 tiles (it reads shallow there), none of the six above.
+- Recommendation: no display fill from the atlas in 17RPJ, 17RPH, 17RQL, 17RPL, 18RTN, 18RVN, and no routing from
+  it. Where our model has samples it is 3-10 times closer than the atlas, so a fill would draw depths about a metre
+  off. In five of the six our median figures pass and the tile fails on the shoal rule; 17RPJ and 17RPH are inside
+  ENC coverage, where no SDB is drawn anyway. What the atlas is good for: an independent opinion on suspect ICESat-2
+  returns (0032, after "Error by bottom type").
 
 ## Alternatives considered
 - Keep 0022 as it is (no non-commercial imagery): then nothing sharper than 10 m exists for most of the Bahamas.

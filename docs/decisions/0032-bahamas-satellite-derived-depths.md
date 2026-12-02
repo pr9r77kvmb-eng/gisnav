@@ -158,10 +158,51 @@ Same samples, model, validation, criteria and routing gate; only the pixel is 10
   depth to blocked (dry or not-water pixels the 20 m pixel averaged away). Water that no longer passes: 352 km2
   at 1.5 m draft, 446 km2 at 2.0 m, 1,038 km2 at 3.0 m. Not checked by that agent: the z11 overview tiles.
 
+Error by bottom type (2026-12-02; `python scripts/sdb_error_by_bottom.py [--res 10]`, bottom-type-report[-10m].json,
+bottom-samples[-10m].csv.gz). Allen Coral Atlas benthic map (0034, 2018-2020 imagery) burnt onto each shipped tile's
+raster grid; held-out samples 1-10 m deep of the 31 shipped tiles; "water" = raster pixels 1-10 m deep. Error =
+held-out prediction minus truth (tile model alone, as in the check above). sh>1 = share of samples 0.5-3 m deep
+shown more than 1 m too deep; false-open = the routing gate's rate on routed tiles, worst of 1.0-3.0 m.
+
+| bottom (20 m) | samples | sample share | water share (km2) | median error | bias | p90 abs | p90 signed | sh>1 | false-open |
+|---|---|---|---|---|---|---|---|---|---|
+| Sand | 1,157,992 | 69.4 % | 64.7 % (66,950) | 0.22 | +0.01 | 0.74 | +0.52 | 1.8 % | 0.15 % |
+| Seagrass | 439,721 | 26.4 % | 23.5 % (24,359) | 0.23 | +0.00 | 0.72 | +0.50 | 3.7 % | 0.05 % |
+| Coral/Algae | 8,265 | 0.5 % | 0.5 % (510) | 0.46 | +0.17 | 1.96 | +1.74 | 6.4 % | 0.58 % |
+| Rock | 15,515 | 0.9 % | 0.6 % (660) | 0.41 | +0.19 | 1.59 | +1.44 | 6.0 % | 0.88 % |
+| Rubble | 5,308 | 0.3 % | 0.2 % (206) | 0.21 | +0.00 | 1.06 | +0.77 | 6.2 % | 4.31 % (see below) |
+| not mapped by the atlas | 41,242 | 2.5 % | 10.4 % (10,782) | 0.21 | -0.02 | 0.91 | +0.56 | 2.0 % | 0.38 % |
+
+- Seagrass, the dark bottom feared in "Weak points", is as accurate as sand in the median and is sampled in proportion
+  to its water (26 % of samples, 24 % of water); its shallow water reads more than 1 m too deep twice as often as
+  sand's (3.7 % against 1.8 %). Coral/algae and rock read deeper and scatter three times more (p90 signed +1.4 to
+  +1.7 m), but cover 1.1 % of the water. The 10 m run, ten priority tiles, gives the same picture (seagrass 0.23 m,
+  sh>1 4.2 %; coral/algae p90 signed +1.61 m; rock +1.23 m).
+- Rubble's 4.3 % false-open is one shoal: 82 of 91 cases at 2.5 m lie on track 370 in 17QRE (22.30-22.37 N,
+  77.85-77.94 W), truth 0.9-2.2 m, held-out routing 3.15 m (one plateau of the tile model, which with that track left
+  out has no shallow water there). Without that shoal rubble's false-open is about 0.4 %. The shipped raster reads
+  the shoal right (display 0.4-2.0 m, routing 0.1-1.1 m or not routed), but its tile model was trained on track 370,
+  so that is no evidence for rubble flats no track crosses.
+- The surface that ships takes the lesser of tile and pooled model. Measured for it with both held out
+  (`python scripts/sdb_route_guard_by_bottom.py`, route-guard-by-bottom.json: the tile model without the sample's
+  track, the pooled model rebuilt as fit validates it, without the tile), on the 25 routed tiles, worst false-open
+  of 1.0-3.0 m: Sand 0.10 %, Seagrass 0.03 %, Coral/Algae 0.29 %, Rock 0.32 %, Rubble 0.31 %, not mapped 0.10 %.
+  Rubble opened at 2.5 m: 3 of 2,275 samples more than 0.3 m shoaler. Pessimistic: the feature-range rule, the
+  one-scene rule and the 3 x 3 minimum are not applied. So no bottom type needs a routing rule of its own.
+- Checked by an independent agent that did not see these scripts (point-in-polygon instead of rasterising): shares,
+  errors and the rubble cluster agree within 0.02 m and 0.5 points (coral/algae sh>1: 6.8 % against 6.4 %).
+
+Allen Coral Atlas bathymetry at the same samples (0034 "Bathymetry check"): median error 1.16 m against our 0.23 m;
+not used. At the 2018-12-27 returns it splits owner question 1's two passes: on track 1376 (17QPG, 17RPH) the atlas,
+which never saw ICESat-2, reads 6.0-6.1 m where ICESat-2 reads 1.3-1.5 m, as does our own model (5.4-6.0 m): two
+optical estimates against one laser track, so an artefact is likely (both tiles lie inside ENC coverage, where no SDB
+is drawn). In 18RTN it reads 0.8-0.9 m where ICESat-2 reads 2.2-2.6 m (tracks 1368 and 1193, 36 samples) and our
+model 4.1-4.6 m, so those shoals look real and 18RTN's fail right. Dropping both passes by name would open 18RTN.
+
 Red-team review (independent agent, before the run): checks were symmetric while the harm is one-sided; routing used
 the median. Adopted: the routing model and gate, shoal-first overlaps, bands and contours, no SDB inside ENC
-coverage, 300-sample minimum, leak fix in the pooled check. Not done: error by bottom type (seagrass, rock, mats)
-with the Allen Coral Atlas benthic map; a check on known tidal flats.
+coverage, 300-sample minimum, leak fix in the pooled check. Error by bottom type: done (above). Not done: a check on
+known tidal flats.
 
 Pack: see the manifest entry of `depth-sdb` and data/work/bahamas/sdb/layers-report.json for sizes.
 
@@ -185,7 +226,8 @@ Pack: see the manifest entry of `depth-sdb` and data/work/bahamas/sdb/layers-rep
 
 ## Weak points; what would change this
 - ICESat-2 has no returns in turbid or very dark water, so those conditions are in neither the calibration nor the
-  check. Dark bottoms (seagrass, rock) can read deeper than they are; 20 m pixels miss coral heads and narrow cuts.
+  check. Dark bottoms read deeper in shallow water: seagrass 3.7 % of 0.5-3 m samples more than 1 m too deep (sand
+  1.8 %), coral/algae and rock about 6 % ("Error by bottom type"); 20 m pixels miss coral heads and narrow cuts.
 - The imagery is a 2024-2026 median: sand bores move.
 - MLLW comes from mean tide level at 18 tide stations, not from a tidal model; expect about 0.1-0.2 m of datum error.
 - No hazards, aids or wrecks come with this layer; outside the two ENC areas the pack still has none.
