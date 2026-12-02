@@ -138,7 +138,10 @@ def _medians() -> list[tuple[Path, object]]:
         from . import bahamas as B
         from . import s2
         p = s2.plan(cache_only=True, job=B.S2_JOB)
-        files = [s2.median_path(c, B.S2_JOB) for c in sorted(p["tiles"])]
+        # reverse code order, as the imagery-s2 build (bahamas.py): gdalwarp draws later sources on top, so the owner
+        # of an overlap strip (first in code order) wins; forward order showed the neighbour's median there, e.g. its
+        # cloud at 25.20-25.24 N, 78.97-79.01 W that imagery-s2 does not have
+        files = [s2.median_path(c, B.S2_JOB) for c in sorted(p["tiles"], reverse=True)]
         files = [f for f in files if f.exists()]
         _REF["med"] = list(zip(files, s2.median_bounds(files)))
     return _REF["med"]
@@ -180,7 +183,7 @@ def reference_pan(bounds, w: int, h: int) -> np.ndarray:
         import rasterio
         from rasterio.warp import transform_bounds
         _REF["refl"] = []
-        for f in sorted(refl.workdir(10).glob("*.tif")):
+        for f in sorted(refl.workdir(10).glob("*.tif"), reverse=True):      # owner of an overlap on top, as above
             if not f.stem.endswith(".tmp"):
                 with rasterio.open(f) as ds:
                     _REF["refl"].append((f, shapely.box(*transform_bounds(ds.crs, 3857, *ds.bounds, densify_pts=21))))
