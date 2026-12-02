@@ -63,6 +63,13 @@ VIEWS = {
     "bs-z12-exumas-north-sdb+boat": ("bahamas", 12, 24.62, -76.78, "day", "full"),
     "bs-z14-highborne-sdb+boat": ("bahamas", 14, 24.712, -76.825, "day", "full"),
     "bs-z13-nassau-sdb": ("bahamas", 13, 25.085, -77.33, "day", "full"),
+    # 10 m satellite depths (depth-sdb-hd, a contour every foot to 12 ft from z14), owner request of 2026-12-01
+    "bs-z15-fresh-creek-sdb+boat": ("bahamas", 15, 24.728, -77.783, "day", "full"),
+    "bs-z15-great-harbour-cay-sdb+boat": ("bahamas", 15, 25.748, -77.845, "day", "full"),
+    "bs-z15-marsh-harbour-sdb+boat": ("bahamas", 15, 26.552, -77.055, "day", "full"),
+    "bs-z15-west-end-sdb+boat": ("bahamas", 15, 26.697, -78.985, "day", "full"),
+    # OrbView-3 1 m imagery (decision 0033) beside the Sentinel-2 picture: needs the optional layers in the pack
+    "bs-z16-middle-bight-orbview+imgp": ("bahamas", 16, 24.387, -77.805, "day", "full"),
     # Phase 3 (decision 0028): canyon-country and sierra-tahoe
     "cc-z8-region": ("canyon-country", 8, 37.45, -111.30, "day", "standard"),
     "cc-z12-zion": ("canyon-country", 12, 37.27, -112.95, "day", "standard"),

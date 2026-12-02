@@ -133,6 +133,14 @@
    "maxzoom": 14,
    "attribution": "Contains modified Copernicus Sentinel data 2024-2026"
   },
+  "imagery-orbview3": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-orbview3.pmtiles",
+   "tileSize": 256,
+   "minzoom": 15,
+   "maxzoom": 17,
+   "attribution": "OrbView-3 imagery courtesy of USGS / GeoEye, public domain"
+  },
   "imagery-noaa": {
    "type": "raster",
    "url": "pmtiles://{PACK}/tiles/imagery-noaa.pmtiles",
@@ -167,6 +175,24 @@
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
     "gisnav:title": "Imagery over water to 18 m, satellite (Sentinel-2 2024-2026, 10 m)"
+   }
+  },
+  {
+   "id": "imagery-orbview3",
+   "type": "raster",
+   "source": "imagery-orbview3",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery over water to 18 m, satellite detail (OrbView-3 2005, 1 m, Andros east coast and Freeport)"
    }
   },
   {
@@ -538,6 +564,10 @@
    "raster-saturation": -0.3
   },
   "imagery-s2": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-orbview3": {
    "raster-brightness-max": 0.55,
    "raster-saturation": -0.3
   },
