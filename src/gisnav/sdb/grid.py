@@ -15,6 +15,12 @@ Datum: the model predicts depth below the mean sea surface (ICESat-2 sea surface
 the height of mean tide level above MLLW at the tile centre, interpolated (inverse distance, the 3 nearest) from the
 pack's NOAA tide stations (routing/tides.json: the mean of each station's predicted highs and lows, 2026-2031).
 
+A tile with its own model takes, pixel by pixel, the lesser of its model's depth and the pooled model's (both
+bands). A tile model has only seen the depths ICESat-2 sampled in that tile: Cay Sal's had nothing under 6 m and
+read the charted 0-3 m soundings 6.3 m too deep; the lesser of the two reads them 1.2 m too deep and the 6-10 m
+soundings 0.2 m too deep (NOAA US5PP2U4, 2026-12-01). The shipped depth is therefore never deeper than the surface
+the held-out check validated.
+
 Predictions over CAP_CM are stored as CAP_CM: beyond about 15 m the bottom signal is too weak to tell depths apart,
 so CAP_CM reads "this deep or deeper". Speckle: a pixel takes the lesser of its own depth and the 3 x 3 median, so a
 lone deep pixel is filled in and a lone shoal pixel stays.
@@ -67,7 +73,7 @@ def z0_at(lon: float, lat: float, stations=None) -> float:
     return float((a[k, 2] * w).sum() / w.sum())
 
 
-def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool) -> dict:
+def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, pooled: dict | None = None) -> dict:
     import geopandas as gpd
     import pyogrio
     import rasterio
@@ -98,6 +104,9 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool) -> di
         f = model.features(B.flat[j], G.flat[j], R.flat[j], N.flat[j])
         d[i:i + step] = mdl["median"].predict(f)
         q[i:i + step] = mdl["route"].predict(f)
+        if pooled is not None:                         # shoalest of the tile model and the pooled model
+            d[i:i + step] = np.minimum(d[i:i + step], pooled["median"].predict(f))
+            q[i:i + step] = np.minimum(q[i:i + step], pooled["route"].predict(f))
         inr[i:i + step] = model.in_range(f, mdl["range"])
     q = np.minimum(q, d)                               # the routing depth never exceeds the best estimate
     out.flat[idx] = np.clip(np.rint((d - z0) * 100.0), 1, CAP_CM).astype(np.int16)
@@ -156,7 +165,8 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print) -> dict:
             bb = transform_bounds(ds.crs, 4326, *ds.bounds)
         z0 = z0_at((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, st)
         mdl = models[code] if row["model"] == "local" else models["pooled"]
-        out[code] = predict_tile(code, mdl, ZOC[row["verdict"]], z0, bool(row.get("routing")))
+        out[code] = predict_tile(code, mdl, ZOC[row["verdict"]], z0, bool(row.get("routing")),
+                                 models["pooled"] if row["model"] == "local" else None)
         r = out[code]
         log(f"  {code}: {r['water_km2']:,.0f} km2 water, {r['dry_km2']:,.0f} km2 not water, Z0 {r['z0_m']} m, "
             f"depth pct {r['depth_pct_m']}, at cap {r['at_cap_share']}, routing {r['routing_km2']:,.0f} km2 "

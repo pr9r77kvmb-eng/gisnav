@@ -41,19 +41,71 @@ Research of 2026-12-01 (two source searches, then direct tests):
      of the water truly under 3 m predicted deeper than 5 m;
    - near miss (0.60 m, 1.80 m, 0.40 m, same 2 %): ships, marked lower confidence;
    - fail or no ICESat-2 data: the tile gets no depth layer and no routing depths.
+   - Routing gate (added after the red-team review, still before the run): routing cells come from a second
+     model of the 10th percentile of depth; a tile's cells are used only if, on held-out tracks, at each of 1.0,
+     1.5, 2.0, 2.5 and 3.0 m at most 2 % of the samples predicted that deep are more than 0.3 m shoaler, with at
+     least 300 samples 0.5-3 m deep from 3 tracks. Pixels outside the model's training range or seen by one scene
+     are never routed. Before coding, the routing band takes its 3 x 3 minimum.
 3. Pack (format unchanged, additive):
    - `tiles/depth-sdb.pmtiles` (vector, z10-13): depth bands (the chart's 0-3-6-12-30 ft colours), contours at
      3, 6, 9, 12, 18, 24, 30 ft and spot depths in feet, group "Satellite depths", in the Boating preset. Teal
-     ink and italic figures keep an estimated depth apart from a charted one. Inside ENC coverage of approach scale
-     or finer (Cay Sal, Bimini) the contours and spots are left out; the chart's own stand alone there.
-   - `routing/depth.pmtiles`: cells without ENC coverage (255) take the satellite depth, whole feet rounded down,
-     at most 45 ft; their CATZOC plane is 4 (pass) or 5 (near miss), so routes over them draw amber like any survey
+     ink and italic figures keep an estimated depth apart from a charted one. Bands and contours are shoal-biased
+     (3 x 3 minimum, and smoothing may only make a place shoaler). Inside the ENC coverage the routing raster uses
+     (band 3 and finer: Cay Sal, Bimini, western Great Bahama Bank) no SDB is drawn; the chart stands alone.
+   - `routing/depth.pmtiles`: cells without ENC coverage (255) take the routing depth of gated tiles, whole feet
+     rounded down, at most 45 ft; their CATZOC plane is 4 (pass) or 5 (near miss), so routes over them draw amber like any survey
      zone C, D or U. Cells with ENC coverage keep the chart value.
    - Manifest: layer entry with the validation summary; sources Sentinel-2 and ICESat-2 ATL24.
 4. Imagery: no change to sources. Nothing free and redistributable beats Sentinel-2 outside Abaco and Grand Bahama.
 
-## Results
-(filled in from data/work/bahamas/sdb/fit-report.json, check-report.json and layers-report.json after the run)
+## Results (run of 2026-12-01; data/work/bahamas/sdb/fit-report.json, check-report.json, heldout.csv.gz)
+Inputs: 46 Sentinel-2 tiles (264 scenes, 9.67 GB read); ICESat-2: 111 half-degree cells, 170 passes, 2,330,884 bins
+(13.2 GB transferred, pilot included).
+
+Display criteria, by tile and by imagery-water area (119,222 km2):
+
+| verdict | tiles | km2 | share |
+|---|---|---|---|
+| pass | 29 | 102,294 | 86 % |
+| near miss (17RPK West End, 18QVK Ragged Islands) | 2 | 3,258 | 3 % |
+| fail | 9 | 13,401 | 11 % |
+| no ICESat-2 data (slivers) | 6 | 270 | 0.2 % |
+
+- The 31 shipped tiles, held-out samples 1-10 m deep (1,668,110): median absolute error 0.23 m, mean absolute error
+  0.34 m, 90 % of errors within 0.75 m, bias +0.01 m (sample-weighted means of the per-tile figures). GEBCO 2026 at
+  the same samples: median error 0.78 m, bias -0.63 m (too shallow).
+- One-sided: of 325,164 held-out samples 0.5-3 m deep, 6.2 % are predicted more than 0.5 m too deep and 2.2 % more
+  than 1.0 m too deep (tile models alone; the shipped surface is the lesser of tile and pooled model, see below).
+- Failed tiles: 17QPG, 17RPJ, 17RPH (Cay Sal east, Bimini, Orange Cay: 8,992 km2, all inside ENC coverage, where no
+  SDB is drawn anyway); 17RQL and 17RPL (Little Bahama Bank north and north-west, 2,894 km2); 18RVN (Cat Island,
+  757 km2); 18RTN (New Providence and Nassau, 636 km2); 18QYK, 18QYJ (Mayaguana east, 123 km2). These have no depths.
+  - 18RTN fails on the 2 % rule with 3 of 38 shoal samples, all from one pass (track 1368, 2018-12-27). 17QPG fails
+    on 290 of 291, all from track 1376 of the same date: returns 1.3 m under the surface along a straight 36 km
+    line over 6-8 m water, which looks like a detector artefact, not a shoal. The sea-surface heights of both
+    passes are normal. The verdicts stand as the rule gives them (owner question 1).
+- Routing gate: 25 tiles, 84,658 km2 of imagery water (71 %). Largest held-out false-open rate per tile: median
+  0.2 %, worst 1.7 %. The routing depth sits a median 0.6 m under the displayed estimate. Display only, no routing:
+  17QQF, 18QUK, 18QTK, 18QTL, 17QNG (no ICESat-2 samples under 3 m to test with) and 17RQK (Grand Bahama, 2.3 %).
+- Monotone constraint: 15 (median model) and 12 (routing model) of 20,000 test pixels read deeper when green was
+  raised by 5 %; the loss functions used re-fit leaf values, so the constraint is not exact.
+
+Checks that do not use the calibration data (`python -m gisnav.sdb check`):
+- NOAA soundings, Cay Sal 1:12k cell (H08105, a 1950s survey, datum LAT). First grid, tile model alone: 6-14 m
+  +0.70 m (raster deeper), but 0-3 m soundings +6.3 m: that tile's ICESat-2 samples start at 6 m, so its model could
+  not show a shoal. Fix applied before the layers were built: every pixel takes the lesser of the tile model and the
+  pooled model. After: 6-10 m +0.11 m (n 3,475), 10-14 m +0.10 m (n 2,297), spread 0.45-0.54 m; 3-6 m +1.02 m
+  (n 219); 0-3 m +1.15 m (n 77), 56 % of those more than 1 m deeper than charted. Small charted shoals still read
+  too deep.
+- Tile overlaps (each side from its own scenes and model), water under 10 m, 22.6 million pixels: median
+  difference 0.27 m, 90 % within 1.26 m. 9 of 48 pairs differ by more than 0.5 m (worst 1.3 m: 18QVK-18QVL,
+  18QXJ-18QXK, 18QTK-18QUK); the product takes the shoaler side.
+
+Red-team review (independent agent, before the run): checks were symmetric while the harm is one-sided; routing used
+the median. Adopted: the routing model and gate, shoal-first overlaps, bands and contours, no SDB inside ENC
+coverage, 300-sample minimum, leak fix in the pooled check. Not done: error by bottom type (seagrass, rock, mats)
+with the Allen Coral Atlas benthic map; a check on known tidal flats.
+
+Pack: see the manifest entry of `depth-sdb` and data/work/bahamas/sdb/layers-report.json for sizes.
 
 ## Alternatives considered
 - Keep GEBCO only, contoured: no new data, but 450 m cells; against ICESat-2 it reads 0.7-0.8 m too shallow with a

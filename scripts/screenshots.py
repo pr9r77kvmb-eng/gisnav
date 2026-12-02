@@ -57,6 +57,12 @@ VIEWS = {
     "bs-z12-bimini+boat": ("bahamas", 12, 25.72, -79.27, "day", "full"),
     "bs-z11-cay-sal+boat": ("bahamas", 11, 23.95, -80.35, "day", "full"),
     "bs-z14-hope-town+imgp": ("bahamas", 14, 26.54, -76.96, "day", "full"),
+    # Satellite-derived depths (decision 0032): bands, contours and spot depths; "+boat" adds the imagery on top
+    "bs-z10-exuma-bank-sdb": ("bahamas", 10, 24.35, -76.85, "day", "full"),
+    "bs-z12-exumas-north-sdb": ("bahamas", 12, 24.62, -76.78, "day", "full"),
+    "bs-z12-exumas-north-sdb+boat": ("bahamas", 12, 24.62, -76.78, "day", "full"),
+    "bs-z14-highborne-sdb+boat": ("bahamas", 14, 24.712, -76.825, "day", "full"),
+    "bs-z13-nassau-sdb": ("bahamas", 13, 25.085, -77.33, "day", "full"),
     # Phase 3 (decision 0028): canyon-country and sierra-tahoe
     "cc-z8-region": ("canyon-country", 8, 37.45, -111.30, "day", "standard"),
     "cc-z12-zion": ("canyon-country", 12, 37.27, -112.95, "day", "standard"),
