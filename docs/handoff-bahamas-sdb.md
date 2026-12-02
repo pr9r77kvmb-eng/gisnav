@@ -42,6 +42,35 @@ imagery and depth detail"; fix it with free sources that can go into the GitHub 
    best is the Andros east coast strip of 2005-10-10) and Allen Coral Atlas (10 m bathymetry and benthic map for
    cross-checks). [Default: skip.]
 
+## Priority task (owner, 2026-12-01 after the report): more granular data for Andros, Bimini, the Abacos, Grand Bahama and the Berry Islands
+Owner's words: "I need more granular data especially around Andros Bimini abacos grand Bahama and berry island.
+If I don't have free account pause for me to create them. I have created both accounts." Which two accounts is not
+confirmed: assumed USGS EarthExplorer and Allen Coral Atlas (question 4 above). Check the sign-in state in Chrome
+(read-only) and ask before anything else if it is not those two. Never type passwords; the owner signs in.
+Do these in order; each ends at a commit.
+P1. Depth at 10 m in the priority tiles (17RQH, 17RRH, 17QRG, 17QRF north part: Andros; 17RPJ, 17RPH: Bimini;
+    17RQJ, 17RRJ, 18RTP: Berry Islands; 17RPK, 17RQK, 17RQL, 17RPL: Grand Bahama and Little Bahama Bank; 18RTQ,
+    18RTR: Abacos). refl.py reads the 20 m overview; add a 10 m mode (full-resolution blocks, same plan). Size the
+    read from the block tables first: stop and ask if it passes 20 GB. Then fit, grid, check, layers for those tiles
+    with the same criteria; contours every foot to 12 ft and a z14 tile level there. Acceptance: fit-report verdicts
+    for the 10 m tiles next to the 20 m ones, check-report, pack size, screenshots at z15 of Fresh Creek, Great
+    Harbour Cay, Marsh Harbour and West End.
+P2. Owner question 1 decides Bimini (17RPJ), Little Bahama Bank (17RQL, 17RPL) and Nassau: they have no depths
+    now. If the owner agrees, add the model-independent truth filter (next task 4) before P1's fit.
+P3. OrbView-3 imagery (needs the owner signed in to EarthExplorer in Chrome; list each scene with size and get the
+    owner's yes before downloading). Clear scenes seen in the previews: Andros east coast 1 m pan strip
+    3V051010P0000929251A52000* (6 scenes), Fresh Creek 3V060328M0001145221A520000100072M_001658764, Andros west side
+    3V050909M0000904281A52000* (rows at 25.13, 24.27, 24.06, 23.43), Freeport 1 m pans (pick the clearest of 25),
+    Abaco 3V061220M0001512741A52000* (26.65). Orthorectify with the RPCs at sea level, register to the Sentinel-2
+    composite, colour the pan from Sentinel-2, one PMTiles file `imagery-orbview3` with its own attribution
+    ("OrbView-3 imagery courtesy of USGS / GeoEye, public domain"), optional layer (0022 rule). Acceptance: a
+    footprint map, km2 of clear water imaged, a side-by-side with Sentinel-2 at z16, and a PROPOSED decision.
+    No Berry Islands or Bimini scenes exist in that archive.
+P4. Allen Coral Atlas (owner signed in; the package arrives by e-mail to the owner): bathymetry and benthic map for
+    the Bahamas, for next tasks 1 and 2 and a depth cross-check. Not shipped in the pack.
+Rough time: P1 with P2 about 8-10 hours, mostly unattended downloads and builds; P3 about half a day once the
+scenes are approved; P4 about 2 hours after the e-mail link arrives.
+
 ## Next tasks (each ends at a commit)
 1. Error by bottom type: Allen Coral Atlas benthic/geomorphic polygons are on a public WFS (no login, CC BY 4.0;
    data/raw/allen-coral-atlas/wfs-transects has samples). Stratify heldout.csv.gz (pred - y, true depth 0.5-5 m) by
