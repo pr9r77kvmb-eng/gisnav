@@ -95,16 +95,9 @@ The method, and what was rejected:
 2. Hosting is live (2026-12-01): Pages serves the viewer; Worker https://gisnav-packs.pr9r77kvmb.workers.dev;
    release data-2026.12 holds the five packs; src/gisnav/viewer/packs.json lists them. A new pack or version: bundle,
    release-index with a new tag, owner uploads, commit packs.json, push (docs/release-packs.md).
-3. Great Bahama Bank in water routing (0027 ruling 2026-12-01): the owner asked whether satellite imagery can show
-   the deeper water. Research of 2026-12-01 (source-finder, not verified further):
-   - No ready-made, redistributable SDB grid of the whole bank.
-   - The workable route is our own SDB from Sentinel-2, calibrated with NASA ICESat-2 ATL24 bathymetry points.
-     ATL24 needs a free NASA Earthdata login (the owner signs up). Its licence is probably CC0 under NASA policy;
-     not confirmed.
-   - Method reference: Thomas et al. 2021 GRL; Thomas et al. 2022 TGRS reports 0.32 m RMSE around Andros.
-   - The IEEE DataPort "Bahamas Median DEM" (CC BY 4.0, Andros only, 30 m) is a possible check; access may need a
-     subscription.
-   A phase-sized job: options, a PROPOSED decision and a pilot first (0021 had rejected building SDB in Phase 2).
+3. Great Bahama Bank in water routing (0027 ruling 2026-12-01): done on branch `bahamas-sdb` as decision 0032
+   (PROPOSED): satellite-derived depths from Sentinel-2, calibrated with ICESat-2 ATL24 (no account needed,
+   OpenAltimetry API). State, owner questions and next tasks: docs/handoff-bahamas-sdb.md.
 4. iPhone test of the new UI, the rebuilt packs and a Get packs online download (after the owner's hosting steps).
 
 ## Phase 5 notes that come from Phase 4
