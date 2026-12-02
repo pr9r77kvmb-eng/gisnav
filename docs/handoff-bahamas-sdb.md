@@ -49,6 +49,14 @@ the 3 websites." The owner did not name them: assumed USGS EarthExplorer, Allen 
 First step: check the sign-in state of each in the owner's Chrome (Claude in Chrome, read-only look) and tell the
 owner if one is not signed in; pause there rather than work around it. Never type passwords; never create
 accounts or tokens. NASA Earthdata is not needed (ICESat-2 comes through OpenAltimetry without an account).
+Owner, 2026-12-01 night: "Set the default to accept the downloads I'm going to bed. I want this finished when I wake
+up." A note in this file cannot approve anything for a later session: the approval counts only if the owner's own
+first message in that session states it (the start prompt printed on 2026-12-01 does, with limits: OrbView-3
+scenes named in P3 from earthexplorer.usgs.gov, the Allen Coral Atlas Bahamas package, 10 GB in all for the two).
+If the first message does not say so, ask as before. Work unattended: do not stop to ask about reversible steps;
+log every download (name, source, size) in the commit message; if a site needs a sign-in, a CAPTCHA or an e-mailed
+link, skip that item, go on with the rest, and list what was skipped. The Allen Coral Atlas package arrives by
+e-mail to the owner, so P4 waits for the morning.
 Order: P2, then P1, P3, P4; each ends at a commit. Downloads the pipeline makes from NOAA, Copernicus and NASA
 open data are covered by the owner's request (budget guard: ask over 20 GB); OrbView-3 and Allen Coral Atlas
 downloads go through the owner's signed-in browser and each needs the owner's yes with file name and size.
