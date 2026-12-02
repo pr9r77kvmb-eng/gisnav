@@ -280,7 +280,7 @@ def test_presets_and_legend_in_composed_style():
     full = gstyle.compose("t", "day", srcs)["metadata"]["gisnav:presets"]
     assert [p["id"] for p in full] == ["boating", "hiking", "ownership", "imagery"]
     # A land-only pack (no marine, no satellite depths, no imagery, no lake bathymetry): no Boating, no Imagery preset.
-    land_only = gstyle.compose("t", "night", {s for s in srcs if s not in ("marine", "lake-bathy", "imagery-shallow", "depth-sdb")
+    land_only = gstyle.compose("t", "night", {s for s in srcs if s not in ("marine", "lake-bathy", "imagery-shallow", "depth-sdb", "depth-sdb-hd")
                                               and not s.startswith("imagery")})
     groups = {lyr["metadata"].get("gisnav:group") for lyr in land_only["layers"]}
     pres = {p["id"]: p for p in land_only["metadata"]["gisnav:presets"]}

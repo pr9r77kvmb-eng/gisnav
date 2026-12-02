@@ -6,7 +6,11 @@
    Charted soundings are old (1950s and earlier for most), shoal-biased by selection and on MLW / MLLW / LAT, so a
    positive offset (raster deeper) is expected; the spread after removing the median is the informative number.
 
-    python -m gisnav.sdb check      # writes sdb/check-report.json
+3. 10 m against 20 m (`cross_res`): a tile's 10 m raster, averaged to 20 m pixels, against its 20 m raster. Same
+   scenes, different pixel size and model run: what the finer product changes, and whether it reads shoal water
+   deeper than the 20 m product does.
+
+    python -m gisnav.sdb check      # writes sdb/check-report.json (the 10 m rasters under "hd")
 """
 from __future__ import annotations
 
@@ -19,11 +23,11 @@ from .. import paths
 from . import REGION, grid, model
 
 
-def overlap(log=print) -> dict:
+def overlap(log=print, res: int = 20) -> dict:
     import rasterio
     from rasterio.windows import from_bounds
     tiles = {}
-    for p in sorted(grid.workdir().glob("*.tif")):
+    for p in sorted(grid.workdir(res).glob("*.tif")):
         with rasterio.open(p) as ds:
             tiles[p.stem] = (ds.crs.to_epsg(), ds.bounds)
     out, alld = {}, []
@@ -36,7 +40,7 @@ def overlap(log=print) -> dict:
             continue
         arr = []
         for c in (a, b):
-            with rasterio.open(grid.tile_path(c)) as ds:
+            with rasterio.open(grid.tile_path(c, res)) as ds:
                 arr.append(ds.read(1, window=from_bounds(w, s, e, n, ds.transform).round_offsets().round_lengths()))
         if arr[0].shape != arr[1].shape:
             continue
@@ -59,7 +63,7 @@ def overlap(log=print) -> dict:
     return out
 
 
-def soundings(log=print) -> dict:
+def soundings(log=print, res: int = 20) -> dict:
     import geopandas as gpd
     import pyogrio
     import rasterio
@@ -67,7 +71,7 @@ def soundings(log=print) -> dict:
     sg = pyogrio.read_dataframe(f, layer="soundg", columns=["cell", "band", "depth_m"])
     sg = sg[(sg.band >= 4) & sg.depth_m.notna()].explode(index_parts=False)
     rows = []
-    for p in sorted(grid.workdir().glob("*.tif")):
+    for p in sorted(grid.workdir(res).glob("*.tif")):
         with rasterio.open(p) as ds:
             g = gpd.GeoSeries(sg.geometry, crs=4326).to_crs(ds.crs)
             x, y = g.x.values, g.y.values
@@ -98,7 +102,42 @@ def soundings(log=print) -> dict:
     return out
 
 
+def cross_res(log=print) -> dict:
+    """Per tile with both rasters: 10 m depths averaged over each 20 m pixel (all four water) minus the 20 m depth."""
+    import rasterio
+    out = {}
+    for p in sorted(grid.workdir(10).glob("*.tif")):
+        q = grid.tile_path(p.stem, 20)
+        if p.stem.endswith(".tmp") or not q.exists():
+            continue
+        with rasterio.open(p) as a, rasterio.open(q) as b:
+            hi, lo = a.read(1), b.read(1)
+        h, w = lo.shape
+        blk = hi[:2 * h, :2 * w].reshape(h, 2, w, 2).transpose(0, 2, 1, 3).reshape(h, w, 4)
+        ok = (blk > 0).all(axis=2) & (blk < grid.CAP_CM).all(axis=2) & (lo > 0) & (lo < grid.CAP_CM)
+        if ok.sum() < 2000:
+            continue
+        d10 = blk[ok].mean(axis=1) / 100.0
+        d20 = lo[ok] / 100.0
+        d = d10 - d20
+        row = {"px": int(ok.sum()), "bias": round(float(np.median(d)), 3), "mad": round(float(np.median(np.abs(d))), 3),
+               "p90": round(float(np.percentile(np.abs(d), 90)), 3), "bands": {}}
+        for lo_m, hi_m in ((0, 3), (3, 6), (6, 10)):
+            k = (d20 >= lo_m) & (d20 < hi_m)
+            if k.sum() >= 500:
+                row["bands"][f"{lo_m}-{hi_m}"] = {"px": int(k.sum()), "bias": round(float(np.median(d[k])), 3),
+                                                  "p90": round(float(np.percentile(np.abs(d[k]), 90)), 3),
+                                                  "hd_deeper_by_0.5m": round(float(np.mean(d[k] > 0.5)), 4)}
+        out[p.stem] = row
+        log(f"  10 m - 20 m {p.stem}: {row['px']:,} px, bias {row['bias']:+.2f}, median |diff| {row['mad']:.2f}, "
+            f"p90 {row['p90']:.2f} m; under 3 m: {row['bands'].get('0-3')}")
+    return out
+
+
 def run(log=print) -> dict:
     rep = {"overlap": overlap(log), "soundings": soundings(log)}
+    if any(grid.workdir(10).glob("*.tif")):
+        log("10 m rasters:")
+        rep["hd"] = {"overlap": overlap(log, 10), "soundings": soundings(log, 10), "vs_20m": cross_res(log)}
     (model.workdir() / "check-report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8", newline="\n")
     return rep

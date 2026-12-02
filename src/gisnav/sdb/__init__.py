@@ -6,6 +6,7 @@ with ICESat-2 ATL24 laser bathymetry (decision 0032).
     python -m gisnav.sdb fit             # calibration + held-out-track validation report
     python -m gisnav.sdb grid            # depth raster per tile
     python -m gisnav.sdb layers          # contours, depth areas, routing depth
+    python -m gisnav.sdb size|refl|fit|grid --res 10     # the same at 10 m for the priority tiles (refl.P10M)
 
 refl and atl24 are detached jobs that read the network; the others are local.
 """
@@ -21,7 +22,7 @@ def _run(ctx) -> None:
     if not any(grid.workdir().glob("*.tif")):
         ctx.log("sdb.layers skipped: no depth rasters (run python -m gisnav.sdb refl, atl24, fit, grid first)")
         return
-    layers.build(ctx.log)
+    layers.build_all(ctx.log)
 
 
 from ..pipeline import Step  # noqa: E402

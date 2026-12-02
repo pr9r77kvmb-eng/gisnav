@@ -21,6 +21,16 @@ stands alone.
 
 Depth values: feet below MLLW for display (the pack's depth unit); the routing raster codes whole feet rounded down,
 as ceil(ft x 3.048) dm like charted soundings, and never more than ROUTE_CAP_FT.
+
+Two products (owner request of 2026-12-01 for finer depths around Andros, Bimini, the Berry Islands, Grand Bahama and
+the Abacos):
+  BASE  tiles/depth-sdb.pmtiles     z10-13 from the 20 m rasters (sdb/depth), z9 blocks at z13 resolution
+  HD    tiles/depth-sdb-hd.pmtiles  z10-14 from the 10 m rasters (sdb/depth10), z10 blocks at z14 resolution (about
+        8.7 m), same source-layers, a contour every foot to 12 ft (the extra ones from z14) and one more spot lattice
+Where a 10 m raster has data, BASE is cut away (it keeps a RIM_PX rim under HD so no gap shows) and HD draws that
+tile's 10 m depths; where a 20 m tile of another MGRS code overlaps, HD takes the shoaler of the two. The routing
+raster takes the shoalest routing depth of every raster of either resolution (10 m rasters are min-resampled onto
+its grid), so a finer raster can only close cells, never open one the 20 m raster keeps shut.
 """
 from __future__ import annotations
 
@@ -28,6 +38,7 @@ import gzip
 import json
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
@@ -46,6 +57,31 @@ MIN_AREA_PX = 12                                           # polygons under this
 TILE_CFG = {"minzoom": 10, "maxzoom": 13, "extent": 4096, "simplification": 4, "simplification_maxzoom": 2,
             "max_size": 5000000, "buffer": 8}
 R = 6378137.0
+RIM_PX = 2                                                 # BASE pixels kept under the edge of HD
+
+
+class Prod(NamedTuple):
+    layer: str
+    res: int                 # metres of the depth rasters it draws
+    z_block: int             # work unit: one tile of this zoom ...
+    z_res: int               # ... at this zoom's resolution (256 << (z_res - z_block) pixels a side)
+    contours_ft: tuple
+    lattice: tuple           # (cell px at z_res resolution, minzoom)
+    contour_minzoom: int     # contours outside CONTOURS_FT enter the tiles at this zoom
+
+    @property
+    def n(self) -> int:
+        return 256 << (self.z_res - self.z_block)
+
+    @property
+    def tile_cfg(self) -> dict:
+        return {**TILE_CFG, "maxzoom": self.z_res}
+
+
+BASE = Prod(LAYER, 20, Z_BLOCK, Z_RES, tuple(CONTOURS_FT), tuple(SPOT_LATTICE), 11)
+HD = Prod(LAYER + "-hd", 10, 10, 14, tuple(range(1, 13)) + (18, 24, 30),
+          ((512, 10), (256, 11), (128, 12), (64, 13), (32, 14)), 14)
+PRODUCTS = (BASE, HD)
 
 
 def workdir() -> Path:
@@ -58,9 +94,9 @@ def _edges_ft() -> list[float]:
     return yaml.safe_load(cfg.read_text(encoding="utf-8"))["edges_ft"]
 
 
-def block_bounds(x: int, y: int) -> tuple[float, float, float, float]:
+def block_bounds(x: int, y: int, z: int = Z_BLOCK) -> tuple[float, float, float, float]:
     from ..waterroute import tile_bounds_m
-    return tile_bounds_m(Z_BLOCK, x, y)
+    return tile_bounds_m(z, x, y)
 
 
 def _to_lonlat(geoms):
@@ -70,8 +106,25 @@ def _to_lonlat(geoms):
     return shapely.transform(geoms, f)
 
 
+def shoalest(cur: np.ndarray, a: np.ndarray) -> None:
+    """cur <- the lesser of cur and a where both have data, a where only a has (0 = not water is the shoalest)."""
+    both = (a != grid.NODATA) & (cur != grid.NODATA)
+    cur[both] = np.minimum(cur[both], a[both])
+    new = (a != grid.NODATA) & (cur == grid.NODATA)
+    cur[new] = a[new]
+
+
+def cut_base(d: np.ndarray, hd_cover: np.ndarray) -> np.ndarray:
+    """BASE depths with the HD area removed, less a rim of RIM_PX pixels (HD draws on top of the rim)."""
+    from scipy.ndimage import binary_erosion
+    inner = binary_erosion(hd_cover, structure=np.ones((3, 3), bool), iterations=RIM_PX, border_value=1)
+    out = d.copy()
+    out[inner] = grid.NODATA
+    return out
+
+
 class Mosaic:
-    """Depth tiles and the product mask, served per z9 block."""
+    """Depth tiles of both resolutions and the product mask, served per block."""
 
     def __init__(self):
         import geopandas as gpd
@@ -79,65 +132,105 @@ class Mosaic:
         import rasterio
         import shapely
         from rasterio.warp import transform_bounds
-        self.tiles = []
-        for p in sorted(grid.workdir().glob("*.tif"), reverse=True):   # reverse: gdal draws later sources on top
-            if p.stem.endswith(".tmp"):
-                continue
-            with rasterio.open(p) as ds:
-                self.tiles.append((p, shapely.box(*transform_bounds(ds.crs, 3857, *ds.bounds, densify_pts=21))))
+        self.tiles = {}
+        for res in (20, 10):
+            self.tiles[res] = []
+            for p in sorted(grid.workdir(res).glob("*.tif"), reverse=True):
+                if p.stem.endswith(".tmp"):
+                    continue
+                with rasterio.open(p) as ds:
+                    self.tiles[res].append((p, shapely.box(*transform_bounds(ds.crs, 3857, *ds.bounds, densify_pts=21))))
         sh = pyogrio.read_dataframe(paths.mask_gpkg(REGION), layer="shallow")
         self.mask = gpd.GeoSeries(sh.geometry, crs=4326).explode(index_parts=False).to_crs(3857).reset_index(drop=True)
         self.mask.sindex
 
-    def blocks(self) -> list[tuple[int, int]]:
+    def blocks(self, prod: Prod = BASE, every: bool = False) -> list[tuple[int, int]]:
+        """Blocks of the product's rasters that touch the mask; `every`: of the rasters of both resolutions."""
         import mercantile
         import shapely
         from pyproj import Transformer
         tr = Transformer.from_crs(3857, 4326, always_xy=True)
         out = set()
-        for _, b in self.tiles:
+        for _, b in (self.tiles[20] + self.tiles[10] if every else self.tiles[prod.res]):
             w, s, e, n = tr.transform_bounds(*b.bounds)
-            for t in mercantile.tiles(w, s, e, n, zooms=Z_BLOCK):
-                bb = shapely.box(*block_bounds(t.x, t.y))
+            for t in mercantile.tiles(w, s, e, n, zooms=prod.z_block):
+                bb = shapely.box(*block_bounds(t.x, t.y, prod.z_block))
                 if bb.intersects(b) and len(self.mask.sindex.query(bb, predicate="intersects")):
                     out.add((t.x, t.y))
         return sorted(out)
 
-    def read(self, x: int, y: int):
-        """(depth cm, conf, routing depth cm) for block x, y, int16 / uint8 / int16 with grid.NODATA outside data or
-        mask; None when empty. Where tiles overlap the shoalest value wins in both depth bands (0 = not water is the
-        shoalest of all) and the lower confidence (higher code) is kept."""
-        import shapely
+    def _warp(self, f, b, n: int, alg: str = "near"):
         from osgeo import gdal
+        gdal.UseExceptions()
+        return gdal.Warp("", str(f), format="MEM", dstSRS="EPSG:3857", outputBounds=b, width=n, height=n,
+                         resampleAlg=alg, srcNodata=grid.NODATA, dstNodata=grid.NODATA)
+
+    def _mask(self, b, n: int, idx) -> np.ndarray:
         from rasterio.features import rasterize
         from rasterio.transform import from_bounds
-        gdal.UseExceptions()
-        b = block_bounds(x, y)
+        return rasterize(((g, 1) for g in self.mask.iloc[idx].values), out_shape=(n, n),
+                         transform=from_bounds(*b, n, n), fill=0, dtype="uint8").astype(bool)
+
+    def _touch(self, x: int, y: int, prod: Prod):
+        import shapely
+        b = block_bounds(x, y, prod.z_block)
         bb = shapely.box(*b)
-        src = [str(p) for p, e in self.tiles if e.intersects(bb)]
-        idx = self.mask.sindex.query(bb, predicate="intersects")
-        if not src or not len(idx):
+        src = {res: [p for p, e in self.tiles[res] if e.intersects(bb)] for res in (20, 10)}
+        return b, src, self.mask.sindex.query(bb, predicate="intersects")
+
+    def read(self, x: int, y: int, prod: Prod = BASE):
+        """(depth cm int16, conf uint8) of the product in block x, y, grid.NODATA outside data or mask; None when
+        empty. Overlapping tiles: the shoalest depth (0 = not water is the shoalest of all) and the lower confidence
+        (higher code). BASE loses the pixels HD draws (cut_base); HD takes its 10 m tiles and, where a 20 m tile of
+        another MGRS code overlaps them, the shoaler of the two."""
+        b, src, idx = self._touch(x, y, prod)
+        n = prod.n
+        if not src[prod.res] or not len(idx):
             return None
-        d = np.full((N, N), grid.NODATA, np.int16)
-        r = np.full((N, N), grid.NODATA, np.int16)
-        c = np.zeros((N, N), np.int16)
-        for f in src:
-            ds = gdal.Warp("", f, format="MEM", dstSRS="EPSG:3857", outputBounds=b, width=N, height=N,
-                           resampleAlg="near", srcNodata=grid.NODATA, dstNodata=grid.NODATA)
-            for k, cur in ((1, d), (3, r)):
-                a = ds.GetRasterBand(k).ReadAsArray()
-                both = (a != grid.NODATA) & (cur != grid.NODATA)
-                cur[both] = np.minimum(cur[both], a[both])
-                new = (a != grid.NODATA) & (cur == grid.NODATA)
-                cur[new] = a[new]
+        d = np.full((n, n), grid.NODATA, np.int16)
+        c = np.zeros((n, n), np.int16)
+        for f in src[prod.res]:
+            ds = self._warp(f, b, n)
+            shoalest(d, ds.GetRasterBand(1).ReadAsArray())
             c = np.maximum(c, ds.GetRasterBand(2).ReadAsArray())
-        m = rasterize(((g, 1) for g in self.mask.iloc[idx].values), out_shape=(N, N), transform=from_bounds(*b, N, N),
-                      fill=0, dtype="uint8").astype(bool)
-        d[~m] = grid.NODATA
-        r[~m] = grid.NODATA
+        if prod.res == 20 and src[10]:
+            cover = np.zeros((n, n), bool)
+            for f in src[10]:
+                cover |= self._warp(f, b, n).GetRasterBand(1).ReadAsArray() != grid.NODATA
+            d = cut_base(d, cover)
+        elif prod.res == 10:
+            own = {p.stem for p in src[10]}
+            have = d != grid.NODATA
+            for f in src[20]:
+                if f.stem in own:
+                    continue
+                ds = self._warp(f, b, n)
+                a = ds.GetRasterBand(1).ReadAsArray()
+                a[~have] = grid.NODATA                   # only inside the 10 m data: HD never grows past its tiles
+                shoalest(d, a)
+                c = np.maximum(c, np.where(have, ds.GetRasterBand(2).ReadAsArray(), 0))
+        d[~self._mask(b, n, idx)] = grid.NODATA
         if not (d != grid.NODATA).any():
             return None
-        return d, np.where(d > 0, c, 0).astype(np.uint8), r
+        return d, np.where(d > 0, c, 0).astype(np.uint8)
+
+    def read_route(self, x: int, y: int):
+        """(routing depth cm int16, conf uint8) on the BASE grid: the shoalest routing depth (band 3) of every tile of
+        either resolution; 10 m rasters are min-resampled (a nearest-neighbour pick would skip shoal pixels)."""
+        b, src, idx = self._touch(x, y, BASE)
+        n = BASE.n
+        if not (src[20] or src[10]) or not len(idx):
+            return None
+        r = np.full((n, n), grid.NODATA, np.int16)
+        c = np.zeros((n, n), np.int16)
+        for res, alg, calg in ((20, "near", "near"), (10, "min", "max")):
+            for f in src[res]:
+                shoalest(r, self._warp(f, b, n, alg).GetRasterBand(3).ReadAsArray())
+                c = np.maximum(c, np.maximum(self._warp(f, b, n, calg).GetRasterBand(2).ReadAsArray(), 0))
+        r[~self._mask(b, n, idx)] = grid.NODATA
+        if not (r != grid.NODATA).any():
+            return None
+        return r, np.where(r > 0, c, 0).astype(np.uint8)
 
 
 # ---------------------------------------------------------------- vectors
@@ -148,10 +241,11 @@ def _contour(arr: np.ndarray, b, levels: list[float], polygons: bool):
     from osgeo import gdal, ogr, osr
     gdal.UseExceptions()
     nd = -9999.0
+    n = arr.shape[0]
     a = np.where(np.isfinite(arr), arr, nd).astype(np.float32)
     drv = gdal.GetDriverByName("MEM")
-    ds = drv.Create("", N, N, 1, gdal.GDT_Float32)
-    res = (b[2] - b[0]) / N
+    ds = drv.Create("", n, n, 1, gdal.GDT_Float32)
+    res = (b[2] - b[0]) / n
     ds.SetGeoTransform((b[0], res, 0, b[3], 0, -res))
     ds.GetRasterBand(1).WriteArray(a)
     ds.GetRasterBand(1).SetNoDataValue(nd)
@@ -175,14 +269,15 @@ def _contour(arr: np.ndarray, b, levels: list[float], polygons: bool):
     return shapely.from_wkb(g), np.array(lo, float), np.array(hi, float)
 
 
-def spots(d: np.ndarray, b) -> list[tuple[float, float, int, int]]:
+def spots(d: np.ndarray, b, lattice=None) -> list[tuple[float, float, int, int]]:
     """(x, y in EPSG:3857, depth cm, minzoom): per lattice the shoalest water pixel of each cell at least half water;
     a pixel already chosen by a coarser lattice keeps its lower minzoom."""
+    N = d.shape[0]
     res = (b[2] - b[0]) / N
     wat = d > 0
     big = np.where(wat, d, 32767).astype(np.int32)
     seen, out = set(), []
-    for cell, mz in SPOT_LATTICE:
+    for cell, mz in (lattice or SPOT_LATTICE):
         n = N // cell
         blk = big[:n * cell, :n * cell].reshape(n, cell, n, cell).transpose(0, 2, 1, 3).reshape(n, n, cell * cell)
         share = wat[:n * cell, :n * cell].reshape(n, cell, n, cell).transpose(0, 2, 1, 3).reshape(n, n, -1).mean(axis=2)
@@ -196,10 +291,11 @@ def spots(d: np.ndarray, b) -> list[tuple[float, float, int, int]]:
     return out
 
 
-def block_vectors(d: np.ndarray, b) -> dict:
+def block_vectors(d: np.ndarray, b, prod: Prod = BASE) -> dict:
     import geopandas as gpd
     import shapely
     from scipy.ndimage import gaussian_filter, minimum_filter
+    N = d.shape[0]
     valid = d != grid.NODATA
     shoal = minimum_filter(np.where(valid, d, 32767).astype(np.int16), size=3, mode="nearest")
     ft = np.where(valid, shoal / 30.48, 0.0).astype(np.float32)
@@ -228,13 +324,15 @@ def block_vectors(d: np.ndarray, b) -> dict:
         a["geometry"] = shapely.orient_polygons(a.geometry.values, exterior_cw=False)
         out["sdb_area"] = a[["drval1_ft", "drval2_ft", "geometry"]]
     smw = np.where(sm < 0, 0.0, sm)                   # contours: not-water counts as depth 0
-    g, lo, _ = _contour(smw, b, CONTOURS_FT, False)
+    g, lo, _ = _contour(smw, b, list(prod.contours_ft), False)
     if len(g):
         c = gpd.GeoDataFrame({"depth_ft": lo.astype(int)}, geometry=g, crs=3857)
         c = c[c.geometry.length >= 12 * res]
         c["depth_m"] = (c.depth_ft * 0.3048).round(1)
+        if prod.contour_minzoom > 11:                 # the extra contours enter the tiles later (build splits on mz)
+            c["mz"] = np.where(c.depth_ft.isin(CONTOURS_FT), 11, prod.contour_minzoom)
         out["sdb_contour"] = c
-    sp = spots(d, b)
+    sp = spots(d, b, prod.lattice)
     if sp:
         s = np.array(sp, float)
         p = gpd.GeoDataFrame({"depth_ft": np.floor(s[:, 2] / 30.48).astype(int), "depth_m": (s[:, 2] / 100).round(1),
@@ -278,11 +376,11 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print) -> dict:
     st = {"enc_fine": len(blobs), "sdb_fine": 0, "sdb_cells": 0, "blocks": 0}
     k = zf - Z_BLOCK
     for bx, by in blocks:
-        r = mos.read(bx, by)
+        r = mos.read_route(bx, by)
         if r is None:
             continue
         from scipy.ndimage import minimum_filter
-        _, c, rd = r
+        rd, c = r
         low = minimum_filter(np.where(rd == grid.NODATA, 32767, rd).astype(np.int16), size=3, mode="nearest")
         rd = np.where(rd == grid.NODATA, grid.NODATA, low).astype(np.int16)
         v = route_values(rd).repeat(2, axis=0).repeat(2, axis=1)       # z13 resolution -> z14 cells
@@ -368,21 +466,26 @@ def enc_cover(min_band: int | None = None):
     return u
 
 
-def manifest_part(res: dict, out: Path) -> dict:
-    """sdb/manifest-part.json: the depth-sdb layer and its sources, with the validation summary in the notes."""
+def _summary(res: int, only: set[str] | None = None) -> dict:
+    """Validation figures of a fit run for the manifest notes; `only`: the tiles this product draws."""
+    from . import model
+    rep = json.loads(model.run_file("fit-report.json", res).read_text(encoding="utf-8"))
+    shipped = {c: r for c, r in rep["tiles"].items() if r["verdict"] in grid.ZOC and (only is None or c in only)}
+    key = lambda r: r["local_loto" if r["model"] == "local" else "pooled_loto"]["1-10"]
+    return {"rep": rep, "shipped": shipped, "mae": sorted(key(r)["mae"] for r in shipped.values()),
+            "p90": sorted(key(r)["p90"] for r in shipped.values()), "n": sum(key(r)["n"] for r in shipped.values()),
+            "near": sorted(c for c, r in shipped.items() if r["verdict"] == "near"),
+            "routed": sorted(c for c, r in shipped.items() if r.get("routing")),
+            "left": sorted(c for c, r in rep["tiles"].items() if r["verdict"] not in grid.ZOC)}
+
+
+def manifest_part(outs: dict) -> dict:
+    """sdb/manifest-part.json: the depth-sdb layers ({Prod: pmtiles path}) and their sources, with the validation
+    summary in the notes."""
     import datetime as dt
     from ..imagery import s2
     from ..land import tiles as LT
     from . import atl24, model, refl
-    rep = json.loads((model.workdir() / "fit-report.json").read_text(encoding="utf-8"))
-    shipped = {c: r for c, r in rep["tiles"].items() if r["verdict"] in grid.ZOC}
-    key = lambda r: r["local_loto" if r["model"] == "local" else "pooled_loto"]["1-10"]
-    mae = sorted(key(r)["mae"] for r in shipped.values())
-    p90 = sorted(key(r)["p90"] for r in shipped.values())
-    nsamp = sum(key(r)["n"] for r in shipped.values())
-    near = sorted(c for c, r in shipped.items() if r["verdict"] == "near")
-    routed = sorted(c for c, r in shipped.items() if r.get("routing"))
-    left = sorted(c for c, r in rep["tiles"].items() if r["verdict"] not in grid.ZOC)
     grans = sorted({f.name.split("-", 1)[1][:4] for f in (atl24.root() / "bins").glob("*/*.csv.gz")})
     today = dt.date.today().isoformat()
     s2e = s2.source_entry(s2.plan(cache_only=True, job=refl.JOB))
@@ -393,79 +496,124 @@ def manifest_part(res: dict, out: Path) -> dict:
             "licence": "NASA open data (free and open; cite doi:10.5067/ATLAS/ATL24.003). Used to calibrate and "
                        "check the depths; no ATL24 data is in the pack",
             "edition": f"passes {grans[0]}-{grans[-1]}" if grans else "passes", "edition_date": None, "retrieved": today}]
-    layer = {"id": LAYER, "file": f"tiles/{LAYER}.pmtiles", "kind": "vector", "encoding": "mvt",
-             "minzoom": TILE_CFG["minzoom"], "maxzoom": TILE_CFG["maxzoom"], "bounds": LT.bounds(out),
-             "sources": [s["id"] for s in src], "vector_layers": LT.vector_layer_names(out),
-             "description": "Satellite-derived depths over the imagery water (to GEBCO 18 m): depth bands, contours "
-                            f"at {', '.join(map(str, CONTOURS_FT))} ft and spot depths in feet below MLLW, estimated "
-                            "from the Sentinel-2 20 m reflectance median with a model calibrated on ICESat-2 ATL24 "
-                            f"laser depths; depths of {grid.CAP_CM / 100:g} m or more read as {grid.CAP_CM / 100:g} m. "
-                            "Decision 0032.",
-             "notes": f"{len(shipped)} of {len(rep['tiles'])} Sentinel-2 tiles shipped. Check on ICESat-2 tracks left "
-                      f"out of the calibration, depths 1-10 m, {nsamp:,} samples: median absolute error per tile "
-                      f"{mae[0]:.2f}-{mae[-1]:.2f} m (median tile {mae[len(mae) // 2]:.2f} m), 90th percentile error "
-                      f"{p90[0]:.2f}-{p90[-1]:.2f} m. Lower-confidence tiles (near miss): {near or 'none'}; tiles "
-                      f"without depths: {left or 'none'}. Routing depths (10th-percentile model, held-out false-open "
-                      f"rate at most {model.ROUTE_FALSE_OPEN:.0%} at 1-3 m) from {len(routed)} tiles. "
-                      f"Overzoom above z{TILE_CFG['maxzoom']}."}
-    part = {"layers": [layer], "sources": src}
+    layers = []
+    for prod, out in outs.items():
+        hd = prod.res != 20
+        v = _summary(prod.res, {p.stem for p in grid.workdir(prod.res).glob("*.tif")} if hd else None)
+        cz = ", ".join(map(str, CONTOURS_FT))
+        layers.append({
+            "id": prod.layer, "file": f"tiles/{prod.layer}.pmtiles", "kind": "vector", "encoding": "mvt",
+            "minzoom": TILE_CFG["minzoom"], "maxzoom": prod.z_res, "bounds": LT.bounds(out),
+            "sources": [s["id"] for s in src], "vector_layers": LT.vector_layer_names(out),
+            "description": ("Satellite-derived depths at 10 m around Andros, Bimini, the Berry Islands, Grand Bahama "
+                            "and the Abacos" if hd else "Satellite-derived depths over the imagery water (to GEBCO "
+                            "18 m)") + f": depth bands, contours at {cz} ft" + (" and every foot to 12 ft from z14"
+                            if hd else "") + " and spot depths in feet below MLLW, estimated from the Sentinel-2 "
+                            f"{prod.res} m reflectance median with a model calibrated on ICESat-2 ATL24 laser depths; "
+                            f"depths of {grid.CAP_CM / 100:g} m or more read as {grid.CAP_CM / 100:g} m. Decision 0032.",
+            "notes": f"{len(v['shipped'])} of {len(v['rep']['tiles'])} Sentinel-2 tiles "
+                     + ("drawn at 10 m (the others keep the 20 m layer)" if hd else "shipped")
+                     + f". Check on ICESat-2 tracks left out of the calibration, depths 1-10 m, {v['n']:,} samples: "
+                     f"median absolute error per tile {v['mae'][0]:.2f}-{v['mae'][-1]:.2f} m (median tile "
+                     f"{v['mae'][len(v['mae']) // 2]:.2f} m), 90th percentile error {v['p90'][0]:.2f}-{v['p90'][-1]:.2f} m. "
+                     f"Lower-confidence tiles (near miss): {v['near'] or 'none'}; "
+                     + ("" if hd else f"tiles without depths: {v['left'] or 'none'}. ")
+                     + f"Routing depths (10th-percentile model, held-out false-open rate at most "
+                     f"{model.ROUTE_FALSE_OPEN:.0%} at 1-3 m) from {len(v['routed'])} tiles. Overzoom above z{prod.z_res}."})
+    part = {"layers": layers, "sources": src}
     (workdir() / "manifest-part.json").write_text(json.dumps(part, indent=1), encoding="utf-8", newline="\n")
     return part
 
 
-def gpkg_path() -> Path:
-    return workdir() / "depth-sdb.gpkg"
+def gpkg_path(prod: Prod = BASE) -> Path:
+    return workdir() / f"{prod.layer}.gpkg"
 
 
-def build(log=print, blocks=None, routing: bool = True, out_pm: Path | None = None) -> dict:
-    import pandas as pd
+_W: dict = {}
+
+
+def _job(arg):
+    """One block in a worker process: read the mosaic, trace the vectors, cut them at the ENC coverage."""
+    name, x, y = arg
+    prod = next(p for p in PRODUCTS if p.layer == name)
+    if "mos" not in _W:
+        _W["mos"], _W["enc"] = Mosaic(), enc_cover()
+    r = _W["mos"].read(x, y, prod)
+    if r is None:
+        return {}
+    out = {}
+    for k, g in block_vectors(r[0], block_bounds(x, y, prod.z_block), prod).items():
+        enc = _W["enc"]
+        if enc is not None:                          # inside chart coverage the chart stands alone
+            hit = g.intersects(enc)
+            if hit.any():
+                g = g.copy()
+                g.loc[hit, "geometry"] = g.geometry[hit].difference(enc)
+                g = g[~g.geometry.is_empty].explode(index_parts=False)
+                g = g[g.geom_type.isin(["Polygon"] if k == "sdb_area" else ["LineString", "Point"])]
+        out[k] = g
+    return out
+
+
+def build(log=print, blocks=None, out_pm: Path | None = None, prod: Prod = BASE, workers: int = 6) -> dict:
+    """One product's vector tiles. Blocks are traced in `workers` processes and written in block order."""
+    import concurrent.futures as cf
     import pyogrio
     from ..land import tiles as LT
-    from .. import waterroute as W
     t0 = time.time()
-    mos = Mosaic()
-    bl = blocks or mos.blocks()
-    log(f"sdb layers: {len(mos.tiles)} depth tiles, {len(bl)} z{Z_BLOCK} blocks")
-    gp = gpkg_path()
+    bl = blocks or Mosaic().blocks(prod)
+    log(f"sdb layers {prod.layer}: {len(bl)} z{prod.z_block} blocks at z{prod.z_res} resolution")
+    gp = gpkg_path(prod)
     gp.unlink(missing_ok=True)
     names, n = set(), {"sdb_area": 0, "sdb_contour": 0, "sdb_spot": 0}
-    enc = enc_cover()
-    for i, (x, y) in enumerate(bl):
-        r = mos.read(x, y)
-        if r is None:
-            continue
-        for k, g in block_vectors(r[0], block_bounds(x, y)).items():
-            if enc is not None:                          # inside chart coverage the chart stands alone
-                hit = g.intersects(enc)
-                if hit.any():
-                    g = g.copy()
-                    g.loc[hit, "geometry"] = g.geometry[hit].difference(enc)
-                    g = g[~g.geometry.is_empty].explode(index_parts=False)
-                    g = g[g.geom_type.isin(["Polygon"] if k == "sdb_area" else ["LineString", "Point"])]
-            parts = {k: g} if k != "sdb_spot" else {f"sdb_spot__z{mz}": g[g.mz == mz].drop(columns="mz")
-                                                     for mz in sorted(g.mz.unique())}
-            for name, part in parts.items():
-                if len(part):
-                    pyogrio.write_dataframe(part, gp, layer=name, append=name in names, promote_to_multi=k == "sdb_area")
-                    names.add(name)
-            n[k] += len(g)
-        if i % 10 == 0:
-            log(f"  block {i + 1}/{len(bl)}: {n}")
+    with cf.ProcessPoolExecutor(max(1, min(workers, len(bl)))) as ex:
+        for i, vec in enumerate(ex.map(_job, [(prod.layer, x, y) for x, y in bl])):
+            for k, g in vec.items():
+                if "mz" in g.columns:
+                    first = 11 if k == "sdb_contour" else None
+                    parts = {(k if mz == first else f"{k}__z{mz}"): g[g.mz == mz].drop(columns="mz")
+                             for mz in sorted(g.mz.unique())}
+                else:
+                    parts = {k: g}
+                for name, part in parts.items():
+                    if len(part):
+                        pyogrio.write_dataframe(part, gp, layer=name, append=name in names,
+                                                promote_to_multi=k == "sdb_area")
+                        names.add(name)
+                n[k] += len(g)
+            if i % 10 == 0:
+                log(f"  block {i + 1}/{len(bl)}: {n}")
     conf = {}
     for name in sorted(names):
         base, _, z = name.partition("__z")
         mz = int(z) if z else (TILE_CFG["minzoom"] if base == "sdb_area" else 11)
-        conf[name] = {"target_name": base, "minzoom": mz, "maxzoom": TILE_CFG["maxzoom"]}
-    out = out_pm or (paths.pack(REGION) / "tiles" / f"{LAYER}.pmtiles")
-    LT.gdal_pmtiles(gp, out, conf, "Satellite-derived depths (Sentinel-2, calibrated with ICESat-2 ATL24).", log,
-                    name=LAYER, tile_cfg=TILE_CFG)
-    res = {"features": n, "pmtiles_bytes": out.stat().st_size, "blocks": len(bl)}
+        conf[name] = {"target_name": base, "minzoom": mz, "maxzoom": prod.z_res}
+    out = out_pm or (paths.pack(REGION) / "tiles" / f"{prod.layer}.pmtiles")
+    LT.gdal_pmtiles(gp, out, conf, f"Satellite-derived depths, {prod.res} m (Sentinel-2, calibrated with ICESat-2 "
+                    "ATL24).", log, name=prod.layer, tile_cfg=prod.tile_cfg)
+    return {"features": n, "pmtiles_bytes": out.stat().st_size, "blocks": len(bl), "seconds": round(time.time() - t0, 1)}
+
+
+def build_all(log=print, routing: bool = True, workers: int = 6) -> dict:
+    """Both products, the merged routing raster and the manifest part."""
+    from .. import waterroute as W
+    t0 = time.time()
+    mos = Mosaic()
+    log(f"sdb layers: {len(mos.tiles[20])} depth tiles at 20 m, {len(mos.tiles[10])} at 10 m")
+    res, outs = {}, {}
+    for prod in PRODUCTS:
+        out = paths.pack(REGION) / "tiles" / f"{prod.layer}.pmtiles"
+        if not mos.tiles[prod.res]:
+            out.unlink(missing_ok=True)
+            continue
+        res[prod.layer] = build(log, mos.blocks(prod), prod=prod, workers=workers)
+        outs[prod] = out
     if routing:
         enc, _ = W.work_files(REGION)
-        res["routing"] = merge_routing(mos, bl, enc, paths.work(REGION, "waterroute") / "depth-merged.pmtiles", log)
-    if out_pm is None:
-        manifest_part(res, out)
+        res["routing"] = merge_routing(mos, mos.blocks(BASE, every=True), enc,
+                                       paths.work(REGION, "waterroute") / "depth-merged.pmtiles", log)
+    manifest_part(outs)
     res["seconds"] = round(time.time() - t0, 1)
     (workdir() / "layers-report.json").write_text(json.dumps(res, indent=1), encoding="utf-8", newline="\n")
-    log(f"sdb layers: {json.dumps(res)[:400]}")
+    log(f"sdb layers: {json.dumps(res)[:600]}")
     return res

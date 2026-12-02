@@ -24,6 +24,16 @@ the held-out check validated.
 Predictions over CAP_CM are stored as CAP_CM: beyond about 15 m the bottom signal is too weak to tell depths apart,
 so CAP_CM reads "this deep or deeper". Speckle: a pixel takes the lesser of its own depth and the 3 x 3 median, so a
 lone deep pixel is filled in and a lone shoal pixel stays.
+
+10 m tiles (`build(res=10)`, sdb/depth10/<code>.tif, the priority tiles refl.P10M): same bands from the 10 m
+reflectance and the 10 m run of model.fit. A tile is written at 10 m only if its 10 m verdict is pass or near miss
+and no worse than its 20 m verdict (`use_hd`); otherwise the 20 m raster stands alone there. Its shoal guard (the
+"lesser of" above) is the pooled model of the 20 m run, the one fitted on all 46 tiles: the pool of the 15 priority
+tiles alone reads dark deep water as 2.9 m where the tile models and the national pool read 10.8 m (18RTQ, check of
+2026-12-02: a fifth of that tile's water came out at 8 ft).
+
+Speed: reflectances are integers, so many pixels share one feature triple; the models are run once per distinct
+triple (`unique_features`), which gives the same numbers as running them on every pixel.
 """
 from __future__ import annotations
 
@@ -43,14 +53,22 @@ Z0_DEFAULT_M = 0.40
 MIN_SCENES = 2                      # a pixel seen clear by one scene has no median behind it
 
 
-def workdir() -> Path:
-    p = paths.work(REGION, "sdb") / "depth"
+RANK = {"pass": 0, "near": 1, "fail": 2, "no-data": 3}
+
+
+def workdir(res: int = 20) -> Path:
+    p = paths.work(REGION, "sdb") / ("depth" if res == 20 else f"depth{res}")
     p.mkdir(parents=True, exist_ok=True)
     return p
 
 
-def tile_path(code: str) -> Path:
-    return workdir() / f"{code}.tif"
+def tile_path(code: str, res: int = 20) -> Path:
+    return workdir(res) / f"{code}.tif"
+
+
+def use_hd(v10: str, v20: str | None) -> bool:
+    """The 10 m raster replaces the 20 m one in the display: it ships (pass, near) and is no worse than the 20 m."""
+    return v10 in ZOC and RANK[v10] <= RANK.get(v20 or "no-data", 3)
 
 
 def station_z0() -> list[tuple[float, float, float]]:
@@ -73,7 +91,17 @@ def z0_at(lon: float, lat: float, stations=None) -> float:
     return float((a[k, 2] * w).sum() / w.sum())
 
 
-def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, pooled: dict | None = None) -> dict:
+def unique_features(B, G, R, N) -> tuple[np.ndarray, np.ndarray]:
+    """(features of the distinct pixels, index of each pixel into them): model.features(B, G, R, N) == f[inv]."""
+    n = np.asarray(N, np.int64)
+    d = [np.maximum(np.asarray(a, np.int64) - n, int(model.FLOOR)) for a in (B, G, R)]
+    key, inv = np.unique((d[0] << 34) | (d[1] << 17) | d[2], return_inverse=True)
+    f = np.stack([np.log(((key >> s) & 0x1FFFF).astype(np.float32)) for s in (34, 17, 0)], axis=-1)
+    return f, inv
+
+
+def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, pooled: dict | None = None,
+                 res: int = 20) -> dict:
     import geopandas as gpd
     import pyogrio
     import rasterio
@@ -81,7 +109,8 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, poole
     from rasterio.warp import transform_bounds
     from scipy.ndimage import median_filter
     t0 = time.time()
-    with rasterio.open(refl.tile_path(code)) as ds:
+    km2 = res * res / 1e6
+    with rasterio.open(refl.tile_path(code, res)) as ds:
         B, G, R, N, nsc = (ds.read(i) for i in (1, 2, 3, 4, 5))
         prof, tr, crs = ds.profile, ds.transform, ds.crs
         bb = transform_bounds(crs, 4326, *ds.bounds)
@@ -96,18 +125,18 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, poole
     out[valid] = 0
     idx = np.flatnonzero(wat)
     step = 2_000_000
-    d = np.empty(len(idx), np.float32)
-    q = np.empty(len(idx), np.float32)
-    inr = np.empty(len(idx), bool)
-    for i in range(0, len(idx), step):
-        j = idx[i:i + step]
-        f = model.features(B.flat[j], G.flat[j], R.flat[j], N.flat[j])
-        d[i:i + step] = mdl["median"].predict(f)
-        q[i:i + step] = mdl["route"].predict(f)
+    fu, inv = unique_features(B.flat[idx], G.flat[idx], R.flat[idx], N.flat[idx])
+    du = np.empty(len(fu), np.float32)
+    qu = np.empty(len(fu), np.float32)
+    for i in range(0, len(fu), step):
+        f = fu[i:i + step]
+        du[i:i + step] = mdl["median"].predict(f)
+        qu[i:i + step] = mdl["route"].predict(f)
         if pooled is not None:                         # shoalest of the tile model and the pooled model
-            d[i:i + step] = np.minimum(d[i:i + step], pooled["median"].predict(f))
-            q[i:i + step] = np.minimum(q[i:i + step], pooled["route"].predict(f))
-        inr[i:i + step] = model.in_range(f, mdl["range"])
+            du[i:i + step] = np.minimum(du[i:i + step], pooled["median"].predict(f))
+            qu[i:i + step] = np.minimum(qu[i:i + step], pooled["route"].predict(f))
+    d, q, inr = du[inv], qu[inv], model.in_range(fu, mdl["range"])[inv]
+    del inv
     q = np.minimum(q, d)                               # the routing depth never exceeds the best estimate
     out.flat[idx] = np.clip(np.rint((d - z0) * 100.0), 1, CAP_CM).astype(np.int16)
     # despeckle: lesser of the pixel and the 3 x 3 median of the water around it
@@ -124,32 +153,37 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, poole
         ok = route > 0
         route[ok] = np.minimum(route[ok], out[ok])
     prof.update(count=3, dtype="int16", nodata=NODATA, compress="deflate", predictor=2, sparse_ok=True)
-    tmp = tile_path(code).with_suffix(".tmp.tif")
+    tmp = tile_path(code, res).with_suffix(".tmp.tif")
     with rasterio.open(tmp, "w", **prof) as o:
         o.write(out, 1)
         o.write(conf, 2)
         o.write(route, 3)
-    tmp.replace(tile_path(code))
+    tmp.replace(tile_path(code, res))
     w = out[wat]
     rw = route[wat]
-    return {"code": code, "water_km2": round(float(wat.sum()) * 4e-4, 1),
-            "dry_km2": round(float((valid & ~wat).sum()) * 4e-4, 1), "z0_m": round(z0, 3), "zoc": zoc,
+    return {"code": code, "res_m": res, "water_km2": round(float(wat.sum()) * km2, 1),
+            "dry_km2": round(float((valid & ~wat).sum()) * km2, 1), "z0_m": round(z0, 3), "zoc": zoc,
             "depth_pct_m": [round(float(v) / 100, 2) for v in np.percentile(w, [5, 25, 50, 75, 95])] if len(w) else [],
             "at_cap_share": round(float((w >= CAP_CM).mean()), 4) if len(w) else None,
             "few_scenes_share": round(float(few.sum() / max(1, wat.sum())), 4),
             "out_of_range_share": round(float((~inr).mean()), 4) if len(inr) else None,
-            "routing_km2": round(float((rw > 0).sum()) * 4e-4, 1),
+            "routing_km2": round(float((rw > 0).sum()) * km2, 1),
             "route_minus_median_m": round(float(np.median((rw[rw > 0].astype(np.float32) - w[rw > 0]) / 100)), 2)
             if (rw > 0).any() else None,
             "seconds": round(time.time() - t0, 1)}
 
 
-def build(tiles: list[str] | None = None, workers: int = 1, log=print) -> dict:
+def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int = 20) -> dict:
     import joblib
     import rasterio
     from rasterio.warp import transform_bounds
-    rep = json.loads((model.workdir() / "fit-report.json").read_text(encoding="utf-8"))
-    models = joblib.load(model.workdir() / "models.joblib")
+    rep = json.loads(model.run_file("fit-report.json", res).read_text(encoding="utf-8"))
+    models = joblib.load(model.run_file("models.joblib", res))
+    v20, guard = {}, models["pooled"]
+    if res != 20:
+        v20 = {c: r["verdict"] for c, r in
+               json.loads(model.run_file("fit-report.json").read_text(encoding="utf-8"))["tiles"].items()}
+        guard = joblib.load(model.run_file("models.joblib"))["pooled"]       # the national pool (docstring)
     st = station_z0()
     if not st:
         log(f"  no tide table found: Z0 = {Z0_DEFAULT_M} m everywhere (build marine.tides first)")
@@ -157,20 +191,27 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print) -> dict:
     for code, row in sorted(rep["tiles"].items()):
         if tiles and code not in tiles:
             continue
-        if row["verdict"] not in ZOC:
-            tile_path(code).unlink(missing_ok=True)
-            log(f"  {code}: {row['verdict']}, no depth raster")
+        if row["verdict"] not in ZOC or (res != 20 and not use_hd(row["verdict"], v20.get(code))):
+            tile_path(code, res).unlink(missing_ok=True)
+            log(f"  {code}: {row['verdict']}" + (f" (20 m: {v20.get(code)})" if res != 20 else "") + ", no depth raster")
             continue
-        with rasterio.open(refl.tile_path(code)) as ds:
+        with rasterio.open(refl.tile_path(code, res)) as ds:
             bb = transform_bounds(ds.crs, 4326, *ds.bounds)
         z0 = z0_at((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, st)
         mdl = models[code] if row["model"] == "local" else models["pooled"]
+        if res != 20 and row["model"] != "local":       # a 10 m tile on the 15-tile pool alone: not drawn
+            tile_path(code, res).unlink(missing_ok=True)
+            log(f"  {code}: {row['verdict']} on the pooled 10 m model only, no depth raster")
+            continue
         out[code] = predict_tile(code, mdl, ZOC[row["verdict"]], z0, bool(row.get("routing")),
-                                 models["pooled"] if row["model"] == "local" else None)
+                                 guard if row["model"] == "local" else None, res)
         r = out[code]
         log(f"  {code}: {r['water_km2']:,.0f} km2 water, {r['dry_km2']:,.0f} km2 not water, Z0 {r['z0_m']} m, "
             f"depth pct {r['depth_pct_m']}, at cap {r['at_cap_share']}, routing {r['routing_km2']:,.0f} km2 "
             f"({r['route_minus_median_m']} m under the estimate), out of range {r['out_of_range_share']}, "
             f"few scenes {r['few_scenes_share']}, {r['seconds']:.0f}s")
-    (workdir() / "grid-report.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
+    f = workdir(res) / "grid-report.json"                 # a run of some tiles (--tiles) keeps the others' rows
+    old = json.loads(f.read_text(encoding="utf-8")) if tiles and f.exists() else {}
+    keep = {c: r for c, r in old.items() if tile_path(c, res).exists()}
+    f.write_text(json.dumps({**keep, **out}, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
     return out

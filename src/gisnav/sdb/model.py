@@ -32,6 +32,10 @@ on held-out tracks, for every threshold d in ROUTE_D_M the share of samples pred
 under d - ROUTE_TOL_M is at most ROUTE_FALSE_OPEN, and the tile has ROUTE_MIN_SHOAL samples 0.5-3 m deep from 3 tracks.
 Pixels whose features lie outside the range the tile's model was trained on are never used for routing.
 Depths are reported relative to mean sea level here; grid.py moves them to MLLW with the pack's tide stations.
+
+10 m run (`fit(res=10)`, owner request of 2026-12-01): the same samples, model, validation and criteria on the 10 m
+reflectance of the priority tiles (refl.P10M); its pooled model is the pool of those tiles at 10 m. Written beside
+the 20 m run as models-10m.joblib, fit-report-10m.json and heldout-10m.csv.gz. grid.py decides which run a tile uses.
 """
 from __future__ import annotations
 
@@ -66,6 +70,12 @@ def workdir() -> Path:
     return paths.work(REGION, "sdb")
 
 
+def run_file(name: str, res: int = 20) -> Path:
+    """models.joblib, fit-report.json, heldout.csv.gz of the 20 m run; the 10 m run adds -10m to the stem."""
+    stem, _, ext = name.partition(".")
+    return workdir() / (name if res == 20 else f"{stem}-{res}m.{ext}")
+
+
 def water(G, N):
     G = np.asarray(G, np.float32)
     N = np.asarray(N, np.float32)
@@ -78,13 +88,13 @@ def features(B, G, R, N) -> np.ndarray:
     return np.stack([np.log(np.maximum(np.asarray(a, np.float32) - n, FLOOR)) for a in (B, G, R)], axis=-1)
 
 
-def samples(code: str, bins=None):
+def samples(code: str, bins=None, res: int = 20):
     """Pixel-pass samples of one tile: columns y (m below mean sea surface), B G R N, lon lat, track date."""
     import pandas as pd
     import rasterio
     from pyproj import Transformer
     from rasterio.warp import transform_bounds
-    with rasterio.open(refl.tile_path(code)) as ds:
+    with rasterio.open(refl.tile_path(code, res)) as ds:
         arr = ds.read([1, 2, 3, 4, 5])
         tr, crs = ds.transform, ds.crs
         bb = transform_bounds(crs, 4326, *ds.bounds)
@@ -203,16 +213,16 @@ def _extent(g) -> tuple[float, float, float, float]:
     return float(g.lon.min()), float(g.lat.min()), float(g.lon.max()), float(g.lat.max())
 
 
-def fit(log=print) -> dict:
-    """Train and validate; writes sdb/models.joblib, sdb/fit-report.json and sdb/heldout.csv.gz."""
+def fit(log=print, res: int = 20) -> dict:
+    """Train and validate; writes sdb/models.joblib, sdb/fit-report.json and sdb/heldout.csv.gz (run_file)."""
     import joblib
     import pandas as pd
-    codes = sorted(p.stem for p in refl.workdir().glob("*.tif") if not p.stem.endswith(".tmp"))
+    codes = sorted(p.stem for p in refl.workdir(res).glob("*.tif") if not p.stem.endswith(".tmp"))
     bins = atl24.load()
-    log(f"fit: {len(codes)} reflectance tiles, {len(bins):,} ATL24 bins")
+    log(f"fit: {len(codes)} reflectance tiles at {res} m, {len(bins):,} ATL24 bins")
     S, info = {}, {}
     for c in codes:
-        g, meta = samples(c, bins)
+        g, meta = samples(c, bins, res)
         info[c] = {"samples": int(len(g)), "tracks": int(g.track.nunique()) if len(g) else 0, **(meta or {})}
         if len(g):
             S[c] = g.assign(tile=c)
@@ -220,7 +230,7 @@ def fit(log=print) -> dict:
     pool = pd.concat([g if len(g) <= POOL_PER_TILE else g.iloc[rng.choice(len(g), POOL_PER_TILE, replace=False)]
                       for g in S.values()], ignore_index=True)
     models, held = {}, []
-    report = {"criteria": {"pass": PASS, "near": NEAR, "range_m": [1, 10], "min_eval": MIN_EVAL,
+    report = {"res_m": res, "criteria": {"pass": PASS, "near": NEAR, "range_m": [1, 10], "min_eval": MIN_EVAL,
                            "route": {"quantile": Q_ROUTE, "d_m": ROUTE_D_M, "tol_m": ROUTE_TOL_M,
                                      "false_open": ROUTE_FALSE_OPEN, "min_shoal": ROUTE_MIN_SHOAL}}, "tiles": {}}
     rank = {"pass": 0, "near": 1, "fail": 2, "no-data": 3}
@@ -278,9 +288,9 @@ def fit(log=print) -> dict:
     report["monotone_violations"] = {k: int((models["pooled"][k].predict(f + np.array([0, 0.05, 0], np.float32))
                                              > models["pooled"][k].predict(f) + 1e-6).sum()) for k in ("median", "route")}
     report["pooled_samples"] = int(len(pool))
-    joblib.dump(models, workdir() / "models.joblib", compress=3)
-    (workdir() / "fit-report.json").write_text(json.dumps(report, indent=1), encoding="utf-8", newline="\n")
-    pd.concat(held, ignore_index=True).round(4).to_csv(workdir() / "heldout.csv.gz", index=False)
+    joblib.dump(models, run_file("models.joblib", res), compress=3)
+    run_file("fit-report.json", res).write_text(json.dumps(report, indent=1), encoding="utf-8", newline="\n")
+    pd.concat(held, ignore_index=True).round(4).to_csv(run_file("heldout.csv.gz", res), index=False)
     v = [r["verdict"] for r in report["tiles"].values()]
     log("fit: " + ", ".join(f"{k} {v.count(k)}" for k in ("pass", "near", "fail", "no-data"))
         + f"; routing in {sum(r['routing'] for r in report['tiles'].values())} tiles; monotone violations "

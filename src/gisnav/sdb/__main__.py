@@ -6,32 +6,37 @@ import sys
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m gisnav.sdb")
-    ap.add_argument("step", choices=["refl", "atl24", "fit", "grid", "check", "layers"])
-    ap.add_argument("--tiles", nargs="*", help="MGRS tile codes (default: all planned tiles)")
+    ap.add_argument("step", choices=["size", "refl", "atl24", "fit", "grid", "check", "layers"])
+    ap.add_argument("--tiles", nargs="*", help="MGRS tile codes (default: all planned tiles; at 10 m refl.P10M)")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--res", type=int, default=20, choices=[20, 10],
+                    help="pixel size in metres for size, refl, fit and grid (10: the priority tiles, refl.P10M)")
     a = ap.parse_args(argv)
 
     def log(*x):
         print(*x, flush=True)
 
-    if a.step == "refl":
+    if a.step == "size":
         from . import refl
-        refl.build(a.tiles, a.workers, log)
+        refl.size(a.tiles or list(refl.P10M), a.res, log)
+    elif a.step == "refl":
+        from . import refl
+        refl.build(a.tiles, a.workers, log, a.res)
     elif a.step == "atl24":
         from . import atl24
         atl24.build(a.tiles, a.workers, log)
     elif a.step == "fit":
         from . import model
-        model.fit(log=log)
+        model.fit(log=log, res=a.res)
     elif a.step == "grid":
         from . import grid
-        grid.build(a.tiles, a.workers, log)
+        grid.build(a.tiles, a.workers, log, a.res)
     elif a.step == "check":
         from . import check
         check.run(log)
     elif a.step == "layers":
         from . import layers
-        layers.build(log)
+        layers.build_all(log, workers=a.workers)
     return 0
 
 

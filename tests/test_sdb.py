@@ -218,3 +218,78 @@ def test_bands_are_shoal_biased_and_small_shoals_survive():
     a = layers.block_vectors(d, layers.block_bounds(146, 219))["sdb_area"]
     assert (a.drval1_ft < 3).any(), "the small shoal must keep its own band polygon"
     assert not (a.drval1_ft >= 30).any(), "a small deep patch is smoothed away or dropped"
+
+
+# ---- 10 m product (owner request of 2026-12-01)
+
+def test_10m_run_files_and_paths_sit_beside_the_20m_ones():
+    assert model.run_file("fit-report.json").name == "fit-report.json"
+    assert model.run_file("fit-report.json", 10).name == "fit-report-10m.json"
+    assert model.run_file("heldout.csv.gz", 10).name == "heldout-10m.csv.gz"
+    assert refl.tile_path("17RQH").parent.name == "refl" and refl.tile_path("17RQH", 10).parent.name == "refl10"
+    assert grid.tile_path("17RQH").parent.name == "depth" and grid.tile_path("17RQH", 10).parent.name == "depth10"
+    assert len(set(refl.P10M)) == 15
+
+
+def test_scl_is_repeated_onto_the_10m_grid():
+    a = np.array([[4, 6], [9, 8]], np.uint8)
+    out = refl.scl_to_10m(a, 3, 4)                           # a 3 x 4 window at the tile edge
+    assert out.tolist() == [[4, 4, 6, 6], [4, 4, 6, 6], [9, 9, 8, 8]]
+
+
+def test_10m_raster_replaces_the_20m_one_only_when_no_worse():
+    assert grid.use_hd("pass", "pass") and grid.use_hd("pass", "near") and grid.use_hd("pass", "fail")
+    assert grid.use_hd("near", "near") and grid.use_hd("near", "fail") and grid.use_hd("pass", None)
+    assert not grid.use_hd("near", "pass")                   # the 20 m raster passed: it stays
+    assert not grid.use_hd("fail", "fail") and not grid.use_hd("no-data", "pass") and not grid.use_hd("fail", None)
+
+
+def test_shoalest_and_base_cut_under_hd():
+    nd = grid.NODATA
+    cur = np.array([nd, 500, 300, 0, nd], np.int16)
+    layers.shoalest(cur, np.array([400, 200, 900, 700, nd], np.int16))
+    assert cur.tolist() == [400, 200, 300, 0, nd]            # not water (0) is the shoalest of all
+    d = np.full((40, 40), 600, np.int16)
+    cover = np.zeros((40, 40), bool)
+    cover[10:30, :] = True                                   # HD covers a band that runs off both sides of the block
+    out = layers.cut_base(d, cover)
+    assert (out[:10] == 600).all() and (out[30:] == 600).all()
+    assert (out[10:10 + layers.RIM_PX] == 600).all() and (out[30 - layers.RIM_PX:30] == 600).all()   # the rim stays
+    assert (out[10 + layers.RIM_PX:30 - layers.RIM_PX] == nd).all()                                  # block edge: no rim
+
+
+def test_hd_product_has_a_contour_every_foot_and_a_z14_lattice():
+    hd = layers.HD
+    assert hd.n == layers.N and hd.z_res == 14 and hd.tile_cfg["maxzoom"] == 14 and layers.BASE.tile_cfg["maxzoom"] == 13
+    assert all(hd.n % cell == 0 for cell, _ in hd.lattice) and [mz for _, mz in hd.lattice] == [10, 11, 12, 13, 14]
+    # same ground size per zoom as the base lattice (HD pixels are half as wide)
+    assert [c for c, _ in hd.lattice[:4]] == [2 * c for c, _ in layers.SPOT_LATTICE]
+    cols = np.linspace(0, 14 * 30.48, hd.n)                  # depth grows eastwards from 0 to 14 ft
+    d = np.tile(cols, (hd.n, 1)).astype(np.int16)
+    d[hd.n // 2:, :] = grid.NODATA
+    v = layers.block_vectors(d, layers.block_bounds(292, 438, hd.z_block), hd)
+    c = v["sdb_contour"]
+    assert sorted(c.depth_ft.unique()) == list(range(1, 13))
+    assert set(c.mz[c.depth_ft.isin(layers.CONTOURS_FT)]) == {11} and set(c.mz[~c.depth_ft.isin(layers.CONTOURS_FT)]) == {14}
+    assert set(v["sdb_spot"].mz) == {10, 11, 12, 13, 14}
+    assert "mz" not in layers.block_vectors(d, layers.block_bounds(146, 219))["sdb_contour"].columns   # base: unchanged
+
+
+def test_style_draws_hd_above_base_with_lighter_foot_contours():
+    st = style.compose("t", "day", {"depth-sdb": {}, "depth-sdb-hd": {}, "coast": {}, "marine": {}})
+    ids = [l["id"] for l in st["layers"]]
+    assert ids.index("sdb-area") < ids.index("sdb-hd-area") < ids.index("coast-land")
+    hd = next(l for l in st["layers"] if l["id"] == "sdb-hd-contour")
+    assert hd["source"] == "depth-sdb-hd" and hd["paint"]["line-opacity"][0] == "case"
+    only_base = [l["id"] for l in style.compose("t", "day", {"depth-sdb": {}, "coast": {}})["layers"]]
+    assert "sdb-area" in only_base and not any(i.startswith("sdb-hd-") for i in only_base)
+
+
+def test_unique_features_give_the_same_numbers_as_every_pixel():
+    rng = np.random.default_rng(3)
+    n = 20000
+    B, G, R = (rng.integers(1, 4000, n).astype(np.uint16) for _ in range(3))
+    N = rng.integers(1, 600, n).astype(np.uint16)
+    B[:50], G[:50], R[:50], N[:50] = 133, 24, 1, 1          # dark deep water: every band at the floor or near it
+    f, inv = grid.unique_features(B, G, R, N)
+    assert len(f) < n and np.array_equal(f[inv], model.features(B, G, R, N))
