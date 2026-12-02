@@ -32,9 +32,9 @@ imagery and depth detail"; fix it with free sources that can go into the GitHub 
   the 2018-12-27 false shoal returns (afterpulse is a guess).
 
 ## Questions for the owner (defaults in brackets)
-1. Tiles that fail only on the 2 % shoal rule because of suspect returns from 2018-12-27 passes: 18RTN (Nassau,
-   3 of 38 samples) and 17QPG (290 of 291). Add a truth filter for that artefact and re-run with the same criteria?
-   [Default: no depths there until you rule; Nassau has none now.]
+1. ANSWERED 2026-12-01, owner: "Yes you can." Filter the suspect 2018-12-27 laser returns and re-run with the
+   same criteria. The filter must not use the model's predictions (see P2). The pass criteria and the routing gate
+   stay exactly as they are in model.py.
 2. Routing in tiles with no ICESat-2 samples under 3 m (17QQF, 18QUK, 18QTK, 18QTL; deep even banks): allow routing
    from the pooled model's check instead? [Default: display only.]
 3. Accept 0032, merge `bahamas-sdb` into main, bundle and release as data-2026.12b? [Default: wait for you.]
@@ -44,10 +44,14 @@ imagery and depth detail"; fix it with free sources that can go into the GitHub 
 
 ## Priority task (owner, 2026-12-01 after the report): more granular data for Andros, Bimini, the Abacos, Grand Bahama and the Berry Islands
 Owner's words: "I need more granular data especially around Andros Bimini abacos grand Bahama and berry island.
-If I don't have free account pause for me to create them. I have created both accounts." Which two accounts is not
-confirmed: assumed USGS EarthExplorer and Allen Coral Atlas (question 4 above). Check the sign-in state in Chrome
-(read-only) and ask before anything else if it is not those two. Never type passwords; the owner signs in.
-Do these in order; each ends at a commit.
+If I don't have free account pause for me to create them. I have created both accounts." Then: "I'm logged in to
+the 3 websites." The owner did not name them: assumed USGS EarthExplorer, Allen Coral Atlas and NASA Earthdata.
+First step: check the sign-in state of each in the owner's Chrome (Claude in Chrome, read-only look) and tell the
+owner if one is not signed in; pause there rather than work around it. Never type passwords; never create
+accounts or tokens. NASA Earthdata is not needed (ICESat-2 comes through OpenAltimetry without an account).
+Order: P2, then P1, P3, P4; each ends at a commit. Downloads the pipeline makes from NOAA, Copernicus and NASA
+open data are covered by the owner's request (budget guard: ask over 20 GB); OrbView-3 and Allen Coral Atlas
+downloads go through the owner's signed-in browser and each needs the owner's yes with file name and size.
 P1. Depth at 10 m in the priority tiles (17RQH, 17RRH, 17QRG, 17QRF north part: Andros; 17RPJ, 17RPH: Bimini;
     17RQJ, 17RRJ, 18RTP: Berry Islands; 17RPK, 17RQK, 17RQL, 17RPL: Grand Bahama and Little Bahama Bank; 18RTQ,
     18RTR: Abacos). refl.py reads the 20 m overview; add a 10 m mode (full-resolution blocks, same plan). Size the
@@ -55,8 +59,15 @@ P1. Depth at 10 m in the priority tiles (17RQH, 17RRH, 17QRG, 17QRF north part: 
     with the same criteria; contours every foot to 12 ft and a z14 tile level there. Acceptance: fit-report verdicts
     for the 10 m tiles next to the 20 m ones, check-report, pack size, screenshots at z15 of Fresh Creek, Great
     Harbour Cay, Marsh Harbour and West End.
-P2. Owner question 1 decides Bimini (17RPJ), Little Bahama Bank (17RQL, 17RPL) and Nassau: they have no depths
-    now. If the owner agrees, add the model-independent truth filter (next task 4) before P1's fit.
+P2. Do this FIRST (owner said yes, question 1): the truth filter in gisnav.sdb (atl24.py or model.samples), then
+    re-run fit, grid, check, layers at 20 m and update 0032 Results with both runs side by side (first run as
+    reported, second run with the filter). Rule to implement, fixed here before looking at the new verdicts: within
+    one pass and beam, bins whose depth under that pass's own sea surface (surface_h - ortho_h) stays within 0.3 m
+    of one value along more than 5 km of track while GEBCO there is over 4 m are dropped, and if such a run is
+    found the whole pass is listed in the fit report. Check it catches track 1376 and track 1368 of 2018-12-27 (290
+    and 3 samples in heldout.csv.gz) and report how many other passes it touches; if it touches more than 5 % of
+    all bins, stop and tell the owner instead of re-running. Acceptance: verdicts of 18RTN, 17QPG, 17RPJ, 17RQL,
+    17RPL, 18RVN before and after; nothing else in the criteria changed (test_verdict... still passes unchanged).
 P3. OrbView-3 imagery (needs the owner signed in to EarthExplorer in Chrome; list each scene with size and get the
     owner's yes before downloading). Clear scenes seen in the previews: Andros east coast 1 m pan strip
     3V051010P0000929251A52000* (6 scenes), Fresh Creek 3V060328M0001145221A520000100072M_001658764, Andros west side
@@ -81,8 +92,7 @@ scenes are approved; P4 about 2 hours after the e-mail link arrives.
 3. Tile overlaps that disagree by more than 0.5 m (check-report.json: 18QVK-18QVL, 18QXJ-18QXK, 18QTK-18QUK,
    18QTK-18QTL, 18QVL-18QWL and four more). For each, compare both tiles' held-out errors on samples inside the
    overlap. Acceptance: which side is wrong and why (pooled tile, few samples, scene dates).
-4. After the owner rules on question 1: the truth filter (model-independent, e.g. bins at a constant depth under
-   the surface along more than 5 km of track), re-run fit, grid, check, layers; update 0032 Results.
+4. (moved to Priority task P2: the owner said yes on 2026-12-01.)
 5. Release (after question 3): `python -m gisnav bundle --region bahamas`, `release-index` with a new tag, owner
    uploads (docs/release-packs.md), commit packs.json, push when told.
 6. iPhone check of the layer and of a route across the Exuma bank (amber legs over satellite depths).
