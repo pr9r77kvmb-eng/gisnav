@@ -1,0 +1,248 @@
+{
+ "group": "sdb",
+ "description": "Satellite-derived depths (Sentinel-2 + ICESat-2), decision 0032.",
+ "sources": {
+  "depth-sdb": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/depth-sdb.pmtiles",
+   "attribution": "Satellite depths: estimated from Copernicus Sentinel-2, calibrated with NASA ICESat-2 ATL24; MLLW from NOAA tide predictions."
+  }
+ },
+ "layers": [
+  {
+   "id": "sdb-area",
+   "type": "fill",
+   "source": "depth-sdb",
+   "source-layer": "sdb_area",
+   "metadata": {
+    "gisnav:order": 100,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "fill-color": [
+     "case",
+     [
+      "<",
+      [
+       "coalesce",
+       [
+        "get",
+        "drval1_ft"
+       ],
+       0
+      ],
+      0
+     ],
+     "#a8c49a",
+     [
+      "step",
+      [
+       "coalesce",
+       [
+        "get",
+        "drval1_ft"
+       ],
+       0
+      ],
+      "#5d8fc9",
+      3,
+      "#87aedb",
+      6,
+      "#b2cde9",
+      12,
+      "#d6e6f5",
+      30,
+      "#f4f8fc"
+     ]
+    ],
+    "fill-antialias": false
+   }
+  },
+  {
+   "id": "sdb-contour",
+   "type": "line",
+   "source": "depth-sdb",
+   "source-layer": "sdb_contour",
+   "metadata": {
+    "gisnav:order": 799,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "line-color": "#1f6f78",
+    "line-opacity": 0.75,
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.3,
+     14,
+     0.8,
+     17,
+     1.2
+    ]
+   },
+   "filter": [
+    "any",
+    [
+     ">=",
+     [
+      "zoom"
+     ],
+     12
+    ],
+    [
+     "in",
+     [
+      "get",
+      "depth_ft"
+     ],
+     [
+      "literal",
+      [
+       6,
+       12,
+       30
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "sdb-contour-label",
+   "type": "symbol",
+   "source": "depth-sdb",
+   "source-layer": "sdb_contour",
+   "metadata": {
+    "gisnav:order": 999,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "text-color": "#1f6f78",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   },
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "to-string",
+     [
+      "get",
+      "depth_ft"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "symbol-spacing": 400
+   },
+   "minzoom": 13
+  },
+  {
+   "id": "sdb-spot",
+   "type": "symbol",
+   "source": "depth-sdb",
+   "source-layer": "sdb_spot",
+   "metadata": {
+    "gisnav:order": 879,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base"
+   },
+   "paint": {
+    "text-color": "#1f6f78",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 0.8
+   },
+   "layout": {
+    "text-field": [
+     "to-string",
+     [
+      "get",
+      "depth_ft"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     9,
+     14,
+     11
+    ],
+    "symbol-sort-key": [
+     "get",
+     "depth_m"
+    ],
+    "text-padding": 2,
+    "text-allow-overlap": false
+   }
+  }
+ ],
+ "night": {
+  "sdb-area": {
+   "fill-color": [
+    "case",
+    [
+     "<",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_ft"
+      ],
+      0
+     ],
+     0
+    ],
+    "#2e3b2a",
+    [
+     "step",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_ft"
+      ],
+      0
+     ],
+     "#18324f",
+     3,
+     "#1d3a5a",
+     6,
+     "#213f61",
+     12,
+     "#244468",
+     30,
+     "#26476b"
+    ]
+   ]
+  },
+  "sdb-contour": {
+   "line-color": "#5fa8b0"
+  },
+  "sdb-contour-label": {
+   "text-color": "#5fa8b0",
+   "text-halo-color": "#0c1014"
+  },
+  "sdb-spot": {
+   "text-color": "#5fa8b0",
+   "text-halo-color": "#0c1014"
+  }
+ }
+}

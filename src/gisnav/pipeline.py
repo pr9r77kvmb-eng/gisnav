@@ -12,7 +12,7 @@ from . import paths
 from .regions import Region, get
 
 # Build order. A group's steps run in list order; groups run in this order.
-GROUPS = ["mask", "marine", "terrain", "land", "inland", "vegetation", "imagery", "assemble"]  # vegetation reads inland water
+GROUPS = ["mask", "marine", "sdb", "terrain", "land", "inland", "vegetation", "imagery", "assemble"]  # vegetation reads inland water
 # "--layers all" builds every shipped layer group. Imagery is a Phase 0 sizing study (about 8 GB of reads):
 # run it explicitly with --layers imagery.
 ALL = [g for g in GROUPS if g != "imagery"]

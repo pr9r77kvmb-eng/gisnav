@@ -107,7 +107,8 @@
             "fine_zoom": {"type": "integer"}, "coarse_zoom": {"type": "integer"},
             "depth_unit": {"type": "string"}, "min_band": {"type": "integer"},
             "sounding_datum": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
-            "cells_not_mllw": {"type": "array", "items": {"type": "string"}}}},
+            "cells_not_mllw": {"type": "array", "items": {"type": "string"}},
+            "sdb": {"type": "string", "description": "present when cells without chart coverage carry satellite-derived depths (decision 0032)"}}},
         "tides": {"type": "object", "description": "0.2.2: tide table for tracks, decision 0027 item 4",
           "required": ["file", "format", "datum", "window", "stations"],
           "properties": {

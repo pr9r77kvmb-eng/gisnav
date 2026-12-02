@@ -6,8 +6,8 @@
 presets:
   - id: boating
     name: Boating
-    requires: [Depths, Aids to navigation, Lake depths]
-    groups: [base, inland, Depths, Lake depths, Topobathy relief, Chart land, Imagery, Regulated areas, Routes,
+    requires: [Depths, Aids to navigation, Lake depths, Satellite depths]
+    groups: [base, inland, Depths, Satellite depths, Lake depths, Topobathy relief, Chart land, Imagery, Regulated areas, Routes,
              Cables and pipelines, Bridges, Hazards, Lights, Aids to navigation, inland-hazards, inland-bridges,
              inland-structures, inland-access, inland-gauges, labels, Chart labels, Overscale]
   - id: hiking

@@ -354,6 +354,12 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
     if not raster.exists() or not report.exists():
         dst.unlink(missing_ok=True)
         return None
+    # Bahamas (decision 0032): cells the charts leave without coverage carry satellite-derived depths. The merged
+    # raster is built from the ENC raster by sdb.layers; an ENC raster newer than it wins until the merge is redone.
+    merged = raster.with_name("depth-merged.pmtiles")
+    sdb = merged.exists() and merged.stat().st_mtime >= raster.stat().st_mtime
+    if sdb:
+        raster = merged
     if not dst.exists() or dst.read_bytes() != raster.read_bytes():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(raster, dst)
@@ -364,7 +370,9 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
     return {"file": PACK_PATH, "format": FORMAT, "fine_zoom": Z_FINE, "coarse_zoom": Z_COARSE,
             "depth_unit": "dm, ceil(charted ft x 3.048)", "min_band": MIN_BAND,
             "sounding_datum": {k: len(v) for k, v in datums.items()},
-            "cells_not_mllw": rep["non_mllw"]}
+            "cells_not_mllw": rep["non_mllw"],
+            **({"sdb": "cells without chart coverage: satellite-derived depths below MLLW, whole feet rounded "
+                       "down, CATZOC plane 4 or 5 (decision 0032)"} if sdb else {})}
 
 
 # ---------------------------------------------------------------- reading back (tests, pilot measurements)
