@@ -34,7 +34,7 @@
 | 0030 | [USGS-quad vegetation and wetland symbols for the US land packs](0030-usgs-vegetation-and-wetland-symbols.md) | ACCEPTED | 2026-12-01 |
 | 0031 | [One-tap pack download in the web viewer through a CORS proxy (amends 0014)](0031-one-tap-pack-download-via-cors-proxy.md) | PROPOSED | 2026-12-01 |
 | 0032 | [Bahamas: satellite-derived depths from Sentinel-2, calibrated with ICESat-2 (amends 0021, 0027)](0032-bahamas-satellite-derived-depths.md) | ACCEPTED | 2026-12-01 |
-| 0033 | [Bahamas: OrbView-3 1 m imagery on the Andros east coast and at Freeport (optional layer; adds to 0022)](0033-bahamas-orbview3-imagery.md) | PROPOSED | 2026-12-02 |
+| 0033 | [Bahamas: OrbView-3 1 m imagery on the Andros east coast and at Freeport (optional layer; adds to 0022)](0033-bahamas-orbview3-imagery.md) | ACCEPTED | 2026-12-02 |
 | 0034 | [Allen Coral Atlas: maps and bathymetry in the packs, the Planet mosaic as a non-commercial layer (amends 0022)](0034-allen-coral-atlas-data-and-nc-imagery.md) | PROPOSED | 2026-12-02 |
 | 0035 | [Bahamas: a hard-bottom layer from the Allen Coral Atlas benthic map](0035-bahamas-bottom-type-layer.md) | ACCEPTED (amended) | 2026-12-02 |
 | 0036 | [Bahamas: one composite imagery layer, Sentinel-2 colour with the sharpest clean detail (uses 0034 as amended)](0036-bahamas-composite-imagery.md) | ACCEPTED | 2026-12-02 |

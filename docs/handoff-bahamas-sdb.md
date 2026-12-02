@@ -17,7 +17,7 @@ accepted that layer (0036).
   0036, EOX look, 0034 corrections), and the commit that carries this file (0036 accepted).
 - Tests: fast 360 passed, 3 skipped (after 3c8741b). Full suite: 421 passed, 3 skipped (20 min, after 6bb4a19).
 - Pack `packs/bahamas` 0.1.10, 1,279.3 MB, unchanged. Not bundled, not released.
-- Decisions: 0032 ACCEPTED (owner rulings in it), 0033 PROPOSED, 0034 PROPOSED (decision 2 amended by the owner;
+- Decisions: 0032 ACCEPTED (owner rulings in it), 0033 ACCEPTED, 0034 PROPOSED (decision 2 amended by the owner;
   imagery-planet-nc superseded by 0036), 0035 ACCEPTED with an amendment, 0036 ACCEPTED (z15 only).
 
 ### Composite pilot (details and numbers in 0036)

@@ -1,6 +1,10 @@
 # 0033 Bahamas: OrbView-3 1 m imagery on the Andros east coast and at Freeport (optional layer; adds to 0022)
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-02)
 Date: 2026-12-02
+
+## Owner ruling (2026-12-02)
+Accepted as proposed: the optional imagery-orbview3 layer from the six pan scenes, as in the decision below; the
+multispectral scenes are not drawn.
 
 ## Context
 Owner, 2026-12-01: the Bahamas pack lacks imagery detail, above all around Andros, Bimini, the Abacos, Grand Bahama
