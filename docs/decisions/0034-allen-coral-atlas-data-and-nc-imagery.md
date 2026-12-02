@@ -116,7 +116,7 @@ The file (satellite_imagery_0.tif, 21.9 GB) has the same grid as the Florida one
   - Fresh Creek (the creek inland), Staniard Creek: crisper shores than Sentinel-2 and ripples in the channel;
     OrbView-3 shows more bottom texture where it has pixels.
 - Colour: the tone differs from the Sentinel-2 composite by tile, both ways (median offset, red/green/blue of 255:
-  17RPJ -6/-2.5/-8, 18RTQ +18/+14/+15, 18QUM +21/+23/+24, 17RQH +25/+16/-2). On tidal flats and marsh the mosaic is
+  17RPJ -11/-7/-11, 18RTQ +18/+14/+15, 18QUM +21/+23/+24, 17RQH +25/+16/-2). On tidal flats and marsh the mosaic is
   greyer. The change of tone shows wherever the layer meets imagery-s2.
 
 ## Pilot layer imagery-planet-nc, four MGRS tiles (2026-12-02; `python scripts/planet_nc_pilot.py --tile <t>`)
@@ -128,18 +128,21 @@ independent review called one tile too few for a national size.
 
 | tile | imagery water km2 | z15 q90 MB | kB per km2: z15 q90 / z13-15 q90 / z15 q75 | bright / dark share | blocks over 1 % bright |
 |---|---|---|---|---|---|
-| 17RPJ Bimini | 3,428 | 12.6 | 3.6 / 5.0 / 1.2 | 0.36 % / 0.37 % | 25 of 208 |
-| 18RTQ Abacos | 6,850 | 26.3 | 3.8 / 5.5 / 1.5 | 1.03 % / 2.51 % | 130 of 446 |
-| 18QUM Exumas | 6,233 | 22.9 | 3.7 / 5.2 / 1.3 | 1.15 % / 1.39 % | 90 of 371 |
-| 17RQH west Andros | 9,707 | 24.4 | 2.5 / 3.3 / 0.8 | 1.10 % / 0.78 % | 148 of 585 |
+| 17RPJ Bimini | 3,428 | 12.6 | 3.6 / 5.0 / 1.2 | 0.31 % / 0.46 % | 24 of 208 |
+| 18RTQ Abacos | 6,850 | 26.3 | 3.8 / 5.5 / 1.5 | 1.03 % / 2.50 % | 129 of 446 |
+| 18QUM Exumas | 6,233 | 22.9 | 3.7 / 5.2 / 1.3 | 1.17 % / 1.32 % | 96 of 371 |
+| 17RQH west Andros | 9,707 | 24.4 | 2.5 / 3.3 / 0.8 | 1.07 % / 0.73 % | 144 of 585 |
+
+Bright, dark and the colour offsets were measured again on 2026-12-02 after a fix to the Sentinel-2 reader
+(0036, "Found on the way"); the first run read the neighbouring tile's median in MGRS overlap strips.
 
 The mosaic covers all the imagery water of the four tiles (km2 imaged within 0.5 % of the mask's area; the difference
 is tile-area against equal-area arithmetic). Bright and dark: water pixels more than 40 of 255 above or below the
 composite after the block's median difference, on a 19 m grid. They count disagreement, not cloud: they catch cloud,
 shadow and seams in either picture and differences of tone, and miss thin haze and streaks a few pixels wide. The
 worst blocks (docs/screenshots/bs-z14-<tile>-planet-{bright,dark}-blocks.jpg, Sentinel-2 left, mosaic right):
-- 17RPJ: small cumulus in the mosaic over deep water off the bank edge (16 % of that block); a cloud and its shadow in
-  the pack's own Sentinel-2 composite (25.20-25.24 N, 78.97-79.01 W) that the mosaic does not have; tone on bright sand.
+- 17RPJ: small cumulus in the mosaic over deep water off the bank edge (16 % of that block) and a larger cumulus
+  group at 26.00 N, 79.01 W; tone on bright sand.
 - 18RTQ, 18QUM, 17RQH: differences of tone on tidal flats, marsh and inland ponds (the mosaic greyer, the composite
   yellower), the composite's deep water darker, and a few small clouds in the mosaic. No large defect.
 
@@ -155,7 +158,10 @@ National size, scaled from the four tiles (26,331 km2 imaged) over the 119,223 k
   flats, and it has small clouds, seams and colour streaks that the median composite does not have. With both, the
   owner can switch.
 - Quality: q90 as the other layers (about 390 MB) or q75 (about 140 MB); the owner chooses.
-- Found on the way: imagery-s2 has a cloud and shadow at 25.20-25.24 N, 78.97-79.01 W (south of Bimini).
+- Withdrawn: "imagery-s2 has a cloud and shadow at 25.20-25.24 N, 78.97-79.01 W". The cloud is in the neighbouring
+  tile's median, which the measuring code read by mistake (0036); imagery-s2 is clean there.
+- Superseded by 0036 if the owner accepts it: the composite layer has the mosaic's sharpness without its tone
+  jumps, clouds and seams, and imagery-planet-nc would then not be built.
 
 ## Owner ruling (2026-12-02): decision 2 amended
 Owner: "Option A ... Change rule 0034 to allow for use of planet in this way and run the pilot." Decision 2 now also
