@@ -55,6 +55,7 @@
           "description": {"type": "string"},
           "vector_layers": {"type": "array", "items": {"type": "string"}},
           "optional": {"type": "boolean"},
+          "licence": {"type": "string", "description": "present when the layer's own terms restrict use (0034 decision 2: a non-commercial layer)"},
           "notes": {"type": "string"}
         }
       }

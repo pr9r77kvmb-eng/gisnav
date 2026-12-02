@@ -151,7 +151,8 @@ change), `created` (ISO datetime), `generator` (`name`, `version`, `git_commit`)
 `size_bytes`, `sha256`, `sources[]`), `sources[]` (`id`, `name`, `url`, `licence`, `edition`, `edition_date`,
 `retrieved`; marine adds `cells[]` with `name`, `band`, `cscale`, `edition`, `update`, `issue_date`), `styles[]`,
 `files[]` (every file in the pack except manifest.json: `path`, `size_bytes`, `sha256`), `total_bytes`. Format 0.1.0
-also had `not_for_navigation: true`; readers ignore it. Optional: `routing.depth` (0.2.1) and `routing.tides` (0.2.2), described with their files in section 1.
+also had `not_for_navigation: true`; readers ignore it. A layer whose own terms restrict use carries `licence` (0034
+decision 2: `imagery-composite`, CC BY-NC-SA 4.0); a pack without such a layer has no non-commercial term. Optional: `routing.depth` (0.2.1) and `routing.tides` (0.2.2), described with their files in section 1.
 
 ## 5. Delivery API (LAN server, read by the viewer and the app)
 

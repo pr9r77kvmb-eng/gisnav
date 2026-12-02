@@ -133,6 +133,14 @@
    "maxzoom": 14,
    "attribution": "Contains modified Copernicus Sentinel data 2024-2026"
   },
+  "imagery-composite": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-composite.pmtiles",
+   "tileSize": 256,
+   "minzoom": 15,
+   "maxzoom": 15,
+   "attribution": "Contains modified Copernicus Sentinel data 2024-2026; Imagery: NOAA National Geodetic Survey, Hurricane Dorian Emergency Response Imagery (2019); OrbView-3 imagery courtesy of USGS / GeoEye, public domain; Imagery: Coral Reefs 2020 Visual V1 mosaic, (c) 2021 Planet Labs, via the Allen Coral Atlas; CC BY-NC-SA 4.0 (non-commercial)"
+  },
   "imagery-orbview3": {
    "type": "raster",
    "url": "pmtiles://{PACK}/tiles/imagery-orbview3.pmtiles",
@@ -175,6 +183,24 @@
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
     "gisnav:title": "Imagery over water to 18 m, satellite (Sentinel-2 2024-2026, 10 m)"
+   }
+  },
+  {
+   "id": "imagery-composite",
+   "type": "raster",
+   "source": "imagery-composite",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery over water to 18 m, composite detail (Sentinel-2 colour, NOAA / OrbView-3 / Planet detail; non-commercial)"
    }
   },
   {
@@ -564,6 +590,10 @@
    "raster-saturation": -0.3
   },
   "imagery-s2": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-composite": {
    "raster-brightness-max": 0.55,
    "raster-saturation": -0.3
   },

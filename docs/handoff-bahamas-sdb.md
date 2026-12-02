@@ -58,12 +58,9 @@ accepted that layer (0036).
 
 ## Next tasks (each ends at a commit)
 1. Done 2026-12-02: decision walkthrough; 0033 and 0034 accepted by the owner as recommended.
-2. Module src/gisnav/imagery/composite.py beside orbview3.py: port compose/block_job/build from
-   scripts/composite_pilot.py (z15 only; registration, gates, cloud mask unchanged); manifest entry with `optional`,
-   the licence and attribution; a style fragment above imagery-s2 and below imagery-noaa and imagery-orbview3; tests
-   (detail ratio, gate null case, registration sign on a synthetic shift, grow equals a disc maximum filter).
-   Acceptance: fast tests; one tile rebuilt by the module equals the pilot's z15 tiles (or differs only by documented
-   changes).
+2. Done 2026-12-02: src/gisnav/imagery/composite.py (z15 only; `build` national into the pack, `tile <MGRS>` into
+   data/work/bahamas/composite/), tests/test_composite.py (16), style fragment, layer `licence` in the schema and
+   pack-format.md. 17RRH, 17RPJ and 18RTQ rebuilt by the module are byte-identical to the pilot's z15 tiles.
 3. National build of imagery-composite into packs/bahamas. Acceptance: size within 0036's 260-650 MB range (about
    445); z15 screenshots in the viewer at Bimini, Marsh Harbour, Fresh Creek and one place in the Exumas and the
    Berry Islands (not piloted); look for seams, cloud and tile-edge source switches; full suite.
