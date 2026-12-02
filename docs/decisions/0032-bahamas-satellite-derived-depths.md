@@ -1,5 +1,5 @@
 # 0032 Bahamas: satellite-derived depths from Sentinel-2, calibrated with ICESat-2 (amends 0021, 0027)
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-02)
 Date: 2026-12-01
 
 ## Context
@@ -239,6 +239,12 @@ the median. Adopted: the routing model and gate, shoal-first overlaps, bands and
 coverage, 300-sample minimum, leak fix in the pooled check. Error by bottom type and known flats: done (above).
 
 Pack: see the manifest entry of `depth-sdb` and data/work/bahamas/sdb/layers-report.json for sizes.
+
+## Owner rulings (2026-12-02)
+"Yes to 0032", as it stands, with the three defaults put to the owner:
+- Truth filter: leave the 2018-12-27 passes in (track 1376 is not dropped); the verdicts stand as the rule gives them.
+- 17QQF, 18QUK, 18QTK, 18QTL (no ICESat-2 samples under 3 m): depths displayed, no routing.
+- One sea-surface datum per tile stays for now (steps up to 0.40 m at tile edges); a regional datum is not scheduled.
 
 ## Alternatives considered
 - Keep GEBCO only, contoured: no new data, but 450 m cells; against ICESat-2 it reads 0.7-0.8 m too shallow with a

@@ -1,5 +1,5 @@
 # 0035 Bahamas: a hard-bottom layer from the Allen Coral Atlas benthic map
-Status: PROPOSED
+Status: ACCEPTED with an amendment (owner, 2026-12-02)
 Date: 2026-12-02
 
 ## Context
@@ -39,6 +39,11 @@ the inner bank. Drawn as fills above the satellite depth bands, rock and seagras
    Atlas (2022), Benthic Map v2.0, (c) Allen Coral Atlas Partnership and Arizona State University, CC BY 4.0."
 4. Display only: the layer does not change routing. 0032 "Error by bottom type": on the shipped surface no bottom
    type's false-open rate passes 0.32 % (gate: 2 %).
+
+## Owner ruling (2026-12-02)
+"Yes in a manner that functions with the composite layer": the layer is accepted, and its style must read over the
+composite imagery layer of 0036 (as well as over imagery-s2 and the depth bands). The style is therefore chosen on
+screenshots over the composite; the cheap ENC check of "Consequences" still comes before the national build.
 
 ## Alternatives considered
 - All four classes as vector: 285-433 MB nationally, a third of the pack again, mostly seagrass.

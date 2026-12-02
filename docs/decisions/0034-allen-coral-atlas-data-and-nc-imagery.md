@@ -157,6 +157,14 @@ National size, scaled from the four tiles (26,331 km2 imaged) over the 119,223 k
 - Quality: q90 as the other layers (about 390 MB) or q75 (about 140 MB); the owner chooses.
 - Found on the way: imagery-s2 has a cloud and shadow at 25.20-25.24 N, 78.97-79.01 W (south of Bimini).
 
+## Owner ruling (2026-12-02): decision 2 amended
+Owner: "Option A ... Change rule 0034 to allow for use of planet in this way and run the pilot." Decision 2 now also
+allows the mosaic inside one composite imagery layer (0036): Sentinel-2 gives the colour and brightness everywhere,
+and the mosaic gives only detail finer than about 10 m where no sharper clean source has it. That layer carries the
+mosaic's licence (CC BY-NC-SA 4.0), its own attribution naming every source, and the non-commercial mark in the
+manifest; it stays an optional file. The free layers (imagery-s2, imagery-noaa, imagery-orbview3) are unchanged and
+keep no non-commercial term. The rest of 0034 stays PROPOSED.
+
 ## Alternatives considered
 - Keep 0022 as it is (no non-commercial imagery): then nothing sharper than 10 m exists for most of the Bahamas.
 - Mix the mosaic into the Sentinel-2 layer: the share-alike and non-commercial terms would then cover that layer too.
