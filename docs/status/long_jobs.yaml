@@ -38,5 +38,20 @@ jobs:
     kind: shell
     where: windows
     cmd: python -m gisnav build --region bahamas
+    env: {GISNAV_OPTIONAL_LAYERS: "imagery-s2,imagery-noaa,imagery-noaa-detail,imagery-orbview3,imagery-composite"}
     held: true
-    note: rebuild of an existing pack; finished steps are skipped (no --force)
+    note: rebuild of an existing pack; finished steps are skipped (no --force). Night 3 - reassembles with OSM hazards (992c569)
+
+  - id: compact:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav.imagery.compaction bahamas --workers 12
+    needs: [pack:bahamas]
+    note: decision 0041 PROPOSED (c0e4f03); originals kept in data/work/bahamas/compaction/original (--restore)
+
+  - id: bundle:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav bundle --region bahamas
+    needs: [compact:bahamas]
+    note: release volumes in packs/_dist; release-index and packs.json wait for the owner's upload (morning)
