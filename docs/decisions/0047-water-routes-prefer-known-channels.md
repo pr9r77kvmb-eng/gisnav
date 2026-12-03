@@ -22,8 +22,10 @@ Causes, measured on the built rasters (data/work, main's router e847255):
    (0027). So the 0-3 ft flats that touch a 30-40 m dredged channel overwrite its edge cells.
    - Grouper Creek channel and Tarpon Basin (DRGARE 2.1 m = 7 ft): 4-13 % of their cells read 0 ft and 3-18 % read
      3 ft.
-   - Result: the ICW from Blackwater Sound to Buttonwood Sound is closed even at 1 ft, and main finds no passage on
-     the Key Largo case at all.
+   - Result: with main's router (no least-shallow repairs) the ICW from Blackwater Sound to Buttonwood Sound is
+     closed even at 1 ft, and main finds no passage on the Key Largo case at all. With repairs (item 4 below) the old
+     raster routes it too (ablation, below), so this rule corrects the chart reading; it is not what restores the
+     passage.
    - Dusenbury Creek itself is charted 0-3 ft, so at 4 ft this ICW leg is red whatever the router does.
 2. The least-shallow fallback (0027 amendment 1) prices every cell below the slider at K = 20. Flats at 0 ft and the
    3 ft channel cost the same, so the route takes the shortest line over the flats.
@@ -50,11 +52,16 @@ Causes, measured on the built rasters (data/work, main's router e847255):
      - OSM seamark fairway (1) and dredged_area (14), from the 2026-11-29 extract;
      - the 8 NGA Pub. 147 positions from routes.csv, as labelled points only.
    - Attribution is set per region by assemble (channels.ATTRIBUTION; wording from 0046).
-2. Depth raster (amends 0027): a cell whose centre lies in a DRGARE takes the DRGARE's depth after the all-touched
-   area burn. Land, soundings and hazards still cap it afterwards. So a narrow dredged channel stays open at its
-   charted depth, and its banks stay as charted.
+2. Depth raster (amends 0027): a water cell whose centre lies in a DRGARE takes the DRGARE's depth after the
+   all-touched area burn. Land, soundings and hazards still cap it afterwards. So a narrow dredged channel stays open
+   at its charted depth, and its banks stay as charted. It never opens a cell the areas left land, drying or
+   uncovered (test); a first version did, and opened 1,169 such South Florida cells.
    - Only DRGARE: FAIRWY has no depth, and NCF project depths are design depths, not surveys.
-   - South Florida: the raster's tiles change by 204 bytes of compressed data in all.
+   - South Florida, cell by cell against the raster before: 164 of 15,127 z14 tiles change, 31,114 cells, all
+     deeper, none opened. Most are flats cells touching a dredged channel (0 ft -> 10 ft: 4,431; 3 ft -> 7 ft:
+     2,417).
+   - DRGARE depths are dredged depths at the survey; shoaling since is charted as soundings or obstructions, which
+     still cap the cell.
    - The Bahamas ENC raster has 1 DRGARE (Bimini, 10.6 m). It is not rebuilt here; see Consequences.
 3. Router channel term (viewer/waterrouting.js; amends 0039 and 0044).
    - The routing raster carries plane 4 in tiles near a channel (gisnav.channels routing, depth-channels.pmtiles):
@@ -92,6 +99,24 @@ Causes, measured on the built rasters (data/work, main's router e847255):
 | Bahamas (b) Cat Cay - Bimini light, east side (2 via points, as in 0044) | 38.64 km, 32.90 red | 38.62 km, 32.72 red |
 | Bahamas (c) Andros Town - Nicholls Town | 60.02 km, 2.18 red, hard 6.88 | 60.12 km, 2.12 red, hard 6.93 |
 
+Ablation at 4 ft (which change carries each owner case):
+| Variant | Key Largo | Miami - Florida Bay |
+|---|---|---|
+| Main router, old raster | no passage | no passage |
+| This router, old raster | 12.66 km, 6.29 red | no passage (fine search capped) |
+| This router, 0039 limits (no fallback repairs, coarse 500 k) | no passage | no passage |
+| This router, channel term off | 12.76 km, 6.28 red, across the flats | no passage |
+| This router (all of 0047) | 11.57 km, 6.51 red, 7.35 in channel | 132.3 km |
+So the fallback repairs restore the Key Largo passage, the channel term puts it in the channel, and Miami needs all
+three changes together.
+
+Miami - Florida Bay at other sliders: found at 4, 5 and 6 ft; still "no passage" at 1, 2, 3 and 8 ft. There the
+least-shallow fine search hits its 2 M cap in every corridor (Florida Bay is shallow for tens of kilometres). Main
+fails at every slider, so this is no regression, but the fix covers the owner's slider, not all sliders. With one
+via point in Blackwater Sound (-80.405, 25.175), the route is found at 1, 3, 8 and 12 ft, each leg in under 1.1 s.
+A real fix needs a cheaper least-shallow search on long shallow legs (for example a bounded-suboptimal weight in
+the fallback only); see Alternatives.
+
 The Miami - Florida Bay route goes outside rather than by the ICW. At 4 ft that is the least-shallow choice the
 0027 rule asks for: the ICW leg through Dusenbury Creek alone is 6.5 km red, and the Florida Bay end point is shallow
 for kilometres either way. With a via point in Blackwater Sound, the route takes the ICW (sf-jewfish-creek and the Key
@@ -110,14 +135,14 @@ Bench (0039 leg sets, WebKit, 4 / 6 / 12 ft, cold cache; "base" = this router wi
 limits, on the same raster; out/waterroute/bench-0047-*):
 | Set (legs) | Variant | Found | p50 / p95 / max s | Legs over 2 s | Channel share | Red km |
 |---|---|---|---|---|---|---|
-| South Florida channels (45) | 0047 | 45 | 0.29 / 2.46 / 3.66 | 5 | 23.7 % | 357.6 |
-| | base | 45 | 0.27 / 2.29 / 2.79 | 4 | 19.7 % | 362.1 |
-| South Florida places (108) | 0047 | 108 | 0.18 / 1.06 / 2.29 | 1 | 5.2 % | 749.1 |
-| | base | 108 | 0.18 / 0.82 / 1.57 | 0 | 4.0 % | 746.2 |
+| South Florida channels (45) | 0047 | 45 | 0.28 / 2.44 / 3.58 | 5 | 23.7 % | 357.6 |
+| | base | 45 | 0.27 / 2.31 / 2.77 | 4 | 19.7 % | 362.1 |
+| South Florida places (108) | 0047 | 108 | 0.18 / 1.02 / 2.28 | 1 | 5.2 % | 749.1 |
+| | base | 108 | 0.17 / 0.81 / 1.55 | 0 | 4.0 % | 746.2 |
 | Bahamas (45) | 0047 | 18 | 0.72 / 2.09 / 2.13 | 3 | 0.1 % | 192.2 |
 | | base | 18 | 0.68 / 2.00 / 2.07 | 3 | 0.1 % | 191.6 |
 
-0039 criteria: no leg lost (all sets); p95 at most max(3 s, base p95) (2.46, 1.06, 2.09 s); legs over 2 s at most base
+0039 criteria: no leg lost (all sets); p95 at most max(3 s, base p95) (2.44, 1.02, 2.09 s); legs over 2 s at most base
 + 2 (5 vs 4, 1 vs 0, 3 vs 3). All met. The 27 Bahamas legs not found are 200 km bank crossings that base does not find
 either.
 
@@ -132,10 +157,18 @@ either.
   routed it, but with 18.7 km red instead of 11.6.
 - Larger caps alone (coarse 2 M, fine 4 M): 12 more Bahamas bench legs found (200 km bank crossings), but the Bahamas
   p95 rose to 5.7 s.
+- A weighted heuristic in the fine least-shallow search only (bounded-suboptimal), for the Miami sliders that still
+  fail: not tried here; it trades red length for speed, as the coarse w = 4 trial did, and needs its own bench.
 - Gates as router lines (0046 kept them drawn only): here they are channel cells only where their segment already
   touches a charted channel, so they cannot open a false passage. They never open a cell.
 
 ## Consequences
+- Known limits of the channel term (independent review, 2026-12-03):
+  - It is a band, not a pull. Water 1-32 cells from a channel costs double and water beyond 64 cells costs single.
+    A route that does not enter a channel may therefore keep 300-560 m away from it rather than run alongside. On
+    the 108 South Florida place legs, total length rose 0.2 % (2,510 vs 2,504 km).
+  - Recommended tracks, OSM fairways and gates count as channel cells, so a track charted over a shoal draws the
+    least-shallow route onto it. The cost is bounded: the term never opens a cell.
 - Packs: South Florida needs a re-assemble (0.1.23 -> 0.1.24): tiles/channels.pmtiles, a new routing/depth.pmtiles
   with plane 4, and the style group. The Bahamas pack needs the same after the queued 0.1.15 (0045 and the 0044
   plane): 0.1.16, or 0.1.15 if this is merged before that build runs.

@@ -109,6 +109,28 @@ def test_narrow_dredged_channel_stays_open_at_its_depth(tmp_path):
     assert all(v in (seven, 1) for v in vals)                 # the rest stays charted 0 ft
 
 
+def test_dredged_area_never_opens_a_drying_cell(tmp_path):
+    """A drying depth area charted across part of a dredged channel (overlapping cells, or a band edge) keeps its
+    cells closed: the DRGARE rule deepens water cells only."""
+    lon0, lat0 = -80.2, 25.5
+    d = 0.02
+    cov = box(lon0 - d, lat0 - d, lon0 + d, lat0 + d)
+    ch = box(lon0, lat0 - 0.01, lon0 + 0.002, lat0 + 0.01)
+    dry = box(lon0 - 0.001, lat0 + 0.005, lon0 + 0.003, lat0 + 0.01)
+    p = tmp_path / "full.gpkg"
+    for k, g in {"m_covr": gpd.GeoDataFrame({"band": [5]}, geometry=[cov], crs=4326),
+                 "depare": gpd.GeoDataFrame({"drval1_m": [0.0, -0.5]}, geometry=[cov.difference(ch), dry], crs=4326),
+                 "drgare": gpd.GeoDataFrame({"drval1_m": [2.1]}, geometry=[ch], crs=4326)}.items():
+        pyogrio.write_dataframe(g, p, layer=k)
+    out = tmp_path / "d.pmtiles"
+    W.build(p, list(cov.bounds), out, log=lambda *_: None)
+    r = W.Raster(out)
+    wet, dried = r.cell(lon0 + 0.001, lat0 - 0.005)[0], r.cell(lon0 + 0.001, lat0 + 0.0075)[0]
+    r.close()
+    assert wet == W.enc_ft(7)
+    assert dried == W.LAND
+
+
 # ---------------------------------------------------------------- routing raster and shipping
 
 def _depth_archive(path, tiles):
@@ -163,8 +185,17 @@ def test_routing_build_adds_plane_4_near_channels_and_ship_takes_it(tmp_path, mo
     schema = json.loads((paths.REPO / "schemas" / "manifest.schema.json").read_text(encoding="utf-8"))
     import jsonschema
     jsonschema.validate({"depth": e}, schema["properties"]["routing"])
+    gp = CH.workdir(region) / "channels.gpkg"
+    t = out.stat().st_mtime
+    os.utime(gp, (t + 10, t + 10))                           # a rebuilt channel layer: the plane is stale
+    with pytest.warns(UserWarning, match="stale"):
+        e = W.ship(region, pack)
+    assert "channels" not in e and (pack / W.PACK_PATH).read_bytes() == (wd / "depth.pmtiles").read_bytes()
+    os.utime(gp, (t - 10, t - 10))
+    assert W.ship(region, pack)["channels"] == W.CHANNEL_NOTE
     _depth_archive(wd / "depth.pmtiles", tiles)              # a rebuilt depth raster: the channel raster is stale
-    e = W.ship(region, pack)
+    with pytest.warns(UserWarning, match="stale"):
+        e = W.ship(region, pack)
     assert "channels" not in e and (pack / W.PACK_PATH).read_bytes() == (wd / "depth.pmtiles").read_bytes()
 
 

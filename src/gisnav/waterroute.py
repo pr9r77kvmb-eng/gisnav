@@ -192,11 +192,12 @@ def render_tile(inp: dict, x: int, y: int, z: int = Z_FINE) -> tuple[np.ndarray,
     if a is not None:
         m = a >= 0
         dep[m] = a[m]
-    # Dredged channels (decision 0047): a cell whose centre lies in a DRGARE takes its depth, so the shoal banks that
-    # touch a narrow channel do not close it; land, soundings and hazards below still cap it.
+    # Dredged channels (decision 0047): a water cell whose centre lies in a DRGARE takes its depth, so the shoal banks
+    # that touch a narrow channel do not close it. It never opens a cell the areas left land, drying or uncovered;
+    # land, soundings and hazards below still cap it.
     dg = _burn(inp["drgare"], b, tr, (n, n), all_touched=False) if "drgare" in inp and len(inp["drgare"]) else None
     if dg is not None:
-        m = (dg > LAND) & (dep != NODATA)
+        m = (dg > LAND) & (dep > LAND) & (dep != NODATA)
         dep[m] = dg[m]
     ld = _burn(inp["land"], b, tr, (n, n), value_col=None)
     if ld is not None:
@@ -388,13 +389,20 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
     if bottom:
         raster = with_bottom
     # Channels (decision 0047): gisnav.channels routing adds plane 4 to that raster; it wins while it is newer than
-    # it and was built from it.
+    # that raster and than the channel layer, and was built from that raster. A stale one is skipped with a warning.
     with_ch = raster.with_name("depth-channels.pmtiles")
     ch_rep = with_ch.with_name("depth-channels-report.json")
+    ch_gpkg = paths.work(region_id, "channels") / "channels.gpkg"
     chan = (with_ch.exists() and ch_rep.exists() and with_ch.stat().st_mtime >= raster.stat().st_mtime
+            and (not ch_gpkg.exists() or with_ch.stat().st_mtime >= ch_gpkg.stat().st_mtime)
             and json.loads(ch_rep.read_text(encoding="utf-8")).get("source") == raster.name)
     if chan:
         raster = with_ch
+    elif with_ch.exists():
+        import warnings
+        warnings.warn(f"{with_ch} is stale (older than {raster.name} or channels.gpkg, or built from another "
+                      f"raster): shipping without channels; rerun python -m gisnav.channels routing --region "
+                      f"{region_id}", stacklevel=2)
     if not dst.exists() or dst.read_bytes() != raster.read_bytes():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(raster, dst)

@@ -70,6 +70,7 @@ def test_owner_miami_key_largo_finds_a_passage(sf_cases):
     assert a["found"]
     straight = 109.0
     assert a["km"] < 1.3 * straight
+    assert a["shallow_km"] < 15            # 11.6 km red as built: Biscayne Bay and the Florida Bay end
     assert max(a["ms"]) < 3000
 
 
