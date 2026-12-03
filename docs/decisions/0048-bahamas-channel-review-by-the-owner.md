@@ -101,6 +101,10 @@ import).
 - Q3 The owner's least depth: attribute only. Recommended: keep; under the published-depths rule it may later fill
   only where no published figure exists.
 
+## Owner answers
+- Q1 (2026-12-03, chat): "Push, keep AIS lines". The candidates file ships with the 4 AIS 2023 (bench)
+  lines.
+
 ## Alternatives considered
 - geojson.io, uMap, the iD editor: online only, no pack imagery or satellite depths offline; uMap needs hosting or an
   account; iD publishes to OSM.
