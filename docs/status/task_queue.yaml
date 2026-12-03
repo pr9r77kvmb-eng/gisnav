@@ -173,11 +173,16 @@ tasks:
   grade: screening
   needs: []
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 180
   max_budget_usd: 25
+  branch: task/phase5-decision
+  session_id: 7f38f8e1-b3dd-40e9-b714-36d5db24c402
+  cost_usd: 9.0951
+  permission_denials: []
+  last_result: 'done: success, 72 turns'
 - id: waterroute-channels
   title: 'Water routing: follow channels and troughs; better long legs (0039 PROPOSED)'
   type: task
