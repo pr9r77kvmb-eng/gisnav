@@ -1,6 +1,9 @@
 # 0038 Google, Esri and Bing imagery: never a source or a check for the packs; the OpenStreetMap route (adds to 0022)
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-02)
 Date: 2026-12-02
+
+## Owner ruling (2026-12-02)
+Accepted as proposed.
 
 ## Context
 Owner, 2026-12-02: may Google Maps be used to validate, not train, the high-risk features the Bahamas pack infers

@@ -17,7 +17,7 @@ accepted that layer (0036).
   0036, EOX look, 0034 corrections), and the commit that carries this file (0036 accepted).
 - Tests: fast 360 passed, 3 skipped (after 3c8741b). Full suite: 421 passed, 3 skipped (20 min, after 6bb4a19).
 - Pack `packs/bahamas` 0.1.11, 1,675.5 MB, with imagery-composite. Not bundled, not released.
-- Decisions: 0032 ACCEPTED (owner rulings in it), 0033 ACCEPTED, 0034 ACCEPTED (decision 2 amended by the owner;
+- Decisions: 0032 ACCEPTED (owner rulings in it), 0033 ACCEPTED, 0034 ACCEPTED, 0038 ACCEPTED (decision 2 amended by the owner;
   imagery-planet-nc superseded by 0036), 0035 ACCEPTED with an amendment, 0036 ACCEPTED (z15 only).
 
 ### Composite pilot (details and numbers in 0036)
@@ -70,7 +70,7 @@ accepted that layer (0036).
    notes state the non-commercial term of imagery-composite.
 6. iPhone check by the owner (after task 3): the composite at z15, depth-sdb-hd at z14-16, a route across the Exuma
    bank and one inside Andros.
-7. 0038 (PROPOSED): owner ruling first. If accepted, an OSM hazards source in the marine group (seamark:type=wreck
+7. 0038 (ACCEPTED 2026-12-02): an OSM hazards source in the marine group (seamark:type=wreck
    and rock, natural=reef; ENC first where both exist; source entry, attribution, tests); then the owner maps the
    high-risk places in OSM by hand.
 Optional, low priority: measure the reference_pan order change (orbview3) over the OrbView-3 scenes; a blind check
