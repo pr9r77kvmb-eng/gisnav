@@ -36,28 +36,29 @@ tasks:
   permission_denials: []
   last_result: 'done: success, 8 turns'
 - id: viewer-app-update
-  title: 'Viewer: update the Home Screen app in place (Storage > Check for app update), packs kept, offline kept'
+  title: 'Viewer: update the Home Screen app in place (Storage > Check for app update), packs kept, offline
+    kept'
   type: task
   brief:
-    goal: 'Owner, 2026-12-02: to get the latest viewer on the iPhone today they delete the Home Screen icon,
-      reopen the page in Safari, add it to the Home Screen again and download every pack again. Make the
-      installed app update itself in place, KEEPING OFFLINE USE AND THE STORED PACKS (OPFS, tracks, settings).
-      (1) Find why the existing update path (sw.js versioned shell, BUILD stamp, swReg.waiting banner in
-      renderShellUpdate, app.js ~l. 860 and ~l. 956) does not reach the owner on iOS standalone: e.g. sw.js
-      cached by HTTP (register with updateViaCache "none"), no reg.update() on launch/visibilitychange, the
-      banner shown only when Storage is open at install time, cache-first navigation. (2) Add under the
-      Storage menu a "Check for app update" button: online, it calls reg.update(), shows progress, then
-      "Update now" (skipWaiting, reload); offline or when nothing is new, it says so and changes nothing.
-      Also check on launch and when the app returns to the foreground, and show the banner wherever the
-      user is (not only in Storage). (3) Next to it, "Update all packs": compare stored packs with packs.json
-      (fetched no-store) and fetch changed files only (packio.checkUpdate path), never deleting a pack
-      before its replacement is complete. (4) Ask for persistent storage (navigator.storage.persist) if not
-      already. Tests (tests/test_viewer.py patterns, Playwright, chromium and webkit where they run): serve
-      shell v1, install the fixture pack into device storage, change BUILD, press Check for app update,
-      confirm the new BUILD controls the page, the pack is still listed and opens, and an offline reload
-      still shows the map (offline_check). Run python scripts/stamp_sw.py. In your last lines say whether
-      the app now on the owner''s phone can pick this version up without reinstalling, and if not, the one
-      last reinstall step.'
+    goal: 'Owner, 2026-12-02: to get the latest viewer on the iPhone today they delete the Home Screen
+      icon, reopen the page in Safari, add it to the Home Screen again and download every pack again.
+      Make the installed app update itself in place, KEEPING OFFLINE USE AND THE STORED PACKS (OPFS, tracks,
+      settings). (1) Find why the existing update path (sw.js versioned shell, BUILD stamp, swReg.waiting
+      banner in renderShellUpdate, app.js ~l. 860 and ~l. 956) does not reach the owner on iOS standalone:
+      e.g. sw.js cached by HTTP (register with updateViaCache "none"), no reg.update() on launch/visibilitychange,
+      the banner shown only when Storage is open at install time, cache-first navigation. (2) Add under
+      the Storage menu a "Check for app update" button: online, it calls reg.update(), shows progress,
+      then "Update now" (skipWaiting, reload); offline or when nothing is new, it says so and changes
+      nothing. Also check on launch and when the app returns to the foreground, and show the banner wherever
+      the user is (not only in Storage). (3) Next to it, "Update all packs": compare stored packs with
+      packs.json (fetched no-store) and fetch changed files only (packio.checkUpdate path), never deleting
+      a pack before its replacement is complete. (4) Ask for persistent storage (navigator.storage.persist)
+      if not already. Tests (tests/test_viewer.py patterns, Playwright, chromium and webkit where they
+      run): serve shell v1, install the fixture pack into device storage, change BUILD, press Check for
+      app update, confirm the new BUILD controls the page, the pack is still listed and opens, and an
+      offline reload still shows the map (offline_check). Run python scripts/stamp_sw.py. In your last
+      lines say whether the app now on the owner''s phone can pick this version up without reinstalling,
+      and if not, the one last reinstall step.'
     inputs: src/gisnav/viewer/sw.js, app.js, store.js, packio.js, index.html; scripts/stamp_sw.py; tests/test_viewer.py;
       docs/decisions/0011* (shell versioning), 0031* (Get packs online)
     may_write: src/gisnav/viewer/, tests/test_viewer*.py, docs/iphone-setup.md, docs/decisions/0042-*.md,
@@ -68,21 +69,26 @@ tasks:
   grade: screening
   needs: []
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q tests/test_viewer.py
   max_minutes: 150
   max_budget_usd: 20
+  branch: task/viewer-app-update
+  session_id: 6f811611-d8f8-48cc-a545-15942ffd9ecc
+  cost_usd: 3.2713
+  permission_denials: []
+  last_result: 'done: success, 38 turns'
 - id: bahamas-osm-hazards
   title: OSM hazards source in the marine group (0038 decision 3), Bahamas first
   type: task
   brief:
-    goal: 'Task 1 of docs/handoffs/2026-12-02-bahamas-sdb.md: read seamark:type=wreck and rock and
-      natural=reef from the Geofabrik extract already on disk into the marine group''s hazards, ENC first
-      where both exist (dedupe by distance, stated and tested), own source entry (ODbL attribution), tests.
-      Rebuild only the bahamas marine step into data/work/bahamas (allowed tonight); do not assemble or
-      bundle the pack (a long job does). Take a z14 screenshot at a place with OSM seamarks
-      (scripts/screenshots.py) into docs/screenshots/.'
+    goal: 'Task 1 of docs/handoffs/2026-12-02-bahamas-sdb.md: read seamark:type=wreck and rock and natural=reef
+      from the Geofabrik extract already on disk into the marine group''s hazards, ENC first where both
+      exist (dedupe by distance, stated and tested), own source entry (ODbL attribution), tests. Rebuild
+      only the bahamas marine step into data/work/bahamas (allowed tonight); do not assemble or bundle
+      the pack (a long job does). Take a z14 screenshot at a place with OSM seamarks (scripts/screenshots.py)
+      into docs/screenshots/.'
     inputs: docs/handoffs/2026-12-02-bahamas-sdb.md; docs/decisions/0038*; src/gisnav/marine/; src/gisnav/bottom.py
       (pattern for a standalone layer with a manifest part)
     may_write: src/gisnav/marine/, src/gisnav/style/fragments/marine.json, docs/sources/osm-seamarks.md,
@@ -103,25 +109,26 @@ tasks:
   type: task
   brief:
     goal: 'The owner wants the Bahamas pack (packs/bahamas 0.1.13, 1,704 MB, 11 layers) at high detail
-      yet compact. Measure bytes per layer and per zoom; find redundancy (imagery layers that the
-      composite fully covers at the same zooms, uniform or duplicate tiles, zooms beyond source
-      resolution, WebP/PNG settings, vector simplification and attribute bloat). Pilot each option on a
-      sample of real tiles and set the pass criterion from the pilot (default: mean SSIM >= 0.97 and no
-      tile below 0.90 on 300 sampled raster tiles; vector: same features at z14 after simplification).
-      Implement the options that pass as pipeline settings for the bahamas region (no other region''s
-      output changes; tests prove it). Write the before/after table into docs/bahamas-compaction-bench.md.
-      Do not reassemble the pack yourself; end with the exact build command for the long job in your last
-      lines. Decisions are PROPOSED (0041 if one is needed).'
+      yet compact. Measure bytes per layer and per zoom; find redundancy (imagery layers that the composite
+      fully covers at the same zooms, uniform or duplicate tiles, zooms beyond source resolution, WebP/PNG
+      settings, vector simplification and attribute bloat). Pilot each option on a sample of real tiles
+      and set the pass criterion from the pilot (default: mean SSIM >= 0.97 and no tile below 0.90 on
+      300 sampled raster tiles; vector: same features at z14 after simplification). Implement the options
+      that pass as pipeline settings for the bahamas region (no other region''s output changes; tests
+      prove it). Write the before/after table into docs/bahamas-compaction-bench.md. Do not reassemble
+      the pack yourself; end with the exact build command for the long job in your last lines. Decisions
+      are PROPOSED (0041 if one is needed).'
     inputs: docs/bahamas-compaction-bench.md; docs/pack-format.md; src/gisnav/assemble.py; src/gisnav/imagery/;
       packs/bahamas (read only)
     may_write: src/gisnav/assemble.py, src/gisnav/imagery/, src/gisnav/sdb/, src/gisnav/bottom.py, regions/regions.yaml,
-      scripts/compaction_*.py, tests/test_compaction*.py, docs/bahamas-compaction-bench.md,
-      docs/decisions/0041-*.md, docs/decisions/INDEX.md, out/compaction/
+      scripts/compaction_*.py, tests/test_compaction*.py, docs/bahamas-compaction-bench.md, docs/decisions/0041-*.md,
+      docs/decisions/INDEX.md, out/compaction/
     must_not_read: packs/_dist
   model: opus
   effort: high
   grade: screening
-  needs: [bahamas-osm-hazards]
+  needs:
+  - bahamas-osm-hazards
   blocked_by_owner: []
   status: pending
   attempts: 0
@@ -136,14 +143,14 @@ tasks:
       owner expects a v1 pack that internalizes every learning of phases 1-4 and the Bahamas work. (1)
       Write docs/phase5-lessons.md: a checklist of every rule learned (decisions 0001-0038, docs/*.md
       reports, the 0030 tiling fix, masks, imagery, routing, tides, size) with how salish-cascades meets
-      each. (2) Research and options (source-finder subagent) for: coastal mask for a US region with
-      Canadian waters cut or covered; Canadian depths (CHS NONNA-10/100 open data, ENC coverage); BC
-      vegetation outside CONUS; WA NWI geodatabase size; 3DEP, NAIP, NHD, OSM extracts; imagery. Every
-      download size checked against the budget guard. (3) Decision 0040 PROPOSED with the choices and pass
-      criteria to be fixed after the pilot. (4) Add the region to regions/regions.yaml (box -124.8 46.7
-      -120.6 49.0) and long-job specs to docs/status/long_jobs.yaml for the downloads/fetch steps
-      (held: false only for downloads under 20 GB each and 100 GB total; anything over: held: true and
-      say so). Red-team the decision (red-team-reviewer subagent) before ending.'
+      each. (2) Research and options (source-finder subagent) for: coastal mask for a US region with Canadian
+      waters cut or covered; Canadian depths (CHS NONNA-10/100 open data, ENC coverage); BC vegetation
+      outside CONUS; WA NWI geodatabase size; 3DEP, NAIP, NHD, OSM extracts; imagery. Every download size
+      checked against the budget guard. (3) Decision 0040 PROPOSED with the choices and pass criteria
+      to be fixed after the pilot. (4) Add the region to regions/regions.yaml (box -124.8 46.7 -120.6
+      49.0) and long-job specs to docs/status/long_jobs.yaml for the downloads/fetch steps (held: false
+      only for downloads under 20 GB each and 100 GB total; anything over: held: true and say so). Red-team
+      the decision (red-team-reviewer subagent) before ending.'
     inputs: docs/archive/handoffs/handoff-phase5.md; docs/phase3-options.md; docs/decisions/; regions/regions.yaml;
       src/gisnav/regions.py; src/gisnav/fetch.py
     may_write: docs/phase5-lessons.md, docs/decisions/0040-*.md, docs/decisions/INDEX.md, docs/sources/,
@@ -165,13 +172,13 @@ tasks:
   brief:
     goal: 'The owner wants routes that follow channels and troughs and stay faithful between two distant
       points. Today (docs/water-routing-pilot.md, src/gisnav/viewer/waterrouting.js, src/gisnav/waterroute.py)
-      the search treats every passable cell alike and long legs fall back to a full window. Pilot, in the
-      viewer search: (a) a depth-aware cost (cells near the slider minimum cost more, deep water less;
+      the search treats every passable cell alike and long legs fall back to a full window. Pilot, in
+      the viewer search: (a) a depth-aware cost (cells near the slider minimum cost more, deep water less;
       distance to the nearest non-passable cell as a centre-line term), (b) corridor widening in steps
       instead of the full-window fallback, (c) line-of-sight smoothing that never cuts a non-passable
       cell. Measure on south-florida and bahamas legs: share of route inside charted fairways / recommended
-      tracks / dredged areas (FAIRWY, RECTRC, NAVLNE, DRGARE from marine-full.gpkg), minimum clearance to
-      the shoal edge, length vs the current route, and time in the Playwright bench (2 s per leg limit).
+      tracks / dredged areas (FAIRWY, RECTRC, NAVLNE, DRGARE from marine-full.gpkg), minimum clearance
+      to the shoal edge, length vs the current route, and time in the Playwright bench (2 s per leg limit).
       Set pass criteria after the pilot, then implement and test. Run python scripts/stamp_sw.py after
       the viewer change. Write decision 0039 (PROPOSED) with options, criteria and results.'
     inputs: docs/water-routing-pilot.md; docs/decisions/0027*; src/gisnav/viewer/waterrouting.js; src/gisnav/waterroute.py;
@@ -193,8 +200,8 @@ tasks:
   title: 'Owner item 1: land layer tiling loss check, and the 0030 fix if it loses parts'
   type: task
   brief:
-    goal: 'Owner item 1 (docs/status/owner_queue.yaml), default taken by the owner on 2026-12-02: run a
-      coverage test like the one in 0030 on the land layer (OSM land cover) of two built packs; if it
+    goal: 'Owner item 1 (docs/status/owner_queue.yaml), default taken by the owner on 2026-12-02: run
+      a coverage test like the one in 0030 on the land layer (OSM land cover) of two built packs; if it
       shows a loss, apply the same fix (orient polygons, BUFFER 0 for fills) with tests. No pack rebuild.
       Report figures in your last lines.'
     inputs: docs/decisions/0030*; src/gisnav/land/; src/gisnav/vegetation/ (the fix)
@@ -224,7 +231,8 @@ tasks:
   model: sonnet
   effort: high
   grade: screening
-  needs: [bahamas-osm-hazards]
+  needs:
+  - bahamas-osm-hazards
   blocked_by_owner: []
   status: pending
   attempts: 0
@@ -235,10 +243,10 @@ tasks:
   title: 'Owner item 5: measure what dropping playa/intermittent lakes saves'
   type: task
   brief:
-    goal: 'Owner item 5, default taken 2026-12-02: measure the km2 of NHD lakes with ftype playa or
-      intermittent in canyon-country and the imagery MB they cost; check greater-yellowstone''s lake list
-      is unchanged by the rule. If it saves more than 50 MB, implement the filter with tests (no rebuild;
-      the conductor queues it). Report figures in your last lines.'
+    goal: 'Owner item 5, default taken 2026-12-02: measure the km2 of NHD lakes with ftype playa or intermittent
+      in canyon-country and the imagery MB they cost; check greater-yellowstone''s lake list is unchanged
+      by the rule. If it saves more than 50 MB, implement the filter with tests (no rebuild; the conductor
+      queues it). Report figures in your last lines.'
     inputs: src/gisnav/inland/; src/gisnav/config/inland.yaml; data/work/canyon-country (read only)
     may_write: src/gisnav/inland/, src/gisnav/config/inland.yaml, tests/test_inland*.py, scripts/playa_measure.py,
       out/playa/
