@@ -486,11 +486,16 @@ tasks:
   needs:
   - nav-channels-research
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 240
   max_budget_usd: 30
+  branch: task/bahamas-channel-review
+  session_id: 14d24098-0a4d-477d-85fe-9f3c92cb1766
+  cost_usd: 10.5331
+  permission_denials: []
+  last_result: 'done: success, 10 turns'
 - id: bahamas-depth-confidence
   title: 'Depth you can read: wide chart bands and SDB gaps read as 0 ft; show depth with its confidence;
     owner observations as ground truth'
