@@ -90,36 +90,6 @@ tasks:
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 180
   max_budget_usd: 25
-- id: waterroute-channels
-  title: 'Water routing: follow channels and troughs; better long legs (0039 PROPOSED)'
-  type: task
-  brief:
-    goal: 'The owner wants routes that follow channels and troughs and stay faithful between two distant
-      points. Today (docs/water-routing-pilot.md, src/gisnav/viewer/waterrouting.js, src/gisnav/waterroute.py)
-      the search treats every passable cell alike and long legs fall back to a full window. Pilot, in the
-      viewer search: (a) a depth-aware cost (cells near the slider minimum cost more, deep water less;
-      distance to the nearest non-passable cell as a centre-line term), (b) corridor widening in steps
-      instead of the full-window fallback, (c) line-of-sight smoothing that never cuts a non-passable
-      cell. Measure on south-florida and bahamas legs: share of route inside charted fairways / recommended
-      tracks / dredged areas (FAIRWY, RECTRC, NAVLNE, DRGARE from marine-full.gpkg), minimum clearance to
-      the shoal edge, length vs the current route, and time in the Playwright bench (2 s per leg limit).
-      Set pass criteria after the pilot, then implement and test. Run python scripts/stamp_sw.py after
-      the viewer change. Write decision 0039 (PROPOSED) with options, criteria and results.'
-    inputs: docs/water-routing-pilot.md; docs/decisions/0027*; src/gisnav/viewer/waterrouting.js; src/gisnav/waterroute.py;
-      scripts/waterroute_bench/
-    may_write: src/gisnav/viewer/, src/gisnav/waterroute.py, scripts/waterroute_bench/, tests/test_waterroute*.py,
-      docs/water-routing-pilot.md, docs/decisions/0039-*.md, docs/decisions/INDEX.md, out/waterroute/
-    must_not_read: packs/_dist
-  model: opus
-  effort: high
-  grade: screening
-  needs: []
-  blocked_by_owner: []
-  status: pending
-  attempts: 0
-  acceptance: python -m pytest -q -m "not slow"
-  max_minutes: 180
-  max_budget_usd: 25
 - id: phase5-decision
   title: 'Phase 5 salish-cascades: options, PROPOSED decision 0040, lessons checklist, download jobs'
   type: task
@@ -140,6 +110,36 @@ tasks:
       src/gisnav/regions.py; src/gisnav/fetch.py
     may_write: docs/phase5-lessons.md, docs/decisions/0040-*.md, docs/decisions/INDEX.md, docs/sources/,
       regions/regions.yaml, regions/salish-cascades*.geojson, docs/status/long_jobs.yaml, tests/test_regions*.py
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 180
+  max_budget_usd: 25
+- id: waterroute-channels
+  title: 'Water routing: follow channels and troughs; better long legs (0039 PROPOSED)'
+  type: task
+  brief:
+    goal: 'The owner wants routes that follow channels and troughs and stay faithful between two distant
+      points. Today (docs/water-routing-pilot.md, src/gisnav/viewer/waterrouting.js, src/gisnav/waterroute.py)
+      the search treats every passable cell alike and long legs fall back to a full window. Pilot, in the
+      viewer search: (a) a depth-aware cost (cells near the slider minimum cost more, deep water less;
+      distance to the nearest non-passable cell as a centre-line term), (b) corridor widening in steps
+      instead of the full-window fallback, (c) line-of-sight smoothing that never cuts a non-passable
+      cell. Measure on south-florida and bahamas legs: share of route inside charted fairways / recommended
+      tracks / dredged areas (FAIRWY, RECTRC, NAVLNE, DRGARE from marine-full.gpkg), minimum clearance to
+      the shoal edge, length vs the current route, and time in the Playwright bench (2 s per leg limit).
+      Set pass criteria after the pilot, then implement and test. Run python scripts/stamp_sw.py after
+      the viewer change. Write decision 0039 (PROPOSED) with options, criteria and results.'
+    inputs: docs/water-routing-pilot.md; docs/decisions/0027*; src/gisnav/viewer/waterrouting.js; src/gisnav/waterroute.py;
+      scripts/waterroute_bench/
+    may_write: src/gisnav/viewer/, src/gisnav/waterroute.py, scripts/waterroute_bench/, tests/test_waterroute*.py,
+      docs/water-routing-pilot.md, docs/decisions/0039-*.md, docs/decisions/INDEX.md, out/waterroute/
     must_not_read: packs/_dist
   model: opus
   effort: high
