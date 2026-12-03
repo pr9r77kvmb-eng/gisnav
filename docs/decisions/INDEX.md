@@ -49,3 +49,4 @@
 | 0045 | [Bahamas imagery: 800 m seaward past the 18 m line, every bank edge (amends 0021)](0045-bahamas-imagery-shelf-margin.md) | PROPOSED | 2026-12-03 |
 | 0046 | [Channels layer and a router preference for known channels; US official sources, Bahamas open sources only](0046-channels-layer-and-route-preference.md) | PROPOSED | 2026-12-03 |
 | 0047 | [Water routes prefer known channels; Channels layer in the Boating preset (builds 0046; amends 0027, 0039)](0047-water-routes-prefer-known-channels.md) | PROPOSED | 2026-12-03 |
+| 0048 | [Bahamas channels from the owner's own knowledge: candidates from free data, a review mode on the phone, an importer (builds 0046 Q6, 0047)](0048-bahamas-channel-review-by-the-owner.md) | PROPOSED | 2026-12-03 |

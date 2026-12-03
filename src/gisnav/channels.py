@@ -16,7 +16,11 @@ name, depth_m / depth_ft (charted or project depth; null where none), source and
   Bahamas: the ENC kinds above where the Bimini / Cay Sal cells have them (official); OSM seamark:type fairway,
     dredged_area, recommended_track, navigation_line (kinds osm-fairway, osm-dredged, osm-track, osm-navline;
     community, ODbL); data/raw/bahamas-routes/routes.csv positions as labelled points (kind position, low
-    confidence; drawn only, never routed).
+    confidence; drawn only, never routed); the owner's own lines and waypoints from the review page
+    (curated/bahamas-channels-owner.geojson, decision 0048): owner-channel (routed like a track), owner-caution
+    (drawn dashed, never routed), owner-waypoint (drawn); source owner, confidence owner. OSM and ENC features the
+    owner judged there carry owner_review = confirmed / rejected / superseded; a rejected or superseded OSM feature is not routed
+    (an ENC feature is: published charts win).
 
 Routing plane (decision 0047): the routing raster (gisnav-depth-v1, waterroute.py) gains plane 4 in tiles near a
 channel, on the same z14 / z11 grid. Channel cells for routing = every polygon kind, plus TRACK_M either side of
@@ -54,7 +58,8 @@ ROUTING_RASTER = "depth-channels.pmtiles"
 ROUTES_CSV = paths.DATA / "raw" / "bahamas-routes" / "routes.csv"
 NCF = paths.DATA / "raw" / "usace-ncf"
 POLY_KINDS = ("ncf", "fairway", "dredged", "osm-fairway", "osm-dredged")
-LINE_KINDS = ("track", "navline", "osm-track", "osm-navline")
+LINE_KINDS = ("track", "navline", "osm-track", "osm-navline", "owner-channel")
+OWNER_KINDS = ("owner-channel", "owner-caution", "owner-waypoint")
 OSM_KIND = {"fairway": "osm-fairway", "dredged_area": "osm-dredged", "recommended_track": "osm-track",
             "navigation_line": "osm-navline"}
 SOURCES = {
@@ -69,6 +74,9 @@ SOURCES = {
                    "url": "https://msi.nga.mil/Publications/SDEnroute",
                    "licence": "US Government work, no copyright claimed under Title 17 U.S.C.",
                    "edition": "15th ed. 2015", "edition_date": "2015", "retrieved": "2026-12-03"},
+    "owner": {"id": "owner", "name": "The owner's own channel lines and waypoints (review page, decision 0048)",
+              "url": "curated/bahamas-channels-owner.geojson", "licence": "the owner's own work",
+              "edition": "owner review imports", "edition_date": None, "retrieved": None},
 }
 ATTRIBUTION = {
     "south-florida": "Channels: U.S. Army Corps of Engineers National Channel Framework; NOAA Office of Coast Survey ENC",
@@ -234,6 +242,49 @@ def position_rows(bbox) -> list[dict]:
     return rows
 
 
+def owner_rows(bbox, owner: dict | None = None) -> tuple[list[dict], str | None]:
+    """The owner's lines and waypoints (curated/bahamas-channels-owner.geojson), and the date of the last import."""
+    import shapely
+    from . import channel_review as CR
+    owner = owner if owner is not None else CR.load_owner()
+    box = shapely.box(*bbox)
+    rows = []
+    for f in owner["features"]:
+        p = f["properties"]
+        if p.get("kind") not in OWNER_KINDS or not f.get("geometry"):
+            continue
+        g = shapely.geometry.shape(f["geometry"])
+        if not g.intersects(box):
+            continue
+        r = _row(p["kind"], p.get("name"), p.get("depth_m"), "owner", "owner", g)
+        r["note"] = p.get("note")
+        r["owner_id"] = p["id"]
+        rows.append(r)
+    dates = [i.get("imported") for i in owner.get("imports", []) if i.get("imported")]
+    return rows, (max(dates) if dates else None)
+
+
+def mark_owner_review(rows: list[dict], owner: dict | None = None) -> int:
+    """owner_review = confirmed / rejected / superseded on the OSM and ENC rows the owner judged on the review page (ids from
+    channel_review.geom_key). Returns how many rows were marked."""
+    from . import channel_review as CR
+    owner = owner if owner is not None else CR.load_owner()
+    verdict = {c["candidate_id"]: "confirmed" for c in owner.get("confirmed_candidates", [])}
+    verdict.update({c["candidate_id"]: "rejected" for c in owner.get("rejected_candidates", [])})
+    # an OSM / ENC line the owner redrew or turned into a caution line: the owner's copy replaces it
+    verdict.update({f["properties"]["from_candidate"]: "superseded" for f in owner.get("features", [])
+                    if str(f["properties"].get("from_candidate") or "").startswith(("osm-", "enc-"))})
+    n = 0
+    for r in rows:
+        if r["source"] not in ("osm-seamarks", "noaa-enc") or r["kind"] == "gate":
+            continue
+        k = CR.geom_key("osm" if r["source"] == "osm-seamarks" else "enc", r["geometry"])
+        if k in verdict:
+            r["owner_review"] = verdict[k]
+            n += 1
+    return n
+
+
 def collect(region_id: str, bbox) -> tuple["object", dict]:
     """(GeoDataFrame EPSG:4326, report) of every channel feature in bbox."""
     import geopandas as gpd
@@ -243,14 +294,24 @@ def collect(region_id: str, bbox) -> tuple["object", dict]:
     if region_id == "bahamas":
         o, osm_ed = osm_rows(region_id, bbox)
         rows += o
-    routed = [r["geometry"] for r in rows if r["kind"] in POLY_KINDS + LINE_KINDS]
+    owner_date = None
+    if region_id == "bahamas":
+        o, owner_date = owner_rows(bbox)
+        rows += o
+        mark_owner_review(rows)
+    # gates are ENC marks across charted or OSM channels only, not across the owner's lines or what the owner rejected
+    routed = [r["geometry"] for r in rows if r["kind"] in POLY_KINDS + LINE_KINDS and r["source"] != "owner"
+              and r.get("owner_review") not in ("rejected", "superseded")]
     rows += gate_rows(full, bbox, routed)
     if region_id == "bahamas":
         rows += position_rows(bbox)
     g = gpd.GeoDataFrame(rows, geometry="geometry", crs=4326) if rows else gpd.GeoDataFrame(
         {k: [] for k in ("kind", "name", "depth_m", "depth_ft", "source", "confidence")}, geometry=[], crs=4326)
     rep = {"features": int(len(g)), "by_kind": {k: int(v) for k, v in g["kind"].value_counts().items()},
-           "by_source": {k: int(v) for k, v in g["source"].value_counts().items()}, "osm_edition": osm_ed}
+           "by_source": {k: int(v) for k, v in g["source"].value_counts().items()}, "osm_edition": osm_ed,
+           "owner_edition": owner_date}
+    if "owner_review" in g:
+        rep["owner_review"] = {k: int(v) for k, v in g["owner_review"].value_counts().items()}
     return g, rep
 
 
@@ -271,6 +332,8 @@ def source_entries(rep: dict, osm_ed: str | None) -> list[dict]:
         e = dict(SOURCES[s])
         if s == "osm-seamarks" and osm_ed:
             e["edition_date"] = osm_ed
+        if s == "owner":
+            e["edition_date"] = e["retrieved"] = rep.get("owner_edition") or time.strftime("%Y-%m-%d")
         out.append(e)
     return out
 
@@ -329,7 +392,11 @@ def routed_geoms(g) -> list:
     lat = g.geometry.representative_point().y.to_numpy()
     k = (TRACK_M / np.cos(np.radians(lat)))
     out = []
-    for kind, geom, kk in zip(m["kind"], m.geometry.values, k):
+    review = m["owner_review"] if "owner_review" in m else [None] * len(m)
+    src = m["source"] if "source" in m else [None] * len(m)
+    for kind, geom, kk, rv, so in zip(m["kind"], m.geometry.values, k, review, src):
+        if rv in ("rejected", "superseded") and so == "osm-seamarks":
+            continue                                     # the owner rejected or redrew it on the review page (0048)
         if kind in POLY_KINDS:
             out.append(geom)
         elif kind in LINE_KINDS:

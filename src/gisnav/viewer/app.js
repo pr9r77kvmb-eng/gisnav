@@ -9,6 +9,7 @@ import * as padus from './padus.js';
 import * as search from './search.js';
 import * as plan from './plan.js';
 import * as tides from './tides.js';
+import * as review from './review.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -74,7 +75,7 @@ map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-window.gisnav = { map, state, store, packio, tracks, plan, tides, loadStyle: () => loadStyle() };
+window.gisnav = { map, state, store, packio, tracks, plan, tides, review, loadStyle: () => loadStyle() };
 
 // Glyphs, sprites and other small pack files of an on-device pack: gisnavpack://<pack id>/<path>.
 maplibregl.addProtocol('gisnavpack', async (p) => {
@@ -279,7 +280,14 @@ async function loadStyle() {
   map.setStyle(style, { diff: false });
   map.once('idle', () => { document.body.dataset.ready = '1'; status(''); });
   renderLayerList();
+  // Channel review (decision 0048): Bahamas candidates only; ?review=channels opens it once the pack is drawn.
+  $('open-review').hidden = !/bahamas/.test(state.packId || '');
+  if (params.get('review') === 'channels' && !review.active() && !reviewAutoOpened) {
+    reviewAutoOpened = true;
+    map.once('idle', () => openReview().catch((e) => status('Channel review: ' + e.message, 6000)));
+  }
 }
+let reviewAutoOpened = false;
 
 function readLayers(style) {
   state.layers = style.layers.map((l, idx) => {
@@ -421,6 +429,7 @@ map.getCanvas().addEventListener('webglcontextlost', () => {
 // ----------------------------------------------------------------------------------------------- tap-to-inspect
 
 map.on('click', (e) => {
+  if (review.active()) { review.tap(e); return; }   // channel review: taps pick, draw or move (review.js)
   if (plan.active()) {   // route planning: a tap adds a point instead of inspecting features
     plan.add(e.lngLat.lng, e.lngLat.lat).catch((err) => status('Route: ' + err.message, 6000));
     return;
@@ -1141,7 +1150,21 @@ function openRoutes(open) {
   if (open) routesTab('plan');
   else { $('tracks').hidden = true; plan.setOn(false).catch(() => {}); }
 }
-$('route').addEventListener('click', () => openRoutes($('routes').hidden));
+$('route').addEventListener('click', () => { if (review.active()) review.close(); openRoutes($('routes').hidden); });
+
+// Channel review (decision 0048): imagery and depths underneath, the review sheet at the bottom.
+function showGroups(list) {
+  for (const g of state.groups) state.groupOn[g] = list.includes(g);
+  setPreset('custom');
+  applyToMap();
+  renderLayerList();
+}
+async function openReview() {
+  openRoutes(false);
+  if (narrow()) openMenu(false);
+  await review.open({ map, status, download: tracks.download, showGroups });
+}
+$('open-review').addEventListener('click', () => openReview().catch((e) => status('Channel review: ' + e.message, 6000)));
 $('close-routes').addEventListener('click', () => openRoutes(false));
 $('tab-plan').addEventListener('click', () => routesTab('plan'));
 $('tab-tracks').addEventListener('click', () => routesTab('tracks'));

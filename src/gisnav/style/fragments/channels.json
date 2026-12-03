@@ -1,6 +1,6 @@
 {
  "group": "channels",
- "description": "Known navigation channels, decision 0047 (gisnav.channels): channel polygons (USACE NCF quarters, ENC FAIRWY / DRGARE, OSM fairway / dredged area) as a faint violet band, recommended tracks and navigation lines as a wide translucent stroke under the chart's own line, lateral-mark gates, and named positions (Bahamas, NGA Pub. 147). The water router prefers these channels. Attribution is set per region by assemble (channels.ATTRIBUTION).",
+ "description": "Known navigation channels, decision 0047 (gisnav.channels): channel polygons (USACE NCF quarters, ENC FAIRWY / DRGARE, OSM fairway / dredged area) as a faint violet band, recommended tracks and navigation lines as a wide translucent stroke under the chart's own line, lateral-mark gates, named positions (Bahamas, NGA Pub. 147), and the owner's own lines, caution lines and waypoints from the review page (decision 0048). The water router prefers these channels. Attribution is set per region by assemble (channels.ATTRIBUTION).",
  "sources": {
   "channels": {
    "type": "vector",
@@ -227,6 +227,137 @@
    }
   },
   {
+   "id": "channels-owner",
+   "type": "line",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 8,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "owner-channel"
+   ],
+   "metadata": {
+    "gisnav:order": 815,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard",
+    "gisnav:title": "Channels: the owner's own channel lines (review page, decision 0048)"
+   },
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#6a1b9a",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     1.2,
+     12,
+     2.5,
+     16,
+     4
+    ],
+    "line-opacity": 0.9
+   }
+  },
+  {
+   "id": "channels-owner-caution",
+   "type": "line",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 8,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "owner-caution"
+   ],
+   "metadata": {
+    "gisnav:order": 815,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard",
+    "gisnav:title": "Channels: the owner's caution lines (shallow, local knowledge; never preferred by the router)"
+   },
+   "layout": {
+    "line-cap": "butt",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#e65100",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     1.2,
+     12,
+     2.5,
+     16,
+     4
+    ],
+    "line-opacity": 0.9,
+    "line-dasharray": [
+     2,
+     1.5
+    ]
+   }
+  },
+  {
+   "id": "channels-owner-waypoint",
+   "type": "circle",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 9,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "owner-waypoint"
+   ],
+   "metadata": {
+    "gisnav:order": 815,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard",
+    "gisnav:title": "Channels: the owner's waypoints"
+   },
+   "paint": {
+    "circle-radius": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     3,
+     15,
+     5
+    ],
+    "circle-color": "#6a1b9a",
+    "circle-stroke-color": "#ffffff",
+    "circle-stroke-width": 1.2
+   }
+  },
+  {
    "id": "channels-label",
    "type": "symbol",
    "source": "channels",
@@ -248,7 +379,8 @@
       "ncf",
       "dredged",
       "osm-dredged",
-      "position"
+      "position",
+      "owner-waypoint"
      ],
      true,
      false
@@ -338,7 +470,8 @@
       "kind"
      ],
      [
-      "position"
+      "position",
+      "owner-waypoint"
      ],
      [
       "literal",
@@ -375,12 +508,18 @@
      "name"
     ],
     [
-     "==",
+     "match",
      [
       "get",
       "kind"
      ],
-     "track"
+     [
+      "track",
+      "owner-channel",
+      "owner-caution"
+     ],
+     true,
+     false
     ]
    ],
    "metadata": {
@@ -430,6 +569,16 @@
   "channels-label-track": {
    "text-color": "#a04ca0",
    "text-halo-color": "rgba(0,0,0,0.8)"
+  },
+  "channels-owner": {
+   "line-color": "#a04ca0"
+  },
+  "channels-owner-caution": {
+   "line-color": "#c06020"
+  },
+  "channels-owner-waypoint": {
+   "circle-color": "#a04ca0",
+   "circle-stroke-color": "#202020"
   }
  }
 }
