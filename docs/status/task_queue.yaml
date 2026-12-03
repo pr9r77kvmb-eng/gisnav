@@ -518,11 +518,15 @@ tasks:
       group (the hatching in the owner''s screenshot). Tap shows depth, source and confidence. Phone screenshots
       of Bimini, Calabash Cay and a South Florida channel for the owner to choose from. (4) The owner''s
       Bimini line goes into the Channels layer (source owner, highest confidence) through gisnav.channels,
-      so the router prefers it. HARD CONSTRAINT (owner, 2026-12-03): "in the depth work for the bahamas
-      pack do not overwrite any published figures. Only update inferred figures when they are of low confidence
-      or figures are lacking. this is meant to enhance information not replace better older ones." So
-      charted soundings, depth contours, dredged depths and depth-area limits stay as published; an inferred
-      depth (SDB, owner estimate) only fills where there is no figure or the existing one is itself inferred
+      so the router prefers it. Second owner case (2026-12-03, docs/screenshots/owner/2026-12-03-coral-heads-8-16ft.jpg,
+      feature north-bimini-coral-heads): a 4.2 km2 coral-head field north of North Bimini, 8-16 ft; the
+      pack reads 0 ft, no SDB, and the hard-bottom plane is absent there (code 7), so the router does
+      not know it is coral. Owner coral-head areas count as hard bottom (0044) where no better bottom
+      data exists. HARD CONSTRAINT (owner, 2026-12-03): "in the depth work for the bahamas pack do not
+      overwrite any published figures. Only update inferred figures when they are of low confidence or
+      figures are lacking. this is meant to enhance information not replace better older ones." So charted
+      soundings, depth contours, dredged depths and depth-area limits stay as published; an inferred depth
+      (SDB, owner estimate) only fills where there is no figure or the existing one is itself inferred
       or low confidence, and inside a charted band it stays within that band''s limits. A newer inferred
       value never replaces a better one. Tests prove that no published value changes. PROPOSED decision
       (next number). Do not rebuild or bundle packs; list the jobs needed.'
