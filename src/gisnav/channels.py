@@ -60,14 +60,15 @@ OSM_KIND = {"fairway": "osm-fairway", "dredged_area": "osm-dredged", "recommende
 SOURCES = {
     "usace-ncf": {"id": "usace-ncf", "name": "U.S. Army Corps of Engineers National Channel Framework (channel quarters)",
                   "url": "https://geospatial-usace.opendata.arcgis.com/", "licence": "US Government work, public domain",
-                  "retrieved": "2026-12-03"},
+                  "edition": "Channel quarters as served on 2026-12-03", "edition_date": None, "retrieved": "2026-12-03"},
     "noaa-enc": {"id": "noaa-enc", "name": "NOAA Office of Coast Survey Electronic Navigational Charts",
                  "url": "https://charts.noaa.gov/ENCs/ENCs.shtml", "licence": "NOAA ENC user agreement, free"},
     "osm-seamarks": {"id": "osm-seamarks", "name": "OpenStreetMap seamarks (Geofabrik extract)",
                      "url": "https://download.geofabrik.de/", "licence": "ODbL 1.0, (c) OpenStreetMap contributors"},
     "nga-pub147": {"id": "nga-pub147", "name": "NGA Sailing Directions (Enroute) Pub. 147, 15th ed. 2015",
                    "url": "https://msi.nga.mil/Publications/SDEnroute",
-                   "licence": "US Government work, no copyright claimed under Title 17 U.S.C."},
+                   "licence": "US Government work, no copyright claimed under Title 17 U.S.C.",
+                   "edition": "15th ed. 2015", "edition_date": "2015", "retrieved": "2026-12-03"},
 }
 ATTRIBUTION = {
     "south-florida": "Channels: U.S. Army Corps of Engineers National Channel Framework; NOAA Office of Coast Survey ENC",

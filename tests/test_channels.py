@@ -342,3 +342,13 @@ def test_far_channel_is_left_alone(page):
     far = _run(page, d, a, b, 4, {"cost": {"a": 0.25, "band": 10, "b": 1, "r": 4, "c": 1, "cr": 16}}, chan)
     base = _run(page, d, a, b, 4, {"channels": False})
     assert far["coords"] == base["coords"]
+
+
+def test_sources_only_the_channel_layer_brings_validate():
+    """usace-ncf and nga-pub147 reach the manifest only through the channel layer, so their entries must carry every
+    field the manifest schema requires (the first South Florida 0.1.24 assemble failed on usace-ncf without edition).
+    noaa-enc and osm-seamarks are completed by the marine and coast parts when assemble merges the sources."""
+    import jsonschema
+    schema = json.loads((paths.REPO / "schemas" / "manifest.schema.json").read_text(encoding="utf-8"))
+    for sid in ("usace-ncf", "nga-pub147"):
+        jsonschema.validate(CH.SOURCES[sid], schema["properties"]["sources"]["items"])
