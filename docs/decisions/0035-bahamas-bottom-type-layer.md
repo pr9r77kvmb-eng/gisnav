@@ -45,6 +45,24 @@ the inner bank. Drawn as fills above the satellite depth bands, rock and seagras
 composite imagery layer of 0036 (as well as over imagery-s2 and the depth bands). The style is therefore chosen on
 screenshots over the composite; the cheap ENC check of "Consequences" still comes before the national build.
 
+## ENC check (2026-12-02; `python scripts/benthic_enc_check.py --random 1500`, benthic-enc-check/report.json)
+Criteria set before the run: lift at 100 m of 2 or more, and charted hard bottom on atlas hard bottom clearly more
+often than charted sand; near miss 1.5-2 builds and is recorded; a clear fail goes back to the owner.
+- Charted hazards: the pack's ENC rocks (UWTROC, 79) and obstructions (OBSTRN, 49), Bimini and Cay Sal charts;
+  103 lie in atlas-mapped water. Within d of an atlas hard-bottom polygon, hazards against 1,257 random points in the
+  mapped water within 5 km of a hazard: 0 m 3.9 % / 0.6 % (lift 6.1); 50 m 11.7 / 1.0 (11.3); 100 m 14.6 / 1.2
+  (12.2); 250 m 20.4 / 2.3 (8.8); 500 m 29.1 / 3.4 (8.5). Rocks alone 17.6 % within 100 m, obstructions 8.6 %.
+- Charted bottom (SBDARE): rock, coral, boulder or stone within 100 m of atlas hard bottom 12.8 % (47 mapped; the
+  atlas calls 30 of them Sand, 11 Seagrass, 1 Coral/Algae); charted sand 0 % (32).
+- Both criteria pass. What the atlas draws as hard bottom is real (charted rocks sit next to it 12 times more often
+  than chance), but it misses most of what the charts show: 85 % of charted rocks and obstructions have no atlas hard
+  bottom within 100 m, 71 % none within 500 m. Likely causes: single heads under the 5 m mosaic's reach, chart
+  positions from old surveys (CATZOC C), and flat rock pavement the atlas classes as sand. The layer adds warnings;
+  where it draws nothing, nothing is shown about the bottom. It stays display-only (decision 4).
+- Not given to a separate reviewer: the margin over the criterion is a factor of six; the null (random mapped water
+  within 5 km of a hazard) is the weakest part and could only lower the lift if hazards were drawn to hard bottom
+  for reasons the null misses, which is what the layer is for.
+
 ## Alternatives considered
 - All four classes as vector: 285-433 MB nationally, a third of the pack again, mostly seagrass.
 - Raster classes at z14: 87 MB for all four classes, but 9.5 m pixels lose the single coral heads and blur at z15-17,
