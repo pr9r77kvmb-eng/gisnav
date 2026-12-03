@@ -491,6 +491,51 @@ tasks:
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 240
   max_budget_usd: 30
+- id: bahamas-depth-confidence
+  title: 'Depth you can read: wide chart bands and SDB gaps read as 0 ft; show depth with its confidence;
+    owner observations as ground truth'
+  type: task
+  brief:
+    goal: 'Owner, 2026-12-03 (Bimini entrance screenshot, docs/screenshots/owner/2026-12-03-bimini-entrance-channel.jpg;
+      observations in curated/bahamas-owner-observations.geojson, commit dec7484): "feed back to be applied
+      pack wide so you can better read and infer depth", then "you need to display more depth information,
+      when it is inferred or low confidence it could be red and green when high confidence? or whatever
+      color scheme allows for easy readings." Finding (conductor, measured): along the owner''s 20 ft
+      channel and the 25-30 ft approach the pack reads 0 ft (routing value 1 dm): the only chart data
+      is US4FL2AL (band 4) DEPARE 0-5.4 m, burnt at its shallow end, and no SDB polygon covers Bimini.
+      (1) Measure this pack-wide for the Bahamas (and report South Florida): water whose routing depth
+      comes from an ENC depth area with a wide band (DRVAL1 0, DRVAL2 several m) and no SDB; area, where,
+      and which routes it affects (the 0039/0044/0047 benches). Find why SDB does not cover Bimini (masks,
+      ENC exclusion, imagery) and extend it where the imagery allows. (2) Use the owner''s observations
+      as ground truth: check the SDB and the pack against them (channel 20 ft, approach 25-30 ft, sand
+      about 3 ft and shifting, flats drying at low tide), and use them to calibrate or validate the colour-to-depth
+      model where that is sound; say how much one site can and cannot tell. Propose how a depth inside
+      a wide chart band is chosen (SDB within the band''s limits, never deeper than DRVAL2), so the router
+      stops treating 0-5.4 m as 0 ft. (3) Display: show the depth and how it is known. Each depth carries
+      a confidence class (charted survey by CATZOC; SDB, with its fit error; inferred, e.g. a band; owner).
+      Pick a scheme that reads easily on the phone in sun and for colour-blind readers, and does not clash
+      with red, which already marks the shallow parts of a route; build on the existing Data quality (CATZOC)
+      group (the hatching in the owner''s screenshot). Tap shows depth, source and confidence. Phone screenshots
+      of Bimini, Calabash Cay and a South Florida channel for the owner to choose from. (4) The owner''s
+      Bimini line goes into the Channels layer (source owner, highest confidence) through gisnav.channels,
+      so the router prefers it. PROPOSED decision (next number). Do not rebuild or bundle packs; list
+      the jobs needed.'
+    inputs: curated/bahamas-owner-observations.geojson; docs/screenshots/owner/; docs/decisions/0027*,
+      0039*, 0044*, 0046*, 0047*; src/gisnav/waterroute.py; src/gisnav/channels.py; src/gisnav/sdb*; src/gisnav/style/fragments/marine.json;
+      src/gisnav/viewer
+    may_write: src/gisnav/, tests/, docs/decisions/, docs/screenshots/depth-confidence/, curated/, data/work/,
+      out/
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 240
+  max_budget_usd: 30
 - id: item1-land-tiling
   title: 'Owner item 1: land layer tiling loss check, and the 0030 fix if it loses parts'
   type: task
