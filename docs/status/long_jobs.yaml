@@ -56,6 +56,30 @@ jobs:
     needs: [pack:bahamas]
     note: release volumes in packs/_dist; release-index and packs.json wait for the owner's upload (morning)
 
+  # Bahamas 0.1.15 (2026-12-03): 0045's imagery shelf margin plus 0044's hard-bottom routing plane
+  # (data/work/bahamas/waterroute/depth-bottom.pmtiles, built 2026-12-03). Downloads: 0.38 GB S2 reads and 441 NOAA
+  # blocks, far under the 20 GB guard; step 0 copies about 10 GB (414 GB free on C:, 781 GB on D:).
+  - id: shelf:bahamas
+    kind: shell
+    where: windows
+    cmd: bash scripts/rebuild_bahamas_shelf.sh
+    note: 0045 rebuild steps 0-5 (about 2.5-3 h); undo from data/work/bahamas/shelf-margin/before
+
+  - id: pack0115:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav build --region bahamas --layers assemble
+    env: {GISNAV_OPTIONAL_LAYERS: "imagery-s2,imagery-noaa,imagery-noaa-detail,imagery-orbview3,imagery-composite"}
+    needs: [shelf:bahamas]
+    note: assemble; ships the routing plane (waterroute.ship) and bumps to 0.1.15
+
+  - id: bundle0115:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav bundle --region bahamas
+    needs: [pack0115:bahamas]
+    note: then the conductor uploads to data-2026.12, runs release-index and pushes packs.json
+
   # Phase 5 salish-cascades source downloads (decision 0040 PROPOSED; sizes by HEAD Content-Length 2026-12-03).
   # Each is under 20 GB and together about 3.2 GB, so they start released (budget guard: 20 GB each, 100 GB total,
   # 150 GB free disk; 420 GB free on 2026-12-03). Files land in the shared data/raw/<source>/ cache; finished
