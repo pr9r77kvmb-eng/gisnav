@@ -87,12 +87,17 @@ def _range_reply(route, body: bytes, ct: str):
 
 
 def screenshots(cases: dict, out_dir: Path, suffix: str, raster: Path | None = None, dft: float = 4,
-                pack: str = "bahamas") -> dict:
+                pack: str = "bahamas", module: bytes | None = None, layer: dict | None = None,
+                preset: str = "imagery", depth_notes: dict | None = None) -> dict:
     """Viewer screenshots of planned water routes (Imagery preset), one per case {name: [[lon, lat], ...] or
     {"pts": [...], "view": [w, s, e, n]}} (the map fits the route, or the view): the app
     served from this checkout on 127.0.0.1 with the built pack; with `raster`, the pack's routing/depth.pmtiles and
     the manifest's routing entry are replaced in flight by that raster (decision 0044 planes), so nothing under
-    packs/ changes. Returns {name: {stats, note, legs}}; writes <out_dir>/<name><suffix>.png."""
+    packs/ changes. module: another waterrouting.js served to the app (a "before" run). layer: a layer not yet in
+    the pack, added in flight: {"fragment": style fragment group, "files": {pack path: bytes}, "entry": manifest layer,
+    "attribution": text} (decision 0047's Channels layer). preset: the layer preset selected. depth_notes: keys
+    set on the manifest's routing depth entry with `raster` (default: the 0044 bottom note).
+    Returns {name: {stats, note, legs}}; writes <out_dir>/<name><suffix>.png."""
     import socket
     import threading
     import time
@@ -119,19 +124,38 @@ def screenshots(cases: dict, out_dir: Path, suffix: str, raster: Path | None = N
             page = br.new_page(viewport={"width": 1280, "height": 900})
             errs = []
             page.on("pageerror", lambda e, errs=errs: errs.append(str(e)))
-            if body is not None:
+            page.on("console", lambda m, errs=errs: errs.append(m.text) if m.type == "error" else None)
+            if module is not None:
+                page.route("**/waterrouting.js*", lambda route: route.fulfill(status=200, body=module,
+                                                                               content_type="text/javascript"))
+            if layer is not None:
+                for rel, data in layer["files"].items():
+                    # a one-argument handler: Playwright passes (route, request) to a two-argument one
+                    page.route(f"**/packs/{pack}/{rel}", (lambda d: lambda route: _range_reply(
+                        route, d, "application/octet-stream"))(data))
+                page.route(f"**/packs/{pack}/styles/*.json", lambda route: route.fulfill(
+                    status=200, body=json.dumps(_with_fragment(route.fetch().json(), layer)),
+                    content_type="application/json"))
+            if body is not None or layer is not None:
                 def manifest(route):
                     m = route.fetch().json()
-                    m["routing"]["depth"]["bottom"] = BOTTOM_NOTE
+                    if body is not None:
+                        m["routing"]["depth"].update({"bottom": BOTTOM_NOTE} if depth_notes is None else depth_notes)
+                    if layer is not None:
+                        m["layers"] = [x for x in m["layers"] if x["id"] != layer["entry"]["id"]] + [layer["entry"]]
                     route.fulfill(status=200, body=json.dumps(m), content_type="application/json")
                 page.route(f"**/packs/{pack}/manifest.json", manifest)
+            if body is not None:
                 page.route(f"**/packs/{pack}/routing/depth.pmtiles",
                            lambda route: _range_reply(route, body, "application/octet-stream"))
             lon = sum(p[0] for p in pts) / len(pts)
             lat = sum(p[1] for p in pts) / len(pts)
             page.goto(f"http://127.0.0.1:{port}/?sw=0&pack={pack}#map=12/{lat}/{lon}")
-            page.wait_for_selector("body[data-ready='1']", timeout=120_000)
-            page.select_option("#preset", "imagery")
+            try:
+                page.wait_for_selector("body[data-ready='1']", timeout=120_000)
+            except Exception as e:
+                raise RuntimeError(f"{name}{suffix}: viewer not ready; page errors: {errs}") from e
+            page.select_option("#preset", preset)
             if page.locator("#panel").is_visible():
                 page.click("#panel-toggle")          # the layer list would hide the west half of the route
             page.click("#route")
@@ -159,6 +183,23 @@ def screenshots(cases: dict, out_dir: Path, suffix: str, raster: Path | None = N
         br.close()
     server.should_exit = True
     return res
+
+
+def _with_fragment(st: dict, layer: dict) -> dict:
+    """A built style with one more fragment group composed in (sources, layers, the Boating preset's group list)."""
+    from . import style as S
+    frag = S.compose("x", (st.get("metadata") or {}).get("gisnav:palette", "day"), {layer["entry"]["id"]: layer["entry"]})
+    src = {k: v for k, v in frag["sources"].items() if k == layer["entry"]["id"]}
+    for v in src.values():
+        v["attribution"] = layer.get("attribution", v.get("attribution"))
+    st["sources"].update(src)
+    new = [lyr for lyr in frag["layers"] if lyr.get("source") in src]
+    st["layers"] = [lyr for lyr in st["layers"] if lyr.get("source") not in src] + new
+    groups = {lyr["metadata"]["gisnav:group"] for lyr in new}
+    for p in (st.get("metadata") or {}).get("gisnav:presets", []):
+        if p["id"] == "boating":
+            p["groups"] = p["groups"] + sorted(groups - set(p["groups"]))
+    return st
 
 
 def main(argv=None) -> int:

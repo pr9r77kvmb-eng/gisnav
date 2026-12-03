@@ -54,6 +54,8 @@ def apply_attribution(st: dict, override: dict | None) -> dict:
 
 def assemble(region: Region) -> dict:
     pack = paths.pack(region.id)
+    from . import channels
+    channels.ship(region.id, pack)                     # Channels layer (decision 0047): tiles/channels.pmtiles
     from .imagery import compaction                   # compaction itself is run on purpose (0041); here: verify
     layers, sources = [], {}
     wanted = set(filter(None, os.environ.get("GISNAV_OPTIONAL_LAYERS", "").split(",")))
@@ -87,6 +89,8 @@ def assemble(region: Region) -> dict:
         if "inland-water" in st["sources"]:            # the fragment credits every region's sources
             from .inland.style import attribution as inland_attribution
             st["sources"]["inland-water"]["attribution"] = inland_attribution(region.id)
+        if "channels" in st["sources"] and region.id in channels.ATTRIBUTION:   # per-region source list (0047)
+            st["sources"]["channels"]["attribution"] = channels.ATTRIBUTION[region.id]
         apply_attribution(st, region.rules.get("attribution"))
         style.write(st, pack / "styles" / f"{palette}.json")
     from .assets import build_assets, source_entry

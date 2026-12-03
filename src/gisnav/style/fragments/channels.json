@@ -1,0 +1,435 @@
+{
+ "group": "channels",
+ "description": "Known navigation channels, decision 0047 (gisnav.channels): channel polygons (USACE NCF quarters, ENC FAIRWY / DRGARE, OSM fairway / dredged area) as a faint violet band, recommended tracks and navigation lines as a wide translucent stroke under the chart's own line, lateral-mark gates, and named positions (Bahamas, NGA Pub. 147). The water router prefers these channels. Attribution is set per region by assemble (channels.ATTRIBUTION).",
+ "sources": {
+  "channels": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/channels.pmtiles",
+   "minzoom": 8,
+   "maxzoom": 14,
+   "attribution": "Channels: U.S. Army Corps of Engineers National Channel Framework; NOAA Office of Coast Survey ENC; (c) OpenStreetMap contributors (ODbL); NGA Sailing Directions Pub. 147"
+  }
+ },
+ "layers": [
+  {
+   "id": "channels-fill",
+   "type": "fill",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 10,
+   "filter": [
+    "match",
+    [
+     "get",
+     "kind"
+    ],
+    [
+     "ncf",
+     "fairway",
+     "dredged",
+     "osm-fairway",
+     "osm-dredged"
+    ],
+    true,
+    false
+   ],
+   "metadata": {
+    "gisnav:order": 813,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard",
+    "gisnav:title": "Channels: USACE channel quarters, charted fairways and dredged areas, OSM seamarks"
+   },
+   "paint": {
+    "fill-color": "#a020c8",
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.1,
+     15,
+     0.16
+    ],
+    "fill-antialias": false
+   }
+  },
+  {
+   "id": "channels-outline",
+   "type": "line",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 11,
+   "filter": [
+    "match",
+    [
+     "get",
+     "kind"
+    ],
+    [
+     "ncf",
+     "fairway",
+     "dredged",
+     "osm-fairway",
+     "osm-dredged"
+    ],
+    true,
+    false
+   ],
+   "metadata": {
+    "gisnav:order": 814,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard"
+   },
+   "paint": {
+    "line-color": "#a020c8",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.5,
+     15,
+     1.2
+    ],
+    "line-opacity": 0.7,
+    "line-dasharray": [
+     3,
+     2
+    ]
+   }
+  },
+  {
+   "id": "channels-track",
+   "type": "line",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 9,
+   "filter": [
+    "match",
+    [
+     "get",
+     "kind"
+    ],
+    [
+     "track",
+     "navline",
+     "osm-track",
+     "osm-navline"
+    ],
+    true,
+    false
+   ],
+   "metadata": {
+    "gisnav:order": 814,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard",
+    "gisnav:title": "Channels: recommended tracks (ICW) and navigation lines"
+   },
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#c040ff",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     2,
+     13,
+     6,
+     16,
+     12
+    ],
+    "line-opacity": 0.35
+   }
+  },
+  {
+   "id": "channels-gate",
+   "type": "line",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 12,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "gate"
+   ],
+   "metadata": {
+    "gisnav:order": 814,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard",
+    "gisnav:title": "Channels: gates between paired port and starboard marks"
+   },
+   "paint": {
+    "line-color": "#7b1fa2",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     1,
+     16,
+     2.5
+    ],
+    "line-opacity": 0.8,
+    "line-dasharray": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "channels-position",
+   "type": "circle",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 8,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "position"
+   ],
+   "metadata": {
+    "gisnav:order": 814,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard",
+    "gisnav:title": "Channels: named passages and harbours (position to 1 minute)"
+   },
+   "paint": {
+    "circle-radius": 4,
+    "circle-color": "rgba(0,0,0,0)",
+    "circle-stroke-color": "#a020c8",
+    "circle-stroke-width": 1.5
+   }
+  },
+  {
+   "id": "channels-label",
+   "type": "symbol",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "has",
+     "name"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "ncf",
+      "dredged",
+      "osm-dredged",
+      "position"
+     ],
+     true,
+     false
+    ]
+   ],
+   "metadata": {
+    "gisnav:order": 1007,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard"
+   },
+   "layout": {
+    "symbol-placement": "point",
+    "text-field": [
+     "case",
+     [
+      "all",
+      [
+       "has",
+       "depth_ft"
+      ],
+      [
+       "==",
+       [
+        "get",
+        "kind"
+       ],
+       "ncf"
+      ]
+     ],
+     [
+      "concat",
+      [
+       "get",
+       "name"
+      ],
+      " (project ",
+      [
+       "to-string",
+       [
+        "round",
+        [
+         "get",
+         "depth_ft"
+        ]
+       ]
+      ],
+      " ft)"
+     ],
+     [
+      "has",
+      "depth_ft"
+     ],
+     [
+      "concat",
+      [
+       "get",
+       "name"
+      ],
+      " (",
+      [
+       "to-string",
+       [
+        "floor",
+        [
+         "get",
+         "depth_ft"
+        ]
+       ]
+      ],
+      " ft)"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 11,
+    "text-max-width": 10,
+    "symbol-spacing": 400,
+    "text-offset": [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "position"
+     ],
+     [
+      "literal",
+      [
+       0,
+       1.1
+      ]
+     ],
+     [
+      "literal",
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   },
+   "paint": {
+    "text-color": "#7b1fa2",
+    "text-halo-color": "rgba(255,255,255,0.85)",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "channels-label-track",
+   "type": "symbol",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "has",
+     "name"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "track"
+    ]
+   ],
+   "metadata": {
+    "gisnav:order": 1007,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard"
+   },
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 11,
+    "symbol-spacing": 400
+   },
+   "paint": {
+    "text-color": "#7b1fa2",
+    "text-halo-color": "rgba(255,255,255,0.85)",
+    "text-halo-width": 1.2
+   }
+  }
+ ],
+ "night": {
+  "channels-fill": {
+   "fill-color": "#8a2a8a"
+  },
+  "channels-outline": {
+   "line-color": "#8a2a8a"
+  },
+  "channels-track": {
+   "line-color": "#8a2a8a"
+  },
+  "channels-gate": {
+   "line-color": "#8a2a8a"
+  },
+  "channels-position": {
+   "circle-stroke-color": "#8a2a8a"
+  },
+  "channels-label": {
+   "text-color": "#a04ca0",
+   "text-halo-color": "rgba(0,0,0,0.8)"
+  },
+  "channels-label-track": {
+   "text-color": "#a04ca0",
+   "text-halo-color": "rgba(0,0,0,0.8)"
+  }
+ }
+}

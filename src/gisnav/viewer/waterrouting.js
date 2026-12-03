@@ -18,6 +18,10 @@
 // in full where the water is charted at most FULL dm deeper than the slider minimum and fades out at FADE dm deeper, so
 // a deep cut over rock is not avoided. The coarse level uses the Coral/Algae-or-Rock and Rubble shares of its 8 x 8
 // cells. A pack without the plane routes exactly as before. What may be routed (the slider) does not change.
+// Known channels (decision 0047; plane 4 of tiles near a channel, gisnav.channels): an open cell within CR fine cells
+// of a channel cell but not in one costs (1 + C) x its 0039 / 0044 cost, fading to x 1 at 2 CR cells; the coarse
+// level does the same by its blocks' distance to a block holding a channel cell. Every cost stays >= 1, so the
+// heuristic is unchanged; channel cells are never opened or closed by it. A pack without the plane routes as before.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
@@ -36,15 +40,16 @@ export function cellLonLat(gx, gy, z) {
 
 // Tile cache over an async getter: getTile(z, x, y) -> Uint8Array(2 x 65536, or more planes) decompressed, or null.
 export const HARD_NONE = 7;                        // fine bottom code of a cell with no hard bottom within 7 cells
+export const CH_FAR = 255;                         // channel plane value of a tile without plane 4 (decision 0047)
 export class Depth {
-  constructor(getTile) { this.get = getTile; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; }
+  constructor(getTile) { this.get = getTile; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
   async load(z, tiles) {
     await Promise.all(tiles.map(async ([x, y]) => {
       const k = this.key(z, x, y);
       if (!this.c.has(k)) this.c.set(k, await this.get(z, x, y));
     }));
-    this.lk = -1; this.bk = -1;
+    this.lk = -1; this.bk = -1; this.hk = -1;
   }
   // value at global cell (gx, gy) of zoom z; NODATA when the tile is absent or not loaded. The last tile read is kept
   // (most reads fall in the tile of the previous one).
@@ -62,6 +67,14 @@ export class Depth {
     if (k !== this.bk) { this.bk = k; this.bt = this.c.get(this.key(z, tx, ty)) ?? null; }
     const t = this.bt, i = p * T * T + (gy & 255) * T + (gx & 255);
     return t && t.length > i ? t[i] : (z === ZF ? HARD_NONE : 0);
+  }
+  // Channel plane (0047) at global cell (gx, gy): fine, cells to the nearest channel cell (0 in one); coarse, coarse
+  // cells to the nearest block holding one; CH_FAR where the tile has no plane.
+  ch(z, gx, gy) {
+    const tx = gx >> 8, ty = gy >> 8, k = (tx * 16384 + ty) * 32 + z;
+    if (k !== this.hk) { this.hk = k; this.ht = this.c.get(this.key(z, tx, ty)) ?? null; }
+    const t = this.ht, i = 4 * T * T + (gy & 255) * T + (gx & 255);
+    return t && t.length > i ? t[i] : CH_FAR;
   }
   // CATZOC code of a loaded fine cell (plane 1: 1-6 = A1, A2, B, C, D, U; 0 none or not loaded)
   zoc(gx, gy) {
@@ -298,9 +311,15 @@ export const HARD = { h: K_SHALLOW, hr: 4, m: 3, full: 20, fade: 40 };
 
 // Defaults (decision 0039 pilot, docs/water-routing-pilot.md): depth term A over BAND dm above the slider minimum,
 // clearance term B fading over R cells, corridor repairs, widening steps.
-export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD };
-export const REPAIRS = 4, REPAIRS_SHALLOW = 0, WIDEN_STEPS = [3, 9, 27];
-const LEGACY = { cost: null, repairs: 0, widenSteps: [3, 9, 27], window: true, pull: 'plain' };
+// Channels (decision 0047 pilot): penalty c in the CHANNEL.cr fine cells around a channel (fading out at 2 cr).
+export const CHANNEL = { c: 1, cr: 32 };
+export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD, ...CHANNEL };
+export const REPAIRS = 4, REPAIRS_SHALLOW = 4, WIDEN_STEPS = [3, 9, 27];
+// Expansion caps: fine search per corridor (0039); coarse search (decision 0047): COARSE_EXP on legs up to COARSE_KM
+// straight-line km (Miami - Florida Bay needs about 600 k), COARSE_EXP_LONG beyond, so a hopeless long bank crossing
+// fails as fast as with 0039's 500 k.
+export const FINE_EXP = 2e6, COARSE_EXP = 7e5, COARSE_EXP_LONG = 5e5, COARSE_KM = 120;
+const LEGACY = { cost: null, repairs: 0, widenSteps: [3, 9, 27], window: true, pull: 'plain', coarseMaxExp: 5e5 };
 
 const tilesAround = (coarse) => {                  // fine tiles of a set of coarse cells and their 8 neighbours
   const s = new Map();
@@ -329,7 +348,7 @@ async function findPath(depth, fa, fb, m, opt, st) {
       const t1 = performance.now();
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
       await depth.load(ZC, ct);
-      const c = astar(openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, 5e5, m.costC);
+      const c = astar(openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, opt.coarseMaxExp ?? COARSE_EXP, m.costC);
       st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
       if (c.path) { win = w; return c.path; }
     }
@@ -338,7 +357,7 @@ async function findPath(depth, fa, fb, m, opt, st) {
   let cpath = await coarse();
   if (!cpath) return null;
   const cpath0 = cpath;
-  const maxExp = opt.maxExp ?? 2e6;
+  const maxExp = opt.maxExp ?? FINE_EXP;
   let repairs = opt.repairs ?? REPAIRS, rbudget = maxExp / 4;   // fine expansions allowed for searches that end in repairs
   for (let si = 0; si < steps.length; si++) {
     const widen = steps[si];
@@ -431,6 +450,7 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
   if (opt.legacy) opt = { ...LEGACY, ...opt };
   const nd = need(dft), K = opt.k ?? K_SHALLOW, cm = opt.cost === undefined ? COST : opt.cost;
   const t0 = performance.now(), st = {};
+  if (opt.coarseMaxExp === undefined) opt = { ...opt, coarseMaxExp: lineKm([a, b]) <= COARSE_KM ? COARSE_EXP : COARSE_EXP_LONG };
   const vC = (x, y) => depth.v(ZC, x, y), vF = (x, y) => depth.v(ZF, x, y);
   const deepC = (x, y) => { const v = vC(x, y); return v !== NODATA && v >= nd; };
   const deepF = (x, y) => { const v = vF(x, y); return v !== NODATA && v >= nd; };
@@ -453,13 +473,18 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
   };
   const hardAt = (x, y) => (depth.b(ZF, x, y) & 7) === 0 && vF(x, y) < nd + hFade;   // where the term applies
   const hC = (x, y, v) => { const n = depth.b(ZC, x, y, 2), r = depth.b(ZC, x, y, 3); return n || r ? (H * n + HR * r) / 64 * hw(v) : 0; };
+  // channels (0047): factor 1 + C x w, w = 1 within CR cells of a channel (0 in one), fading to 0 at 2 CR
+  const C = cm && opt.channels !== false ? (cm.c ?? 0) : 0, CR = Math.max(1, cm?.cr ?? CHANNEL.cr), CRC = Math.max(1, CR / F);
+  const chw = (d, r) => (d === 0 ? 0 : Math.min(1, Math.max(0, (2 * r - d) / r)));
+  const chF = C ? (x, y) => 1 + C * chw(depth.ch(ZF, x, y), CR) : () => 1;
+  const chC = C ? (x, y) => 1 + C * chw(depth.ch(ZC, x, y), CRC) : () => 1;
   const model = (okv) => {
     if (!cm) return { costC: null, costF: null };
     const clr = cm.b > 0 ? new Clearance(depth, okv, cm.r) : null, R = clr ? clr.r : 1;
-    if (!H) return { costC: (x, y) => dterm(vC(x, y)),
-                     costF: (x, y) => dterm(vF(x, y)) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0) };
-    return { costC: (x, y) => { const v = vC(x, y); return dterm(v) + hC(x, y, v); },
-             costF: (x, y) => { const v = vF(x, y); return dterm(v) + hF(x, y, v) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0); } };
+    if (!H) return { costC: (x, y) => dterm(vC(x, y)) * chC(x, y),
+                     costF: (x, y) => (dterm(vF(x, y)) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y) };
+    return { costC: (x, y) => { const v = vC(x, y); return (dterm(v) + hC(x, y, v)) * chC(x, y); },
+             costF: (x, y) => { const v = vF(x, y); return (dterm(v) + hF(x, y, v) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y); } };
   };
   let costF = null;
   const done = (path, shallowMode) => {
@@ -492,7 +517,8 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
       : { costC: (x, y) => dterm(vC(x, y)), costF: (x, y) => dterm(vF(x, y)) };
     costF = mc.costF;
     const p = await findPath(depth, sa, sb, { openC: waterC, openF: waterF, ...mc },
-                             { ...opt, repairs: opt.repairsShallow ?? (opt.legacy ? 0 : REPAIRS_SHALLOW) }, st);
+                             { ...opt, repairs: opt.repairsShallow ?? (opt.legacy ? 0 : REPAIRS_SHALLOW),
+                               maxExp: opt.maxExpShallow ?? opt.maxExp }, st);
     if (p) return done(p, true);
     reason = 'no passage through charted water';
   } else reason = `no charted water within 500 m of ${!sa ? 'start' : 'end'}`;

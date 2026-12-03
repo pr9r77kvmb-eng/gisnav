@@ -1,6 +1,7 @@
 """Water routing depth raster (decision 0027): ENC depth objects -> routing/depth.pmtiles.
 
     python -m gisnav.waterroute pilot      # 0027 step 1: Biscayne Bay sub-box of south-florida, report to stdout
+    python -m gisnav.waterroute rebuild <region>   # rebuild data/work/<region>/waterroute/depth.pmtiles in place
 
 One raster serves every slider value. Fine level z14 (256 x 256 cells per tile, 8.7 m at lat 25), coarse level z11
 (deepest value per 8 x 8 fine cells). Each tile is two 256 x 256 uint8 planes, row-major, north row first:
@@ -13,7 +14,8 @@ gzip-compressed, PMTiles tile_type UNKNOWN. A tile absent from the archive is al
 The viewer test for slider d ft: cell >= need(d) = ceil(d x 3.048), and cell != 255.
 
 Rasterisation is conservative (all-touched, the shoalest value wins in a cell), so a channel narrower than about
-two cells closes instead of letting a path clip its bank. Hazards (WRECKS, OBSTRN, UWTROC): VALSOU unknown or
+two cells closes instead of letting a path clip its bank; except dredged areas (DRGARE, decision 0047), whose
+depth goes to every cell whose centre they contain, so a narrow dredged channel stays open at its charted depth. Hazards (WRECKS, OBSTRN, UWTROC): VALSOU unknown or
 WATLEV 1, 2, 4, 5 block their cells and the 8 neighbours (value 0); a known VALSOU caps those cells at its value.
 Soundings cap their own cell. Inputs: data/work/<region>/marine/marine-full.gpkg (finest band per location, 0003),
 band 3 or finer only (0027: band 2 and coarser is no depth coverage, 255).
@@ -39,6 +41,9 @@ MIN_BAND = 3                        # 0027: band 2 (1:700k+) is too coarse for r
 PACK_PATH = "routing/depth.pmtiles"
 BOTTOM_NOTE = ("tiles with hard bottom carry a third plane (z14: cells to the nearest Allen Coral Atlas Coral/Algae or "
                "Rock cell, Rubble, Rock; z11: their counts per 8 x 8 cells); the router keeps off it (decision 0044)")
+CHANNEL_NOTE = ("tiles near a known channel carry plane 4 (z14: cells to the nearest channel cell, 0 in one, 64 = 64 "
+                "or more; z11: coarse cells to the nearest block holding one, 8 = 8 or more; tiles with it carry "
+                "planes 2-3 too); the router prefers channel cells (decision 0047, gisnav.channels)")
 FORMAT = "gisnav-depth-v1"
 # S-57 VERDAT / DSPM SDAT codes seen in NOAA cells (S-57 Appendix A attribute VERDAT)
 SDAT = {3: "MSL", 5: "MLW", 12: "MLLW", 13: "LW", 16: "MHW", 23: "LAT", 24: "local datum"}
@@ -121,6 +126,7 @@ def load_inputs(full_gpkg: Path, bbox) -> dict:
         areas.append(g[["v", "geometry"]])
     import pandas as pd
     out["areas"] = gpd.GeoDataFrame(pd.concat(areas, ignore_index=True), crs=3857)
+    out["drgare"] = gpd.GeoDataFrame(areas[1][areas[1]["v"] > LAND].reset_index(drop=True), crs=3857)
     out["covr"] = rd("m_covr", ["band"])
     land = [rd("lndare", ["band"]), rd("unsare", ["band"])]
     out["land"] = gpd.GeoDataFrame(pd.concat([x[["geometry"]] for x in land], ignore_index=True), crs=3857)
@@ -186,6 +192,12 @@ def render_tile(inp: dict, x: int, y: int, z: int = Z_FINE) -> tuple[np.ndarray,
     if a is not None:
         m = a >= 0
         dep[m] = a[m]
+    # Dredged channels (decision 0047): a cell whose centre lies in a DRGARE takes its depth, so the shoal banks that
+    # touch a narrow channel do not close it; land, soundings and hazards below still cap it.
+    dg = _burn(inp["drgare"], b, tr, (n, n), all_touched=False) if "drgare" in inp and len(inp["drgare"]) else None
+    if dg is not None:
+        m = (dg > LAND) & (dep != NODATA)
+        dep[m] = dg[m]
     ld = _burn(inp["land"], b, tr, (n, n), value_col=None)
     if ld is not None:
         dep[ld > 0] = LAND
@@ -375,6 +387,14 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
     bottom = with_bottom.exists() and with_bottom.stat().st_mtime >= raster.stat().st_mtime
     if bottom:
         raster = with_bottom
+    # Channels (decision 0047): gisnav.channels routing adds plane 4 to that raster; it wins while it is newer than
+    # it and was built from it.
+    with_ch = raster.with_name("depth-channels.pmtiles")
+    ch_rep = with_ch.with_name("depth-channels-report.json")
+    chan = (with_ch.exists() and ch_rep.exists() and with_ch.stat().st_mtime >= raster.stat().st_mtime
+            and json.loads(ch_rep.read_text(encoding="utf-8")).get("source") == raster.name)
+    if chan:
+        raster = with_ch
     if not dst.exists() or dst.read_bytes() != raster.read_bytes():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(raster, dst)
@@ -388,7 +408,8 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
             "cells_not_mllw": rep["non_mllw"],
             **({"sdb": "cells without chart coverage: satellite-derived depths below MLLW, whole feet rounded "
                        "down, CATZOC plane 4 or 5 (decision 0032)"} if sdb else {}),
-            **({"bottom": BOTTOM_NOTE} if bottom else {})}
+            **({"bottom": BOTTOM_NOTE} if bottom else {}),
+            **({"channels": CHANNEL_NOTE} if chan else {})}
 
 
 # ---------------------------------------------------------------- reading back (tests, pilot measurements)
@@ -644,10 +665,27 @@ def _snap(ok: np.ndarray, lonlat, gx0: int, gy0: int, max_cells: int = 60):
     return best[0], round(float(best[1] * cm))
 
 
+def rebuild(region_id: str, log=print) -> dict:
+    """Rebuild the region's depth raster in place from marine-full.gpkg (e.g. after a rasterisation rule changed,
+    decision 0047) and refresh the stats of its report; the sounding-datum part of the report is kept."""
+    from .regions import get
+    full = paths.work(region_id, "marine") / "marine-full.gpkg"
+    raster, report = work_files(region_id)
+    rep = json.loads(report.read_text(encoding="utf-8"))
+    tmp = raster.with_name("depth-rebuild.pmtiles")
+    st = build(full, get(region_id).box.bbox, tmp, log=log)
+    tmp.replace(raster)
+    rep["stats"] = st
+    report.write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    return st
+
+
 if __name__ == "__main__":
     import sys
     src, out = pilot_paths()
-    if sys.argv[1:] == ["pilot"]:
+    if sys.argv[1:2] == ["rebuild"]:            # python -m gisnav.waterroute rebuild <region>
+        rebuild(sys.argv[2])
+    elif sys.argv[1:] == ["pilot"]:
         print(json.dumps(build(src, pilot_box(), out), indent=1))
     elif sys.argv[1:] == ["report"]:
         rep = pilot_report(out, src, pilot_box(), log=lambda *_: None)

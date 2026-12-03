@@ -167,7 +167,8 @@ built_regions = pytest.mark.parametrize("region", sorted(W.REGIONS))
 
 @built_regions
 def test_no_navigable_cell_deeper_than_its_depth_area(region):
-    """Random water cells: the raster never reads deeper than the shoalest DEPARE/DRGARE containing the centre."""
+    """Random water points: the raster never reads deeper than the shoalest DEPARE/DRGARE containing the point, except
+    where the cell's centre lies in a dredged area (decision 0047): there it reads at most that DRGARE's depth."""
     import json
     raster, full = _built(region)
     rep = json.loads(W.work_files(region)[1].read_text(encoding="utf-8"))
@@ -183,13 +184,23 @@ def test_no_navigable_cell_deeper_than_its_depth_area(region):
     pts = a.sample_points(1, rng=rng).explode(index_parts=False)
     pts = pts.sample(min(3000, len(pts)), random_state=1)
     vec = W._vector_value(a, pts.values)
-    deeper = 0
+    drg = gpd.GeoDataFrame(dr[dr["band"] >= W.MIN_BAND].copy(), crs=dr.crs)
+    drg["v"] = [W.enc_ft(W.charted_ft(m)) for m in drg["drval1_m"]]
+    import shapely
+    deeper, by_centre = 0, 0
     for (lon, lat), v in zip(zip(pts.x, pts.y), vec):
         c = r.cell(lon, lat)[0]
         if c not in (W.NODATA,) and c > max(v, 0):
-            deeper += 1
+            gx, gy = W.global_cell(lon, lat, W.Z_FINE)
+            ctr = shapely.Point(*W.cell_lonlat(gx + 0.5, gy + 0.5, W.Z_FINE))
+            dv = drg["v"][drg.geometry.contains(ctr)]
+            if len(dv) and c <= int(dv.min()):
+                by_centre += 1
+            else:
+                deeper += 1
     r.close()
     assert deeper == 0
+    assert by_centre <= 0.01 * len(pts)
 
 
 @built_regions

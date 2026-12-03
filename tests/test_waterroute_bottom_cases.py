@@ -88,6 +88,8 @@ def test_owner_bahamas_cases():
 SF = paths.PACKS / "south-florida" / "routing" / "depth.pmtiles"
 BS = paths.PACKS / "bahamas" / "routing" / "depth.pmtiles"
 BEFORE = "9eb1196"                       # main before decision 0044: the router as the packs were built for
+# 0039 search limits: decision 0047 changed them on purpose (least-shallow repairs, coarse cap)
+LIMITS_BEFORE = {"repairsShallow": 0, "coarseMaxExp": 5e5}
 
 
 def _router_before():
@@ -116,6 +118,6 @@ def test_packs_without_the_plane_route_as_before_this_decision(raster, legs):
     from gisnav import routebench as RB
     old_js = _router_before()
     for d in (4, 12):
-        a, b = RB.run_legs(legs, d, raster, {}), RB.run_legs(legs, d, raster, {}, module=old_js)
+        a, b = RB.run_legs(legs, d, raster, LIMITS_BEFORE), RB.run_legs(legs, d, raster, {}, module=old_js)
         assert [r["coords"] for r in a] == [r["coords"] for r in b]
         assert [r["pieces"] for r in a] == [r["pieces"] for r in b] and all(not r["hard_km"] for r in a)

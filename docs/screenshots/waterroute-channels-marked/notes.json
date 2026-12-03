@@ -1,0 +1,278 @@
+{
+ "sf-owner-key-largo-before": {
+  "stats": "5.24 nm (9.71 km) \u00b7 2 points",
+  "note": "1 leg with no passage through charted water: straight dashed line (no passage through charted water).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 9711.637135296263,
+    "shallow_m": 0,
+    "hard_m": null,
+    "ms": null
+   }
+  ],
+  "errors": []
+ },
+ "sf-owner-miami-florida-bay-before": {
+  "stats": "59.1 nm (109.5 km) \u00b7 2 points",
+  "note": "1 leg with no passage through charted water: straight dashed line (no passage through charted water).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 109502.07458366922,
+    "shallow_m": 0,
+    "hard_m": null,
+    "ms": null
+   }
+  ],
+  "errors": []
+ },
+ "sf-miami-biscayne-before": {
+  "stats": "10.7 nm (19.8 km) \u00b7 2 points \u00b7 shoalest 6 ft",
+  "note": "0.55 nm (1.02 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 19826.96338320324,
+    "shallow_m": 0,
+    "hard_m": 0,
+    "ms": 214
+   }
+  ],
+  "errors": []
+ },
+ "sf-jewfish-creek-before": {
+  "stats": "3.93 nm (7.28 km) \u00b7 2 points \u00b7 shoalest 3 ft",
+  "note": "0.39 nm (0.72 km) charted shallower than 4 ft (red). 1.06 nm (1.97 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 7281.788771089995,
+    "shallow_m": 720.6343225878395,
+    "hard_m": 0,
+    "ms": 519
+   }
+  ],
+  "errors": []
+ },
+ "sf-card-sound-before": {
+  "stats": "10.8 nm (20.1 km) \u00b7 2 points \u00b7 shoalest 3 ft",
+  "note": "1.89 nm (3.51 km) charted shallower than 4 ft (red). 0.04 nm (0.07 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 20051.42788137346,
+    "shallow_m": 3509.1113117164864,
+    "hard_m": 0,
+    "ms": 617
+   }
+  ],
+  "errors": []
+ },
+ "sf-keys-ocean-before": {
+  "stats": "11.8 nm (21.9 km) \u00b7 2 points \u00b7 shoalest 12 ft",
+  "note": "",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 21858.86757612126,
+    "shallow_m": 0,
+    "hard_m": 0,
+    "ms": 604
+   }
+  ],
+  "errors": []
+ },
+ "sf-owner-key-largo-after": {
+  "stats": "6.25 nm (11.6 km) \u00b7 2 points \u00b7 shoalest 0 ft",
+  "note": "3.51 nm (6.51 km) charted shallower than 4 ft (red). 2.50 nm (4.63 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 11574.861834627205,
+    "shallow_m": 6508.4613761396995,
+    "hard_m": 0,
+    "ms": 644
+   }
+  ],
+  "errors": []
+ },
+ "sf-owner-miami-florida-bay-after": {
+  "stats": "71.5 nm (132.3 km) \u00b7 2 points \u00b7 shoalest 0 ft",
+  "note": "6.28 nm (11.6 km) charted shallower than 4 ft (red). 4.92 nm (9.11 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 132330.27179154853,
+    "shallow_m": 11634.731336122939,
+    "hard_m": 0,
+    "ms": 1868
+   }
+  ],
+  "errors": []
+ },
+ "sf-miami-biscayne-after": {
+  "stats": "10.9 nm (20.1 km) \u00b7 2 points \u00b7 shoalest 6 ft",
+  "note": "0.57 nm (1.06 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 20145.296889660982,
+    "shallow_m": 0,
+    "hard_m": 0,
+    "ms": 549
+   }
+  ],
+  "errors": []
+ },
+ "sf-jewfish-creek-after": {
+  "stats": "4.01 nm (7.43 km) \u00b7 2 points \u00b7 shoalest 3 ft",
+  "note": "0.28 nm (0.52 km) charted shallower than 4 ft (red). 1.02 nm (1.88 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 7434.338780835215,
+    "shallow_m": 520.0916943989201,
+    "hard_m": 0,
+    "ms": 553
+   }
+  ],
+  "errors": []
+ },
+ "sf-card-sound-after": {
+  "stats": "10.9 nm (20.1 km) \u00b7 2 points \u00b7 shoalest 3 ft",
+  "note": "1.85 nm (3.43 km) charted shallower than 4 ft (red). 0.20 nm (0.38 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 20118.34526534956,
+    "shallow_m": 3428.944792152285,
+    "hard_m": 0,
+    "ms": 471
+   }
+  ],
+  "errors": []
+ },
+ "sf-keys-ocean-after": {
+  "stats": "11.8 nm (21.9 km) \u00b7 2 points \u00b7 shoalest 12 ft",
+  "note": "",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.",
+  "legs": [
+   {
+    "dist_m": 21858.86757612126,
+    "shallow_m": 0,
+    "hard_m": 0,
+    "ms": 121
+   }
+  ],
+  "errors": []
+ },
+ "bh-sweetings-moores-before": {
+  "stats": "25.5 nm (47.3 km) \u00b7 2 points \u00b7 shoalest 0 ft",
+  "note": "1.43 nm (2.65 km) charted shallower than 4 ft (red). 25.5 nm (47.3 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+  "legs": [
+   {
+    "dist_m": 47269.362042308174,
+    "shallow_m": 2649.226580361121,
+    "hard_m": 0,
+    "ms": 234
+   }
+  ],
+  "errors": []
+ },
+ "bh-cat-cay-bimini-east-before": {
+  "stats": "20.9 nm (38.7 km) \u00b7 4 points \u00b7 shoalest 0 ft",
+  "note": "17.8 nm (32.9 km) charted shallower than 4 ft (red). 20.9 nm (38.6 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+  "legs": [
+   {
+    "dist_m": 16353.99741398706,
+    "shallow_m": 16346.737441917601,
+    "hard_m": 0,
+    "ms": 120
+   },
+   {
+    "dist_m": 9519.58242354844,
+    "shallow_m": 9514.63891400335,
+    "hard_m": 0,
+    "ms": 167
+   },
+   {
+    "dist_m": 12787.663960098755,
+    "shallow_m": 7042.446584512232,
+    "hard_m": 0,
+    "ms": 77
+   }
+  ],
+  "errors": []
+ },
+ "bh-andros-nicholls-before": {
+  "stats": "32.4 nm (60.0 km) \u00b7 2 points \u00b7 shoalest 0 ft",
+  "note": "1.18 nm (2.18 km) charted shallower than 4 ft (red). 32.4 nm (60.0 km) over survey zone C, D or U (amber). 3.72 nm (6.88 km) over coral or rock charted 17 ft or less (Allen Coral Atlas).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+  "legs": [
+   {
+    "dist_m": 60029.64952942274,
+    "shallow_m": 2181.1319177534797,
+    "hard_m": 6882.278918578056,
+    "ms": 287
+   }
+  ],
+  "errors": []
+ },
+ "bh-sweetings-moores-after": {
+  "stats": "25.5 nm (47.3 km) \u00b7 2 points \u00b7 shoalest 0 ft",
+  "note": "1.43 nm (2.65 km) charted shallower than 4 ft (red). 25.5 nm (47.3 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+  "legs": [
+   {
+    "dist_m": 47269.362042308174,
+    "shallow_m": 2649.226580361121,
+    "hard_m": 0,
+    "ms": 238
+   }
+  ],
+  "errors": []
+ },
+ "bh-cat-cay-bimini-east-after": {
+  "stats": "20.9 nm (38.6 km) \u00b7 4 points \u00b7 shoalest 0 ft",
+  "note": "17.7 nm (32.7 km) charted shallower than 4 ft (red). 20.9 nm (38.6 km) over survey zone C, D or U (amber).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+  "legs": [
+   {
+    "dist_m": 16353.99741398706,
+    "shallow_m": 16346.737441917601,
+    "hard_m": 0,
+    "ms": 165
+   },
+   {
+    "dist_m": 9519.58242354844,
+    "shallow_m": 9514.63891400335,
+    "hard_m": 0,
+    "ms": 66
+   },
+   {
+    "dist_m": 12763.8115765647,
+    "shallow_m": 6860.1039860837855,
+    "hard_m": 0,
+    "ms": 79
+   }
+  ],
+  "errors": []
+ },
+ "bh-andros-nicholls-after": {
+  "stats": "32.5 nm (60.1 km) \u00b7 2 points \u00b7 shoalest 0 ft",
+  "note": "1.14 nm (2.12 km) charted shallower than 4 ft (red). 32.5 nm (60.1 km) over survey zone C, D or U (amber). 3.74 nm (6.93 km) over coral or rock charted 17 ft or less (Allen Coral Atlas).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+  "legs": [
+   {
+    "dist_m": 60124.292599703134,
+    "shallow_m": 2116.5679083742652,
+    "hard_m": 6930.037989698227,
+    "ms": 301
+   }
+  ],
+  "errors": []
+ }
+}
