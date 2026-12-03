@@ -341,11 +341,18 @@ tasks:
   grade: screening
   needs: []
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 180
   max_budget_usd: 20
+  branch: task/imagery-shelf-margin
+  session_id: 06531e39-2429-4fc8-8cd8-e9c0850d93e1
+  cost_usd: 8.5188
+  permission_denials:
+  - '...).write(s) EOF grep -n "_near_buffer" src/gisnav/priority.py; . scripts/env.sh && export PYTHONPATH="$(cygpath
+    -w "$PWD/src")"; python -m pytest -q -p no:warnings tests/test_priority.py 2>&1 | tail -4'
+  last_result: 'done: success, 115 turns'
 - id: nav-channels-research
   title: 'Research: where marked channels and proven routes come from (US official; Bahamas crowdsourced),
     licences'
