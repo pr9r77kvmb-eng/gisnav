@@ -1,0 +1,48 @@
+# Shared runner config (RUNNER/docs/design.md s. 2; decision 0037 PROPOSED). No absolute paths.
+version: 1
+name: GISNAV
+base: main
+shell: bash                 # Git Bash: conda env gisnav via scripts/env.sh
+# The worktree's own src/ first. The quotes matter: the path has spaces, and an unquoted
+# cygpath silently falls back to the main checkout's code.
+env_setup: '. scripts/env.sh && export PYTHONPATH="$(cygpath -w "$PWD/src")"'
+env_aliases: [GISNAV]
+git_identity:               # as CLAUDE.md "Git identity" (never pg@users.noreply.github.com)
+  name: PETRAGARRIGA
+  email: 362543284+pr9r77kvmb-eng@users.noreply.github.com
+tests:
+  per_commit: 'python -m pytest -q -m "not slow"'
+  full: 'python -m pytest -q'
+  docs_only: null
+worktree:
+  root: sibling             # OFFLINE GIS NAV.worktrees/<task_id>, branch task/<id>
+  data_links: []            # src/gisnav/paths.py resolves data/ and packs/ to the main checkout
+  setup: null
+queues:
+  tasks: docs/status/task_queue.yaml
+  owner: docs/status/owner_queue.yaml
+  long_jobs: docs/status/long_jobs.yaml
+  jobs_state: out/runner/jobs.json
+out_dir: out/runner
+digest: out/owner_digest.md
+state_render: builtin
+state_file: docs/STATE.md
+defaults: {model: sonnet, effort: medium, max_minutes: 60}
+task_footer:
+  rules_ref: decision 0037
+  extra:
+    - 'Shell: Git Bash. Before any python command run, from the worktree root:
+      . scripts/env.sh && export PYTHONPATH="$(cygpath -w "$PWD/src")" (keep the quotes).'
+    - 'data/ and packs/ are the main checkout''s (src/gisnav/paths.py): shared, treat them as
+      read-only unless the brief says to build.'
+    - 'Budget guard: no single download over 20 GB, no total over 100 GB, never below 150 GB
+      free disk. If the task needs one, download nothing and end with "BLOCKED: download ..."
+      (size and source): the runner turns it into an owner item.'
+    - After a viewer change run python scripts/stamp_sw.py (CI checks the stamp).
+    - Decisions are PROPOSED only. No disclaimers (0013). Keep source attribution.
+resolve:
+  read_first: CLAUDE.md, docs/STATE.md
+  never_write: src/, docs/decisions/, regions/, packs/ or data/
+jobs:
+  wsl_distro: Ubuntu-24.04
+  kinds: {}

@@ -5,12 +5,12 @@ Reader: the owner, for what each later phase builds. Current state, overwritten 
 ## Choice (owner, 2026-11-30)
 - Phase 3: build option 1b (canyon-country) and option 4 (sierra-tahoe); decisions 0028 and 0029.
   Built 2026-12-01: canyon-country 0.1.5 (1,392 MB), sierra-tahoe 0.1.2 (1,498 MB); state and open issues in
-  docs/handoff-phase3.md.
+  docs/archive/handoffs/handoff-phase3.md.
 - Phase 4 (owner, 2026-12-01): no new region. USGS-topo vegetation and land-cover symbols for inland hiking (woodland
-  tint, scrub, orchard, vineyard, marsh/swamp, wooded marsh, density); brief in docs/handoff-phase4.md.
+  tint, scrub, orchard, vineyard, marsh/swamp, wooded marsh, density); brief in docs/archive/handoffs/handoff-phase4.md.
   Done 2026-12-01 on branch `phase4` (decision 0030, PROPOSED): vegetation layer built for the four US land packs.
   Packs now: greater-yellowstone 0.1.14, canyon-country 0.1.10, sierra-tahoe 0.1.6, south-florida 0.1.23 (rebuilt
-  2026-12-01 after the owner's UI and pipeline changes); see docs/handoff-phase5.md.
+  2026-12-01 after the owner's UI and pipeline changes); see docs/archive/handoffs/handoff-phase5.md.
 - Phase 5: option 3, salish-cascades (Puget Sound, San Juans, Olympic, North Cascades, Rainier). First land + marine
   mountain pack; needs a coastal mask for a US region (0023's osm-coastline mask is the starting point) and clipping of
   Canadian waters; NOAA ENC and tides as in SF.

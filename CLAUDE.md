@@ -1,8 +1,7 @@
 # CLAUDE.md: project conventions
 
 ## Machine and platform
-- Windows 11 laptop (Lenovo Legion), PowerShell. This laptop is the master data store and runs the pipeline and the LAN pack server.
-- The owner also has an Intel MacBook (2020). Do not rely on it: current Xcode needs Apple silicon.
+- Windows 11 laptop (Lenovo 7 pro rtx5090 64g ram Legion), PowerShell. This laptop is the master data store and runs the pipeline and the LAN pack server.
 - iPhone. The HTML web viewer (src/gisnav/viewer) is the only supported app; the native app is frozen (decision 0025).
 
 ## Hard rules
@@ -30,7 +29,8 @@
 ## Working style
 - Check before inventing: look for an existing convention in this file and docs/ before adding a new one.
 - Commit at sensible checkpoints with descriptive messages. Never push unless the owner says so.
-- Context budget: target 400k tokens, ceiling 500k. At the target, finish the current task at a natural break, then write a self-contained handoff prompt in docs/handoff-<phase>.md and tell the owner.
+- Handoffs (root CLAUDE.md "Session handoff"): at the end of a session or when the owner asks, never on context size (auto-compaction handles long sessions). Handoff prompts go to docs/handoffs/YYYY-MM-DD-<topic>.md. docs/STATE.md is the one current-state file: overwrite it, never append (old handoffs: docs/archive/handoffs/).
+- Unattended work: the shared runner (../RUNNER; decision 0037). Queues in docs/status/; the owner queue renders into docs/STATE.md.
 
 ## Git identity
 - Before the first commit of every session, run: git config user.name "PETRAGARRIGA" and git config user.email "362543284+pr9r77kvmb-eng@users.noreply.github.com". Never commit as pg@users.noreply.github.com: GitHub maps that address to an unrelated account named "pg".

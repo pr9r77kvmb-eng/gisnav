@@ -27,3 +27,6 @@ Thumbs.db
 *.ipa
 *.ipa.sha256
 GisNav-unsigned-ipa*.zip
+
+# Shared runner outputs (decision 0037)
+out/

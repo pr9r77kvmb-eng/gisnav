@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "ask": [
+      "Bash(git push *)",
+      "PowerShell(git push *)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --with pyyaml python -I \"$CLAUDE_PROJECT_DIR/tools/runner_hook.py\" stop || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt|idle_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --with pyyaml python -I \"$CLAUDE_PROJECT_DIR/tools/runner_hook.py\" notify || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

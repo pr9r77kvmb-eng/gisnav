@@ -38,4 +38,5 @@
 | 0034 | [Allen Coral Atlas: maps and bathymetry in the packs, the Planet mosaic as a non-commercial layer (amends 0022)](0034-allen-coral-atlas-data-and-nc-imagery.md) | ACCEPTED (amended) | 2026-12-02 |
 | 0035 | [Bahamas: a hard-bottom layer from the Allen Coral Atlas benthic map](0035-bahamas-bottom-type-layer.md) | ACCEPTED (amended) | 2026-12-02 |
 | 0036 | [Bahamas: one composite imagery layer, Sentinel-2 colour with the sharpest clean detail (uses 0034 as amended)](0036-bahamas-composite-imagery.md) | ACCEPTED | 2026-12-02 |
+| 0037 | [Unattended work through the shared runner; one state file with an owner queue](0037-shared-unattended-runner.md) | PROPOSED | 2026-12-02 |
 | 0038 | [Google, Esri and Bing imagery: never a source or a check for the packs; the OpenStreetMap route (adds to 0022)](0038-commercial-basemaps-and-validation.md) | ACCEPTED | 2026-12-02 |
