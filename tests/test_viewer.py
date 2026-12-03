@@ -522,6 +522,154 @@ def test_cross_origin_download_and_partial_update_keeps_old_version(browser, tmp
         ctx.close()
 
 
+def _viewer_copy(tmp_path):
+    """A copy of the viewer to serve, so a test can publish a new version of it (sw.js BUILD and a shell file)."""
+    vdir = tmp_path / "viewer"
+    shutil.copytree(VIEWER, vdir)
+    (vdir / "packs.json").write_text('{"format":"gisnav-release-v1","packs":[]}', encoding="utf-8")
+    return vdir
+
+
+def _publish_build(vdir, build):
+    """What a deploy does: a shell file changes and sw.js carries a new BUILD."""
+    with open(vdir / "style.css", "a", encoding="utf-8") as f:
+        f.write(f"\n/* build {build} */\n")
+    sw = vdir / "sw.js"
+    sw.write_text(re.sub(r"const BUILD = '[0-9a-f]+';", f"const BUILD = '{build}';", sw.read_text(encoding="utf-8")),
+                  encoding="utf-8")
+
+
+def _controls(page, build):
+    """The page is controlled by the worker of `build`, its shell cache is the only one, and it serves that shell."""
+    assert page.evaluate("window.gisnav.appBuild()") == build
+    assert page.evaluate("caches.keys()") == [f"gisnav-shell-{build}"]
+    assert f"/* build {build} */" in page.evaluate("fetch('style.css').then((r) => r.text())")
+
+
+def app_update_check(ctx, tmp_path, engine="chromium", with_pack=True):
+    """The Home Screen app updates in place (decision 0042): shell v1 with the fixture pack in device storage; a new
+    version is offered on launch (banner over the map, Storage closed) and from Storage > Check for app update; after
+    Update now the new BUILD controls the page, the pack is still listed and opens, and an offline reload shows the
+    map. Offline or with nothing new, the check says so and changes nothing. Then Update all packs fetches a changed
+    pack version."""
+    vdir = _viewer_copy(tmp_path)
+    packs_dir = tmp_path / "packs"
+    shutil.copytree(FIXTURE, packs_dir)
+    v1 = re.search(r"const BUILD = '([0-9a-f]+)';", (vdir / "sw.js").read_text(encoding="utf-8")).group(1)
+    page = ctx.new_page()
+    errors = watch_console(page)
+    with Server(serve.create_app(packs_dir=packs_dir, viewer_dir=vdir)) as srv:
+        page.goto(srv.url + "/?level=full")
+        page.wait_for_function("document.body.dataset.ready === '1'", timeout=30000)
+        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
+        assert page.evaluate("window.gisnav.appBuild()") == v1
+        if with_pack:
+            store_pack_from_server(page, srv.url)
+            wait_ready(page)
+            assert page.evaluate("window.gisnav.state.packWhere") == "device"
+        msg = "document.querySelector('#st-app-msg').innerText"
+        # Nothing new: says so, changes nothing.
+        page.click("#open-storage")
+        page.click("#st-app-check")
+        page.wait_for_function(f"{msg}.includes('latest version') && {msg}.includes('{v1}')", timeout=15000)
+        assert page.locator("#app-update").is_hidden()
+        # Offline: says so, changes nothing (no update fetched even though one is published meanwhile).
+        ctx.set_offline(True)
+        page.click("#st-app-check")
+        page.wait_for_function(f"{msg}.startsWith('Offline')", timeout=5000)
+        ctx.set_offline(False)
+        page.click("#close-storage")
+        assert page.evaluate("window.gisnav.appBuild()") == v1
+
+        # v2 published: the launch check finds it and the banner shows over the map (Storage closed).
+        v2 = "0000000000a2"
+        _publish_build(vdir, v2)
+        page.reload()
+        page.wait_for_selector("#app-update:not([hidden])", timeout=20000)
+        assert page.locator("#storage").is_hidden()
+        assert page.evaluate("window.gisnav.appBuild()") == v1          # waits for the user
+        with page.expect_navigation(timeout=20000):
+            page.click("#app-update [data-act='update-now']")
+        page.wait_for_function("document.body.dataset.ready === '1'", timeout=30000)
+        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
+        _controls(page, v2)
+
+        # v3 published: Storage > Check for app update > Update now.
+        v3 = "0000000000a3"
+        _publish_build(vdir, v3)
+        page.click("#open-storage")
+        page.click("#st-app-check")
+        page.wait_for_selector("#st-app-msg [data-act='update-now']", timeout=20000)
+        with page.expect_navigation(timeout=20000):
+            page.click("#st-app-msg [data-act='update-now']")
+        page.wait_for_function("document.body.dataset.ready === '1'", timeout=30000)
+        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
+        _controls(page, v3)
+        assert page.locator("#app-update").is_hidden()
+        if with_pack:
+            wait_ready(page)
+            assert page.evaluate("window.gisnav.state.packWhere") == "device"
+            page.click("#open-storage")
+            page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"]', timeout=10000)
+            page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="open"]').click()
+            wait_ready(page)
+            assert page.evaluate("window.gisnav.state.packWhere") == "device"
+
+        # Offline reload: the new shell opens from the cache and the stored pack draws.
+        ctx.set_offline(True)
+        page.reload()
+        if with_pack:
+            wait_ready(page)
+            by = rendered(page)
+            for lid in ("fx-areas", "fx-points", "fx-lines", "fx-labels"):
+                assert by.get(lid), (lid, by)
+            assert page.locator("#packmsg").is_hidden()
+        else:
+            page.wait_for_selector("#packmsg:not([hidden])", timeout=15000)
+        _controls(page, v3)
+
+        if with_pack:
+            # Update all packs: offline it changes nothing; online it fetches the new pack version.
+            pmsg = "document.querySelector('#st-packs-msg').innerText"
+            page.click("#open-storage")
+            page.click("#st-packs-update")
+            page.wait_for_function(f"{pmsg}.startsWith('Offline')", timeout=5000)
+            ctx.set_offline(False)
+            page.click("#st-packs-update")
+            page.wait_for_function(f"{pmsg}.includes('up to date (v0.0.1)')", timeout=15000)
+            _bump_fixture(packs_dir / "fixture-tiny", "0.0.2")
+            page.click("#st-packs-update")
+            page.wait_for_function(f"{pmsg}.includes('updated to v0.0.2')", timeout=30000)
+            page.wait_for_function("window.gisnav.state.manifest.pack_version === '0.0.2'", timeout=10000)
+            assert page.locator('#st-packs li[data-pack="fixture-tiny"]').count() == 1
+        else:
+            ctx.set_offline(False)
+    assert page.evaluate("navigator.storage.persisted()") in (True, False)
+    real = [e for e in errors if not offline_noise(e) and not teardown_noise(e)]
+    assert not real, real
+
+
+def test_app_updates_in_place_keeping_packs(browser, tmp_path):
+    ctx = browser.new_context(viewport={"width": 900, "height": 700})
+    try:
+        app_update_check(ctx, tmp_path)
+    finally:
+        ctx.close()
+
+
+def test_app_updates_in_place_keeping_packs_webkit(webkit_ctx, tmp_path):
+    """WebKit (Safari's engine). Where this WebKit build cannot write OPFS (Playwright on Windows), the shell update
+    runs without a stored pack; the macOS CI job runs it with the pack."""
+    page = webkit_ctx.new_page()
+    with Server(serve.create_app(packs_dir=FIXTURE)) as srv:
+        page.goto(srv.url + "/?sw=0&server=0")
+        probe = page.evaluate(OPFS_PROBE)
+    page.close()
+    if probe != "ok" and os.environ.get("GISNAV_REQUIRE_WEBKIT_OPFS"):
+        pytest.fail(f"WebKit cannot write OPFS from a worker: {probe}")
+    app_update_check(webkit_ctx, tmp_path, engine="webkit", with_pack=probe == "ok")
+
+
 TRACK_STATE = ("(() => { const T = window.gisnav.tracks._state; return { active: T.active && T.active.id, "
                "n: T.pts.length, last: T.last && T.last.t }; })()")
 

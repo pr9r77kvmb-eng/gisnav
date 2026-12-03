@@ -108,6 +108,19 @@ Without this step the profile is installed but Safari still warns, and the Pages
      still missing.
 5. **Close**. The map opens the stored pack. Its name in the Pack list has no "from server" note.
 
+## F2. Updating the viewer and the packs (no reinstall)
+
+Never delete the Home Screen icon to update: on iOS that deletes every stored pack with it (decision 0042).
+
+- **Viewer**: open gisnav with a connection. When a new version is ready a banner says "A new version of gisnav is
+  ready"; tap **Update now** (the app reloads; packs, tracks and settings stay). To check by hand: Menu > Storage >
+  **Check for app update**. A deploy can take up to 10 minutes to reach the phone.
+- **Packs**: Menu > Storage > **Update all packs**. It fetches changed files only; the map keeps the old version of a
+  pack until the new one is complete. Packs imported from Files are updated by importing the new files.
+- An installed app from before 2026-12-02 shows no banner yet: open it online, wait about 10 s, then Menu > Storage:
+  "A new version of the viewer is ready" > **Update now**. If that line does not appear, swipe gisnav away, open it
+  again online and look again (iOS checks for a new version when the app starts).
+
 ## G. Offline test (the check for the 2026-11-29 blank-map bug)
 
 1. With south-florida stored (F4), turn on **Airplane Mode**. Leave Location Services on.

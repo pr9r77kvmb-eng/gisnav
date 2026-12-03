@@ -668,7 +668,7 @@ async function renderStorage() {
   $('st-server').value = $('st-server').value || pref('server') || (state.serverHere ? location.origin : '');
   $('st-tabnote').hidden = !IOS_TAB;
   $('st-tabnote').textContent = TAB_NOTE;
-  renderShellUpdate();
+  renderAppUpdateMsg();
   await renderQuota(false);
   const ul = $('st-packs');
   ul.innerHTML = '';
@@ -799,8 +799,10 @@ async function downloadRelease(id, idx = null) {
     log(`Downloading ${e.name} v${e.version} from release ${idx.tag} ...`);
     const res = await packio.installFromRelease(idx, e, showProgress);
     await finishInstall(res, 'downloaded');
+    return res;
   } catch (err) {
     log('Download failed: ' + err.message + ' (run it again to resume)');
+    return null;
   }
 }
 
@@ -854,20 +856,224 @@ async function finishInstall(res, verb) {
   await renderStorage();
 }
 
-// A new viewer version waits until every gisnav window is closed (so a running page never mixes old and new files);
-// the Storage screen offers to switch now.
+// ----------------------------------------------------------------------------------------------- app update (0042)
+// The Home Screen app updates in place. Packs (OPFS), tracks and settings (IndexedDB, localStorage) are never touched
+// by a new viewer version: only the shell cache is replaced, after the new one is complete (sw.js). A new version
+// waits until "Update now" (or until no gisnav window is open), so a running page never mixes old and new files.
+// iOS rarely navigates a Home Screen app (it resumes it), so the browser's own update check seldom runs: the app asks
+// itself on launch, on return to the foreground, when the connection comes back, and from Storage.
 let swReg = null;
-function renderShellUpdate() {
-  const el = $('st-update');
-  const waiting = swReg && swReg.waiting;
-  el.hidden = !waiting;
-  if (!waiting) return;
-  el.innerHTML = 'A new version of the viewer is ready. <button type="button">Update now</button>';
-  el.querySelector('button').addEventListener('click', () => {
-    if (packio.isBusy()) { log('Wait for the running download or import to finish.'); return; }
-    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-    waiting.postMessage('skipWaiting');
+let appCheck = null;          // the running check (one at a time)
+let appLastCheck = 0;
+let appUpdateLater = null;    // the waiting worker "Later" was tapped for (a newer one shows the banner again)
+let packsUpdating = false;    // "Update all packs" running: no app reload in between two packs
+const APP_CHECK_EVERY_MS = 60 * 1000;
+const APP_CHECK_TIMEOUT_MS = 90 * 1000;   // iOS may suspend the app mid-check: never let one check block the next
+
+// The promise's value, or 'timeout' after ms.
+const orTimeout = (promise, ms) => Promise.race([promise, new Promise((r) => setTimeout(() => r('timeout'), ms))]);
+
+// Ask a service worker for its BUILD; null when it does not answer (older workers do not).
+function swBuild(sw, ms = 2000) {
+  return new Promise((resolve) => {
+    if (!sw) { resolve(null); return; }
+    const ch = new MessageChannel();
+    const t = setTimeout(() => resolve(null), ms);
+    ch.port1.onmessage = (e) => { clearTimeout(t); resolve(e.data); };
+    try { sw.postMessage('build', [ch.port2]); } catch (e) { clearTimeout(t); resolve(null); }
   });
+}
+window.gisnav.appBuild = () => swBuild(navigator.serviceWorker && navigator.serviceWorker.controller);
+
+// Resolves when an installing worker has finished installing (then it is reg.waiting) or failed (redundant).
+function installSettled(sw) {
+  return new Promise((resolve) => {
+    const busy = () => sw.state === 'parsed' || sw.state === 'installing';
+    if (!busy()) { resolve(); return; }
+    const f = () => { if (!busy()) { sw.removeEventListener('statechange', f); resolve(); } };
+    sw.addEventListener('statechange', f);
+  });
+}
+
+function appMsg(html) { $('st-app-msg').innerHTML = html; }
+
+// A version waiting to take over from the one running this page. The first install also passes through "installed"
+// (and skips waiting at once): with no controlling worker yet it is not an update.
+function waitingUpdate() {
+  const w = swReg && swReg.waiting;
+  return w && w.state === 'installed' && navigator.serviceWorker.controller ? w : null;
+}
+
+// The banner, over whatever screen is open, and the same offer in Storage.
+function showAppUpdate() {
+  const el = $('app-update');
+  if (!waitingUpdate()) { el.hidden = true; return; }
+  renderAppUpdateMsg();
+  if (appUpdateLater === swReg.waiting) return;
+  el.innerHTML = '<span>A new version of gisnav is ready. Packs, tracks and settings stay on this device.</span>' +
+    '<button type="button" data-act="update-now">Update now</button><button type="button" data-act="later">Later</button>';
+  el.querySelector('[data-act="update-now"]').addEventListener('click', applyAppUpdate);
+  el.querySelector('[data-act="later"]').addEventListener('click', () => { appUpdateLater = swReg.waiting; el.hidden = true; });
+  el.hidden = false;
+}
+
+function renderAppUpdateMsg() {
+  if (!waitingUpdate()) return;
+  appMsg('A new version of the viewer is ready. <button type="button" data-act="update-now">Update now</button>');
+  $('st-app-msg').querySelector('button').addEventListener('click', applyAppUpdate);
+}
+
+// "Update now": the waiting version takes over, then the page reloads into it (offline-safe: it is fully cached).
+function applyAppUpdate() {
+  const waiting = waitingUpdate();
+  if (!waiting) return;
+  if (packio.isBusy() || packsUpdating) {
+    status('Wait for the running download or import to finish, then update.', 6000);
+    appMsg('Wait for the running download or import to finish, then update.');
+    return;
+  }
+  let gone = false;
+  const reload = () => { if (!gone) { gone = true; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+  waiting.addEventListener('statechange', () => { if (waiting.state === 'activated') reload(); });
+  $('app-update').innerHTML = '<span>Updating ...</span>';
+  appMsg('Updating ...');
+  waiting.postMessage('skipWaiting');
+  // No takeover (the waiting version was replaced or stopped meanwhile): offer again what is there now.
+  setTimeout(() => {
+    if (gone) return;
+    showAppUpdate();
+    if (!waitingUpdate()) appMsg('The update did not start. Tap Check for app update to try again.');
+  }, 10000);
+}
+
+// Another gisnav window applied an update: this page still runs the old code, so offer a reload (never a surprise
+// reload: a download or a planned route may be on screen).
+let hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
+function onControllerChange() {
+  if (hadController && !$('app-update').textContent.startsWith('Updating')) {
+    const el = $('app-update');
+    el.innerHTML = '<span>gisnav was updated in another window. Reload to use the new version.</span>' +
+      '<button type="button" data-act="reload">Reload</button>';
+    el.querySelector('button').addEventListener('click', () => location.reload());
+    el.hidden = false;
+  } else {
+    showAppUpdate();
+  }
+  hadController = !!navigator.serviceWorker.controller;
+}
+
+// manual: from the Storage button (always checks, says what happened). Otherwise quiet and at most once a minute.
+function checkAppUpdate(manual) {
+  if (appCheck) return manual ? appCheck.then(() => checkAppUpdate(true)) : appCheck;
+  const run = runAppCheck(manual).catch((e) => { if (manual) appMsg('App update check failed: ' + esc(e.message)); });
+  appCheck = orTimeout(run, APP_CHECK_TIMEOUT_MS).then((r) => {
+    if (r === 'timeout' && manual) appMsg("No answer from the viewer's site. Nothing changed; try again later.");
+  }).finally(() => { appCheck = null; });
+  return appCheck;
+}
+
+async function runAppCheck(manual) {
+  const say = manual ? appMsg : () => {};
+  const current = async () => (await swBuild(navigator.serviceWorker.controller)) || 'this version';
+  if (!swReg) {
+    say('This browser does not keep the viewer offline here (no service worker), so there is nothing to update: ' +
+        'a reload already loads the latest version.');
+    return;
+  }
+  if (waitingUpdate()) { showAppUpdate(); return; }
+  if (!manual && Date.now() - appLastCheck < APP_CHECK_EVERY_MS) return;
+  if (navigator.onLine === false) { say('Offline: cannot check for an app update. Nothing changed.'); return; }
+  appLastCheck = Date.now();
+  say('Checking for an app update ...');
+  try {
+    await swReg.update();
+  } catch (e) {
+    say(`Cannot reach the viewer's site (${esc(e.message)}). Nothing changed.`);
+    return;
+  }
+  const nw = swReg.installing;
+  if (nw) {
+    say('Downloading the new version ...');
+    await installSettled(nw);
+  }
+  if (waitingUpdate()) { showAppUpdate(); return; }
+  if (nw && nw.state === 'redundant') {
+    say('The new version could not be downloaded completely. This version stays; try again later.');
+  } else {
+    say(`You have the latest version of the viewer (${esc(await current())}).`);
+  }
+}
+
+// Shell files of an update as they land (sw.js install).
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const m = e.data;
+    if (!m || m.type !== 'gisnav-sw-progress' || !appCheck) return;
+    if ($('st-app-msg').textContent.startsWith('Downloading the new version') ||
+        $('st-app-msg').textContent.startsWith('Checking')) {
+      appMsg(`Downloading the new version: ${m.done} of ${m.total} files ...`);
+    }
+  });
+}
+
+// "Update all packs": every stored pack against its source (the release's packs.json, fetched no-store, or the pack
+// server's manifest). Changed files only; a pack keeps its complete old version until the new one has every file
+// (packio.recordInstall), and old files are freed only after the map has switched (finishInstall).
+async function updateAllPacks() {
+  if (packsUpdating) return;
+  packsUpdating = true;
+  try { await updateEachPack(); } finally { packsUpdating = false; }
+}
+
+async function updateEachPack() {
+  const say = (html) => { $('st-packs-msg').innerHTML = html; };
+  if (packio.isBusy()) { say('Wait for the running download or import to finish.'); return; }
+  if (navigator.onLine === false) { say('Offline: cannot check the packs. Nothing changed.'); return; }
+  let packs = [];
+  try { packs = store.opfsSupported() ? await store.listPacks() : []; } catch (e) { say('Storage: ' + esc(e.message)); return; }
+  if (!packs.length) { say('No packs on this device.'); return; }
+  say('Checking the packs ...');
+  let idx;                                 // packs.json, read once
+  const lines = [];
+  for (const p of packs) {
+    const src = (p.pending && p.pending.source) || p.source || { kind: 'files' };
+    const name = esc(p.name);
+    try {
+      if (src.kind === 'release') {
+        if (idx === undefined) idx = await packio.listRelease();
+        const e = idx && idx.packs.find((x) => x.id === p.id);
+        if (!e) { lines.push(`${name}: not in the online list (no connection, or the pack was withdrawn); kept.`); continue; }
+        if (e.manifest_sha256 === p.manifest_sha256 && !(p.missing || []).length && !p.pending) {
+          lines.push(`${name}: up to date (v${esc(p.pack_version)}).`); continue;
+        }
+        if (!idx.proxy) { lines.push(`${name}: v${esc(e.version)} online; this release has no download proxy, use Get packs online.`); continue; }
+        say(`Updating ${name} to v${esc(e.version)} ...`);
+        const res = await downloadRelease(p.id, idx);
+        lines.push(packResultLine(p, res));
+      } else if (src.kind === 'url') {
+        const u = await packio.checkUpdate({ ...p, source: src });
+        if (u.same) { lines.push(`${name}: up to date (v${esc(p.pack_version)}).`); continue; }
+        say(`Updating ${name} to v${esc(u.version)}: ${u.files} changed file(s), ${mb(u.bytes)} ...`);
+        const res = await downloadPack(src.base);
+        lines.push(packResultLine(p, res));
+      } else {
+        lines.push(`${name}: imported from Files; import the new files to update it.`);
+      }
+    } catch (e) {
+      lines.push(`${name}: cannot reach its source (${esc(e.message)}); kept as it is.`);
+    }
+  }
+  say(lines.join('<br>'));
+}
+
+function packResultLine(p, res) {
+  const name = esc(p.name);
+  if (!res) return `${name}: update failed, the current version is kept (see the log; run it again to resume).`;
+  const r = res.pack;
+  if (res.kept) return `${name}: update to v${esc(r.pending.pack_version)} not complete; the map keeps v${esc(r.pack_version)}.`;
+  if (r.missing && r.missing.length) return `${name}: v${esc(r.pack_version)}, ${r.missing.length} file(s) still missing.`;
+  return `${name}: updated to v${esc(r.pack_version)}.`;
 }
 
 async function downloadPack(packBase) {
@@ -875,8 +1081,10 @@ async function downloadPack(packBase) {
     log('Downloading ' + packBase + ' ...');
     const res = await packio.installFromServer(packBase, showProgress);
     await finishInstall(res, 'downloaded');
+    return res;
   } catch (e) {
     log('Download failed: ' + e.message + ' (run it again to resume)');
+    return null;
   }
 }
 
@@ -894,6 +1102,8 @@ $('st-import').addEventListener('change', async (e) => {
   }
 });
 $('st-list').addEventListener('click', listRemote);
+$('st-app-check').addEventListener('click', () => checkAppUpdate(true));
+$('st-packs-update').addEventListener('click', () => updateAllPacks().catch((e) => { $('st-packs-msg').textContent = e.message; }));
 $('open-storage').addEventListener('click', openStorage);
 $('close-storage').addEventListener('click', closeStorage);
 
@@ -946,20 +1156,25 @@ $('centre').addEventListener('click', () => {
 start().catch((e) => { status(e.message); showPackMessage(null, 'Could not open a pack: ' + e.message); });
 if ((params.get('pos') || pref('gps')) === 'on' || params.get('pos') === 'phone') startGps();
 
-// First run: ask for persistent storage once, so the browser does not evict packs under storage pressure.
-if (store.opfsSupported() && !pref('persist-asked')) {
-  pref('persist-asked', '1');
-  store.persistence(true).catch(() => {});
-}
+// Ask for persistent storage on every launch until it is granted, so the browser does not evict packs under storage
+// pressure (persistence() asks only when not persisted yet).
+if (store.opfsSupported()) store.persistence(true).catch(() => {});
 
 if ('serviceWorker' in navigator && window.isSecureContext && params.get('sw') !== '0') {
-  navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
+  // updateViaCache 'none': the update check never takes sw.js from the HTTP cache.
+  navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((reg) => {
     swReg = reg;
     reg.addEventListener('updatefound', () => {
       const nw = reg.installing;
-      if (nw) nw.addEventListener('statechange', () => { if (nw.state === 'installed' && !$('storage').hidden) renderShellUpdate(); });
+      if (nw) nw.addEventListener('statechange', () => { if (nw.state === 'installed') showAppUpdate(); });
     });
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    showAppUpdate();                                     // a version that was already waiting
+    checkAppUpdate(false).catch(() => {});               // launch
   }).catch((e) => console.warn('service worker:', e.message));
+  const quiet = () => { if (swReg) checkAppUpdate(false).catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') quiet(); });
+  window.addEventListener('online', quiet);
 }
 tracks.init({ map, pos, startGps, stopGps, status, $, tides: packTides, closeRoutes: () => openRoutes(false) }).catch((e) => status('Tracks: ' + e.message, 6000));
 plan.init({ map, $, status, packText, packArchive, tides: packTides, manifest: () => state.manifest, saveRoute: tracks.saveRoute,

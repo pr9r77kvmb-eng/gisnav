@@ -129,6 +129,18 @@ button { cursor: pointer; }
 }
 #packmsg p { margin: 0 0 8px; }
 
+/* "A new version of gisnav is ready": shown over any screen (app.js, decision 0042) */
+#app-update {
+  position: fixed; z-index: 960; left: 50%; transform: translateX(-50%); top: calc(var(--top) + 58px);
+  width: min(92%, 420px); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--accent);
+  background: var(--panel-bg); color: var(--panel-fg); box-shadow: 0 2px 14px rgba(0,0,0,.3);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+#app-update[hidden] { display: none; }
+#app-update span { flex: 1 1 12em; }
+#app-update button { font: inherit; color: inherit; background: transparent; min-height: 36px; padding: 0 10px;
+  border: 1px solid var(--panel-border); border-radius: 5px; }
+
 @media (max-width: 600px) {
   #panel { left: 0; right: 0; width: auto; top: auto; bottom: 0; border-radius: 12px 12px 0 0;
     max-height: 55%; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }

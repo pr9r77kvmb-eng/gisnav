@@ -3,10 +3,11 @@
 // - The shell is precached into a versioned cache. A new version is installed completely before the old cache is
 //   deleted (activate runs only after install succeeded).
 // - A navigation never gets Response.error(): cached index.html, else the network, else offline.html, else a plain
-//   readable page.
+//   readable page. Cache first on purpose: the app opens offline at once; updates come through the worker lifecycle
+//   (app.js checks on launch, on return to the foreground and from Storage > Check for app update; decision 0042).
 // BUILD is the sha256 (first 12 hex) of the shell files below except this one; scripts/stamp_sw.py updates it and
 // tests/test_viewer.py checks it, so any shell change ships a new cache.
-const BUILD = '91da1b2e6ae6';
+const BUILD = '5b25f03a9779';
 const CACHE = 'gisnav-shell-' + BUILD;
 const SHELL = [
   'index.html', 'offline.html', 'app.js', 'store.js', 'packio.js', 'packworker.js', 'tracks.js', 'padus.js', 'search.js', 'routing.js', 'waterrouting.js', 'tides.js', 'plan.js', 'style.css',
@@ -18,24 +19,35 @@ const scope = new URL(self.registration.scope);
 const shellUrl = (rel) => new URL(rel, scope).href;
 const SHELL_SET = new Set(SHELL.map(shellUrl));
 
+// Progress of an install, for "Check for app update" in Storage (app.js).
+async function tell(msg) {
+  for (const c of await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })) c.postMessage(msg);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
+    let done = 0;
     // ?v=BUILD plus cache: 'reload': neither the browser cache nor the Pages CDN (max-age 600) can hand back an older
     // file under the new version. Stored under the bare URL. Any failure fails the install; the old version stays.
     await Promise.all(SHELL.map(async (rel) => {
       const r = await fetch(new Request(`${shellUrl(rel)}?v=${BUILD}`, { cache: 'reload' }));
       if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`);
       await cache.put(shellUrl(rel), r);
+      tell({ type: 'gisnav-sw-progress', build: BUILD, done: ++done, total: SHELL.length }).catch(() => {});
     }));
-    // First install: take over at once. An update waits until no page uses the old version (or the user taps
-    // "Update now" in Storage), so a running page never mixes old and new files.
-    if (!(await self.clients.matchAll({ includeUncontrolled: false })).length) await self.skipWaiting();
+    // First install: take over at once. An update waits until no page uses the old version, or until the user taps
+    // "Update now" (app.js shows it wherever the user is), so a running page never mixes old and new files. "No
+    // controlled page" is not a safe test for a first install: during a reload the page being loaded is not counted
+    // yet, and the new version took over in the middle of its load (decision 0042).
+    if (!self.registration.active) await self.skipWaiting();
   })());
 });
 
+// 'skipWaiting': "Update now". 'build' (with a MessagePort): which version this worker is (app.js, tests).
 self.addEventListener('message', (event) => {
   if (event.data === 'skipWaiting') self.skipWaiting();
+  else if (event.data === 'build' && event.ports && event.ports[0]) event.ports[0].postMessage(BUILD);
 });
 
 self.addEventListener('activate', (event) => {
