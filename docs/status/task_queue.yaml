@@ -300,11 +300,16 @@ tasks:
   needs:
   - waterroute-channels
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 240
   max_budget_usd: 30
+  branch: task/waterroute-bottom-type
+  session_id: dfaf988d-cae7-4423-a8da-0a06a1b40a13
+  cost_usd: 12.3661
+  permission_denials: []
+  last_result: 'done: success, 2 turns'
 - id: imagery-shelf-margin
   title: 'Bahamas imagery: extend about half a mile seaward past the bank edge (owner, east Andros, Nassau,
     Green Cay)'
