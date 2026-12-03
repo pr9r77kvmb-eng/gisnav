@@ -443,6 +443,49 @@ tasks:
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 240
   max_budget_usd: 30
+- id: bahamas-channel-review
+  title: 'Bahamas channels: candidate lines from free data plus a phone review page where the owner validates
+    and draws them'
+  type: task
+  brief:
+    goal: 'Owner (2026-12-03, answering nav-channels-research Q6): "you can ask me to validate waypoints.
+      I know the Bahamas well, if you give me waypoints to validate on a map I can help you draw the important
+      channels." No free source holds the Bahamas bank routes (docs/research/2026-12-03-nav-channels.md),
+      so the owner''s own knowledge becomes the source. (1) Build candidate channel lines and waypoints
+      for the Bahamas from the free data already collected or in the pack: AIS 2023 transit counts where
+      present (benches only until Q5 is settled: candidates may be drawn from them for the owner to judge,
+      not shipped as AIS), OSM seamarks, the Pub 147 positions in data/raw/bahamas-routes, the satellite
+      depth raster and imagery (deeper troughs and visible cuts), ENC on Bimini and Cay Sal, and the router''s
+      own least-cost routes between named settlements, anchorages and cuts. Each candidate carries source,
+      confidence and a short reason. Start with the owner''s test areas (Sweetings Cay-Moore''s Island,
+      Cat Cay-Bimini east side, Andros Town-Nicholls Town, Calabash Cay) and the main bank crossings and
+      cuts (Exumas, Berry Islands, Abaco, Eleuthera). (2) A review page the owner opens on the iPhone:
+      imagery and depth underneath, candidates on top, tap to accept, reject or move points, draw new
+      lines, add a note; state kept on the phone (localStorage) and exported as one GeoJSON file the owner
+      can share back (download / share sheet). Prefer a mode of the existing viewer (src/gisnav/viewer)
+      over a new app; no new hosting, no accounts, no server. (3) An importer that takes the owner''s
+      exported file into a small committed file (suggested curated/bahamas-channels-owner.geojson; the
+      owner''s own work, not third-party data) with source "owner" and the highest confidence, which the
+      Channels layer and the router of waterroute-marked-channels can read. Guide waypoints (Explorer
+      Chartbooks and similar) are NOT copied: the owner validates on the map instead. Tests for the importer
+      and the page''s export format; screenshots of the review page on a phone viewport in docs/screenshots/channel-review/.
+      Last lines: how the owner opens the page and sends the file back. PROPOSED decision (next number).'
+    inputs: docs/research/2026-12-03-nav-channels.md; docs/decisions/0046*; data/raw/bahamas-routes; src/gisnav/viewer;
+      src/gisnav/waterroute.py; docs/screenshots/owner/
+    may_write: src/gisnav/, tests/, docs/decisions/, docs/screenshots/channel-review/, curated/, data/work/,
+      out/
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs:
+  - nav-channels-research
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 240
+  max_budget_usd: 30
 - id: item1-land-tiling
   title: 'Owner item 1: land layer tiling loss check, and the 0030 fix if it loses parts'
   type: task

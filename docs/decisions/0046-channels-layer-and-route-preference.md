@@ -129,3 +129,12 @@ Facts that drive the choice (verified 2026-12-03):
 - Downloaded 2026-12-03, git-ignored, under 60 MB in total: data/raw/usace-ncf, bts-ntad-waterways,
   noaa-encdirect-channels, uscg-light-list, marinecadastre-ais-transits (Q5), worldbank-ship-density, nga-pub147 and
   bahamas-routes.
+
+## Owner answers (2026-12-03, chat)
+- Q6 (guide waypoints): not copied. The owner validates candidate waypoints and draws the important Bahamas channels
+  on a map ("I know the Bahamas well, if you give me waypoints to validate on a map I can help you draw the important
+  channels"): task bahamas-channel-review (candidates from free data, a phone review page, an importer for the
+  owner's file).
+- Q7 (sign-ups): "you can sign up for these" (ActiveCaptain, Global Fishing Watch). Accounts for these two only;
+  each service's terms are read before any data is used, and the owner sets passwords and verification codes.
+- Q1-Q5: open, default leave out.
