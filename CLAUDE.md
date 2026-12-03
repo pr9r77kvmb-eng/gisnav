@@ -1,8 +1,7 @@
 # CLAUDE.md: project conventions
 
 ## Machine and platform
-- Windows 11 laptop (Lenovo Legion), PowerShell. This laptop is the master data store and runs the pipeline and the LAN pack server.
-- The owner also has an Intel MacBook (2020). Do not rely on it: current Xcode needs Apple silicon.
+- Windows 11 laptop (Lenovo 7 pro rtx5090 64g ram Legion), PowerShell. This laptop is the master data store and runs the pipeline and the LAN pack server.
 - iPhone. The HTML web viewer (src/gisnav/viewer) is the only supported app; the native app is frozen (decision 0025).
 
 ## Hard rules
