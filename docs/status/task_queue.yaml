@@ -6,4 +6,29 @@
 # setup of .claude/runner.yaml; exit 0 = pass), max_minutes, max_budget_usd.
 # Set by the driver: status, attempts, session_id, branch, cost_usd, permission_denials,
 # last_result. New tasks: status: pending, attempts: 0.
-tasks: []
+tasks:
+- id: owner-queue-test
+  title: Test that the owner queue is well formed and rendered into docs/STATE.md
+  type: task
+  brief:
+    goal: >-
+      Add tests/test_owner_queue.py, a fast pytest module (no network, no data, no
+      import of the shared runner) that checks docs/status/owner_queue.yaml: every item has
+      the keys id, date, text, default, status, state, blocks, reversible, options,
+      latest_attempt, recommendation, confidence, evidence, card; ids are unique integers;
+      date is YYYY-MM-DD; state is open, default_taken or closed. It also checks that
+      docs/STATE.md holds one owner_queue:begin and one owner_queue:end marker and, between
+      them, a line starting "<id>. " for every item. Run it, then the per-commit tests.
+    inputs: docs/status/owner_queue.yaml; docs/STATE.md; tests/conftest.py
+    may_write: tests/test_owner_queue.py
+    must_not_read: data/, packs/, out/
+  model: sonnet
+  effort: low
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  acceptance: python -m pytest -q tests/test_owner_queue.py
+  max_minutes: 20
+  max_budget_usd: 2
+  status: pending
+  attempts: 0
