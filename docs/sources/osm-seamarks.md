@@ -21,5 +21,9 @@ Checked 2026-12-02 on the extract already on disk (no download).
   threshold from 100 to 250 m.
 - New edition: with the Geofabrik extract (daily). Hand-mapped hazards (decision 0038, decision 3) arrive with the
   next downloaded extract.
+- Channel tags (counted 2026-12-03 on bahamas-261129.osm.pbf, whole extract, for 0046): seamark:type fairway 1 way,
+  dredged_area 14 ways, separation_boundary 4 ways, recommended_track 0, navigation_line 0; lateral marks 18 (14
+  beacon_lateral, 4 buoy_lateral; 2 port and 2 starboard carry a category, 14 none); light_major 7, light_minor 14;
+  harbour 59; anchorage 8; route=ferry 33. Not read by the build yet.
 - Status: verified on the local extract. Not checked: how accurate the positions are (OSM traces from imagery; no
   free survey to compare them with outside the ENC cells).

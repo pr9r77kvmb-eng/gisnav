@@ -11,7 +11,7 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | noaa-bluetopo | bathymetry 4-16 m | tiled GeoTIFF + GPKG scheme | public domain | n | per-tile from scheme | 3.39 GB (419 tiles) | none | V |
 | ncei-cudem | topobathy 1/9" | tiled GeoTIFF | public domain | n | per-tile name | ~11.2 GB (40 tiles) | none | V |
 | usgs-3dep | DEM 1/3" and 1 m | tiled GeoTIFF | public domain | n | TNM API bbox, range reads | 1.56 GB (1/3"), 1 m 94 GB (too big) | 4.85 GB (1/3"), 1 m 146 GB | V |
-| uscg-light-list | aids list | PDF, XML | public domain | n | per volume | n/a | none | D |
+| uscg-light-list | aids list (navcen 403; NOAA AtoNs mirror) | FeatureServer, PDF, XML | public domain | n | bbox (mirror) | 2745 aids | none | V (mirror) |
 | geofabrik-osm | OSM extract | PBF | ODbL | n | none (clip locally) | 662 MB (FL) | 329 MB (WY+ID+MT) | V |
 | usfs-edw | trails, roads, MVUM, rec sites, wilderness | MapServer | public domain | n | bbox | none | small (tens of MB est.) | V |
 | nps-arcgis | trails, POIs, closures, boundaries | FeatureServer | public domain | n | bbox/where | small | small | V (gaps) |
@@ -28,6 +28,11 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | census-tiger | county polygons | shapefile zip | public domain | n | none | 84 MB national | none | V |
 | osm-land-polygons | land mask | shapefile zip | ODbL | n | none | 932 MB global | none | V |
 | sfwmd-gis | canals, structures | FeatureServer | unstated | n | bbox | 44.6k canal lines, 417 structures | none | V |
+| usace-ncf | federal channel areas, reaches, quarters (authorized/maintained depth) | FeatureServer | public domain | n | bbox | 897 quarters | none | V |
+| bts-ntad-waterways | National Waterway Network lines | FeatureServer, GPKG | public domain | n | bbox | 76 links | none | V |
+| noaa-encdirect-channels | ENC Direct coastal maintained channels | FeatureServer | public domain | n | bbox | 304 polygons | none | V |
+| marinecadastre-ais | AIS vessel transit counts 2023, 100 m | COG | US Gov work (licence text unverified) | n | range reads | 3.7 M non-zero cells | none | V |
+| worldbank-ship-density | leisure ship density 2015-2021, 0.005 deg | GeoTIFF in zip | CC BY 4.0 | n | /vsizip/ window | 11 k cells | none | V |
 | fwc-boating | manatee/boating zones | MapServer | unrestricted | n | bbox | 128 + 35 zones | none | V (ramps not found) |
 | usgs-nwis | stream gauges | RDB / GeoJSON | public domain | n | bbox | 108 sites | 55 sites | V |
 | lake-bathymetry | Yellowstone Lake etc. | FeatureServer/raster | public domain | n | bbox | none | Yellowstone Lake only | P |

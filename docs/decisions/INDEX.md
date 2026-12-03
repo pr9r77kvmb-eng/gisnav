@@ -47,3 +47,4 @@
 | 0043 | [Viewer always at full detail; Bottom type overlay not drawn (amends 0035)](0043-viewer-full-detail-no-bottom-overlay.md) | PROPOSED | 2026-12-03 |
 | 0044 | [Water routes keep off coral and rock and prefer sand (amends 0039 and 0035 item 4)](0044-water-routes-keep-off-hard-bottom.md) | PROPOSED | 2026-12-03 |
 | 0045 | [Bahamas imagery: 800 m seaward past the 18 m line, every bank edge (amends 0021)](0045-bahamas-imagery-shelf-margin.md) | PROPOSED | 2026-12-03 |
+| 0046 | [Channels layer and a router preference for known channels; US official sources, Bahamas open sources only](0046-channels-layer-and-route-preference.md) | PROPOSED | 2026-12-03 |
