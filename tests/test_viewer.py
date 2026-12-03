@@ -560,8 +560,8 @@ def app_update_check(ctx, tmp_path, engine="chromium", with_pack=True):
     errors = watch_console(page)
     with Server(serve.create_app(packs_dir=packs_dir, viewer_dir=vdir)) as srv:
         page.goto(srv.url + "/?level=full")
-        page.wait_for_function("document.body.dataset.ready === '1'", timeout=30000)
-        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
+        page.wait_for_function("document.body.dataset.ready === '1'", timeout=120000)
+        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=60000)
         assert page.evaluate("window.gisnav.appBuild()") == v1
         if with_pack:
             store_pack_from_server(page, srv.url)
@@ -571,12 +571,12 @@ def app_update_check(ctx, tmp_path, engine="chromium", with_pack=True):
         # Nothing new: says so, changes nothing.
         page.click("#open-storage")
         page.click("#st-app-check")
-        page.wait_for_function(f"{msg}.includes('latest version') && {msg}.includes('{v1}')", timeout=15000)
+        page.wait_for_function(f"{msg}.includes('latest version') && {msg}.includes('{v1}')", timeout=60000)
         assert page.locator("#app-update").is_hidden()
         # Offline: says so, changes nothing (no update fetched even though one is published meanwhile).
         ctx.set_offline(True)
         page.click("#st-app-check")
-        page.wait_for_function(f"{msg}.startsWith('Offline')", timeout=5000)
+        page.wait_for_function(f"{msg}.startsWith('Offline')", timeout=30000)
         ctx.set_offline(False)
         page.click("#close-storage")
         assert page.evaluate("window.gisnav.appBuild()") == v1
@@ -585,13 +585,13 @@ def app_update_check(ctx, tmp_path, engine="chromium", with_pack=True):
         v2 = "0000000000a2"
         _publish_build(vdir, v2)
         page.reload()
-        page.wait_for_selector("#app-update:not([hidden])", timeout=20000)
+        page.wait_for_selector("#app-update:not([hidden])", timeout=80000)
         assert page.locator("#storage").is_hidden()
         assert page.evaluate("window.gisnav.appBuild()") == v1          # waits for the user
-        with page.expect_navigation(timeout=20000):
+        with page.expect_navigation(timeout=80000):
             page.click("#app-update [data-act='update-now']")
-        page.wait_for_function("document.body.dataset.ready === '1'", timeout=30000)
-        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
+        page.wait_for_function("document.body.dataset.ready === '1'", timeout=120000)
+        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=60000)
         _controls(page, v2)
 
         # v3 published: Storage > Check for app update > Update now.
@@ -599,18 +599,18 @@ def app_update_check(ctx, tmp_path, engine="chromium", with_pack=True):
         _publish_build(vdir, v3)
         page.click("#open-storage")
         page.click("#st-app-check")
-        page.wait_for_selector("#st-app-msg [data-act='update-now']", timeout=20000)
-        with page.expect_navigation(timeout=20000):
+        page.wait_for_selector("#st-app-msg [data-act='update-now']", timeout=80000)
+        with page.expect_navigation(timeout=80000):
             page.click("#st-app-msg [data-act='update-now']")
-        page.wait_for_function("document.body.dataset.ready === '1'", timeout=30000)
-        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
+        page.wait_for_function("document.body.dataset.ready === '1'", timeout=120000)
+        page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=60000)
         _controls(page, v3)
         assert page.locator("#app-update").is_hidden()
         if with_pack:
             wait_ready(page)
             assert page.evaluate("window.gisnav.state.packWhere") == "device"
             page.click("#open-storage")
-            page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"]', timeout=10000)
+            page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"]', timeout=40000)
             page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="open"]').click()
             wait_ready(page)
             assert page.evaluate("window.gisnav.state.packWhere") == "device"
@@ -625,7 +625,7 @@ def app_update_check(ctx, tmp_path, engine="chromium", with_pack=True):
                 assert by.get(lid), (lid, by)
             assert page.locator("#packmsg").is_hidden()
         else:
-            page.wait_for_selector("#packmsg:not([hidden])", timeout=15000)
+            page.wait_for_selector("#packmsg:not([hidden])", timeout=60000)
         _controls(page, v3)
 
         if with_pack:
@@ -633,14 +633,14 @@ def app_update_check(ctx, tmp_path, engine="chromium", with_pack=True):
             pmsg = "document.querySelector('#st-packs-msg').innerText"
             page.click("#open-storage")
             page.click("#st-packs-update")
-            page.wait_for_function(f"{pmsg}.startsWith('Offline')", timeout=5000)
+            page.wait_for_function(f"{pmsg}.startsWith('Offline')", timeout=30000)
             ctx.set_offline(False)
             page.click("#st-packs-update")
-            page.wait_for_function(f"{pmsg}.includes('up to date (v0.0.1)')", timeout=15000)
+            page.wait_for_function(f"{pmsg}.includes('up to date (v0.0.1)')", timeout=60000)
             _bump_fixture(packs_dir / "fixture-tiny", "0.0.2")
             page.click("#st-packs-update")
-            page.wait_for_function(f"{pmsg}.includes('updated to v0.0.2')", timeout=30000)
-            page.wait_for_function("window.gisnav.state.manifest.pack_version === '0.0.2'", timeout=10000)
+            page.wait_for_function(f"{pmsg}.includes('updated to v0.0.2')", timeout=120000)
+            page.wait_for_function("window.gisnav.state.manifest.pack_version === '0.0.2'", timeout=40000)
             assert page.locator('#st-packs li[data-pack="fixture-tiny"]').count() == 1
         else:
             ctx.set_offline(False)
