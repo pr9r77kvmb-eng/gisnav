@@ -11,6 +11,7 @@ Source: data/work/allen-coral-atlas/benthic.gpkg, extracted from the atlas packa
 Bahamas" (0034). No network.
 
     python -m gisnav.bottom build      # packs/bahamas/tiles/bottom-hard.pmtiles + data/work/bahamas/bottom/
+    python -m gisnav.bottom retile     # the PMTiles only, from the build's GeoPackage (compaction settings, 0041)
 """
 from __future__ import annotations
 
@@ -121,10 +122,36 @@ def layer_entry(rep: dict, bounds: list[float]) -> dict:
                      "chance, but 85 % of charted rocks and obstructions have none within 100 m."}
 
 
+def tile_cfg() -> dict:
+    """TILE_CFG with the region's compaction settings (0041) applied."""
+    from .imagery import compaction
+    return compaction.tile_cfg(REGION, LAYER, TILE_CFG)
+
+
+def write_tiles(gp: Path, log=print) -> Path:
+    from .land import tiles as LT
+    out = paths.pack(REGION) / "tiles" / f"{LAYER}.pmtiles"
+    LT.gdal_pmtiles(gp, out, {SOURCE_LAYER: {"target_name": SOURCE_LAYER, "minzoom": ZMIN, "maxzoom": ZMAX}},
+                    ATTRIBUTION, log=log, name=LAYER, tile_cfg=tile_cfg())
+    return out
+
+
+def retile(log=print) -> dict:
+    """Rewrite the PMTiles from the last build's GeoPackage with the current tile config (compaction, 0041)."""
+    gp = workdir() / "bottom-hard.gpkg"
+    if not gp.exists():
+        raise RuntimeError(f"{gp} missing: run python -m gisnav.bottom build")
+    out = paths.pack(REGION) / "tiles" / f"{LAYER}.pmtiles"
+    before = out.stat().st_size if out.exists() else None
+    write_tiles(gp, log)
+    rep = {"bytes_before": before, "bytes": out.stat().st_size, "tile_cfg": tile_cfg()}
+    log(f"  {LAYER} retile: {json.dumps(rep)}")
+    return rep
+
+
 def build(log=print) -> dict:
     import pyogrio
     from .imagery import bahamas as B
-    from .land import tiles as LT
     from .regions import get
     from .imagery import water as W
     t0 = time.time()
@@ -144,9 +171,7 @@ def build(log=print) -> dict:
     gp = workdir() / "bottom-hard.gpkg"
     gp.unlink(missing_ok=True)
     pyogrio.write_dataframe(g, gp, layer=SOURCE_LAYER)
-    out = paths.pack(REGION) / "tiles" / f"{LAYER}.pmtiles"
-    LT.gdal_pmtiles(gp, out, {SOURCE_LAYER: {"target_name": SOURCE_LAYER, "minzoom": ZMIN, "maxzoom": ZMAX}},
-                    ATTRIBUTION, log=log, name=LAYER, tile_cfg=TILE_CFG)
+    out = write_tiles(gp, log)
     rep.update({"bytes": out.stat().st_size, "seconds": round(time.time() - t0, 1)})
     bounds = W.layer_bounds(get(REGION).box.bbox, mask)
     part = {"layers": [layer_entry(rep, bounds)], "sources": [source_entry()]}
@@ -160,6 +185,8 @@ def main(argv=None) -> int:
     step = (argv or sys.argv[1:] or ["build"])[0]
     if step == "build":
         build(lambda *a: print(*a, flush=True))
+    elif step == "retile":
+        retile(lambda *a: print(*a, flush=True))
     return 0
 
 

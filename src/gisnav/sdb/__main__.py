@@ -6,7 +6,7 @@ import sys
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m gisnav.sdb")
-    ap.add_argument("step", choices=["size", "refl", "atl24", "fit", "grid", "check", "layers"])
+    ap.add_argument("step", choices=["size", "refl", "atl24", "fit", "grid", "check", "layers", "retile"])
     ap.add_argument("--tiles", nargs="*", help="MGRS tile codes (default: all planned tiles; at 10 m refl.P10M)")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--res", type=int, default=20, choices=[20, 10],
@@ -37,6 +37,9 @@ def main(argv=None) -> int:
     elif a.step == "layers":
         from . import layers
         layers.build_all(log, workers=a.workers)
+    elif a.step == "retile":                 # PMTiles only, from the layers run's GeoPackages (compaction, 0041)
+        from . import layers
+        layers.retile(log)
     return 0
 
 

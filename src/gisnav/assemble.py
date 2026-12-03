@@ -54,6 +54,7 @@ def apply_attribution(st: dict, override: dict | None) -> dict:
 
 def assemble(region: Region) -> dict:
     pack = paths.pack(region.id)
+    from .imagery import compaction                   # compaction itself is run on purpose (0041); here: verify
     layers, sources = [], {}
     wanted = set(filter(None, os.environ.get("GISNAV_OPTIONAL_LAYERS", "").split(",")))
     for part in _parts(region.id):
@@ -61,6 +62,7 @@ def assemble(region: Region) -> dict:
             if lyr.get("optional") and not shipped_optional(lyr["id"], wanted):
                 continue
             if (pack / lyr["file"]).exists():
+                lyr = compaction.describe(lyr, pack)
                 layers.append({k: v for k, v in lyr.items() if k not in ("size_bytes", "sha256")})
         for s in part.get("sources", []):
             # Several groups cite the same source (e.g. inland and marine both cite noaa-enc). Merge entries so the
@@ -70,6 +72,7 @@ def assemble(region: Region) -> dict:
                 sources[s["id"]] = {**(cur or {}), **s}
             else:
                 sources[s["id"]] = {**s, **cur}
+    compaction.verify(pack, {lyr["id"] for lyr in layers if lyr.get("kind") == "raster"})
     used = {sid for lyr in layers for sid in lyr.get("sources", [])}
     sources = {k: v for k, v in sources.items() if k in used}
     layer_ids = {lyr["id"]: lyr for lyr in layers}

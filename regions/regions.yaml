@@ -93,6 +93,19 @@ regions:
       marine_clip: mask              # clip to mask.gpkg marine_clip (extract polygon minus land beyond 200 m)
       marine_tile_exclude: [LNDARE, COALNE]   # OSM land is the coast here; ENC land stays in marine-full.gpkg
       marine_layers: "NOAA ENC on Cay Sal Bank and Bimini only (fixed cell list, decision 0026)"
+      # pack compaction (decision 0041, PROPOSED; docs/bahamas-compaction-bench.md; gisnav.imagery.compaction)
+      # Run on purpose: python -m gisnav.imagery.compaction bahamas (rewrites the imagery in place, keeps originals)
+      compaction:
+        # vector simplification below the max zoom is available (simplification: {depth-sdb: 8, ...}) but not set:
+        # 8 of 4096 units is 1 CSS px on the 512 px vector tiles, over the 0.5 px bar
+        # tiles under an opaque tile of a layer drawn above them in the Imagery group, at every zoom, are left out
+        hidden_under:
+          imagery-composite: [imagery-orbview3, imagery-noaa]
+          imagery-orbview3: [imagery-noaa]
+        # WebP re-encode of the shipped q90 tiles (once): lowest quality with pilot mean SSIM >= 0.975, confirmed
+        # on a fresh 300-tile sample at mean >= 0.97, no tile under 0.90
+        webp_quality: {imagery-composite: 87, imagery-s2: 87, imagery-noaa: 86, imagery-noaa-detail: 86,
+                       imagery-orbview3: 87}
       attribution:                   # map footer per style source (replaces the fragments' SF/GY wording)
         land: "(c) OpenStreetMap contributors (ODbL)"
         marine: "Chart data: NOAA Office of Coast Survey ENC, doi:10.25923/jyyk-j845 (copies are not official NOAA ENC)"

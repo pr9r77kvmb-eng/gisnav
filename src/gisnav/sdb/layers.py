@@ -77,7 +77,9 @@ class Prod(NamedTuple):
 
     @property
     def tile_cfg(self) -> dict:
-        return {**TILE_CFG, "maxzoom": self.z_res}
+        """TILE_CFG at this product's max zoom, with the region's compaction settings (0041) applied."""
+        from ..imagery import compaction
+        return compaction.tile_cfg(REGION, self.layer, {**TILE_CFG, "maxzoom": self.z_res})
 
 
 BASE = Prod(LAYER, 20, Z_BLOCK, Z_RES, tuple(CONTOURS_FT), tuple(SPOT_LATTICE), 11)
@@ -600,6 +602,27 @@ def build(log=print, blocks=None, out_pm: Path | None = None, prod: Prod = BASE,
     LT.gdal_pmtiles(gp, out, conf, f"Satellite-derived depths, {prod.res} m (Sentinel-2, calibrated with ICESat-2 "
                     "ATL24).", log, name=prod.layer, tile_cfg=prod.tile_cfg)
     return {"features": n, "pmtiles_bytes": out.stat().st_size, "blocks": len(bl), "seconds": round(time.time() - t0, 1)}
+
+
+def retile(log=print) -> dict:
+    """Rewrite both products' PMTiles from their existing GeoPackages with the current tile config (compaction
+    settings, 0041). No tracing: the features are the ones the last `layers` run wrote. The manifest part is
+    unchanged (same layers, zooms and bounds)."""
+    from ..land import tiles as LT
+    res = {}
+    for prod in PRODUCTS:
+        gp, conf_p = gpkg_path(prod), gpkg_path(prod).with_suffix(".conf.json")
+        out = paths.pack(REGION) / "tiles" / f"{prod.layer}.pmtiles"
+        if not gp.exists() or not conf_p.exists():
+            log(f"sdb retile: {prod.layer} skipped, no {gp.name} (run python -m gisnav.sdb layers)")
+            continue
+        before = out.stat().st_size if out.exists() else None
+        conf = json.loads(conf_p.read_text(encoding="utf-8"))
+        LT.gdal_pmtiles(gp, out, conf, f"Satellite-derived depths, {prod.res} m (Sentinel-2, calibrated with "
+                        "ICESat-2 ATL24).", log, name=prod.layer, tile_cfg=prod.tile_cfg)
+        res[prod.layer] = {"bytes_before": before, "bytes": out.stat().st_size, "tile_cfg": prod.tile_cfg}
+    log(f"sdb retile: {json.dumps(res)}")
+    return res
 
 
 def build_all(log=print, routing: bool = True, workers: int = 6) -> dict:
