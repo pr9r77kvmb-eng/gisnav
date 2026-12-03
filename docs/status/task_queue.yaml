@@ -208,12 +208,16 @@ tasks:
   grade: screening
   needs: []
   blocked_by_owner: []
-  status: running
+  status: done
   attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 180
   max_budget_usd: 25
   branch: task/waterroute-channels
+  session_id: ded989eb-cb09-4608-970f-6f276f1aaf8f
+  cost_usd: 9.4261
+  permission_denials: []
+  last_result: 'done: success, 13 turns'
 - id: viewer-full-detail
   title: 'Viewer: always full detail, remove the Detail control; Bottom type overlay off (owner, 2026-12-03)'
   type: task
