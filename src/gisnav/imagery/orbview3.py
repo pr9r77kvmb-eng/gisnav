@@ -478,7 +478,7 @@ def build(log=print, workers: int = 6) -> dict:
            "bytes": size, "zooms": [ZMIN, ZMAX], "seconds": round(time.time() - t0, 1)}
     layer = {"id": LAYER, "file": f"tiles/{LAYER}.pmtiles", "kind": "raster", "encoding": "webp", "minzoom": ZMIN,
              "maxzoom": ZMAX, "bounds": bounds, "sources": [SOURCE_ID, "sentinel-2"], "optional": True,
-             "description": f"OrbView-3 imagery over water to 18 m (panchromatic, 1 m, coloured from the Sentinel-2 "
+             "description": f"OrbView-3 imagery over water to 18 m and 800 m past that line (0045) (panchromatic, 1 m, coloured from the Sentinel-2 "
                             f"composite), {len(rows)} scenes of 2005: {'; '.join(r['place'] for r in rows.values())}. "
                             f"WebP q{QUALITY} with alpha outside the water and over cloud, z{ZMIN}-{ZMAX}.",
              "notes": f"{km2:,.1f} km2 of clear water imaged. Placed with the scenes' RPCs at sea level and one shift "

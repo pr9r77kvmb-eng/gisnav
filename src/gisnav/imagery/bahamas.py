@@ -175,6 +175,12 @@ def remask(log=print, dry_run: bool = False) -> dict:
     return res
 
 
+def _margin() -> str:
+    """The shelf margin for layer descriptions (decision 0045), e.g. "800 m"."""
+    from ..mask import shelf_margin_m
+    return f"{shelf_margin_m(get(REGION).rules):g} m"
+
+
 def s2_store(quality: int = W.QUALITY) -> Path:
     return W.store_path(REGION, quality, S2_TAG)
 
@@ -203,7 +209,10 @@ def build_s2(workers: int = 6, allow_over: bool = False, log=print) -> dict:
     p = s2.plan(log, job=S2_JOB, mask=m["s2"])
     if not fresh:                   # a grown mask (0045 shelf margin) adds blocks, keeps every tile's scenes
         p = s2.extend_plan(p, m["s2"], S2_JOB, log)
-    reads = p["bytes"] if fresh else sum(t.get("added_bytes_est", 0) for t in p["tiles"].values())
+        if p.get("unplanned_km2", 0) > 1.0:
+            raise RuntimeError(f"{p['unplanned_km2']} km2 of the mask lie outside every planned Sentinel-2 tile: "
+                               "it would render empty; plan those tiles first (s2.plan force) or ask the owner")
+    reads = s2.pending_bytes(p, S2_JOB)
     if reads > GUARD_BYTES and not allow_over:
         raise RuntimeError(f"Sentinel-2 plan reads {reads / 1e9:.2f} GB, over the 20 GB guard: ask the owner")
     stats = {c: s2.composite_tile(c, p["tiles"][c], workers, log, job=S2_JOB) for c in sorted(p["tiles"])}
@@ -259,7 +268,7 @@ def package(log=print, quality: int = W.QUALITY) -> dict:
         yrs = p["years"]
         span = yrs[0] if len(yrs) == 1 else f"{yrs[0]}-{yrs[-1]}"
         spec = {"layer": S2_LAYER,
-                "head": f"Satellite imagery over water to 18 m (GEBCO 2026): Sentinel-2 L2A median composite (10 m; "
+                "head": f"Satellite imagery over water to 18 m (GEBCO 2026) and {_margin()} past that line: Sentinel-2 L2A median composite (10 m; "
                         f"per tile the median of the {S2_JOB.n_scenes} clearest low-cloud scenes {span}, more where "
                         "those miss part of a tile)",
                 "attribution": s2.attribution(p),
@@ -267,7 +276,7 @@ def package(log=print, quality: int = W.QUALITY) -> dict:
                          "priority class and the water outside coverage (decisions 0020, 0021)"}
         res["s2"] = W.write_layer(REGION, sdb, out_dir, part_json, W.layer_bounds(bbox, m["s2"]), s2.source_entry(p),
                                   0.0, 0.0, log, spec=spec)
-    head = "Aerial imagery over water to 18 m, Abaco and Grand Bahama: NOAA NGS Hurricane Dorian 2019 (about 25 cm, "            "post-storm)"
+    head = f"Aerial imagery over water to 18 m and {_margin()} past it, Abaco and Grand Bahama: NOAA NGS Hurricane Dorian 2019 (about 25 cm, "            "post-storm)"
     for key, lid, zs, mk, what in (
             ("noaa", NOAA_LAYER, (15, NOAA_HI_Z - 1), "noaa", "priority classes P1-P3"),
             ("noaa_detail", NOAA_DETAIL_LAYER, (NOAA_HI_Z, NOAA_ZMAX), "noaa_hi", "P1-P2 only (decision 0024 b)")):

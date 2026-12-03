@@ -187,7 +187,8 @@ def pilot(log=print) -> dict:
             for tag in ("old", "new"):
                 tt = L.pop(f"_{tag}_tiles")
                 if tt and name != "imagery-orbview3":
-                    save_block(tt, wd() / f"pilot-{place}-{name}-{tag}.png")
+                    k = zmax - 13
+                    save_block(tt, wd() / f"pilot-{place}-{name}-{tag}.png", origin=(x << k, y << k), n=1 << k)
             r[name] = L
             log(f"{place} {name}: {json.dumps(L)}")
         r["seconds"] = round(time.time() - t0)
@@ -196,15 +197,14 @@ def pilot(log=print) -> dict:
     return res
 
 
-def save_block(tiles: dict, out, bg=(244, 246, 250)) -> None:
-    """Tiles of one block side by side over the viewer's water-less background colour, as a PNG."""
+def save_block(tiles: dict, out, origin: tuple[int, int], n: int, bg=(244, 246, 250)) -> None:
+    """The n x n tiles of one block from tile `origin`, over the viewer's background colour, as a PNG."""
     from PIL import Image
-    xs, ys = [k[0] for k in tiles], [k[1] for k in tiles]
-    x0, y0 = min(xs), min(ys)
-    n = T.TS
-    img = Image.new("RGB", ((max(xs) - x0 + 1) * n, (max(ys) - y0 + 1) * n), bg)
+    x0, y0 = origin
+    s = T.TS
+    img = Image.new("RGB", (n * s, n * s), bg)
     for (tx, ty), t in tiles.items():
-        img.paste(Image.fromarray(t, "RGBA"), ((tx - x0) * n, (ty - y0) * n), Image.fromarray(t[..., 3]))
+        img.paste(Image.fromarray(t[..., :3]), ((tx - x0) * s, (ty - y0) * s), Image.fromarray(t[..., 3]))
     img.save(out)
 
 
@@ -243,7 +243,9 @@ def shots(z: int = 13, log=print) -> dict:
         st = {"band_px": int(ab.sum()), "no_data": round(float((px[:, 3] < 255).mean()), 4) if len(px) else None,
               "near_black_lt20": round(float((lum < 20).mean()), 4) if len(px) else None,
               "bright_gt170": round(float((lum > 170).mean()), 4) if len(px) else None,
-              "median_rgb": [int(v) for v in np.median(px[:, :3], axis=0)] if len(px) else None}
+              "median_rgb": [int(v) for v in np.median(px[:, :3], axis=0)] if len(px) else None,
+              "exact_zero_rgb": round(float((px[:, :3].max(axis=1) == 0).mean()), 4) if len(px) else None,
+              "distinct_rgb": int(len(np.unique(px[:, :3], axis=0))) if len(px) else 0}
         both = Image.new("RGB", (2 * w + 16, h), (255, 255, 255))
         both.paste(imgs[0], (0, 0))
         both.paste(imgs[1], (w + 16, 0))

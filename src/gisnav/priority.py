@@ -24,7 +24,7 @@ import pyogrio
 import shapely
 
 from . import paths
-from .mask import SEAM_M, _union, area_km2, buffer_m, read_layer, shelf_band, shelf_margin_m
+from .mask import SEAM_M, _polys, _union, area_km2, buffer_m, read_layer, shelf_band, shelf_margin_m
 from .regions import get
 
 REGION = "bahamas"
@@ -117,6 +117,97 @@ def build(poi: gpd.GeoDataFrame, shallow=None, log=print) -> dict:
     return stats
 
 
+def _near(g: shapely.Geometry, metres: float, where: shapely.Geometry, piece_m: float = 250.0) -> shapely.Geometry:
+    """The part of `where` within `metres` of g, to piece_m: `where` is cut into piece_m squares (metric CRS) and a
+    piece is kept when its centroid is within `metres` of g (STRtree dwithin on g's parts). A national 8 km or 48 km
+    buffer of the Bahamas coastline takes tens of GB and over half an hour; this takes seconds. The line it draws is
+    within about 0.7 x piece_m of build()'s buffer line."""
+    import numpy as np
+    if where.is_empty or g.is_empty:
+        return shapely.Polygon()
+    c = crs()
+    wm = gpd.GeoSeries([where], crs=4326).to_crs(c).iloc[0]
+    x0, y0, x1, y1 = wm.bounds
+    X, Y = np.meshgrid(np.arange(x0, x1, piece_m), np.arange(y0, y1, piece_m))
+    cells = shapely.box(X.ravel(), Y.ravel(), X.ravel() + piece_m, Y.ravel() + piece_m)
+    cells = cells[shapely.STRtree(cells).query(wm, predicate="intersects")]
+    gm = gpd.GeoSeries([g], crs=4326).to_crs(c).explode().to_numpy()
+    hit, _ = shapely.STRtree(gm).query(shapely.centroid(cells), predicate="dwithin", distance=metres)
+    keep = cells[np.unique(hit)]
+    if not len(keep):
+        return shapely.Polygon()
+    near = shapely.union_all(keep).intersection(wm)
+    return _polys(shapely.make_valid(gpd.GeoSeries([near], crs=c).to_crs(4326).iloc[0]))
+
+
+def extend(poi: gpd.GeoDataFrame, margin: float | None = None, clip=None, log=print) -> dict:
+    """Add the shelf-margin band (decision 0045) to an existing classes.gpkg without rebuilding it. The band is new
+    imagery water disjoint from the classed water, so every class splits exactly into its old part plus its share of
+    the band under build()'s rules (P1, P2, coast or route corridor, coverage, outside, in that order); the coast
+    (8 km) and coverage (30 mi) lines are drawn to 250 m pieces (_near), the rest exactly. Idempotent:
+    a second run finds no band. `coverage` is unchanged. clip (EPSG:4326 geometry): add only the band inside it
+    (the 0045 fallback). Before the first rewrite the classes are kept as classes.pre-margin.gpkg (and stats)."""
+    import json as _json
+    cap = get(REGION).rules["imagery_depth_cap_m"]
+    c = crs()
+    old = {k: read(k) for k in ("P1", "P2", "P3", "P4")} | {"outside": outside()}
+    band = imagery_water(margin=margin).difference(_union(list(old.values())))
+    if clip is not None:
+        band = band.intersection(clip)
+    band = shapely.make_valid(band)
+    parts = [g for g in shapely.get_parts(band) if g.geom_type == "Polygon" and g.area > 0]
+    band = shapely.union_all(parts) if parts else shapely.Polygon()
+    log(f"  band: {area_km2(band, c):,.1f} km2")
+    if band.is_empty:
+        return {"band_km2": 0.0}
+    if "drives_imagery" in poi:
+        poi = poi[poi["drives_imagery"].fillna(True).astype(bool)]
+    pts = poi[poi.geometry.geom_type == "Point"]
+    p1 = _buf(pts[pts["kind"].isin(P1_KINDS)], "P1")
+    p2pts = pts[pts["kind"].isin(P2_KINDS)]
+    p2pts = p2pts[p2pts["depth_min_m"].isna() | (p2pts["depth_min_m"] <= cap)]
+    flats = poi[poi.geometry.geom_type.isin(["Polygon", "MultiPolygon"]) & poi["kind"].isin(P2_KINDS)]
+    p2 = _union([_buf(p2pts, "P2"), flats.union_all() if len(flats) else shapely.Polygon()])
+    routes = poi[poi.geometry.geom_type.isin(["LineString", "MultiLineString"])]
+    corridors = buffer_m(routes.union_all(), ROUTE_M, simplify_m=0, crs=c) if len(routes) else shapely.Polygon()
+    land = read_layer(REGION, "land").union(read_layer(REGION, "inland_water"))
+    coast = _near(land, COAST_M, band)
+    coverage = _union([_near(land, COVER_M, band), corridors, p1, p2])
+    water = _polys(shapely.make_valid(band.intersection(coverage)))
+    out, taken = {}, shapely.Polygon()
+    for name, g in (("P1", p1), ("P2", p2), ("P3", coast.union(corridors)), ("P4", coverage)):
+        g = _polys(shapely.make_valid(_polys(g).intersection(water).difference(taken)))
+        out[name] = g
+        taken = taken.union(g)
+    out["outside"] = _polys(shapely.make_valid(band.difference(coverage)))
+    added = {k: round(area_km2(v, c), 1) for k, v in out.items()}
+    log(f"  band by class: {added}")
+    new = {k: shapely.make_valid(old[k].union(out[k])) for k in old} | {"coverage": read("coverage")}
+    p = out_path()
+    keep = p.with_name("classes.pre-margin.gpkg")
+    if not keep.exists():
+        import shutil
+        shutil.copy2(p, keep)
+        if p.with_name("classes-stats.json").exists():
+            shutil.copy2(p.with_name("classes-stats.json"), p.with_name("classes-stats.pre-margin.json"))
+    tmp = p.with_suffix(".tmp.gpkg")
+    tmp.unlink(missing_ok=True)
+    for name in LAYERS:
+        parts = [g for g in shapely.get_parts(new[name]) if g.geom_type in ("Polygon", "MultiPolygon")]
+        gdf = gpd.GeoDataFrame({"cls": [name] * len(parts)}, geometry=parts, crs=4326)
+        pyogrio.write_dataframe(gdf, tmp, layer=name, geometry_type="MultiPolygon", promote_to_multi=True)
+    tmp.replace(p)
+    sp = p.with_name("classes-stats.json")
+    stats = _json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else {}
+    for k in ("P1", "P2", "P3", "P4", "outside"):
+        stats[k] = round(stats.get(k, 0.0) + added[k], 1)
+    stats.setdefault("params", {})["shelf_margin_m"] = margin_m() if margin is None else margin
+    stats["shelf_margin_band_km2"] = added
+    with sp.open("w", encoding="utf-8", newline="\n") as f:
+        _json.dump(stats, f, indent=1)
+    return {"band_km2": round(area_km2(band, c), 1), "by_class": added}
+
+
 def read(name: str) -> shapely.Geometry:
     return _union(list(pyogrio.read_dataframe(out_path(), layer=name).geometry))
 
@@ -131,3 +222,22 @@ def outside() -> shapely.Geometry:
 def s2_area() -> shapely.Geometry:
     """Where the Sentinel-2 layer draws: every class plus the water outside coverage."""
     return _union([read(k) for k in ("P1", "P2", "P3", "P4")] + [outside()])
+
+
+def main(argv=None) -> int:
+    """python -m gisnav.priority extend   # add the shelf-margin band to classes.gpkg (0045); then imagery remask"""
+    import argparse
+    ap = argparse.ArgumentParser(prog="python -m gisnav.priority")
+    ap.add_argument("cmd", choices=["extend"])
+    ap.add_argument("--margin", type=float, default=None)
+    ap.add_argument("--clip", action="append", default=[], metavar="W,S,E,N",
+                    help="add the band only inside these lon/lat boxes (repeatable; the 0045 fallback)")
+    a = ap.parse_args(argv)
+    clip = shapely.union_all([shapely.box(*map(float, b.split(","))) for b in a.clip]) if a.clip else None
+    poi = gpd.read_file(paths.DATA / "work" / REGION / "research" / "poi-verified.geojson")
+    print(json.dumps(extend(poi, a.margin, clip=clip)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -353,7 +353,7 @@ def layer_entry(rep: dict, bounds: list[float]) -> dict:
     return {"id": LAYER, "file": f"tiles/{LAYER}.pmtiles", "kind": "raster", "encoding": "webp", "minzoom": ZMIN,
             "maxzoom": ZMAX, "bounds": bounds, "optional": True, "licence": LICENCE,
             "sources": ["sentinel-2", B.NOAA_SOURCE_ID, O.SOURCE_ID, MOSAIC_SOURCE_ID],
-            "description": "Composite imagery over water to 18 m: Sentinel-2 colour and brightness with the sharpest "
+            "description": "Composite imagery over water to 18 m and 800 m past that line (0045): Sentinel-2 colour and brightness with the sharpest "
                            "clean detail finer than 10 m (NOAA 2019 aerials, else OrbView-3 2005, else the Planet 2020 "
                            f"mosaic). WebP q{QUALITY}, alpha outside the water, z{ZMAX} only. Non-commercial: "
                            "CC BY-NC-SA 4.0.",

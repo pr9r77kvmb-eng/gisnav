@@ -302,6 +302,22 @@ def plan(log=print, force: bool = False, cache_only: bool = False, job: Job = SF
 COG_BLOCK = 1024              # internal tile of the earth-search Sentinel-2 L2A TCI and SCL COGs (10 m grid)
 
 
+def pending_bytes(p: dict, job: Job) -> int:
+    """Bytes composite_tile will read for this plan: 0 for a tile whose median matches its row, the added blocks'
+    share for a tile it can extend in place (same scenes, a superset of blocks), else the whole row."""
+    out = 0
+    for code, row in p["tiles"].items():
+        f = median_path(code, job).with_suffix(".json")
+        old = json.loads(f.read_text(encoding="utf-8")) if median_path(code, job).exists() and f.exists() else {}
+        have = {tuple(b) for b in old.get("blocks", [])}
+        want = {tuple(b) for b in row["blocks"]}
+        if old.get("scenes") != [s["id"] for s in row["scenes"]] or not have or not have <= want:
+            out += row["bytes"]
+        elif want - have:
+            out += int(row["bytes"] * len(want - have) / len(want))
+    return out
+
+
 def median_square(code: str, job: Job) -> tuple[int, shapely.Polygon, object, int, int]:
     """(epsg, square, transform, width, height) of a tile from its local median (same grid as the scene's TCI)."""
     import rasterio
@@ -332,8 +348,8 @@ def extend_plan(p: dict, mask4326, job: Job, log=print, save: bool = True, bs: i
             continue
         per = row["bytes"] / max(1, len(have))
         row["blocks"] = sorted([list(b) for b in have] + [list(b) for b in add])
-        row["added_blocks"] = sorted([list(b) for b in add] + row.get("added_blocks", []))
-        row["added_bytes_est"] = int(row.get("added_bytes_est", 0) + per * len(add))
+        row["added_blocks"] = sorted(list(b) for b in add)            # this extension's blocks only
+        row["added_bytes_est"] = int(per * len(add))
         row["bytes"] = int(row["bytes"] + per * len(add))
         row["owned_km2"] = _km2(part)
         added_total += len(add)

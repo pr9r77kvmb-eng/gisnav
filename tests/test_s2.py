@@ -208,3 +208,17 @@ def test_composite_tile_reads_only_added_blocks(tmp_path, monkeypatch):
         a = ds.read(4)
     assert (a[:32, :] == 255).all() and (a[32:, :] == 0).all()        # both top blocks now, bottom still empty
     assert s2.composite_tile("X", row2, workers=1, log=lambda *a: None, job=job) == res and len(reads) == 2
+
+
+def test_pending_bytes_counts_full_rereads(tmp_path, monkeypatch):
+    import json
+    job = s2.Job(region="t", name="-t")
+    monkeypatch.setattr(s2, "wd", lambda job=None: tmp_path)
+    p = {"tiles": {"A": {"scenes": [{"id": "a"}], "blocks": [[0, 0], [1, 0]], "bytes": 200},
+                   "B": {"scenes": [{"id": "b"}], "blocks": [[0, 0]], "bytes": 100},
+                   "C": {"scenes": [{"id": "c2"}], "blocks": [[0, 0]], "bytes": 50}}}
+    for code, scenes, blocks in (("A", ["a"], [[0, 0]]), ("B", ["b"], [[0, 0]]), ("C", ["c1"], [[0, 0]])):
+        s2.median_path(code, job).parent.mkdir(parents=True, exist_ok=True)
+        s2.median_path(code, job).write_bytes(b"x")
+        s2.median_path(code, job).with_suffix(".json").write_text(json.dumps({"scenes": scenes, "blocks": blocks}))
+    assert s2.pending_bytes(p, job) == 100 + 0 + 50      # A: one added of two blocks; B: done; C: other scenes

@@ -51,3 +51,49 @@ def test_imagery_water_margin_from_rules(monkeypatch):
     monkeypatch.setattr(P, "read_layer", lambda region, name: layers[name])
     assert P.margin_m() == 800.0
     assert P.imagery_water().equals(P.imagery_water(margin=800))
+
+
+def test_extend_matches_a_full_build_with_the_margin(tmp_path, monkeypatch):
+    """0045: adding the band to built classes gives the classes a full build with the margin gives."""
+    land = box(-77.00, 25.00, -76.98, 25.02)
+    layers = {"land": land, "inland_water": shapely.Polygon(), "seam": shapely.Polygon(),
+              "shallow": box(-77.3, 24.9, -76.7, 25.1).difference(land),
+              "marine": box(-78.5, 24.0, -75.5, 26.0).difference(land)}
+    monkeypatch.setattr(P, "read_layer", lambda region, name: layers[name])
+    poi = gpd.GeoDataFrame({"kind": ["harbour", "dive_site"], "confidence": ["high", "low"], "depth_min_m": [None, 5]},
+                           geometry=[Point(-76.97, 25.01), Point(-77.31, 25.0)], crs=4326)
+    quiet = lambda *_: None                                         # noqa: E731
+    monkeypatch.setattr(P, "margin_m", lambda: 0.0)
+    monkeypatch.setattr(P, "out_path", lambda: tmp_path / "a" / "classes.gpkg")
+    P.build(poi, log=quiet)
+    res = P.extend(poi, margin=800, log=quiet)
+    got = {k: P.read(k) for k in ("P1", "P2", "P3", "P4", "outside")}
+    monkeypatch.setattr(P, "margin_m", lambda: 800.0)
+    monkeypatch.setattr(P, "out_path", lambda: tmp_path / "b" / "classes.gpkg")
+    P.build(poi, log=quiet)
+    want = {k: P.read(k) for k in got}
+    c = P.crs()
+    assert res["band_km2"] > 50 and res["by_class"]["P2"] > 0
+    for k in got:
+        diff = area_km2(shapely.symmetric_difference(got[k], want[k]), c)
+        assert diff < 0.02 * max(1.0, area_km2(want[k], c)), (k, diff)    # coast line drawn to 250 m pieces
+    monkeypatch.setattr(P, "out_path", lambda: tmp_path / "a" / "classes.gpkg")
+    assert P.extend(poi, margin=800, log=quiet)["band_km2"] < 0.01          # idempotent
+
+
+def test_extend_clip_keeps_a_backup_and_adds_only_inside(tmp_path, monkeypatch):
+    layers = _layers()
+    monkeypatch.setattr(P, "read_layer", lambda region, name: layers[name])
+    poi = gpd.GeoDataFrame({"kind": ["harbour"], "confidence": ["high"], "depth_min_m": [None]},
+                           geometry=[Point(-76.97, 25.01)], crs=4326)
+    monkeypatch.setattr(P, "margin_m", lambda: 0.0)
+    monkeypatch.setattr(P, "out_path", lambda: tmp_path / "classes.gpkg")
+    P.build(poi, log=lambda *_: None)
+    before = {k: P.read(k) for k in ("P1", "P2", "P3", "P4", "outside")}
+    west = box(-78.0, 24.5, -77.0, 25.5)
+    res = P.extend(poi, margin=800, clip=west, log=lambda *_: None)
+    assert (tmp_path / "classes.pre-margin.gpkg").exists()
+    c = P.crs()
+    added = shapely.union_all([P.read(k) for k in before]).difference(shapely.union_all(list(before.values())))
+    # west side 22 km + half of north and south (2 x 20 km), 0.8 km wide: about 50 km2
+    assert 45 < res["band_km2"] < 56 and area_km2(added.difference(west), c) < 1e-3
