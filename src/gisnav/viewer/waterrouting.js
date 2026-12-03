@@ -4,13 +4,14 @@
 // 251 deeper than 25 m, 255 no coverage. Open at slider d ft: v >= need(d) and v != 255.
 // Search per leg: A* on the coarse level (optimistic corridor), then A* on the fine level inside the coarse path
 // widened by 3 coarse cells; a corridor the fine level cannot cross is repaired (the coarse cells it proved
-// unreachable are closed and the coarse search runs again), then widened in steps (9, 27, 81); no full-window search.
+// unreachable are closed and the coarse search runs again), then widened in steps (9, 27); no full-window search.
 // Cost (decision 0039): each cell costs its step length x (1 + depth term + clearance term): water within BAND dm of
 // the slider minimum costs up to 1 + A, a cell next to a closed cell up to 1 + B (fading over R cells), so routes keep
 // to channels, troughs and the middle of a passage. Smoothing keeps a shortcut only if it is clear of closed cells
 // and costs no more than the path it replaces, so it never pulls the route back onto the shoal edge.
 // No route at d (0027 amendment 1, owner 2026-12-01): the least-shallow route through any charted water (cells
-// 1..need-1 cost K = 20 x their length on both levels), returned as pieces; pieces below d are shallow (drawn red).
+// 1..need-1 cost K = 20 x their length on both levels, plus the 0039 clearance term), returned as pieces; pieces
+// below d are shallow (drawn red).
 // opt.legacy = true gives the 0027 search (length only, plain string-pulling, full-window fallback) for benches.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
@@ -202,7 +203,7 @@ export function stringPull(open, path, cost = null) {
 // r + 1 (r <= 7). Computed per 8 x 8 fine block with a 2-3 chamfer over the block and its 8 neighbours (24 x 24), from
 // the loaded tiles (cells of tiles not loaded count as closed). ok(v) is the open test on a cell value.
 export class Clearance {
-  constructor(depth, ok, r) { this.depth = depth; this.ok = ok; this.r = Math.min(7, r); this.d = new Map(); this.m = new Map(); this.w = new Uint8Array(576); }
+  constructor(depth, ok, r) { this.depth = depth; this.ok = ok; this.r = Math.max(1, Math.min(7, r)); this.d = new Map(); this.m = new Map(); this.w = new Uint8Array(576); }
   mask(bx, by) {                                   // 64 open flags of a block
     const k = bx * 4194304 + by;
     let a = this.m.get(k);
@@ -343,13 +344,13 @@ async function findPath(depth, fa, fb, m, opt, st) {
       const reached = (X, Y) => { for (let k = 0; k < 64; k++) { const i = sp.idx(X * F + (k & 7), Y * F + (k >> 3)); if (i >= 0 && r.closed[i]) return true; } return false; };
       const kc = cpath.findIndex(([X, Y]) => !reached(X, Y));
       if (kc > 0) {
-        const [X0, Y0] = cpath[kc];
+        const [X0, Y0] = cpath[kc], nb = blocked.size;
         for (let dy = -widen; dy <= widen; dy++) for (let dx = -widen; dx <= widen; dx++) {
           const X = X0 + dx, Y = Y0 + dy;
           if (cor.has(bk(X, Y)) && !reached(X, Y) && !(X === B[0] && Y === B[1])) blocked.add(bk(X, Y));
         }
         repairs--; st.repairs = (st.repairs ?? 0) + 1;
-        const c2 = await coarse();
+        const c2 = blocked.size > nb && cpath.some(([X, Y]) => blocked.has(bk(X, Y))) ? await coarse() : null;
         if (c2) { cpath = c2; si = -1; continue; }   // retry the narrow corridor on the repaired coarse path
       }
     }

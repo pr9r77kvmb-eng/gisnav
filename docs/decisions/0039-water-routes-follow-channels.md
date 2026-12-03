@@ -29,21 +29,28 @@ In the viewer search (routeLeg; plan.js unchanged):
 ## Pass criteria (set after the pilot, before the deciding run) and results
 Deciding run: defaults against the 0027 search, 4, 6 and 12 ft, Playwright WebKit 27.2 on the laptop, cold tile
 cache per leg; three leg sets: SF channel places (6 places on charted channels, 45 legs), SF 9 Biscayne places (108
-legs), Bahamas (6 places, 45 legs). Run 2 (after the tile-lookup speed-up, which serves both searches; routes
-identical to run 1):
+legs), Bahamas (6 places, 45 legs). Run 4 (after the tile-lookup speed-up, which serves both searches, and the
+review fixes; routes identical to runs 1 and 2):
 
 | Criterion | SF channels | SF 9 places | Bahamas |
 |---|---|---|---|
-| 1. 0 bad segments; no leg lost; no deep route turned red | 0; 45 = 45; 30 = 30 fallback | 0; 108 = 108; 78 = 78 | 0; 18 = 18; 42 = 42 |
+| 1. 0 bad segments; no leg lost; no deep route turned red (checked leg by leg) | 0; 45 = 45; 0 | 0; 108 = 108; 0 | 0; 18 = 18; 0 |
 | 2. Channel share: SF channels >= 0027 + 1 point, others >= 0027 - 0.2 | 15.8 % vs 13.7 % | 4.0 % vs 3.8 % | 0.07 % vs 0.07 % |
 | 3. Length within one cell of a closed cell <= 0.85 x 0027 | 6.2 % vs 12.3 % (0.50) | 8.0 % vs 10.7 % (0.75) | 6.0 % vs 7.3 % (0.83) |
 | 4. Length vs 0027: median <= 1.01, max <= 1.05 | 1.0006, 1.022 | 1.0002, 1.027 | 0.9998, 1.005 |
-| 5. p95 <= max(3 s, 0027 p95); legs over 2 s <= 0027 + 2 | 2.55 s vs 3.31; 5 vs 6 | 1.03 s vs 1.09; 0 vs 1 | 2.53 s vs 1.96; 3 vs 1 |
+| 5. p95 <= max(3 s, 0027 p95); legs over 2 s <= 0027 + 2 | 2.38 s vs 3.67; 5 vs 6 | 0.99 s vs 1.10; 0 vs 0 | 2.50 s vs 2.05; 3 vs 3 |
 
-All pass in run 2. Run 1 (before the speed-up) missed criterion 5 on the Bahamas set twice (p95 3.15 s; the three
-legs over 3 s were one 90 km leg, Mackie Shoal - Great Harbour Cay, at 4, 6 and 12 ft); the other criteria passed.
-The task's 2 s per leg is not met by either search: legs over 2 s are 5 (0027: 6) SF channel legs and 3 (0027: 1)
-Bahamas legs, all 35-90 km. Channel share is the share of route length inside FAIRWY or DRGARE or within 50 m of
+All pass in runs 2 and 4. Run 1 (before the speed-up) missed criterion 5 on the Bahamas set twice (p95 3.15 s; the
+three legs over 3 s were one 90 km leg, Mackie Shoal - Great Harbour Cay, at 4, 6 and 12 ft); the other criteria
+passed. The task's 2 s per leg is not met by either search: legs over 2 s are 5 (0027: 6) SF channel legs and 3
+(0027: 3) Bahamas legs, all 35-90 km.
+
+Red (least-shallow) legs, leg by leg: total red length is lower than 0027 on every set (SF channels 361.7 vs 387.5
+km, 9 places 747.7 vs 762.2, Bahamas 190.1 vs 197.0), but 30 of the 123 red legs carry more than 50 m more red
+(at most +2.1 km, Dinner Key Channel - Card Sound ICW at 6 ft) while others carry up to 5.4 km less. The fallback still
+minimises 20 x red length, now plus the 0039 terms on the rest, so it is the least-shallow route under the new cost,
+not under 0027's. Tried and rejected: pricing a red cell at 20 x the dearest deep cell (45) gave more legs with more
+red (42) and legs up to 29 % longer. Channel share is the share of route length inside FAIRWY or DRGARE or within 50 m of
 RECTRC / NAVLNE (marine-full.gpkg). The Bahamas raster has one fairway (Bimini) and no tracks, so its channel share
 says nothing; 27 of its 45 legs have no charted-water route in either search (the bank is charted 0 ft).
 
@@ -74,5 +81,10 @@ says nothing; 27 of its 45 legs have no charted-water route in either search (th
   before, so the result is no worse than 0027 without the window, but the window itself is gone; (d) the minimum
   clearance measure (half a cell on nearly every leg in both searches) does not discriminate: narrow channels and
   marina entrances force the route next to a closed cell.
+- Independent review (fresh subagent, code only): no unsafe geometry found (the no-route proof, the smoothing and
+  the tile memo hold). Its main risk is (c): a passage 2-3 km off the line that the 0027 window would have found and
+  4 repairs plus widening to 27 coarse cells miss would now draw red. No measured leg does (0 of 198); if one shows
+  up, the fix is a capped window as the last step of the deep search (opt.window keeps the code). Fixed from the
+  review: a repair that closes nothing on the coarse path no longer reruns the search; r is clamped to 1-7.
 - What would change it: owner preference for charted tracks over troughs (cost discount from FAIRWY / RECTRC), legs
   over 3 s on the iPhone, or a leg where the 0027 window found a deep route that repair misses.

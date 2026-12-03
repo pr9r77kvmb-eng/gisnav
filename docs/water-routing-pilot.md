@@ -135,8 +135,9 @@ passage, where the start reaches the open ocean; repairs in the least-shallow se
 that never met an open corridor edge now stops at once ("no passage").
 
 Pass criteria were set after this pilot, before the deciding run (decision 0039, with the results table): all pass on
-all three sets in the deciding run (SF channels p95 2.55 s vs 3.31 s for 0027; 9 places 1.03 s vs 1.09 s; Bahamas
-2.53 s vs 1.96 s). The first deciding run, before a tile-lookup speed-up that serves both searches, missed the time
+all three sets in the deciding run (SF channels p95 2.38 s vs 3.67 s for 0027; 9 places 0.99 s vs 1.10 s; Bahamas
+2.50 s vs 2.05 s); no leg lost its deep route (checked leg by leg). Red legs: less red in total on every set, but 30
+of 123 carry more than 50 m more red than 0027 (at most 2.1 km), see 0039. The first deciding run, before a tile-lookup speed-up that serves both searches, missed the time
 criterion on the Bahamas set twice (p95 3.15 s, one 90 km leg at three depths). Other runner jobs shared the CPU
 during all runs. 2 s per leg is met by neither search on the longest legs (35-90 km).
 

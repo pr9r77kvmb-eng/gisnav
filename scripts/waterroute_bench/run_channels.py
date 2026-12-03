@@ -203,6 +203,12 @@ def summarise(recs, variants):
             "p50_ms": ms[len(ms) // 2] if ms else None, "p95_ms": ms[min(len(ms) - 1, int(0.95 * len(ms)))] if ms else None,
             "max_ms": ms[-1] if ms else None, "over_2s": sum(m >= 2000 for m in ms), "over_3s": sum(m >= 3000 for m in ms),
             "km_total": round(sum(r["km"] for r in f), 2),
+            # per leg against 0027: a deep route lost (red or none), and red length grown by more than 50 m
+            "deep_lost": sum(1 for r in rs if (r["name"], r["d"]) in base and not base[(r["name"], r["d"])]["fallback"]
+                             and (not r["found"] or r["fallback"])),
+            "red_km_more": sum(1 for r in f if (r["name"], r["d"]) in base
+                               and r["shallow_km"] > base[(r["name"], r["d"])]["shallow_km"] + 0.05),
+            "red_km_total": round(sum(r["shallow_km"] for r in f), 2),
         }
     return rows
 
