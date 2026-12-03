@@ -387,12 +387,17 @@ tasks:
   grade: screening
   needs: []
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -c "import pathlib,sys; sys.exit(0 if pathlib.Path('docs/research/2026-12-03-nav-channels.md').exists()
     else 1)"
   max_minutes: 180
   max_budget_usd: 25
+  branch: task/nav-channels-research
+  session_id: 63e7fa86-aa54-4d24-8558-7f5da9645156
+  cost_usd: 6.2587
+  permission_denials: []
+  last_result: 'done: success, 23 turns'
 - id: waterroute-marked-channels
   title: 'Router prefers known channels; Channels layer in the Boating preset (owner: Florida cases)'
   type: task
