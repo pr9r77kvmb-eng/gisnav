@@ -35,6 +35,44 @@ tasks:
   cost_usd: 0.1731
   permission_denials: []
   last_result: 'done: success, 8 turns'
+- id: viewer-app-update
+  title: 'Viewer: update the Home Screen app in place (Storage > Check for app update), packs kept, offline kept'
+  type: task
+  brief:
+    goal: 'Owner, 2026-12-02: to get the latest viewer on the iPhone today they delete the Home Screen icon,
+      reopen the page in Safari, add it to the Home Screen again and download every pack again. Make the
+      installed app update itself in place, KEEPING OFFLINE USE AND THE STORED PACKS (OPFS, tracks, settings).
+      (1) Find why the existing update path (sw.js versioned shell, BUILD stamp, swReg.waiting banner in
+      renderShellUpdate, app.js ~l. 860 and ~l. 956) does not reach the owner on iOS standalone: e.g. sw.js
+      cached by HTTP (register with updateViaCache "none"), no reg.update() on launch/visibilitychange, the
+      banner shown only when Storage is open at install time, cache-first navigation. (2) Add under the
+      Storage menu a "Check for app update" button: online, it calls reg.update(), shows progress, then
+      "Update now" (skipWaiting, reload); offline or when nothing is new, it says so and changes nothing.
+      Also check on launch and when the app returns to the foreground, and show the banner wherever the
+      user is (not only in Storage). (3) Next to it, "Update all packs": compare stored packs with packs.json
+      (fetched no-store) and fetch changed files only (packio.checkUpdate path), never deleting a pack
+      before its replacement is complete. (4) Ask for persistent storage (navigator.storage.persist) if not
+      already. Tests (tests/test_viewer.py patterns, Playwright, chromium and webkit where they run): serve
+      shell v1, install the fixture pack into device storage, change BUILD, press Check for app update,
+      confirm the new BUILD controls the page, the pack is still listed and opens, and an offline reload
+      still shows the map (offline_check). Run python scripts/stamp_sw.py. In your last lines say whether
+      the app now on the owner''s phone can pick this version up without reinstalling, and if not, the one
+      last reinstall step.'
+    inputs: src/gisnav/viewer/sw.js, app.js, store.js, packio.js, index.html; scripts/stamp_sw.py; tests/test_viewer.py;
+      docs/decisions/0011* (shell versioning), 0031* (Get packs online)
+    may_write: src/gisnav/viewer/, tests/test_viewer*.py, docs/iphone-setup.md, docs/decisions/0042-*.md,
+      docs/decisions/INDEX.md
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q tests/test_viewer.py
+  max_minutes: 150
+  max_budget_usd: 20
 - id: bahamas-osm-hazards
   title: OSM hazards source in the marine group (0038 decision 3), Bahamas first
   type: task
