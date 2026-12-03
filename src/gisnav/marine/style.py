@@ -8,10 +8,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import bands
+from . import bands, osm
 
 FRAGMENT = Path(__file__).resolve().parents[1] / "style" / "fragments" / "marine.json"
 SRC = "marine"
+OSM_SRC = "marine-osm"      # OSM wrecks, rocks and reefs (decision 0038; gisnav.marine.osm), own file and attribution
 F_REG, F_SEMI, F_IT = ["Open Sans Regular"], ["Open Sans Semibold"], ["Open Sans Italic"]
 
 DAY = {"land": "#efe4c4", "coast": "#4a4a3a", "contour": "#6f8fae", "unsurveyed": "#d9d9d9", "dredged": "#cfe2f3",
@@ -38,11 +39,14 @@ def meta(order: int, group: str, display: str) -> dict:
     return {"gisnav:order": order, "gisnav:group": group, "gisnav:display": display}
 
 
-def lyr(id_, type_, src_layer, order, group, display, paint=None, layout=None, filter_=None, minzoom=None):
-    out = {"id": f"marine-{id_}", "type": type_, "source": SRC, "source-layer": src_layer,
+def lyr(id_, type_, src_layer, order, group, display, paint=None, layout=None, filter_=None, minzoom=None,
+        source=SRC, maxzoom=None):
+    out = {"id": f"marine-{id_}", "type": type_, "source": source, "source-layer": src_layer,
            "metadata": meta(order, group, display)}
     if minzoom is not None:
         out["minzoom"] = minzoom
+    if maxzoom is not None:
+        out["maxzoom"] = maxzoom
     if filter_ is not None:
         out["filter"] = filter_
     if layout:
@@ -155,6 +159,7 @@ def layers(p: dict, palette: str) -> list[dict]:
         L.append(lyr(f"{h}-label", "symbol", h, 1001, "Hazards", "base", text_paint,
                      {"text-field": ["coalesce", ["get", "label"], ""], "text-font": F_IT, "text-size": 10,
                       "text-offset": [0, 1.3], "text-optional": True}, filter_=PT, minzoom=12))
+    L += osm_layers(p, text_paint)
     for b in ("bcnlat", "bcnspp", "bcncar", "bcnisd", "boylat", "boyspp", "boysaw", "boycar", "boyisd"):
         L.append(lyr(b, "symbol", b, 920, "Aids to navigation", "base", {},
                      icon_layout({"icon-anchor": "bottom", "icon-offset": [0, 3], "icon-size": AID_SIZE}), filter_=PT))
@@ -198,6 +203,39 @@ def layers(p: dict, palette: str) -> list[dict]:
     return L
 
 
+def osm_layers(p: dict, text_paint: dict) -> list[dict]:
+    """OSM wrecks, rocks and reefs (source-layer osm_hazards): wrecks and rocks drawn like the ENC hazards (same
+    icons, every zoom, never hidden); reefs as a dotted danger line, a dot below z11 and an italic name from z12."""
+    osm = {"source": OSM_SRC}
+    kind = lambda *k: ["match", ["get", "kind"], list(k), True, False]       # noqa: E731
+    rep = ["==", ["coalesce", ["get", "rep"], 0], 1]
+    return [
+        lyr("osm-reef", "line", "osm_hazards", 831, "Hazards", "base",
+            {"line-color": p["coast"], "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.6, 14, 1.2],
+             "line-dasharray": [1, 1.5]}, filter_=["all", kind("reef"), ["!", PT]], **osm),
+        lyr("osm-reef-dot", "circle", "osm_hazards", 831, "Hazards", "base",
+            {"circle-color": p["coast"], "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 0.8, 10, 1.6]},
+            filter_=["all", kind("reef"), rep], maxzoom=11, **osm),
+        lyr("osm-reef-point", "circle", "osm_hazards", 831, "Hazards", "base",
+            {"circle-color": p["coast"], "circle-radius": 1.6},
+            filter_=["all", kind("reef"), PT, ["!", rep]], **osm),
+        lyr("osm-area", "line", "osm_hazards", 830, "Hazards", "base",
+            {"line-color": p["coast"], "line-width": 1, "line-dasharray": [1, 1.5]},
+            filter_=["all", kind("wreck", "rock"), ["!", PT]], **osm),
+        # isolated dangers: every zoom, never hidden by placement (no maxzoom), as the ENC hazards
+        lyr("osm-hazards", "symbol", "osm_hazards", 910, "Hazards", "base", {},
+            icon_layout({"icon-size": HAZARD_SIZE}), filter_=["all", kind("wreck", "rock"), PT], **osm),
+        lyr("osm-hazards-label", "symbol", "osm_hazards", 1001, "Hazards", "base", text_paint,
+            {"text-field": ["coalesce", ["get", "label"], ""], "text-font": F_IT, "text-size": 10,
+             "text-offset": [0, 1.3], "text-optional": True},
+            filter_=["all", kind("wreck", "rock"), PT], minzoom=12, **osm),
+        lyr("osm-reef-label", "symbol", "osm_hazards", 1001, "Hazards", "base", text_paint,
+            {"text-field": ["coalesce", ["get", "name"], ""], "text-font": F_IT, "text-size": 10,
+             "symbol-placement": "point", "text-optional": True},
+            filter_=["all", kind("reef"), ["has", "name"], ["any", rep, PT]], minzoom=12, **osm),
+    ]
+
+
 def fragment() -> dict:
     day = layers(DAY, "day")
     night_layers = {x["id"]: x for x in layers(NIGHT, "night")}
@@ -213,7 +251,9 @@ def fragment() -> dict:
         "group": "marine",
         "description": "NOAA ENC S-57 chart, simplified S-52-inspired style.",
         "sources": {SRC: {"type": "vector", "url": "pmtiles://{PACK}/tiles/marine.pmtiles",
-                          "attribution": "NOAA ENC (public domain)."}},
+                          "attribution": "NOAA ENC (public domain)."},
+                    OSM_SRC: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{OSM_SRC}.pmtiles",
+                              "attribution": osm.ATTRIBUTION}},
         "layers": day,
         "night": night,
         "depth_bands_ft": bands.depth_config()["edges_ft"],

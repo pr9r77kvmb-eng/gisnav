@@ -6,6 +6,11 @@
    "type": "vector",
    "url": "pmtiles://{PACK}/tiles/marine.pmtiles",
    "attribution": "NOAA ENC (public domain)."
+  },
+  "marine-osm": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/marine-osm.pmtiles",
+   "attribution": "Wrecks, rocks and reefs outside the charts: (c) OpenStreetMap contributors (ODbL)"
   }
  },
  "layers": [
@@ -1109,6 +1114,439 @@
      0,
      1.3
     ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-osm-reef",
+   "type": "line",
+   "source": "marine-osm",
+   "source-layer": "osm_hazards",
+   "metadata": {
+    "gisnav:order": 831,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "reef"
+     ],
+     true,
+     false
+    ],
+    [
+     "!",
+     [
+      "match",
+      [
+       "geometry-type"
+      ],
+      [
+       "Point",
+       "MultiPoint"
+      ],
+      true,
+      false
+     ]
+    ]
+   ],
+   "paint": {
+    "line-color": "#4a4a3a",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     0.6,
+     14,
+     1.2
+    ],
+    "line-dasharray": [
+     1,
+     1.5
+    ]
+   }
+  },
+  {
+   "id": "marine-osm-reef-dot",
+   "type": "circle",
+   "source": "marine-osm",
+   "source-layer": "osm_hazards",
+   "metadata": {
+    "gisnav:order": 831,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "maxzoom": 11,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "reef"
+     ],
+     true,
+     false
+    ],
+    [
+     "==",
+     [
+      "coalesce",
+      [
+       "get",
+       "rep"
+      ],
+      0
+     ],
+     1
+    ]
+   ],
+   "paint": {
+    "circle-color": "#4a4a3a",
+    "circle-radius": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     5,
+     0.8,
+     10,
+     1.6
+    ]
+   }
+  },
+  {
+   "id": "marine-osm-reef-point",
+   "type": "circle",
+   "source": "marine-osm",
+   "source-layer": "osm_hazards",
+   "metadata": {
+    "gisnav:order": 831,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "reef"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ],
+    [
+     "!",
+     [
+      "==",
+      [
+       "coalesce",
+       [
+        "get",
+        "rep"
+       ],
+       0
+      ],
+      1
+     ]
+    ]
+   ],
+   "paint": {
+    "circle-color": "#4a4a3a",
+    "circle-radius": 1.6
+   }
+  },
+  {
+   "id": "marine-osm-area",
+   "type": "line",
+   "source": "marine-osm",
+   "source-layer": "osm_hazards",
+   "metadata": {
+    "gisnav:order": 830,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "wreck",
+      "rock"
+     ],
+     true,
+     false
+    ],
+    [
+     "!",
+     [
+      "match",
+      [
+       "geometry-type"
+      ],
+      [
+       "Point",
+       "MultiPoint"
+      ],
+      true,
+      false
+     ]
+    ]
+   ],
+   "paint": {
+    "line-color": "#4a4a3a",
+    "line-width": 1,
+    "line-dasharray": [
+     1,
+     1.5
+    ]
+   }
+  },
+  {
+   "id": "marine-osm-hazards",
+   "type": "symbol",
+   "source": "marine-osm",
+   "source-layer": "osm_hazards",
+   "metadata": {
+    "gisnav:order": 910,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "wreck",
+      "rock"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.3,
+     9,
+     0.42,
+     11,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-osm-hazards-label",
+   "type": "symbol",
+   "source": "marine-osm",
+   "source-layer": "osm_hazards",
+   "metadata": {
+    "gisnav:order": 1001,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "wreck",
+      "rock"
+     ],
+     true,
+     false
+    ],
+    [
+     "match",
+     [
+      "geometry-type"
+     ],
+     [
+      "Point",
+      "MultiPoint"
+     ],
+     true,
+     false
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "label"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 10,
+    "text-offset": [
+     0,
+     1.3
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-osm-reef-label",
+   "type": "symbol",
+   "source": "marine-osm",
+   "source-layer": "osm_hazards",
+   "metadata": {
+    "gisnav:order": 1001,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "reef"
+     ],
+     true,
+     false
+    ],
+    [
+     "has",
+     "name"
+    ],
+    [
+     "any",
+     [
+      "==",
+      [
+       "coalesce",
+       [
+        "get",
+        "rep"
+       ],
+       0
+      ],
+      1
+     ],
+     [
+      "match",
+      [
+       "geometry-type"
+      ],
+      [
+       "Point",
+       "MultiPoint"
+      ],
+      true,
+      false
+     ]
+    ]
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name"
+     ],
+     ""
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 10,
+    "symbol-placement": "point",
     "text-optional": true
    },
    "paint": {
@@ -2865,6 +3303,29 @@
    "icon-opacity": 0.7
   },
   "marine-wrecks-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-osm-reef": {
+   "line-color": "#8f8a6a"
+  },
+  "marine-osm-reef-dot": {
+   "circle-color": "#8f8a6a"
+  },
+  "marine-osm-reef-point": {
+   "circle-color": "#8f8a6a"
+  },
+  "marine-osm-area": {
+   "line-color": "#8f8a6a"
+  },
+  "marine-osm-hazards": {
+   "icon-opacity": 0.7
+  },
+  "marine-osm-hazards-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-osm-reef-label": {
    "text-color": "#a9b4bf",
    "text-halo-color": "#0c1014"
   },
