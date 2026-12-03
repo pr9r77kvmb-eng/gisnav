@@ -7,7 +7,7 @@ presets:
   - id: boating
     name: Boating
     requires: [Depths, Aids to navigation, Lake depths, Satellite depths]
-    groups: [base, inland, Depths, Satellite depths, Lake depths, Topobathy relief, Chart land, Imagery, Regulated areas, Routes,
+    groups: [base, inland, Depths, Satellite depths, Lake depths, Topobathy relief, Chart land, Imagery, Bottom type, Regulated areas, Routes,
              Cables and pipelines, Bridges, Hazards, Lights, Aids to navigation, inland-hazards, inland-bridges,
              inland-structures, inland-access, inland-gauges, labels, Chart labels, Overscale]
   - id: hiking
@@ -23,5 +23,6 @@ presets:
     name: Imagery
     requires: [Imagery]
     # Imagery draws at order 200: fills and relief above it (land cover, hillshade, depth contours) stay off.
-    groups: [base, Chart land, Imagery, Hazards, Lights, Aids to navigation, Bridges, inland-hazards, roads, trails,
+    # Bottom type (order 300, outlines and a faint fill) is drawn over it on purpose (0035 owner ruling).
+    groups: [base, Chart land, Imagery, Bottom type, Hazards, Lights, Aids to navigation, Bridges, inland-hazards, roads, trails,
              labels, Chart labels]

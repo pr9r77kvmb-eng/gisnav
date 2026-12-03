@@ -16,7 +16,7 @@ accepted that layer (0036).
 - Commits of this session: 3c8741b (orbview3 reference readers: owning MGRS tile on top), 6bb4a19 (composite pilot,
   0036, EOX look, 0034 corrections), and the commit that carries this file (0036 accepted).
 - Tests: fast 360 passed, 3 skipped (after 3c8741b). Full suite: 421 passed, 3 skipped (20 min, after 6bb4a19).
-- Pack `packs/bahamas` 0.1.11, 1,675.5 MB, with imagery-composite. Not bundled, not released.
+- Pack `packs/bahamas` 0.1.13, 1,704.1 MB, with imagery-composite and bottom-hard. Not bundled, not released.
 - Decisions: 0032 ACCEPTED (owner rulings in it), 0033 ACCEPTED, 0034 ACCEPTED, 0038 ACCEPTED (decision 2 amended by the owner;
   imagery-planet-nc superseded by 0036), 0035 ACCEPTED with an amendment, 0036 ACCEPTED (z15 only).
 
@@ -64,8 +64,10 @@ accepted that layer (0036).
 3. Done 2026-12-02: national imagery-composite, 396.2 MB, in packs/bahamas 0.1.11 (1,675.5 MB; assembled with
    GISNAV_OPTIONAL_LAYERS=imagery-s2,imagery-noaa,imagery-noaa-detail,imagery-orbview3,imagery-composite). Results
    and screenshots in 0036 "National build".
-4. 0035: ENC check of hard-bottom polygons on Cay Sal and Bimini, then the national `bottom-hard` layer styled to read
-   over the composite. Acceptance: size, z13 and z15 screenshots over the composite, tests.
+4. Done 2026-12-02: ENC check passed (lift 12.2 at 100 m; misses 85 % of charted hazards); src/gisnav/bottom.py,
+   tests/test_bottom.py, style fragment bottom.json, presets; bottom-hard 28.6 MB in pack 0.1.13 (1,704.1 MB). Results
+   in 0035 "ENC check" and "National build". Open for the owner: the atlas classes patch reefs north of North Bimini
+   as seagrass, so the layer misses them; drawing seagrass too would mark them (0035 decision 2).
 5. Release (after question 3): bundle, release-index, owner upload, commit packs.json, push only when told; release
    notes state the non-commercial term of imagery-composite.
 6. iPhone check by the owner (after task 3): the composite at z15, depth-sdb-hd at z14-16, a route across the Exuma

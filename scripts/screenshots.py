@@ -76,6 +76,12 @@ VIEWS = {
     "bs-z15-fresh-creek-composite+imgp": ("bahamas", 15, 24.707, -77.893, "day", "full"),
     "bs-z15-staniel-cay-composite+imgp": ("bahamas", 15, 24.172, -76.44, "day", "full"),
     "bs-z15-great-harbour-cay-composite+imgp": ("bahamas", 15, 25.748, -77.845, "day", "full"),
+    # Hard bottom (decision 0035) over the composite (Imagery preset) and over the depth bands (Boating preset)
+    "bs-z13-fresh-creek-bottom+imgp": ("bahamas", 13, 24.735, -77.79, "day", "full"),
+    "bs-z13-fresh-creek-bottom+boat": ("bahamas", 13, 24.735, -77.79, "day", "full"),
+    "bs-z15-bimini-reef-bottom+imgp": ("bahamas", 15, 25.785, -79.26, "day", "full"),     # charted rocks (ENC)
+    "bs-z15-staniel-cay-bottom+imgp": ("bahamas", 15, 24.172, -76.44, "day", "full"),
+    "bs-z13-cay-sal-bottom+boat": ("bahamas", 13, 23.95, -80.35, "day", "full"),
     # Phase 3 (decision 0028): canyon-country and sierra-tahoe
     "cc-z8-region": ("canyon-country", 8, 37.45, -111.30, "day", "standard"),
     "cc-z12-zion": ("canyon-country", 12, 37.27, -112.95, "day", "standard"),

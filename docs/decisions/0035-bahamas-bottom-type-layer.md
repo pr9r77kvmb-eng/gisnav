@@ -63,6 +63,24 @@ often than charted sand; near miss 1.5-2 builds and is recorded; a clear fail go
   within 5 km of a hazard) is the weakest part and could only lower the lift if hazards were drawn to hard bottom
   for reasons the null misses, which is what the layer is for.
 
+## National build (2026-12-02; `python -m gisnav.bottom build`, bottom/build-report.json)
+- Atlas Coral/Algae, Rock and Rubble within about 1 km of the Bahamas imagery-water mask (0021): 309,221 polygons;
+  touching polygons of one class joined (the atlas cuts its polygons along its processing grid, and outlines showed
+  the cuts as long straight lines; Fresh Creek: 730 straight edges over 200 m, 38 left, all seams between classes):
+  296,705 polygons. Coral/Algae 687.5 km2, Rock 833.3, Rubble 204.6. Simplified 3 m, z11-14: 28.6 MB (estimate 53).
+  Pack 0.1.13 with the layer: 1,704.1 MB.
+- The atlas's own total for the "Bahamas gisnav" box (3,994 km2) includes Cuba's northern cays (about 1,520 km2) and
+  Florida (about 500 km2); the mask leaves both out (Cuban cays 16-27 km from it). The 1 km reach adds 4,773 polygons
+  (13 km2) at reef edges and shores just outside the 18 m mask, all on Bahamian banks.
+- Style (src/gisnav/style/fragments/bottom.json), order 300: over imagery (200) and the depth bands, under contours
+  and labels; from z12; outline per class (coral/algae red-orange, rock amber, fainter at z12-13; rubble a tan dashed
+  line from z13) and a fill of 12-22 % opacity. Group "Bottom type" is in the Boating and the Imagery presets.
+  Screenshots over the composite and the bands: docs/screenshots/bs-z13-fresh-creek-bottom-{imgp,boat}.png,
+  bs-z15-staniel-cay-bottom-imgp.png, bs-z15-bimini-reef-bottom-imgp.png, bs-z13-cay-sal-bottom-boat.png.
+- North of North Bimini (bs-z15-bimini-reef-bottom-imgp.png) the imagery shows dark patch reefs and the ENC charts
+  rocks, but the atlas classes the whole view Sand and Seagrass: the layer draws nothing there. The ENC check's miss,
+  seen on screen; drawing seagrass too (decision 2) would mark those patches, at 84 % of the four-class bytes.
+
 ## Alternatives considered
 - All four classes as vector: 285-433 MB nationally, a third of the pack again, mostly seagrass.
 - Raster classes at z14: 87 MB for all four classes, but 9.5 m pixels lose the single coral heads and blur at z15-17,
