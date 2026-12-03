@@ -1,0 +1,9 @@
+# Runner task queue (shared runner, RUNNER/docs/design.md; decision 0037 PROPOSED).
+# Read by the shared driver and the Stop hook. Fields per task: id, title, type (task |
+# resolve-owner-item), brief {goal, inputs, may_write, must_not_read}, model, effort,
+# grade (screening | gate: gate never runs unattended), needs [task ids or job:<id>],
+# blocked_by_owner [owner item ids], acceptance (command run in Git Bash with the env
+# setup of .claude/runner.yaml; exit 0 = pass), max_minutes, max_budget_usd.
+# Set by the driver: status, attempts, session_id, branch, cost_usd, permission_denials,
+# last_result. New tasks: status: pending, attempts: 0.
+tasks: []

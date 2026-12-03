@@ -33,3 +33,4 @@
 | 0029 | [Lake Powell depths: 2017 multibeam floor below the current pool level](0029-lake-powell-depths-from-pool-level.md) | ACCEPTED | 2026-11-30 |
 | 0030 | [USGS-quad vegetation and wetland symbols for the US land packs](0030-usgs-vegetation-and-wetland-symbols.md) | ACCEPTED | 2026-12-01 |
 | 0031 | [One-tap pack download in the web viewer through a CORS proxy (amends 0014)](0031-one-tap-pack-download-via-cors-proxy.md) | PROPOSED | 2026-12-01 |
+| 0037 | [Unattended work through the shared runner; one state file with an owner queue](0037-shared-unattended-runner.md) | PROPOSED | 2026-12-02 |

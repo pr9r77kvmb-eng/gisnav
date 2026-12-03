@@ -1,0 +1,42 @@
+# Long jobs (shared runner jobs.py; decision 0037 PROPOSED). Status is NOT kept here: it
+# lives in out/runner/jobs.json. A job new to jobs.json starts `held` if `held: true`.
+# Fields: id, kind (shell), where (windows), cmd, needs [ids], env {K: V}, held, note.
+# Windows jobs run in Git Bash with the env_setup of .claude/runner.yaml, in the main checkout.
+# Every pack build starts HELD: a build may download source data, so a session that has
+# checked the sizes against the budget guard in CLAUDE.md (or the owner) releases it, from
+# RUNNER:  uv run python -m nightrunner.jobs --project "../OFFLINE GIS NAV" release pack:<region>
+jobs:
+  - id: pack:south-florida
+    kind: shell
+    where: windows
+    cmd: python -m gisnav build --region south-florida
+    held: true
+    note: rebuild of an existing pack; finished steps are skipped (no --force)
+
+  - id: pack:greater-yellowstone
+    kind: shell
+    where: windows
+    cmd: python -m gisnav build --region greater-yellowstone
+    held: true
+    note: rebuild of an existing pack; finished steps are skipped (no --force)
+
+  - id: pack:canyon-country
+    kind: shell
+    where: windows
+    cmd: python -m gisnav build --region canyon-country
+    held: true
+    note: rebuild of an existing pack; finished steps are skipped (no --force)
+
+  - id: pack:sierra-tahoe
+    kind: shell
+    where: windows
+    cmd: python -m gisnav build --region sierra-tahoe
+    held: true
+    note: rebuild of an existing pack; finished steps are skipped (no --force)
+
+  - id: pack:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav build --region bahamas
+    held: true
+    note: rebuild of an existing pack; finished steps are skipped (no --force)

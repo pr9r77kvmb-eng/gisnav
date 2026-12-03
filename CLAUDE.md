@@ -30,7 +30,8 @@
 ## Working style
 - Check before inventing: look for an existing convention in this file and docs/ before adding a new one.
 - Commit at sensible checkpoints with descriptive messages. Never push unless the owner says so.
-- Context budget: target 400k tokens, ceiling 500k. At the target, finish the current task at a natural break, then write a self-contained handoff prompt in docs/handoff-<phase>.md and tell the owner.
+- Context budget: target 400k tokens, ceiling 500k. At the target, finish the current task at a natural break, then write a self-contained handoff prompt in docs/handoffs/YYYY-MM-DD-<topic>.md and tell the owner. docs/STATE.md is the one current-state file: overwrite it, never append (old handoffs: docs/archive/handoffs/).
+- Unattended work: the shared runner (../RUNNER; decision 0037). Queues in docs/status/; the owner queue renders into docs/STATE.md.
 
 ## Git identity
 - Before the first commit of every session, run: git config user.name "PETRAGARRIGA" and git config user.email "362543284+pr9r77kvmb-eng@users.noreply.github.com". Never commit as pg@users.noreply.github.com: GitHub maps that address to an unrelated account named "pg".

@@ -2,7 +2,7 @@
 
 Current state, overwritten as items move. Kinds: **pack style** = fixed once in the pipeline or style, both viewers
 get it; **viewer UI** = web viewer (src/gisnav/viewer) and SwiftUI app (ios/, frozen by 0025) are separate code; **pipeline** = data
-build. Work order follows docs/handoff-phase1.md section F; "Step" is the F step that carries the item.
+build. Work order follows docs/archive/handoffs/handoff-phase1.md section F; "Step" is the F step that carries the item.
 
 | # | Issue | Where seen | Kind | Proposed fix | Step | Status |
 | --- | --- | --- | --- | --- | --- | --- |
