@@ -107,6 +107,25 @@ def rendered(page):
 
 
 
+def test_viewer_always_full_detail_ignores_old_level_pref(packs, tls_cert, browser):
+    """Owner, 2026-12-03: no Detail control. A layer marked display: full shows with no setting; a stored level pref
+    (Base) and ?level=base have no effect, and the stored pref is cleared."""
+    app = serve.create_app(packs_dir=packs)
+    with Server(app, *tls_cert) as srv:
+        ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1100, "height": 750})
+        ctx.add_init_script("try { localStorage.setItem('gisnav:level', 'base'); } catch (e) {}")
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0&level=base")
+        wait_ready(page)
+        by = rendered(page)
+        assert by.get("fx-labels") and by.get("fx-lines"), by      # 'full' and 'standard' layers both draw
+        assert page.locator("#level").count() == 0
+        assert page.evaluate("window.gisnav.state.level") is None
+        assert page.evaluate("localStorage.getItem('gisnav:level')") is None
+        assert not errors, errors
+
+
 def open_tracks(page):
     """Route panel, Tracks tab (Tracks and Route share one panel since 2026-12-01). The panel opens on Plan, which
     loads routing/trails.json; the fixture pack has none, so serve the synthetic network (no 404 in the console)."""
@@ -127,7 +146,7 @@ def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
         ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1100, "height": 750})
         page = ctx.new_page()
         errors = watch_console(page)
-        page.goto(srv.url + "/?level=full&sw=0")
+        page.goto(srv.url + "/?sw=0")
         wait_ready(page)
         assert "not for navigation" not in page.locator("body").inner_text().lower()
         by = rendered(page)
@@ -140,16 +159,13 @@ def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
         page.locator('#layers li[data-group="points"] input').uncheck()
         page.wait_for_timeout(300)
         assert "fx-points" not in rendered(page)
-        # Display level base hides 'standard' lines.
-        page.select_option("#level", "base")
-        page.wait_for_timeout(300)
-        by = rendered(page)
-        assert "fx-lines" not in by and by.get("fx-areas")
+        # No Detail control (owner, 2026-12-03): every layer draws at full detail.
+        assert page.locator("#level").count() == 0
+        assert rendered(page).get("fx-lines")
         # No night mode (owner, 2026-12-01): no palette switch; the day style is used.
         assert page.locator("[data-palette]").count() == 0
         assert page.evaluate("window.gisnav.state.palette") == "day"
         # Tap-to-inspect lists attributes.
-        page.select_option("#level", "full")
         page.locator('#layers li[data-group="points"] input').check()
         page.wait_for_timeout(300)
         xy = page.evaluate("(() => { const p = window.gisnav.map.project([-80.27, 25.53]); return [p.x, p.y]; })()")
@@ -341,7 +357,7 @@ def offline_check(packs, ctx, engine="chromium"):
     warnings = []
     page.on("console", lambda m: warnings.append(m.text) if m.type == "warning" else None)
     with Server(app) as srv:
-        page.goto(srv.url + "/?level=full")
+        page.goto(srv.url + "/")
         wait_ready(page)
         page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=15000)
         store_pack_from_server(page, srv.url)
@@ -569,7 +585,7 @@ def app_update_check(ctx, tmp_path, engine="chromium", with_pack=True):
     page = ctx.new_page()
     errors = watch_console(page)
     with Server(serve.create_app(packs_dir=packs_dir, viewer_dir=vdir)) as srv:
-        page.goto(srv.url + "/?level=full")
+        page.goto(srv.url + "/")
         page.wait_for_function("document.body.dataset.ready === '1'", timeout=120000)
         page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=60000)
         assert page.evaluate("window.gisnav.appBuild()") == v1
@@ -718,7 +734,7 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
                                   accept_downloads=True)
         page = ctx.new_page()
         errors = watch_console(page)
-        page.goto(srv.url + "/?sw=0&level=full")
+        page.goto(srv.url + "/?sw=0")
         wait_ready(page)
         page.click("#rec")
         page.wait_for_function("window.gisnav.tracks._state.pts.length === 1", timeout=10000)
@@ -866,7 +882,7 @@ def test_presets_legend_and_ownership_summary(packs, browser):
         ctx.route("**/packs/fixture-tiny/styles/*.json", _with_presets)
         page = ctx.new_page()
         errors = watch_console(page)
-        page.goto(srv.url + "/?sw=0&level=full")
+        page.goto(srv.url + "/?sw=0")
         wait_ready(page)
         opts = page.eval_on_selector_all("#preset option", "els => els.map(e => e.value)")
         assert opts == ["custom", "default", "chart", "lines"], opts
@@ -919,7 +935,7 @@ def test_offline_search_finds_and_shows_names(packs, browser):
                   lambda route: route.fulfill(body=_json.dumps(SEARCH_INDEX), content_type="application/json"))
         page = ctx.new_page()
         errors = watch_console(page)
-        page.goto(srv.url + "/?sw=0&level=full")
+        page.goto(srv.url + "/?sw=0")
         wait_ready(page)
         page.click("#open-search")
         page.fill("#sr-q", "rokc")                                         # swapped letters: one typo
@@ -970,7 +986,7 @@ def test_route_planner_follows_trails_and_matches_scipy(packs, browser, tmp_path
                   lambda route: route.fulfill(body=_json.dumps(g), content_type="application/json"))
         page = ctx.new_page()
         errors = watch_console(page)
-        page.goto(srv.url + "/?sw=0&level=full")
+        page.goto(srv.url + "/?sw=0")
         wait_ready(page)
         page.evaluate("window.gisnav.map.jumpTo({center: [-80.28, 25.54], zoom: 14})")   # tap point clear of the panel
         page.click("#route")
@@ -1080,7 +1096,7 @@ def test_route_planner_water_mode(browser, tmp_path):
         ctx = browser.new_context(viewport={"width": 1000, "height": 700})
         page = ctx.new_page()
         errors = watch_console(page)
-        page.goto(srv.url + "/?sw=0&level=full")
+        page.goto(srv.url + "/?sw=0")
         wait_ready(page)
         page.click("#route")
         assert page.locator("#pl-modes").is_visible()
@@ -1194,7 +1210,7 @@ def test_tracks_record_tide_samples_and_gpx(browser, tmp_path):
                                   accept_downloads=True)
         page = ctx.new_page()
         errors = watch_console(page)
-        page.goto(srv.url + "/?sw=0&level=full")
+        page.goto(srv.url + "/?sw=0")
         wait_ready(page)
         page.click("#rec")
         page.wait_for_function("window.gisnav.tracks._state.pts.length === 1", timeout=10000)

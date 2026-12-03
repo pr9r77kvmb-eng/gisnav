@@ -6,6 +6,9 @@ import json
 from pathlib import Path
 
 FRAGMENTS = Path(__file__).parent / "fragments"
+# Groups whose data stays in the pack but is not drawn: Bottom type (owner, 2026-12-03: too busy, blocks the imagery).
+# bottom-hard still ships for routing (task waterroute-bottom-type).
+UNDRAWN_GROUPS = {"Bottom type"}
 PRESETS = Path(__file__).resolve().parents[1] / "config" / "presets.yaml"
 
 
@@ -103,6 +106,9 @@ def compose(name: str, palette: str, available_sources, groups: list[str] | None
         style["center"], style["zoom"] = center, zoom
     layers, overrides = [], []
     for frag in load_fragments(groups):
+        if frag["group"] in UNDRAWN_GROUPS or frag["layers"] and all(
+                l.get("metadata", {}).get("gisnav:group") in UNDRAWN_GROUPS for l in frag["layers"]):
+            continue
         frag = _expand_parts(frag, available_sources)
         for sid, src in frag.get("sources", {}).items():
             if sid in available_sources:

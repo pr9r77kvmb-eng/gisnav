@@ -79,18 +79,12 @@ def test_entries_fit_the_schema_and_carry_the_cc_by_attribution():
     assert "CC BY 4.0" in src["licence"] and lyr["sources"] == [src["id"]]
 
 
-def test_style_draws_hard_bottom_over_imagery_and_bands_and_under_contours():
+def test_style_leaves_bottom_type_undrawn_but_keeps_other_layers():
+    """Owner, 2026-12-03: Bottom type is too busy; no layer, source or preset in the built style (data stays in the pack)."""
     from gisnav.style import compose
     st = compose("bahamas", "day", {"bottom-hard", "imagery-composite", "imagery-s2", "depth-sdb"})
     ids = [lyr["id"] for lyr in st["layers"]]
-    for b in ("bottom-hard-fill", "bottom-hard-line", "bottom-hard-rubble-line"):
-        assert ids.index("imagery-composite") < ids.index(b) < ids.index("sdb-contour")
-        assert ids.index("sdb-area") < ids.index(b)
-    assert st["sources"]["bottom-hard"]["attribution"] == BT.ATTRIBUTION
-    assert (st["sources"]["bottom-hard"]["minzoom"], st["sources"]["bottom-hard"]["maxzoom"]) == (BT.ZMIN, BT.ZMAX)
-    pre = {p["id"]: p["groups"] for p in st["metadata"]["gisnav:presets"]}
-    assert "Bottom type" in pre["boating"] and "Bottom type" in pre["imagery"]
-    for lyr in st["layers"]:
-        if lyr["id"].startswith("bottom-hard"):
-            assert lyr["metadata"]["gisnav:group"] == "Bottom type"
-            assert lyr["type"] != "fill" or lyr["paint"]["fill-opacity"][-1] <= 0.25   # a faint fill, never solid
+    assert not [i for i in ids if i.startswith("bottom-hard")] and "bottom-hard" not in st["sources"]
+    assert "imagery-composite" in ids and "sdb-contour" in ids
+    for p in st["metadata"]["gisnav:presets"]:
+        assert "Bottom type" not in p["groups"]

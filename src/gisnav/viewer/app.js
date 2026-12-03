@@ -12,7 +12,6 @@ import * as tides from './tides.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
-const LEVELS = { base: 0, standard: 1, full: 2 };
 const $ = (id) => document.getElementById(id);
 
 const protocol = new pmtiles.Protocol();
@@ -22,7 +21,6 @@ const state = {
   packs: [],           // [{id, name, pack_version, total_bytes, where: 'device'|'server', record?}]
   packId: null, packWhere: null, manifest: null, packUrl: null,
   palette: 'day',      // night mode removed from the viewer (owner, 2026-12-01)
-  level: params.get('level') || pref('level') || 'standard',
   layers: [],          // [{id, order, group, display, idx}] in the pack's style order
   groups: [],          // group names, index 0 = top of the list = drawn on top within a band
   groupOn: {},
@@ -40,6 +38,8 @@ function pref(k, v) {
     localStorage.setItem('gisnav:' + k, typeof v === 'string' ? v : JSON.stringify(v));
   } catch (e) { return null; }
 }
+// The Detail option was removed (owner, 2026-12-03): drop the stored pref so it can never come back.
+try { localStorage.removeItem('gisnav:level'); } catch (e) { /* storage unavailable */ }
 function status(msg, ms) {
   $('status').textContent = msg || '';
   if (msg && ms) setTimeout(() => { if ($('status').textContent === msg) $('status').textContent = ''; }, ms);
@@ -271,7 +271,6 @@ async function loadStyle() {
   delete style.center; delete style.zoom; delete style.bearing; delete style.pitch;
   readLayers(style);
   arrange(style);
-  $('level').value = state.level;
   $('pack').value = `${state.packWhere}:${state.packId}`;
   map.setStyle(style, { diff: false });
   map.once('idle', () => { document.body.dataset.ready = '1'; status(''); });
@@ -335,7 +334,7 @@ function setPreset(id) {
 }
 
 function layerVisible(l) {
-  return state.groupOn[l.group] !== false && (LEVELS[l.display] ?? 1) <= (LEVELS[state.level] ?? 1);
+  return state.groupOn[l.group] !== false;   // every layer draws at full detail (owner, 2026-12-03)
 }
 
 function sortedLayers() {
@@ -1122,7 +1121,6 @@ $('pack').addEventListener('change', (e) => {
   loadPack(where, rest.join(':'), true).catch((err) => status(err.message));
 });
 $('preset').addEventListener('change', (e) => applyPreset(e.target.value));
-$('level').addEventListener('change', (e) => { state.level = e.target.value; pref('level', state.level); applyToMap(); });
 
 // Route panel: one panel, two tabs. Map taps add route points only while the Plan tab is open.
 function routesTab(tab) {
