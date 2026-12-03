@@ -325,6 +325,84 @@ tasks:
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 180
   max_budget_usd: 20
+- id: nav-channels-research
+  title: 'Research: where marked channels and proven routes come from (US official; Bahamas crowdsourced),
+    licences'
+  type: task
+  brief:
+    goal: 'Owner (2026-12-03): "make sure the router prefers known navigation channels. If we need to
+      research where we can find that information and map it as a toggled layer to show channels in boating
+      preset. The Bahamas data might have to be crowdsourced by multiple agents crawling forums, nav charts,
+      public path logs etc, use all available means." Run source-finder subagents in parallel (US and
+      Bahamas separately) and write docs/research/2026-12-03-nav-channels.md: (US) USACE National Channel
+      Framework (federal channel polygons and centrelines), ENC FAIRWY/RECTRC/NAVLNE/DRGARE/TSSLPT and
+      lateral marks (BOYLAT/BCNLAT pairs make gates), the NOAA/USACE ICWW route, USCG Light List; (Bahamas)
+      OSM seamark tags and OpenSeaMap, NGA/NOAA charts that cover the Bahamas, published cruising-guide
+      waypoints and routes (copyright: facts such as coordinates vs text and drawings), cruising forums
+      and blogs with GPX or waypoint lists (cruisersforum, noonsite, sailing blogs), public GPS track
+      archives (OSM GPS traces, Wikiloc and similar: terms of use), AIS track density products that are
+      free (and their resolution), and what Sentinel-2 imagery shows (visible channels and cuts). For
+      each: licence and terms (robots.txt and site terms for crawling; never log in or bypass anything),
+      coverage, format, accuracy, how to cite. Recommend what to use for a Channels layer (US and Bahamas)
+      and as a routing preference, with an attribution line for each. Then collect, within the terms found:
+      download the US official sources (public domain) and the openly licensed Bahamas sources into data/raw/<source>/
+      (budget guard); for forum or blog waypoints whose terms allow use, record the coordinates with source
+      URL, date and a confidence in data/raw/bahamas-routes/routes.csv (facts only, no copied text). Sources
+      whose terms are unclear: list them for the owner, do not collect. Write a PROPOSED decision (next
+      number) with the options and an owner question for each unclear licence (default: leave out). Red-team
+      it (red-team-reviewer subagent).'
+    inputs: docs/decisions/0038*, 0039*; docs/sources/; regions/regions.yaml; docs/screenshots/owner/
+    may_write: docs/research/, docs/decisions/, docs/sources/, data/raw/
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -c "import pathlib,sys; sys.exit(0 if pathlib.Path('docs/research/2026-12-03-nav-channels.md').exists()
+    else 1)"
+  max_minutes: 180
+  max_budget_usd: 25
+- id: waterroute-marked-channels
+  title: 'Router prefers known channels; Channels layer in the Boating preset (owner: Florida cases)'
+  type: task
+  brief:
+    goal: 'Owner (2026-12-03, docs/screenshots/owner/2026-12-03-sf-route-*.png): in South Florida a water
+      route crosses red shoal water beside a marked channel (Fl R 4s lights) instead of following it,
+      and a Miami-to-Key-Largo leg reports "no passage through charted water" (straight dashed line) although
+      the ICWW connects them. "Make sure the router prefers known navigation channels." Using nav-channels-research''s
+      recommendation and downloads: (1) build a Channels layer per region (US: the official sources it
+      names; Bahamas: whatever it found usable, each feature with source and confidence) with a style
+      fragment and a toggle in the Boating preset (src/gisnav/config/presets.yaml), attribution per source;
+      (2) make the routing cost prefer channel cells strongly (and gates between lateral mark pairs),
+      on top of decisions 0039 and the bottom-type rule as merged on main; (3) find and fix why Miami-Key
+      Largo has no passage (connectivity through bridges/narrow channels at grid resolution, corridor
+      limits, or masks), with a test. Tests: the two owner cases (reconstruct end points from the screenshots
+      and state them) follow the channel / find a passage; 4 more SF legs (Miami to Biscayne Bay channel,
+      Key Largo through Jewfish Creek, Card Sound, a Keys ocean-side run) and the Bahamas cases of waterroute-bottom-type
+      unchanged or better; before/after screenshots in docs/screenshots/waterroute-channels-marked/; route
+      time within the bench limit. Rebuild only the routing and channel layers in data/work for south-florida
+      and bahamas; last lines: pack versions a release needs and the rebuild commands. PROPOSED decision
+      (next number) or amend 0039.'
+    inputs: docs/research/2026-12-03-nav-channels.md; docs/decisions/0039*; src/gisnav/waterroute.py;
+      src/gisnav/viewer/waterrouting.js; src/gisnav/marine/; src/gisnav/config/presets.yaml; docs/screenshots/owner/
+    may_write: src/gisnav/, tests/, docs/decisions/, docs/screenshots/waterroute-channels-marked/, data/work/,
+      out/
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs:
+  - nav-channels-research
+  - waterroute-bottom-type
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 240
+  max_budget_usd: 30
 - id: item1-land-tiling
   title: 'Owner item 1: land layer tiling loss check, and the 0030 fix if it loses parts'
   type: task
