@@ -522,14 +522,19 @@ tasks:
       feature north-bimini-coral-heads): a 4.2 km2 coral-head field north of North Bimini, 8-16 ft; the
       pack reads 0 ft, no SDB, and the hard-bottom plane is absent there (code 7), so the router does
       not know it is coral. Owner coral-head areas count as hard bottom (0044) where no better bottom
-      data exists. HARD CONSTRAINT (owner, 2026-12-03): "in the depth work for the bahamas pack do not
-      overwrite any published figures. Only update inferred figures when they are of low confidence or
-      figures are lacking. this is meant to enhance information not replace better older ones." So charted
-      soundings, depth contours, dredged depths and depth-area limits stay as published; an inferred depth
-      (SDB, owner estimate) only fills where there is no figure or the existing one is itself inferred
-      or low confidence, and inside a charted band it stays within that band''s limits. A newer inferred
-      value never replaces a better one. Tests prove that no published value changes. PROPOSED decision
-      (next number). Do not rebuild or bundle packs; list the jobs needed.'
+      data exists. Caution channels (owner, 2026-12-03, feature south-bimini-north-cut, kind caution-channel):
+      the owner asked for "Dashed line or whatever seems prudent with note" for a dangerous, very shallow
+      channel tight to the South Bimini shore (high tide only, shallow boat). Draw such owner features
+      dashed in a caution style with the note on tap; the router must never prefer them (no channel term)
+      and keeps the charted or shallow depth there. Its geometry is a sketch (about 30 m); ask the owner
+      to redraw it on the review page. HARD CONSTRAINT (owner, 2026-12-03): "in the depth work for the
+      bahamas pack do not overwrite any published figures. Only update inferred figures when they are
+      of low confidence or figures are lacking. this is meant to enhance information not replace better
+      older ones." So charted soundings, depth contours, dredged depths and depth-area limits stay as
+      published; an inferred depth (SDB, owner estimate) only fills where there is no figure or the existing
+      one is itself inferred or low confidence, and inside a charted band it stays within that band''s
+      limits. A newer inferred value never replaces a better one. Tests prove that no published value
+      changes. PROPOSED decision (next number). Do not rebuild or bundle packs; list the jobs needed.'
     inputs: curated/bahamas-owner-observations.geojson; docs/screenshots/owner/; docs/decisions/0027*,
       0039*, 0044*, 0046*, 0047*; src/gisnav/waterroute.py; src/gisnav/channels.py; src/gisnav/sdb*; src/gisnav/style/fragments/marine.json;
       src/gisnav/viewer
