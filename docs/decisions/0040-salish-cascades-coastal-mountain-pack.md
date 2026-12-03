@@ -1,0 +1,294 @@
+# 0040 Phase 5: salish-cascades, a land + marine mountain pack (US charts cut at the border, Canadian land kept)
+Status: PROPOSED
+Date: 2026-12-03
+
+## Context
+The owner chose option 3 of docs/phase3-options.md for Phase 5:
+- salish-cascades, box W -124.80, S 46.70, E -120.60, N 49.00 (80,356 km2, 1.72 x GY);
+- Puget Sound, the San Juans, the Olympic Peninsula, the North Cascades, Rainier and Baker;
+- the brief is docs/archive/handoffs/handoff-phase5.md.
+
+It is the first pack that is both mountain land and charted sea. The owner expects a v1 that applies every rule
+learned so far. That checklist is docs/phase5-lessons.md; this record holds only the choices that are new.
+
+What forces a choice:
+- **Mask.** Code: mask.py:276-284, terrain/build.py:44-52, land/__init__.py:19.
+  - There are three mask recipes: SF's ENC mask (bound to the id south-florida), the Bahamas OSM-coastline mask
+    (one Geofabrik extract), and the box-only mask.
+  - A template region with a coast silently gets box-only. Hillshade and contours would then draw over Puget Sound.
+- **Canada.**
+  - The box holds Canadian water: west Haro Strait, Boundary Pass, the Juan de Fuca north half, the Strait of
+    Georgia south of 49 N.
+  - It holds Canadian land: Victoria, Saanich, Sooke and the southern Gulf Islands.
+  - NOAA ENC cells reach the boundary and a little past it. They are not clipped to it: US4WA1KH stair-steps across
+    the line (source-finder, catalogue polygons).
+- **Vegetation sources stop at the border.** On 2026-12-03 the TCC raster read no data (255) on 100 % of windows at
+  Victoria and Salt Spring, and data on the US side (San Juan Island 0 % no data, Point Roberts 4 %). The 0030 style
+  hides OSM forest pack-wide, so Canadian land would draw no woodland.
+- **Region gating.** Tides, water routing and NWI run only for regions listed by id (`exact` steps), and the land OSM
+  code builds state extract URLs under one US base URL (land/osm.py:90), so the BC extract needs its own pattern.
+
+## Options
+
+### Mask and Canadian waters
+
+| # | Option | For | Against |
+| --- | --- | --- | --- |
+| M1 | SF ENC mask (0008): land = ENC LNDARE, marine = ENC M_COVR | charted shore; ENC land and depth areas agree | ENC says nothing inland or in Canadian water, so it needs a second land source; code bound to the id south-florida |
+| M2 | 0023 coastline rings from the WA + BC extracts | reuses coastline.py | **does not work here** (red team): coastline.py builds land from closed rings only and reports open chains unused. The mainland coast never closes inside a state or province extract, so the Olympics, Seattle and the Cascades would come out as sea. Bahamas worked only because every island closes |
+| M2b | OSM land polygons (osmdata.openstreetmap.de land-polygons-split-4326, 931,969,400 B by HEAD), cut to the box; marine = US side of the NOAA maritime boundary minus land; Canadian water is water with no chart data | the existing tool that closes the world coastline (osmcoastline); one coastline for both countries; same data as the extracts | a 0.93 GB world file for one box; its daily date differs from the extract date; ENC and OSM shores may disagree (criterion 2) |
+| M2c | as M2b, but close the open chains along the box edge in our own code | no world file | it rebuilds what osmcoastline already does; mainland orientation errors are silent |
+| M3 | as M2b, plus CHS NONNA depths in Canadian water | depths on both sides of Haro | NONNA licence clause 7 requires a navigation notice (against 0013); clause 2 forbids giving the data to third parties (against 0014 public release) |
+| M4 | US-only pack: Canadian land and water both cut | simplest | Victoria and the Gulf Islands blank beside the San Juans, where the owner sails |
+
+### Vegetation outside CONUS
+
+| # | Option | For | Against |
+| --- | --- | --- | --- |
+| V1 | ESA WorldCover 2021 tree class (10 m, CC BY 4.0) where TCC has no data | "tree cover >= 10 %" is the 0030 woodland cut; 124.8 MB for two tiles | no closed-woodland tone, no dense brush; 10 m classes beside 30 m canopy may show a seam at 49 N |
+| V2 | NRCan SCANFI crown closure 30 m (OGL-Canada) | a canopy %, like TCC, so both tones | one 3.6 GB national file; range reads untested |
+| V3 | OSM forest/scrub where TCC has no data (coverage-limited override) | no download | OSM forest is patchy and mapper-dependent; it is the look 0030 replaced |
+| V4 | Hansen GFC tree cover 2000 (30 m %, CC BY 4.0, 315 MB tile) | canopy % | 2000 baseline; needs the loss layers to be current |
+
+## Decision
+
+### D1. Region
+- regions.yaml `salish-cascades`, as entered with this record:
+  - template greater-yellowstone;
+  - `enable_groups: [marine]`;
+  - states [WA];
+  - must_contain: 15 US places, including Point Roberts. The Nominatim check uses countrycodes=us, so the list has
+    no Canadian names.
+- Pilot sub-boxes:
+  - **haro-pilot** (-123.45, 48.40, -122.75, 48.80): mask, border cut, ENC against OSM shore, tides, routing,
+    shallow imagery;
+  - **hoh-pilot** (-124.10, 47.75, -123.75, 48.00): Olympic rainforest vegetation;
+  - **cascade-pass-pilot** (-121.30, 48.40, -120.95, 48.65): North Cascades vegetation and relief.
+- The mask and code keys (D2-D8) are added with the code, not before. Until then, a build of this entry is
+  box-masked and must not be released.
+
+### D2. Mask (option M2b; amended after the red-team review)
+- **Land.** `rules.mask: osm-land-polygons` is a new branch beside `osm-coastline` in mask.py:279, which already
+  dispatches on `rules.mask`.
+  - **land** = OSM land polygons cut to the box (both countries), minus OSM inland water. The water comes from the
+    WA + BC Geofabrik extracts (edition 261127, WA 366.6 MB, BC 1,248.9 MB).
+  - The extracts are still needed for the land layers. land.yaml `osm.states` can list
+    `salish-cascades: [washington, british-columbia]` once the BC URL pattern (`canada/<name>/<name>-<edition>`) is
+    allowed for; the files resolve by name.
+- **Border.** US side = the box split by the US-Canada water boundary of the `noaa-maritime-boundaries` source
+  (2.4 MB, a polyline).
+  - Take the international-boundary features only, carried edge to edge across the box.
+  - US side = the polygon holding Friday Harbor, Point Roberts and Boundary Bay; Sidney must fall outside it.
+  - The pilot also measures the NOAA line against the International Boundary Commission line (free; to be sized). If
+    they differ by more than 20 m anywhere in the water, use the IBC line.
+- **marine** = US side minus land.
+- **marine_clip** = marine + 200 m, cut at the line: it does not cross into Canada (coastmask.py:118 behaviour).
+- **seam** = OSM tidal wetlands plus the 200 m coast band, computed on the whole box, so Canadian shores get one
+  too.
+- **land_clip** = land + 200 m, both countries.
+- **nochart** (new mask layer) = box minus land, inland water and marine: Canadian salt water.
+- **Drawing the water.**
+  - Without ENC land in the tiles, nothing would separate Canadian water from land: the base fill is paper
+    (style/__init__.py:92-99).
+  - The coast layer (coast.py, mask.coast, today Bahamas only at mask.py:376) runs for `rules.mask` regions. Its
+    `water` source-layer gets classes `marine` (drawn under the ENC fills) and `nochart`. `nochart` is drawn as
+    water with a light hatch, no depth tint and no label.
+- `metric_crs` is a local Albers: lat_1 47, lat_2 48.7, lat_0 47.85, lon_0 -122.7.
+- **Code changes:**
+  - the `osm-land-polygons` mask branch;
+  - the border split and the `nochart` layer;
+  - mask.coast for rules.mask regions;
+  - terrain `land_clip()` (terrain/build.py:46) and land MASK_REGIONS (land/__init__.py:19) follow `rules.mask`
+    instead of region ids;
+  - the BC URL pattern in land/osm.py.
+- **Pilot step 0** is a full-region mask build. Tiny-bbox runs read the full mask.gpkg (mask.py:114,
+  terrain/masks.py:14, marine/__init__.py:61). The pilot asserts that mask-stats `method` is the land-polygons
+  method, not box-only.
+
+### D3. Marine (NOAA ENC)
+- Cells are selected by bbox, as in SF: 218 active cells by the 2026-11-28 catalogue. By band: 1 x1, 2 x1, 3 x8,
+  4 x44, 5 x164. Zips total 35.4 MB.
+- The 0003 band-per-zoom and finest-band hazard rules apply unchanged.
+- `marine_clip: mask` cuts everything to US waters + 200 m.
+- `marine_tile_exclude: [LNDARE, COALNE]`: OSM draws the shore once, for both countries, as in Bahamas and Tahoe.
+  - ENC land stays in marine-full.gpkg.
+  - The overscale hatch needs no change: marine/build.py:246-247 already cuts M_COVR by ENC land whatever
+    `tile_exclude` says.
+- The feet labels use the same rule as the other packs until the owner rules on the known 3.6 m = 11 ft snap.
+- Attribution:
+  - "Chart data: NOAA Office of Coast Survey ENC (copies are not official NOAA ENC)";
+  - "US-Canada boundary: NOAA Office of Coast Survey".
+
+### D4. Tides and water routing
+- `marine.tides` uses NOAA CO-OPS stations, as in SF (0027 item 4 and owner rulings 2026-12-01):
+  - every station in the box within 2 km of marine_clip;
+  - harmonic stations carry hourly predictions with Catmull-Rom interpolation;
+  - subordinate stations carry hi/lo with half-cosine;
+  - MLLW, through 2031-12-31.
+- `marine.depth` uses the 0027 rules and amendment 1 unchanged:
+  - band 3 and finer;
+  - a minimum charted depth, with no tide added;
+  - the red least-shallow fallback.
+- Canadian water and all land have no chart coverage (255). A leg there is a straight dashed "no chart depths" leg,
+  and such a leg may cross Vancouver Island or a Gulf Island (as legs off-chart do in the other packs).
+- salish-cascades goes into marine.REGIONS, tides.REGIONS and waterroute.REGIONS (all three; the steps are `exact`).
+- Tidal currents are not in v1. No decision covers them, and they would be new work. See owner question 3.
+
+### D5. Terrain
+- USGS 3DEP 1/3 arc-second, as the template: 15 tiles, 5.63 GB if read whole (HEAD sizes). Reads are windowed and
+  cut to land_clip.
+- Contours at 40 ft with a 200 ft index; slope bands 27-29/30-34/35-45/46+; hillshade z8-14.
+- Canadian land: the pilot checks whether 3DEP covers Victoria and the Gulf Islands (n49w124 is only 87 MB). If not,
+  NRCan MRDEM 30 m (OGL-Canada) fills the Canadian land only.
+- No topobathy in v1.
+
+### D6. Vegetation (option V1)
+- In the US, unchanged from 0030: TCC >= 10 % woodland, >= 50 % closed, LANDFIRE shrub >= 40 %, NWI wetlands.
+  `nwi_states: salish-cascades: [WA]` (WA geodatabase 516.6 MB, Last-Modified 2026-10-01).
+- **Outside TCC coverage** (TCC no data on land): woodland comes from ESA WorldCover 2021 class 10.
+  - **Aggregation:** the share of class-10 pixels in each 30 m cell of the vegetation grid, averaged from the 10 m
+    tiles. A cell is woodland where the share is >= 0.5.
+  - **Built-up:** WorldCover class 50 is never woodland, standing in for the EVC developed exclusion (EVC is
+    CONUS only).
+  - **Geometry:** traced with the same blur, 0.5 contour, 1-acre sieve and 4 m simplification.
+  - "Dominated by trees with a cover of 10 % or more" is a classifier label, not a canopy-cover cut. Fresh clearcuts
+    will read as grass or shrub, as they would in TCC.
+  - Outside CONUS there is no closed-woodland tone and no dense brush. The visible seam is tone (closed-woodland San
+    Juans beside one-tone Gulf Islands), not position.
+  - OSM wetland stays the wetland fallback (0030).
+- **Calibration, fixed now.** On the San Juan Islands (US, forested islands like the Gulf Islands), compare
+  WorldCover-woodland with TCC >= 10 % on the same grid and masks.
+  - Pass: F1 >= 0.80 and woodland area within +-15 %.
+  - On a fail, use V2 (SCANFI crown closure, which also gives the closed tone) for Canada.
+- **Estuarine woody NWI** (E2FO, E2SS) maps to wooded_marsh except where the region's rules say mangrove. Only
+  south-florida keeps mangrove.
+- Attribution adds: "Woodland in Canada: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel
+  data (2021) processed by ESA WorldCover consortium".
+
+### D7. Imagery (0017 scope unchanged)
+- Template lakes: NAIP WA over lakes >= 0.5 km2, z18. WA 2023 0.6 m was seen at one point only; the pilot checks it.
+- Coastal shallow water: NAIP over US DEPARE with DRVAL1 < 20 ft, z17, as SF. It goes in only if the pilot projects
+  the pack under 2 GB with it.
+- No gap-fill. No imagery in Canadian water. NAIP reads are capped at 60 GB (0028).
+- Compaction (0041) is not set: one aerial layer, nothing hidden under it.
+
+### D8. Land layers
+- OSM: the WA + BC cut extract.
+- US agency layers through the template: USFS EDW, NPS, PAD-US, BLM, RIDB.
+- Washington state agency layers (WDFW access, State Parks, DNR) are a follow-up, as 0028 left UT/AZ/CA/NV.
+- Before the land layer is built, run the 0030 tiling-coverage check on it (STATE owner item 1). If it loses parts,
+  apply the 0030 fix (OGC-oriented rings, BUFFER 0 for fills) in this pack. The rebuilds of other packs stay with
+  the owner.
+
+### D9. Size and downloads
+- The pack target is under 2 GB. Estimate from GY scaled by land area and the SF marine size: 1.4-1.9 GB, +-40 %,
+  not measured.
+- Over 2 GB, follow the 0028 order:
+  1. leave out shallow coastal imagery;
+  2. q85;
+  3. z17 cap on lakes;
+  4. ship without imagery and say why.
+- Downloads:
+
+| Source | Size | Basis |
+| --- | --- | --- |
+| Geofabrik WA, BC | 1.62 GB | HEAD |
+| OSM land polygons (split, 4326) | 0.93 GB | HEAD |
+| NWI WA | 0.52 GB | HEAD |
+| ENC | 0.04 GB | catalogue |
+| WorldCover, two tiles | 0.12 GB | HEAD |
+| Boundary | < 0.01 GB | HEAD |
+| **Total, long jobs** | **3.2 GB** | |
+| 3DEP reads | <= 5.6 GB | build-time |
+| NAIP reads | <= 60 GB | build-time |
+| **All** | **<= 69 GB** | under the 100 GB guard |
+| Fallbacks, if taken | SCANFI 3.6 GB; IBC line and MRDEM unsized | |
+
+  - No single file is over 20 GB.
+  - Free disk was 420 GB on 2026-12-03.
+  - The long jobs are in docs/status/long_jobs.yaml, released (`held` not set). There is no build job until the code
+    and the pilot exist.
+
+## Pass criteria (provisional; fixed after the pilot, before the run that counts)
+Pilot first: the three sub-boxes with `--bbox`. Each bar below is a candidate. The pilot report states what is
+achievable, then the bars are fixed in an amendment here before the full build.
+
+| # | What | Candidate bar | Near miss |
+| --- | --- | --- | --- |
+| 1 | Land | all 15 must_contain points in `land`; land vs Census TIGER ALAND within +-5 % for San Juan (islands) and Kitsap and Whatcom (mainland) counties | 5-8 %: ship with a note; beyond: investigate. Any must_contain point outside land blocks |
+| 2 | Shore agreement (haro-pilot) | ENC COALNE of the finest band at each place (4 or 5) to the OSM coast: median <= 15 m, 95th percentile <= 50 m | median over 15 m: reconsider M1 for US shores |
+| 3 | Border | Friday Harbor, Point Roberts, Boundary Bay on the US side, Sidney not. NOAA line within 20 m of the IBC line, else use IBC. 0 marine features past the line. Screenshot: Haro Strait shows Canadian water as hatched water, not paper | none: any failure blocks |
+| 4 | Clips | at 2,000 random points in marine minus seam, and 500 in nochart: no contour, slope or opaque hillshade | none |
+| 5 | Hazards | the slow test_marine hazards and one-band tests pass for salish-cascades (100 % at z4-14) | none |
+| 6 | Vegetation | 0030 criteria 1-3 on one Olympic and one North Cascades HTMC line quad (recall >= 0.70, precision >= 0.75; fidelity >= 0.93; wetlands >= 99 %). WorldCover calibration on the San Juans fixed in D6 (F1 >= 0.80, area +-15 %). 0 mangrove polygons. vegetation.pmtiles <= 80 MB | as 0030; calibration fail: V2 |
+| 7 | Tiling | decoded-tile coverage of built fills >= 99.5 % (land, coast water, vegetation, marine areas), misses within 2 m | 99.0-99.5 % with a note |
+| 8 | Tides | the stored table equals a fresh CO-OPS request (a copy check, not accuracy). Hourly Catmull-Rom within 0.10 m of NOAA 6-minute values at Seattle 9447130, Friday Harbor 9449880 and one south Sound station (Olympia or Tacoma: largest range, shallow-water tides) | 0.10-0.15 m with a note; over 0.15 m: hi/lo + half-cosine for that station |
+| 9 | Routing | depth.pmtiles < 10 MB; 95 % of legs < 3 s; independent 3,000-point check, 0 cells deeper than the chart | as 0027 |
+| 10 | Size and look | pack <= 2 GB; largest tile < 500 KB; screenshots with 0 console errors | the D9 order |
+
+## Weakest points, and what would change the choice
+- **ENC and OSM shores.** The chart's depth areas end at NOAA's shoreline, while OSM draws the land. A mismatch
+  leaves slivers of white or puts soundings on land. Criterion 2 measures it. If it fails, M1 for US shores (ENC
+  land in the US, OSM in Canada) is the change.
+- **The boundary file.** It is from 2020, and its metadata calls it "not the official depiction". Haro Strait's line
+  has not moved since 1872, but the file itself is unchecked. The pilot overlays it on the ENC cells.
+- **Blank Canadian water.** It is honest, but less useful in Haro Strait and Boundary Pass. A CHS answer that
+  attribution alone is enough would make M3 viable (owner question 1).
+- **WorldCover beside TCC.** 10 m classes against a 30 m canopy % may show a seam at 49 N, and Canada has no
+  closed-woodland tone. V2 (SCANFI) would fix both if a range read works.
+- **Size.** Rainier and the Cascades make the 40 ft contours dense, and WA has many lakes over 0.5 km2. Both are
+  estimates until the pilot.
+- **Currents.** They are left out, although they matter more than tide height in the San Juans.
+- **New code.** The land-polygons mask, the border split, the `nochart` water and the ids-to-rules clip gating are
+  new; existing regions must gate as
+  before (tests/test_template_regions.py).
+
+## Owner questions (batched; default taken if not answered, all reversible)
+
+| # | Question | Default |
+| --- | --- | --- |
+| 1 | Canadian depths from CHS NONNA? Its licence requires a navigation notice and forbids passing the data on | no: Canadian water stays chart-free |
+| 2 | Keep Canadian land (OSM, WorldCover woodland, terrain) in the pack? | yes |
+| 3 | Tidal current predictions (NOAA current stations) as a new feature? | not in v1; a follow-up decision |
+| 4 | Shallow coastal imagery? | yes, if the pilot fits it under 2 GB |
+| 5 | Feet-label rule for soundings? | as the other packs, until the owner rules |
+
+## Red-team review (2026-12-03) and what changed
+A red-team subagent read this record, the code and the jobs.
+
+| Finding | Change |
+| --- | --- |
+| The 0023 coastline code uses closed rings only, so the mainland would be sea (coastline.py:3-5, 59-61) | M2 rejected; M2b (OSM land polygons) is the decision; 0.93 GB job added; criterion 1 checks mainland counties and every must_contain point |
+| Nothing would draw Canadian water: the base fill is paper and the coast layer runs for Bahamas only | `nochart` mask layer; mask.coast for rules.mask regions; Haro screenshot in criterion 3 |
+| The border cut was unspecified, the clip text contradicted coastmask.py:118, and criterion 3 tested the line against itself | US side defined by named points; marine_clip stops at the line; seam on the whole box; NOAA line checked against the IBC line |
+| The WorldCover aggregation was open, its bar could not fail, and Canada had no built-up exclusion | 30 m share >= 0.5; class 50 excluded; San Juans calibration with a fixed bar and V2 as the action |
+| Tiny-bbox pilot runs read the full mask, so a stale box-only mask would pass silently | pilot step 0: full mask, method asserted |
+| Weak criteria: tides was a copy check, COALNE band unset, clips tested in US water only | criteria 2, 4 and 8 tightened |
+| The hatch cut was already in the code | D3 text corrected |
+| Long-job commands and file names | checked as correct; dated Geofabrik URLs HEAD 200 on 2026-12-03 |
+
+## Alternatives considered
+- **M1**: kept as the fallback for US shores if criterion 2 fails.
+- **M2, M2c**: M2 cannot close the mainland. M2c rebuilds osmcoastline.
+- **M3**: blocked by the NONNA licence (docs/sources/chs-nonna.md). It is an owner question, not a default.
+- **M4**: rejected; it throws away land the owner sails beside.
+- **CHS S-57 ENC**: sold; out under the free-only rule.
+- **V2**: kept as the upgrade if the seam shows. V3 is the look 0030 replaced. V4 is the 2000 baseline.
+- **A fixed ENC cell list** (Bahamas, Tahoe): not needed. The bbox selection holds no foreign producer's cells, and
+  the border is cut by the mask.
+
+## Consequences
+- **Code:**
+  - the osm-land-polygons mask branch, the border split and the `nochart` layer;
+  - the coast layer for rules.mask regions;
+  - terrain and land clips by rules;
+  - the BC extract URL pattern;
+  - WorldCover fallback;
+  - per-region estuarine rule;
+  - salish-cascades in marine, tides and waterroute REGIONS;
+  - vegetation `nwi_states`;
+  - land.yaml and inland.yaml region lists;
+  - tests: template gating unchanged, marine hazards parametrized, routing.
+- **New sources:** noaa-maritime-boundaries, esa-worldcover, nrcan-mrdem (conditional); chs-nonna (not used).
+- **Phase 6:** the multi-extract and border-cut code serves Phase 6 (arrowhead-quetico, Ontario) directly.
+- **Release:** the pack joins the next release (0031) after the owner's review.

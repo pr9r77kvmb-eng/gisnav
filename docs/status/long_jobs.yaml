@@ -55,3 +55,44 @@ jobs:
     cmd: python -m gisnav bundle --region bahamas
     needs: [pack:bahamas]
     note: release volumes in packs/_dist; release-index and packs.json wait for the owner's upload (morning)
+
+  # Phase 5 salish-cascades source downloads (decision 0040 PROPOSED; sizes by HEAD Content-Length 2026-12-03).
+  # Each is under 20 GB and together about 3.2 GB, so they start released (budget guard: 20 GB each, 100 GB total,
+  # 150 GB free disk; 420 GB free on 2026-12-03). Files land in the shared data/raw/<source>/ cache; finished
+  # files are skipped. Build-time reads (3DEP 1/3" windows <= 5.6 GB for the 15 tiles; NAIP <= 60 GB, 0028) are
+  # not jobs: they run inside the pack build, which is not queued until the Phase 5 code and the pilot exist.
+  - id: fetch:salish-osm
+    kind: shell
+    where: windows
+    cmd: 'python -c "from gisnav import fetch; [fetch.fetch(u, \"osm-geofabrik\", region=\"salish-cascades\", timeout=3600) for u in (\"https://download.geofabrik.de/north-america/us/washington-261127.osm.pbf\", \"https://download.geofabrik.de/north-america/canada/british-columbia/british-columbia-261127.osm.pbf\")]"'
+    note: Geofabrik WA 366.6 MB + BC 1,248.9 MB (edition 261127, the land.yaml edition); BC gives the Canadian coastline and land in the box (0040)
+
+  - id: fetch:salish-nwi
+    kind: shell
+    where: windows
+    cmd: 'python -c "from gisnav.vegetation import build; build.nwi_zip(\"WA\", \"salish-cascades\")"'
+    note: USFWS NWI WA_geodatabase_wetlands.zip 516.6 MB (Last-Modified 2026-10-01); writes the .edition sidecar
+
+  - id: fetch:salish-enc
+    kind: shell
+    where: windows
+    cmd: 'python -c "from gisnav.marine import catalog; catalog.fetch_cells([-124.8, 46.7, -120.6, 49.0], \"salish-cascades\")"'
+    note: NOAA ENC cells intersecting the box by the 2026-11-28 catalog - 218 cells (bands 1-5), 35.4 MB of zips
+
+  - id: fetch:salish-worldcover
+    kind: shell
+    where: windows
+    cmd: 'python -c "from gisnav import fetch; [fetch.fetch(f\"https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{t}_Map.tif\", \"esa-worldcover\", region=\"salish-cascades\", timeout=3600) for t in (\"N48W126\", \"N48W123\")]"'
+    note: ESA WorldCover 2021 v200 (CC-BY 4.0) tiles N48W126 50.7 MB + N48W123 74.0 MB; woodland outside TCC coverage and the border-strip check (0040)
+
+  - id: fetch:salish-boundary
+    kind: shell
+    where: windows
+    cmd: 'python -c "from gisnav import fetch; fetch.fetch(\"https://maritimeboundaries.noaa.gov/downloads/USMaritimeLimitsAndBoundariesSHP.zip\", \"noaa-maritime-boundaries\", region=\"salish-cascades\")"'
+    note: NOAA OCS U.S. Maritime Limits and Boundaries shapefile 2.4 MB (Last-Modified 2020-03-31); the US-Canada line in the water (0040)
+
+  - id: fetch:salish-land-polygons
+    kind: shell
+    where: windows
+    cmd: 'python -c "from gisnav import fetch; fetch.fetch(\"https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip\", \"osm-land-polygons\", region=\"salish-cascades\", timeout=7200)"'
+    note: OSM land polygons (osmcoastline, ODbL) 932.0 MB; the salish-cascades land mask (0040 D2 - the 0023 coastline rings cannot close the mainland)

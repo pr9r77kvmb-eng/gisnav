@@ -1,0 +1,25 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"id": "salish-cascades", "kind": "region"},
+      "geometry": {"type": "Polygon", "coordinates": [[[-124.80, 46.70], [-120.60, 46.70], [-120.60, 49.00], [-124.80, 49.00], [-124.80, 46.70]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"id": "haro-pilot", "kind": "sub-box"},
+      "geometry": {"type": "Polygon", "coordinates": [[[-123.45, 48.40], [-122.75, 48.40], [-122.75, 48.80], [-123.45, 48.80], [-123.45, 48.40]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"id": "hoh-pilot", "kind": "sub-box"},
+      "geometry": {"type": "Polygon", "coordinates": [[[-124.10, 47.75], [-123.75, 47.75], [-123.75, 48.00], [-124.10, 48.00], [-124.10, 47.75]]]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"id": "cascade-pass-pilot", "kind": "sub-box"},
+      "geometry": {"type": "Polygon", "coordinates": [[[-121.30, 48.40], [-120.95, 48.40], [-120.95, 48.65], [-121.30, 48.65], [-121.30, 48.40]]]}
+    }
+  ]
+}

@@ -33,6 +33,10 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | lake-bathymetry | Yellowstone Lake etc. | FeatureServer/raster | public domain | n | bbox | none | Yellowstone Lake only | P |
 | noaa-ngs-topobathy | Dry Tortugas topobathy | BigTIFF | NOAA | n | per file | 193 MB | none | V |
 | campsites | USFS/NPS/BLM/OSM sites | see files | public | n | bbox | OSM 94 | USFS 806, NPS 3.5k pts, OSM 514 | V |
+| noaa-maritime-boundaries | US maritime limits, US-Canada line (salish-cascades) | shapefile zip | US Gov, presumed public domain | n | none (clip locally) | n/a | n/a | P (2.4 MB) |
+| esa-worldcover | WorldCover 2021 10 m land cover (Canadian woodland, 0040) | COG tiles (AWS) | CC BY 4.0 | n | per 3-degree tile | n/a | n/a | V (124.8 MB, 2 tiles) |
+| nrcan-mrdem | MRDEM 30 m / HRDEM (Canadian land terrain, conditional) | COG / STAC | OGL-Canada | n | STAC bbox | n/a | n/a | D |
+| chs-nonna | CHS NONNA-10/100 bathymetry (not used: licence) | GeoTIFF, BAG | CHS NONNA licence + OGL-Canada | unverified | WCS / portal | n/a | n/a | D |
 
 ## Recommended picks
 
