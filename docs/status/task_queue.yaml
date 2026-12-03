@@ -248,10 +248,16 @@ tasks:
   needs: []
   blocked_by_owner: []
   status: pending
-  attempts: 0
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 90
   max_budget_usd: 8
+  branch: task/viewer-full-detail
+  session_id: 32511133-7180-499e-a769-85c5c9b253d2
+  cost_usd: 0.4954
+  permission_denials: []
+  last_result: 'test set failed rc 1: ...t summary info =========================== FAILED tests/test_viewer.py::test_app_updates_in_place_keeping_packs_webkit
+    1 failed, 383 passed, 27 skipped, 61 deselected, 45 warnings in 103.67s (0:01:43)'
 - id: waterroute-bottom-type
   title: 'Water routing: prefer sand and clear water, avoid coral heads and hard bottom (owner, Calabash
     Cay, Andros)'
