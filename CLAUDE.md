@@ -14,6 +14,9 @@
 - Budget guard: stop and ask before any single download over 20 GB, total Phase 0 downloads over 100 GB, or free disk under 150 GB.
 - No admin installs (WSL2, system services) or reboots without asking the owner.
 - The LAN server binds to the local network only: no port forwarding, no tunnels, no internet exposure.
+- Published depths win (owner, 2026-12-03): never overwrite a published figure (charted sounding, contour, dredged depth,
+  depth-area limit). An inferred depth (SDB, owner estimate) only fills where there is no figure or the existing one is
+  itself inferred or low confidence, and stays inside a charted band's limits. Inferred data enhances, never replaces.
 - Units: metres internally; display units set in the style (feet for land contours; depths in feet with metres kept in attributes). Record units in manifests.
 
 ## Layout
