@@ -438,11 +438,16 @@ tasks:
   - nav-channels-research
   - waterroute-bottom-type
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 240
   max_budget_usd: 30
+  branch: task/waterroute-marked-channels
+  session_id: 417c3e6b-d0a3-4e26-a5f6-036ac0c40887
+  cost_usd: 16.2385
+  permission_denials: []
+  last_result: 'done: success, 213 turns'
 - id: bahamas-channel-review
   title: 'Bahamas channels: candidate lines from free data plus a phone review page where the owner validates
     and draws them'
