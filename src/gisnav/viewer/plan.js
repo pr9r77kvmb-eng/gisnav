@@ -101,7 +101,8 @@ async function waterLeg(a, b) {
     }
   }
   return { coords, dist_m: dist, up_m: 0, down_m: 0, edges: [], water: true, pieces, shallow_m: r.shallow_km * 1000,
-           shoalest_ft: vToFt(shoalest), zoc, zoc_m: zocM, fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms) };
+           shoalest_ft: vToFt(shoalest), zoc, zoc_m: zocM, fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
+           hard_m: (r.hard_km || 0) * 1000, hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null };
 }
 
 async function graph() {
@@ -177,15 +178,16 @@ export function clear() {
 }
 
 export function totals() {
-  let d = 0, up = 0, down = 0, off = 0, shallow = 0, shoalest = Infinity, zoc = 0;
+  let d = 0, up = 0, down = 0, off = 0, shallow = 0, shoalest = Infinity, zoc = 0, hard = 0, hardFt = 0;
   for (const l of P.legs) {
     d += l.dist_m; up += l.up_m; down += l.down_m; if (l.offTrail) off += l.dist_m;
     if (l.water) {
-      shallow += l.shallow_m; zoc += l.zoc_m || 0;
+      shallow += l.shallow_m; zoc += l.zoc_m || 0; hard += l.hard_m || 0; hardFt = Math.max(hardFt, l.hard_max_ft || 0);
       if (l.shoalest_ft != null) shoalest = Math.min(shoalest, l.shoalest_ft);
     }
   }
-  return { dist_m: d, up_m: up, down_m: down, off_m: off, shallow_m: shallow, shoalest_ft: shoalest, zoc_m: zoc };
+  return { dist_m: d, up_m: up, down_m: down, off_m: off, shallow_m: shallow, shoalest_ft: shoalest, zoc_m: zoc,
+           hard_m: hard, hard_max_ft: hardFt };
 }
 
 // Re-route every leg from the same taps (mode or slider changed). A newer call supersedes an older one.
@@ -348,6 +350,9 @@ function render() {
   renderTide(0);
 }
 
+// The pack's routing raster carries the hard-bottom plane (decision 0044)
+const hasBottom = () => !!ctx.manifest()?.routing?.depth?.bottom;
+
 function renderModes() {
   const $ = ctx.$, w = hasWater(), water = waterOn();
   $('pl-modes').hidden = !w;
@@ -359,6 +364,8 @@ function renderModes() {
   $('pl-help').textContent = water
     ? 'Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no '
       + 'tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.'
+      + (hasBottom() ? ' Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes'
+                       + ' what counts as deep enough.' : '')
     : 'Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way; grey points '
       + 'are off the network and join with a straight dashed line.';
 }
@@ -372,6 +379,7 @@ function renderWater(t, n) {
   const notes = [];
   if (t.shallow_m > 0) notes.push(`${fmtNm(t.shallow_m)} charted shallower than ${P.dft} ft (red).`);
   if (t.zoc_m > 0) notes.push(`${fmtNm(t.zoc_m)} over survey zone C, D or U (amber).`);
+  if (t.hard_m >= M_PER_NM / 100) notes.push(`${fmtNm(t.hard_m)} over coral or rock charted ${t.hard_max_ft} ft or less (Allen Coral Atlas).`);
   const bad = P.legs.filter((l) => l.noRoute);
   if (bad.length) {
     notes.push(`${bad.length} leg${bad.length > 1 ? 's' : ''} with no passage through charted water: straight dashed ` +

@@ -12,6 +12,11 @@ def _main_repo() -> Path:
     parts = REPO.parts
     if ".claude" in parts and "worktrees" in parts:
         return Path(*parts[: parts.index(".claude")])
+    # The shared runner (decision 0037) puts task worktrees in <main>.worktrees/<task>
+    if REPO.parent.name.endswith(".worktrees"):
+        main = REPO.parent.with_name(REPO.parent.name[: -len(".worktrees")])
+        if (main / ".git").exists():
+            return main
     return REPO
 
 

@@ -13,6 +13,11 @@
 // 1..need-1 cost K = 20 x their length on both levels, plus the 0039 clearance term), returned as pieces; pieces
 // below d are shallow (drawn red).
 // opt.legacy = true gives the 0027 search (length only, plain string-pulling, full-window fallback) for benches.
+// Hard bottom (decision 0044; tiles of packs built with it carry a third plane, gisnav.bottom): a cell in Allen Coral
+// Atlas Coral/Algae or Rock costs H more, its margin up to M cells fades from H, Rubble costs HR more; the term counts
+// in full where the water is charted at most FULL dm deeper than the slider minimum and fades out at FADE dm deeper, so
+// a deep cut over rock is not avoided. The coarse level uses the Coral/Algae-or-Rock and Rubble shares of its 8 x 8
+// cells. A pack without the plane routes exactly as before. What may be routed (the slider) does not change.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
@@ -29,16 +34,17 @@ export function cellLonLat(gx, gy, z) {
   return [gx / n * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * gy / n))) * 180 / Math.PI];
 }
 
-// Tile cache over an async getter: getTile(z, x, y) -> Uint8Array(2 x 65536) decompressed, or null.
+// Tile cache over an async getter: getTile(z, x, y) -> Uint8Array(2 x 65536, or more planes) decompressed, or null.
+export const HARD_NONE = 7;                        // fine bottom code of a cell with no hard bottom within 7 cells
 export class Depth {
-  constructor(getTile) { this.get = getTile; this.c = new Map(); this.lk = -1; this.lt = null; }
+  constructor(getTile) { this.get = getTile; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
   async load(z, tiles) {
     await Promise.all(tiles.map(async ([x, y]) => {
       const k = this.key(z, x, y);
       if (!this.c.has(k)) this.c.set(k, await this.get(z, x, y));
     }));
-    this.lk = -1;
+    this.lk = -1; this.bk = -1;
   }
   // value at global cell (gx, gy) of zoom z; NODATA when the tile is absent or not loaded. The last tile read is kept
   // (most reads fall in the tile of the previous one).
@@ -47,6 +53,15 @@ export class Depth {
     if (k !== this.lk) { this.lk = k; this.lt = this.c.get(this.key(z, tx, ty)) ?? null; }
     const t = this.lt;
     return t ? t[(gy & 255) * T + (gx & 255)] : NODATA;
+  }
+  // Bottom plane (0044) at global cell (gx, gy): fine (z14) the cell code (bits 0-2 cells to the nearest Coral/Algae or
+  // Rock cell, 0 in one, 7 none within 7; bit 3 Rubble; bit 4 Rock), HARD_NONE where the tile has no plane; coarse
+  // (z11) plane p = 2 (Coral/Algae-or-Rock cells of 64) or 3 (Rubble cells), 0 where absent.
+  b(z, gx, gy, p = 2) {
+    const tx = gx >> 8, ty = gy >> 8, k = (tx * 16384 + ty) * 32 + z;
+    if (k !== this.bk) { this.bk = k; this.bt = this.c.get(this.key(z, tx, ty)) ?? null; }
+    const t = this.bt, i = p * T * T + (gy & 255) * T + (gx & 255);
+    return t && t.length > i ? t[i] : (z === ZF ? HARD_NONE : 0);
   }
   // CATZOC code of a loaded fine cell (plane 1: 1-6 = A1, A2, B, C, D, U; 0 none or not loaded)
   zoc(gx, gy) {
@@ -275,9 +290,15 @@ function coarseWindow(fa, fb, pad) {
            cw: Math.abs(a[0] - b[0]) + 2 * pad + 1, ch: Math.abs(a[1] - b[1]) + 2 * pad + 1 };
 }
 
+// Hard-bottom defaults (decision 0044 pilot): extra cost in Coral/Algae or Rock (h), fading over m margin cells, in
+// Rubble (hr); full where the water is at most full dm deeper than the slider minimum, none from fade dm deeper.
+// h = K_SHALLOW: coral or rock read near the slider depth costs as much again as water charted shallower than it
+// (satellite depths over hard bottom read up to 1.7 m too deep at p90, decision 0032; heads are smaller than a cell).
+export const HARD = { h: K_SHALLOW, hr: 4, m: 3, full: 20, fade: 40 };
+
 // Defaults (decision 0039 pilot, docs/water-routing-pilot.md): depth term A over BAND dm above the slider minimum,
 // clearance term B fading over R cells, corridor repairs, widening steps.
-export const COST = { a: 0.25, band: 10, b: 1, r: 4 };
+export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD };
 export const REPAIRS = 4, REPAIRS_SHALLOW = 0, WIDEN_STEPS = [3, 9, 27];
 const LEGACY = { cost: null, repairs: 0, widenSteps: [3, 9, 27], window: true, pull: 'plain' };
 
@@ -387,6 +408,19 @@ export function pieces(path, deep, water, cost = null) {
   return out;
 }
 
+// Length (km) of the drawn route over cells where at(x, y) holds (0044: Coral/Algae or Rock read shallower than the
+// slider minimum + fade): each segment's length times the share of the cells it touches where it holds. 0 for packs
+// without the bottom plane.
+export function hardKm(ps, at) {
+  let km = 0;
+  for (const p of ps) for (let i = 1; i < p.cells.length; i++) {
+    let n = 0, h = 0;
+    walk((x, y) => { n++; if (at(x, y)) h++; return true; }, p.cells[i - 1], p.cells[i]);
+    if (h) { const [a, b] = [cellLonLat(p.cells[i - 1][0] + 0.5, p.cells[i - 1][1] + 0.5, ZF), cellLonLat(p.cells[i][0] + 0.5, p.cells[i][1] + 0.5, ZF)]; km += lineKm([a, b]) * h / n; }
+  }
+  return km;
+}
+
 const hav = (a, b) => { const r = Math.PI / 180, s = Math.sin((b[1] - a[1]) * r / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin((b[0] - a[0]) * r / 2) ** 2; return 2 * 6371008.8 * Math.asin(Math.sqrt(s)); };
 export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0) / 1000;
 
@@ -407,11 +441,25 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
   st.load1_ms = performance.now() - t0;
   // cell costs (0039): depth term on both levels (coarse value = deepest of its block), clearance on the fine level
   const dterm = (v) => (v >= nd ? 1 + (cm ? cm.a * Math.min(1, Math.max(0, (nd + cm.band - v) / cm.band)) : 0) : K);
+  // hard bottom (0044): weight by how close the water is to the slider minimum, then the class and margin term
+  const H = cm && opt.hard !== false ? (cm.h ?? 0) : 0, HR = H ? (cm.hr ?? 0) : 0, M = cm?.m ?? 0;
+  const hFull = cm?.full ?? HARD.full, hFade = Math.max(hFull + 1, cm?.fade ?? HARD.fade);
+  const hw = (v) => (v < nd ? 1 : Math.min(1, Math.max(0, (nd + hFade - v) / (hFade - hFull))));
+  const hF = (x, y, v) => {
+    const c = depth.b(ZF, x, y); if (c === HARD_NONE) return 0;
+    const d = c & 7; let h = d === 0 ? H : d <= M ? H * (M + 1 - d) / (M + 1) : 0;
+    if (c & 8) h = Math.max(h, HR);
+    return h ? h * hw(v) : 0;
+  };
+  const hardAt = (x, y) => (depth.b(ZF, x, y) & 7) === 0 && vF(x, y) < nd + hFade;   // where the term applies
+  const hC = (x, y, v) => { const n = depth.b(ZC, x, y, 2), r = depth.b(ZC, x, y, 3); return n || r ? (H * n + HR * r) / 64 * hw(v) : 0; };
   const model = (okv) => {
     if (!cm) return { costC: null, costF: null };
     const clr = cm.b > 0 ? new Clearance(depth, okv, cm.r) : null, R = clr ? clr.r : 1;
-    return { costC: (x, y) => dterm(vC(x, y)),
-             costF: (x, y) => dterm(vF(x, y)) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0) };
+    if (!H) return { costC: (x, y) => dterm(vC(x, y)),
+                     costF: (x, y) => dterm(vF(x, y)) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0) };
+    return { costC: (x, y) => { const v = vC(x, y); return dterm(v) + hC(x, y, v); },
+             costF: (x, y) => { const v = vF(x, y); return dterm(v) + hF(x, y, v) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0); } };
   };
   let costF = null;
   const done = (path, shallowMode) => {
@@ -424,7 +472,7 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
     for (const p of out) for (const c of p.coords) { const l = coords[coords.length - 1]; if (!l || l[0] !== c[0] || l[1] !== c[1]) coords.push(c); }
     st.vertices = coords.length; st.total_ms = performance.now() - t0;
     const shallow_km = out.filter((p) => p.shallow).reduce((s, p) => s + lineKm(p.coords), 0);
-    return { coords, pieces: out, shallow_km, raw: path, stats: st };
+    return { coords, pieces: out, shallow_km, hard_km: hardKm(ps, hardAt), hard_max_dm: nd + hFade - 1, raw: path, stats: st };
   };
   // A: water at least d all the way
   const fa = snap(deepF, fa0, SN), fb = snap(deepF, fb0, SN);

@@ -3,15 +3,18 @@
   bottom-hard   z11-14 (overzoomed above)   Coral/Algae, Rock and Rubble polygons; CC BY 4.0
 
 Every polygon of the three classes that touches the Bahamas imagery-water mask (0021; it leaves Florida and Cuba
-out), whole, simplified SIMPLIFY_M. Sand and seagrass are not drawn (0035 decision 2). Display only: routing does not
-read it (decision 4). The ENC check of 0035 found that what the atlas draws as hard bottom is real (charted rocks lie
-next to it 12 times more often than chance) but that it misses most charted rocks and obstructions.
+out), whole, simplified SIMPLIFY_M. Sand and seagrass are not drawn (0035 decision 2). The water router reads the
+same polygons from a third plane of the routing raster (decision 0044; `routing` below). The ENC check of 0035
+found that what the atlas draws as hard bottom is real (charted rocks lie next to it 12 times more often than
+chance) but that it misses most charted rocks and obstructions.
 
 Source: data/work/allen-coral-atlas/benthic.gpkg, extracted from the atlas package "Northern Caribbean, Florida &
 Bahamas" (0034). No network.
 
     python -m gisnav.bottom build      # packs/bahamas/tiles/bottom-hard.pmtiles + data/work/bahamas/bottom/
     python -m gisnav.bottom retile     # the PMTiles only, from the build's GeoPackage (compaction settings, 0041)
+    python -m gisnav.bottom routing    # data/work/bahamas/waterroute/depth-bottom.pmtiles (0044): the routing raster
+                                       # with the hard-bottom planes; waterroute.ship() then ships it
 """
 from __future__ import annotations
 
@@ -19,6 +22,8 @@ import json
 import sys
 import time
 from pathlib import Path
+
+import numpy as np
 
 from . import paths
 
@@ -181,12 +186,181 @@ def build(log=print) -> dict:
     return rep
 
 
+# ---------------------------------------------------------------- routing plane (decision 0044)
+# The water router reads hard bottom from extra planes of the routing raster (routing/depth.pmtiles, gisnav-depth-v1,
+# waterroute.py), on the same z14 / z11 grid; a tile with no hard bottom within NEAR cells keeps its two planes.
+#   z14 plane 2, one byte per cell: bits 0-2 = cells to the nearest Coral/Algae or Rock cell (0 = in one, 7 = 7 or
+#        more), bit 3 = Rubble, bit 4 = Rock (with distance 0; Coral/Algae wins where both touch a cell).
+#   z11 planes 2 and 3: per 8 x 8 block, the number of fine cells in Coral/Algae or Rock (0-64), and of Rubble cells
+#        not in either (0-64).
+# Coral/Algae and Rock are burnt all-touched (a head smaller than a cell still marks it), Rubble by cell centre.
+NEAR = 7
+NONE = NEAR                                  # plane-2 value of a cell with nothing within NEAR cells
+RUBBLE_BIT, ROCK_BIT = 8, 16
+ROUTING_RASTER = "depth-bottom.pmtiles"      # data/work/bahamas/waterroute/: depth-merged.pmtiles + these planes
+
+
+def fine_plane(hard: np.ndarray, rock: np.ndarray, rubble: np.ndarray, pad: int) -> np.ndarray:
+    """Plane-2 codes of the inner (n - 2 pad)^2 cells from boolean rasters padded by `pad` cells (pad >= NEAR);
+    `rock` is a subset of `hard` (Coral/Algae taken out)."""
+    from scipy.ndimage import distance_transform_edt
+    if hard.any():
+        d = np.floor(distance_transform_edt(~hard) + 1e-9)
+        d = np.minimum(d, NEAR).astype(np.uint8)
+    else:
+        d = np.full(hard.shape, NEAR, np.uint8)
+    v = d | np.where(rubble & (d > 0), RUBBLE_BIT, 0).astype(np.uint8) \
+        | np.where(rock, ROCK_BIT, 0).astype(np.uint8)
+    s = slice(pad, hard.shape[0] - pad)
+    return v[s, s]
+
+
+def coarse_planes(fine: dict[tuple[int, int], np.ndarray], cx: int, cy: int) -> np.ndarray | None:
+    """(2, 256, 256) uint8 for z11 tile (cx, cy) from the plane-2 arrays of its z14 tiles; None when all zero."""
+    f = 2 ** (14 - 11)
+    big = np.full((256 * f, 256 * f), NONE, np.uint8)
+    hit = False
+    for dx in range(f):
+        for dy in range(f):
+            t = fine.get((cx * f + dx, cy * f + dy))
+            if t is not None:
+                big[dy * 256:(dy + 1) * 256, dx * 256:(dx + 1) * 256] = t
+                hit = True
+    if not hit:
+        return None
+    blk = big.reshape(256, f, 256, f).transpose(0, 2, 1, 3).reshape(256, 256, f * f)
+    hard = ((blk & 7) == 0).sum(axis=2)
+    rub = (((blk & RUBBLE_BIT) > 0) & ((blk & 7) > 0)).sum(axis=2)
+    if not hard.any() and not rub.any():
+        return None
+    return np.stack([hard, rub]).astype(np.uint8)
+
+
+def _tile_bounds(z, x, y):
+    from .waterroute import tile_bounds_m
+    return tile_bounds_m(z, x, y)
+
+
+def _chunk(gp: str, cx: int, cy: int, tiles: list[tuple[int, int]]) -> dict:
+    """Plane 2 for the z14 tiles of one z11 tile (worker; reads only that tile's polygons)."""
+    import pyogrio
+    from rasterio.features import rasterize
+    from rasterio.transform import from_bounds
+    import shapely
+    from pyproj import Transformer
+    x0, y0, x1, y1 = _tile_bounds(11, cx, cy)
+    c = (x1 - x0) / 2048
+    pad = NEAR + 1
+    tr = Transformer.from_crs(3857, 4326, always_xy=True)
+    lo = tr.transform(x0 - pad * c, y0 - pad * c)
+    hi = tr.transform(x1 + pad * c, y1 + pad * c)
+    g = pyogrio.read_dataframe(gp, bbox=(lo[0], lo[1], hi[0], hi[1]))
+    out = {}
+    if not len(g):
+        return out
+    g = g.to_crs(3857)
+    geoms = g.geometry.values
+    cls = g["bottom"].to_numpy()
+    tree = shapely.STRtree(geoms)
+    n = 256 + 2 * pad
+    for x, y in tiles:
+        bx0, by0, bx1, by1 = _tile_bounds(14, x, y)
+        b = (bx0 - pad * c, by0 - pad * c, bx1 + pad * c, by1 + pad * c)
+        idx = tree.query(shapely.box(*b), predicate="intersects")
+        if not len(idx):
+            continue
+        t = from_bounds(*b, n, n)
+
+        def burn(sel, touched):
+            gg = [geoms[i] for i in idx if sel(cls[i])]
+            if not gg:
+                return np.zeros((n, n), bool)
+            return rasterize([(q, 1) for q in gg], out_shape=(n, n), transform=t, fill=0, all_touched=touched,
+                             dtype="uint8").astype(bool)
+        coral = burn(lambda k: k == "Coral/Algae", True)
+        rock = burn(lambda k: k == "Rock", True) & ~coral
+        rubble = burn(lambda k: k == "Rubble", False)
+        p = fine_plane(coral | rock, rock, rubble, pad)
+        if (p != NONE).any():
+            out[(x, y)] = p
+    return out
+
+
+def routing_build(log=print, jobs: int = -1) -> dict:
+    """data/work/bahamas/waterroute/depth-bottom.pmtiles: the routing raster that would ship
+    (waterroute.depth_source: depth-merged.pmtiles, or depth.pmtiles when it is newer or there is no SDB) with the
+    hard-bottom planes added where there is hard bottom or rubble (decision 0044)."""
+    import gzip
+    from joblib import Parallel, delayed
+    from pmtiles.reader import MmapSource, Reader, all_tiles
+    from pmtiles.tile import zxy_to_tileid
+    from pmtiles.writer import Writer
+    t0 = time.time()
+    from .waterroute import depth_source
+    wd = paths.work(REGION, "waterroute")
+    src, _ = depth_source(REGION)
+    gp = workdir() / "bottom-hard.gpkg"
+    if not gp.exists() or not src.exists():
+        raise RuntimeError(f"needs {gp} and {src}")
+    with src.open("rb") as fh:
+        rd = Reader(MmapSource(fh))
+        header, meta = rd.header(), rd.metadata()
+        tiles = {k: v for k, v in all_tiles(MmapSource(fh))}
+    fine_keys = [(x, y) for (z, x, y) in tiles if z == 14]
+    chunks: dict = {}
+    for x, y in fine_keys:
+        chunks.setdefault((x >> 3, y >> 3), []).append((x, y))
+    log(f"  routing planes: {len(fine_keys):,} z14 tiles in {len(chunks)} z11 chunks from {src.name}")
+    res = Parallel(n_jobs=jobs, batch_size=1)(delayed(_chunk)(str(gp), cx, cy, ts) for (cx, cy), ts in chunks.items())
+    planes = {k: v for r in res for k, v in r.items()}
+    log(f"  routing planes: {len(planes):,} z14 tiles carry hard bottom, {time.time() - t0:.0f} s")
+    blobs = {}
+    for (z, x, y), data in tiles.items():
+        extra = None
+        if z == 14 and (x, y) in planes:
+            extra = planes[(x, y)].tobytes()
+        elif z == 11:
+            cp = coarse_planes(planes, x, y)
+            extra = cp.tobytes() if cp is not None else None
+        if extra is None:
+            blobs[(z, x, y)] = data
+        else:
+            raw = gzip.decompress(data)[:2 * 65536]
+            blobs[(z, x, y)] = gzip.compress(raw + extra, compresslevel=9, mtime=0)
+    out = wd / ROUTING_RASTER
+    tmp = out.with_suffix(".tmp")
+    meta = dict(meta)
+    meta["planes"] = ["depth", "catzoc", "bottom (decision 0044, tiles with hard bottom only)"]
+    meta["bottom"] = ("z14 plane 2: bits 0-2 cells to the nearest Allen Coral Atlas Coral/Algae or Rock cell (0 in "
+                      "one, 7 = 7 or more), bit 3 Rubble, bit 4 Rock; z11 planes 2, 3: Coral/Algae-or-Rock and Rubble "
+                      "cell counts per 8 x 8 block. " + ATTRIBUTION)
+    with tmp.open("wb") as fh:
+        w = Writer(fh)
+        for k, data in sorted(blobs.items(), key=lambda kv: zxy_to_tileid(*kv[0])):
+            w.write_tile(zxy_to_tileid(*k), data)
+        hd = {k: header[k] for k in ("tile_type", "tile_compression", "min_zoom", "max_zoom", "min_lon_e7",
+                                     "min_lat_e7", "max_lon_e7", "max_lat_e7", "center_zoom", "center_lon_e7",
+                                     "center_lat_e7")}
+        w.finalize(hd, meta)
+    tmp.replace(out)
+    n_hard = sum(int(((p & 7) == 0).sum()) for p in planes.values())
+    rep = {"source": src.name, "fine_tiles": len(fine_keys), "fine_tiles_with_bottom": len(planes),
+           "coarse_tiles_with_bottom": sum(1 for (z, x, y) in blobs if z == 11 and blobs[(z, x, y)] is not tiles[(z, x, y)]),
+           "hard_cells": n_hard, "bytes_before": src.stat().st_size, "bytes": out.stat().st_size,
+           "seconds": round(time.time() - t0, 1)}
+    (wd / "depth-bottom-report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8", newline="\n")
+    log(f"  routing planes: {json.dumps(rep)}")
+    return rep
+
+
 def main(argv=None) -> int:
     step = (argv or sys.argv[1:] or ["build"])[0]
     if step == "build":
         build(lambda *a: print(*a, flush=True))
     elif step == "retile":
         retile(lambda *a: print(*a, flush=True))
+    elif step == "routing":
+        routing_build(lambda *a: print(*a, flush=True))
     return 0
 
 

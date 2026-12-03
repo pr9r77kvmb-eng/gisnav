@@ -8,6 +8,7 @@ One raster serves every slider value. Fine level z14 (256 x 256 cells per tile, 
            with charted 0 ft water coded 1 (water that never passes, unlike 0 = land), charted 3 ft = 10;
            251 = deeper than 25.0 m; 255 = no ENC depth coverage (M_COVR)
   plane 1  CATZOC code 1-6 (A1, A2, B, C, D, U), 0 = none
+  plane 2  (and 3 at z11) hard bottom, only in tiles that have some (decision 0044, gisnav.bottom)
 gzip-compressed, PMTiles tile_type UNKNOWN. A tile absent from the archive is all 255 / 0.
 The viewer test for slider d ft: cell >= need(d) = ceil(d x 3.048), and cell != 255.
 
@@ -36,6 +37,8 @@ LAND, DEEP, NODATA = 0, 251, 255
 MAX_DM = 250
 MIN_BAND = 3                        # 0027: band 2 (1:700k+) is too coarse for routing
 PACK_PATH = "routing/depth.pmtiles"
+BOTTOM_NOTE = ("tiles with hard bottom carry a third plane (z14: cells to the nearest Allen Coral Atlas Coral/Algae or "
+               "Rock cell, Rubble, Rock; z11: their counts per 8 x 8 cells); the router keeps off it (decision 0044)")
 FORMAT = "gisnav-depth-v1"
 # S-57 VERDAT / DSPM SDAT codes seen in NOAA cells (S-57 Appendix A attribute VERDAT)
 SDAT = {3: "MSL", 5: "MLW", 12: "MLLW", 13: "LW", 16: "MHW", 23: "LAT", 24: "local datum"}
@@ -345,6 +348,17 @@ def run_step(ctx) -> None:
     ctx.log(f"depth raster: {len(datums)} cells, sounding datum not MLLW: {other or 'none'}")
 
 
+def depth_source(region_id: str) -> tuple[Path, bool]:
+    """(raster, sdb): the depth raster that ships before hard bottom is added. Bahamas (decision 0032): cells the
+    charts leave without coverage carry satellite-derived depths. The merged raster is built from the ENC raster by
+    sdb.layers; an ENC raster newer than it wins until the merge is redone."""
+    raster = work_files(region_id)[0]
+    merged = raster.with_name("depth-merged.pmtiles")
+    if merged.exists() and (not raster.exists() or merged.stat().st_mtime >= raster.stat().st_mtime):
+        return merged, True
+    return raster, False
+
+
 def ship(region_id: str, pack_dir: Path) -> dict | None:
     """Copy the built raster into the pack (routing/depth.pmtiles) and return its manifest entry; remove a stale
     copy when the region has none."""
@@ -354,12 +368,13 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
     if not raster.exists() or not report.exists():
         dst.unlink(missing_ok=True)
         return None
-    # Bahamas (decision 0032): cells the charts leave without coverage carry satellite-derived depths. The merged
-    # raster is built from the ENC raster by sdb.layers; an ENC raster newer than it wins until the merge is redone.
-    merged = raster.with_name("depth-merged.pmtiles")
-    sdb = merged.exists() and merged.stat().st_mtime >= raster.stat().st_mtime
-    if sdb:
-        raster = merged
+    raster, sdb = depth_source(region_id)
+    # Hard bottom (decision 0044): gisnav.bottom routing adds a third plane to the raster that would ship; it wins
+    # while it is newer than that raster (a rebuilt depth or SDB raster drops the plane until routing is rerun).
+    with_bottom = raster.with_name("depth-bottom.pmtiles")
+    bottom = with_bottom.exists() and with_bottom.stat().st_mtime >= raster.stat().st_mtime
+    if bottom:
+        raster = with_bottom
     if not dst.exists() or dst.read_bytes() != raster.read_bytes():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(raster, dst)
@@ -372,7 +387,8 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
             "sounding_datum": {k: len(v) for k, v in datums.items()},
             "cells_not_mllw": rep["non_mllw"],
             **({"sdb": "cells without chart coverage: satellite-derived depths below MLLW, whole feet rounded "
-                       "down, CATZOC plane 4 or 5 (decision 0032)"} if sdb else {})}
+                       "down, CATZOC plane 4 or 5 (decision 0032)"} if sdb else {}),
+            **({"bottom": BOTTOM_NOTE} if bottom else {})}
 
 
 # ---------------------------------------------------------------- reading back (tests, pilot measurements)
@@ -394,7 +410,9 @@ class Raster:
                 self._cache[k] = None
             else:
                 a = np.frombuffer(gzip.decompress(d), dtype=np.uint8)
-                self._cache[k] = (a[:TILE * TILE].reshape(TILE, TILE), a[TILE * TILE:].reshape(TILE, TILE))
+                n = TILE * TILE              # depth, catzoc; a third plane (hard bottom, decision 0044) is in bottom()
+                self._cache[k] = (a[:n].reshape(TILE, TILE), a[n:2 * n].reshape(TILE, TILE),
+                                  a[2 * n:3 * n].reshape(TILE, TILE) if len(a) >= 3 * n else None)
         return self._cache[k]
 
     def cell(self, lon: float, lat: float, z: int = Z_FINE) -> tuple[int, int]:
@@ -405,7 +423,17 @@ class Raster:
             return NODATA, 0
         return int(t[0][gy % TILE, gx % TILE]), int(t[1][gy % TILE, gx % TILE])
 
+    def bottom(self, lon: float, lat: float) -> int:
+        """Fine hard-bottom code at a point (decision 0044, gisnav.bottom): 7 where the tile has no bottom plane."""
+        gx, gy = global_cell(lon, lat, Z_FINE)
+        t = self.tile(Z_FINE, gx // TILE, gy // TILE)
+        if t is None or t[2] is None:
+            return 7
+        return int(t[2][gy % TILE, gx % TILE])
+
     def close(self):
+        self._rd = None                  # drops the memory map with it (Windows keeps a mapped file locked)
+        self._cache.clear()
         self._f.close()
 
 

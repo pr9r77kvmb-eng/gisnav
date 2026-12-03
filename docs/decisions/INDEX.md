@@ -45,3 +45,4 @@
 | 0041 | [Bahamas pack: the same detail in fewer bytes (compaction settings per region)](0041-bahamas-pack-compaction.md) | PROPOSED | 2026-12-03 |
 | 0042 | [The Home Screen viewer updates itself in place; packs, tracks and settings stay (amends 0011)](0042-viewer-updates-in-place.md) | PROPOSED | 2026-12-02 |
 | 0043 | [Viewer always at full detail; Bottom type overlay not drawn (amends 0035)](0043-viewer-full-detail-no-bottom-overlay.md) | PROPOSED | 2026-12-03 |
+| 0044 | [Water routes keep off coral and rock and prefer sand (amends 0039 and 0035 item 4)](0044-water-routes-keep-off-hard-bottom.md) | PROPOSED | 2026-12-03 |
