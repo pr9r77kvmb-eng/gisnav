@@ -40,6 +40,7 @@
 | 0036 | [Bahamas: one composite imagery layer, Sentinel-2 colour with the sharpest clean detail (uses 0034 as amended)](0036-bahamas-composite-imagery.md) | ACCEPTED | 2026-12-02 |
 | 0037 | [Unattended work through the shared runner; one state file with an owner queue](0037-shared-unattended-runner.md) | PROPOSED | 2026-12-02 |
 | 0038 | [Google, Esri and Bing imagery: never a source or a check for the packs; the OpenStreetMap route (adds to 0022)](0038-commercial-basemaps-and-validation.md) | ACCEPTED | 2026-12-02 |
+| 0039 | [Water routes that follow channels and keep off the shoal edge; no full-window search (amends 0027)](0039-water-routes-follow-channels.md) | PROPOSED | 2026-12-03 |
 | 0040 | [Phase 5: salish-cascades, a land + marine mountain pack (US charts cut at the border, Canadian land kept)](0040-salish-cascades-coastal-mountain-pack.md) | PROPOSED | 2026-12-03 |
 | 0041 | [Bahamas pack: the same detail in fewer bytes (compaction settings per region)](0041-bahamas-pack-compaction.md) | PROPOSED | 2026-12-03 |
 | 0042 | [The Home Screen viewer updates itself in place; packs, tracks and settings stay (amends 0011)](0042-viewer-updates-in-place.md) | PROPOSED | 2026-12-02 |

@@ -102,6 +102,44 @@ controls; pack 0.1.18 raster): 4,946 deep and 5,179 red segments, 0 failures; pi
 rounding (0.3 %); no red piece made only of deep cells. Endpoints snap up to about 0.5 km from the tap (the snap
 radius, by design): the step 6 UI draws that connector dashed.
 
+## Channels and troughs (0039), 2026-12-03 (scripts/waterroute_bench/run_channels.py, Playwright WebKit 27.2, laptop)
+Question: can the search follow channels and troughs and keep off the shoal edge without longer or slower legs?
+Measures per leg, 4, 6 and 12 ft, cold tile cache: channel share (route length inside FAIRWY or DRGARE or within 50 m
+of RECTRC / NAVLNE, marine-full.gpkg), edge share (length of deep pieces within one cell, 9 m, of a cell closed at
+the slider, from the raster), length against the 0027 route of the same leg, time. Leg sets: SF channel places
+(Government Cut sea buoy, Miami River mouth, Dinner Key Channel, Haulover Inlet, Turkey Point Channel, Card Sound ICW:
+45 legs), the 9 Biscayne places above (108), Bahamas (Bimini entrance, Gun Cay cut, Mackie Shoal, Chub Cay, Nassau
+harbour, Great Harbour Cay, each the deepest cell within 500 m: 45). Records: out/waterroute/*-legs.json.
+
+Cost variants (a = depth term over `band` dm above the slider minimum, b = clearance term fading over 4 cells):
+| Variant | SF channels: channel / edge share | SF 9 places: channel / edge | Bahamas edge | Length vs 0027, max |
+|---|---|---|---|---|
+| 0027 (length only) | 13.7 % / 12.3 % | 3.8 % / 10.7 % | 7.3 % | 1 |
+| b = 1 only | 14.3 % / 9.5 % | 4.0 % / 9.9 % | 6.0 % | 1.02 - 1.04 |
+| a = 0.25 over 1 m, b = 1 (chosen) | 15.8 % / 6.2 % | 4.0 % / 7.9 % | 6.0 % | 1.02 - 1.04 |
+| a = 0.5 over 1 m, b = 1 | 12.3 % / 5.2 % | 4.0 % / 7.9 % | 5.9 % | 1.05 - 1.06 |
+| a = 1 over 2 m, b = 1 (first try, 6 ft only on the 9 places) | 9.1 % / 4.2 % | - | - | 1.09 |
+
+A strong depth term leaves the Intracoastal Waterway track: in Biscayne Bay the track runs through 6-12 ft water and
+the term prefers the 12-18 ft water beside it (Haulover - Turkey Point: channel share 34 % to 5 %, 3 % longer).
+Most legs on the 9 places and in the Bahamas never come near a charted channel (the Bahamas raster has one fairway
+and no tracks; 27 of its 45 legs have no charted-water route at all), so there the measures are edge share, length
+and time. The minimum clearance (skipping 300 m at each end) is half a cell on nearly every leg in both searches:
+narrow channels and marina entrances force it, so it is reported but does not discriminate.
+
+Corridor: the 0027 full-window search was needed on 4 channel legs (Miami River and Dinner Key to Haulover, 4 and
+6 ft); without it they lose the deep route and draw red. Corridor repair (close the coarse cells a failed fine search
+proved unreachable, search the coarse level again) finds all 4 in the narrow corridor, 2-3 times faster than the
+window. A fourth widening step (81 coarse cells) never found a route and cost up to 5 s on legs with no deep
+passage, where the start reaches the open ocean; repairs in the least-shallow search only cost time. A failed search
+that never met an open corridor edge now stops at once ("no passage").
+
+Pass criteria were set after this pilot, before the deciding run (decision 0039, with the results table): all pass on
+all three sets in the deciding run (SF channels p95 2.55 s vs 3.31 s for 0027; 9 places 1.03 s vs 1.09 s; Bahamas
+2.53 s vs 1.96 s). The first deciding run, before a tile-lookup speed-up that serves both searches, missed the time
+criterion on the Bahamas set twice (p95 3.15 s, one 90 km leg at three depths). Other runner jobs shared the CPU
+during all runs. 2 s per leg is met by neither search on the longest legs (35-90 km).
+
 ## Found on the way (Phase 1, not changed)
 marine.symbols.ft snaps metres to whole feet only within 0.17 ft (it assumes NOAA rounds), so truncated values lose a
 foot: 3.6 m reads 11 ft (charted 12), 5.4 m reads 17 (18), 4.5 m reads 14 (15). Every SF sounding and depth label of

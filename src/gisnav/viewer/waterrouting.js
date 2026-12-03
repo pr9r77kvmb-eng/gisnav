@@ -3,10 +3,15 @@
 // Tile = two 256 x 256 uint8 planes (depth, catzoc). Depth 0 blocked, 1-250 = ceil(charted ft x 3.048) dm,
 // 251 deeper than 25 m, 255 no coverage. Open at slider d ft: v >= need(d) and v != 255.
 // Search per leg: A* on the coarse level (optimistic corridor), then A* on the fine level inside the coarse path
-// widened by WIDEN coarse cells (once more if that fails), then greedy string-pulling with a supercover line test.
+// widened by 3 coarse cells; a corridor the fine level cannot cross is repaired (the coarse cells it proved
+// unreachable are closed and the coarse search runs again), then widened in steps (9, 27, 81); no full-window search.
+// Cost (decision 0039): each cell costs its step length x (1 + depth term + clearance term): water within BAND dm of
+// the slider minimum costs up to 1 + A, a cell next to a closed cell up to 1 + B (fading over R cells), so routes keep
+// to channels, troughs and the middle of a passage. Smoothing keeps a shortcut only if it is clear of closed cells
+// and costs no more than the path it replaces, so it never pulls the route back onto the shoal edge.
 // No route at d (0027 amendment 1, owner 2026-12-01): the least-shallow route through any charted water (cells
 // 1..need-1 cost K = 20 x their length on both levels), returned as pieces; pieces below d are shallow (drawn red).
-// The UI (step 6) is not wired yet.
+// opt.legacy = true gives the 0027 search (length only, plain string-pulling, full-window fallback) for benches.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
@@ -25,17 +30,21 @@ export function cellLonLat(gx, gy, z) {
 
 // Tile cache over an async getter: getTile(z, x, y) -> Uint8Array(2 x 65536) decompressed, or null.
 export class Depth {
-  constructor(getTile) { this.get = getTile; this.c = new Map(); }
+  constructor(getTile) { this.get = getTile; this.c = new Map(); this.lk = -1; this.lt = null; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
   async load(z, tiles) {
     await Promise.all(tiles.map(async ([x, y]) => {
       const k = this.key(z, x, y);
       if (!this.c.has(k)) this.c.set(k, await this.get(z, x, y));
     }));
+    this.lk = -1;
   }
-  // value at global cell (gx, gy) of zoom z; NODATA when the tile is absent or not loaded
+  // value at global cell (gx, gy) of zoom z; NODATA when the tile is absent or not loaded. The last tile read is kept
+  // (most reads fall in the tile of the previous one).
   v(z, gx, gy) {
-    const t = this.c.get(this.key(z, gx >> 8, gy >> 8));
+    const tx = gx >> 8, ty = gy >> 8, k = (tx * 16384 + ty) * 32 + z;
+    if (k !== this.lk) { this.lk = k; this.lt = this.c.get(this.key(z, tx, ty)) ?? null; }
+    const t = this.lt;
     return t ? t[(gy & 255) * T + (gx & 255)] : NODATA;
   }
   // CATZOC code of a loaded fine cell (plane 1: 1-6 = A1, A2, B, C, D, U; 0 none or not loaded)
@@ -88,15 +97,21 @@ export function corridorSpace(coarse) {
 }
 
 // 8-connected A*, no corner cutting, octile heuristic, over a cell space. cost(x, y) >= 1 multiplies the step
-// length into a cell (default 1). Returns {path: [[gx, gy]...] | null, exp}.
-export function astar(open, sp, s, t, maxExp = 2e6, cost = null) {
+// length into a cell (default 1; cached per cell). Returns {path: [[gx, gy]...] | null, exp, closed, capped, leak}:
+// closed marks every expanded cell (a failed search that was not capped has expanded all it can reach); leak is set
+// when the search met a cell outside the space for which out(x, y) is true (could be open), so a failed search with
+// out given and no leak proves that s cannot reach t at all.
+export function astar(open, sp, s, t, maxExp = 2e6, cost = null, out = null) {
   const N = sp.N, g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1);
   const closed = new Uint8Array(N), op = new Uint8Array(N);       // 0 unknown, 1 open, 2 blocked
+  const cc = cost ? new Float32Array(N) : null;                    // 0 = not computed
+  const cof = (j, x, y) => { if (!cc) return 1; if (!cc[j]) cc[j] = cost(x, y); return cc[j]; };
+  let leak = false;
   const ok = (x, y) => {
-    const i = sp.idx(x, y); if (i < 0) return false;
+    const i = sp.idx(x, y); if (i < 0) { if (out && !leak && out(x, y)) leak = true; return false; }
     if (!op[i]) op[i] = open(x, y) ? 1 : 2; return op[i] === 1;
   };
-  if (!ok(s[0], s[1]) || !ok(t[0], t[1])) return { path: null, exp: 0 };
+  if (!ok(s[0], s[1]) || !ok(t[0], t[1])) return { path: null, exp: 0, closed, capped: false, leak: true };
   const hf = (x, y) => { const dx = Math.abs(x - t[0]), dy = Math.abs(y - t[1]); return Math.max(dx, dy) + (SQ2 - 1) * Math.min(dx, dy); };
   const si = sp.idx(s[0], s[1]), ti = sp.idx(t[0], t[1]);
   const heap = new Heap(); g[si] = 0; heap.push(hf(s[0], s[1]), si);
@@ -106,7 +121,7 @@ export function astar(open, sp, s, t, maxExp = 2e6, cost = null) {
     if (closed[i]) continue;
     if (i === ti) break;
     closed[i] = 1;
-    if (++exp > maxExp) return { path: null, exp };
+    if (++exp > maxExp) return { path: null, exp, closed, capped: true, leak: true };
     const [x, y] = sp.xy(i), gi = g[i];
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue;
@@ -114,49 +129,126 @@ export function astar(open, sp, s, t, maxExp = 2e6, cost = null) {
       if (!ok(nx, ny)) continue;
       if (dx && dy && !(ok(x + dx, y) && ok(x, y + dy))) continue;
       const j = sp.idx(nx, ny); if (closed[j]) continue;
-      const ng = gi + (dx && dy ? SQ2 : 1) * (cost ? cost(nx, ny) : 1);
+      const ng = gi + (dx && dy ? SQ2 : 1) * cof(j, nx, ny);
       if (ng < g[j]) { g[j] = ng; came[j] = i; heap.push(ng + hf(nx, ny), j); }
     }
   }
-  if (came[ti] < 0 && si !== ti) return { path: null, exp };
+  if (came[ti] < 0 && si !== ti) return { path: null, exp, closed, capped: false, leak };
   const path = []; for (let i = ti; ; i = came[i]) { path.push(sp.xy(i)); if (i === si) break; }
-  return { path: path.reverse(), exp };
+  return { path: path.reverse(), exp, closed, capped: false, leak };
 }
 
-// Every cell a segment between cell centres touches (supercover), all open -> true.
-export function clear(open, a, b) {
+// Every cell a segment between cell centres touches (supercover; through a corner, both side cells), visited in order;
+// stops and returns false as soon as visit(x, y) returns false.
+export function walk(visit, a, b) {
   let x = a[0], y = a[1];
   const dx = Math.abs(b[0] - x), dy = Math.abs(b[1] - y), sx = Math.sign(b[0] - x), sy = Math.sign(b[1] - y);
   let ix = 0, iy = 0;
-  if (!open(x, y)) return false;
+  if (!visit(x, y)) return false;
   while (ix < dx || iy < dy) {
     const d = (0.5 + ix) / dx - (0.5 + iy) / dy;   // which border the line crosses first
     if (dx && (dy === 0 || d < -1e-12)) { x += sx; ix++; }
     else if (dy && (dx === 0 || d > 1e-12)) { y += sy; iy++; }
     else {                                           // through a corner: both side cells must be open
-      if (!open(x + sx, y) || !open(x, y + sy)) return false;
+      if (!visit(x + sx, y) || !visit(x, y + sy)) return false;
       x += sx; y += sy; ix++; iy++;
     }
-    if (!open(x, y)) return false;
+    if (!visit(x, y)) return false;
   }
   return true;
+}
+
+// Every cell the segment touches is open -> true.
+export const clear = (open, a, b) => walk(open, a, b);
+
+// Cost of the straight segment a-b: its length (cells) x the mean cost of the cells it touches; Infinity if it
+// touches a closed cell.
+export function lineCost(open, cost, a, b) {
+  let sum = 0, n = 0;
+  if (!walk((x, y) => { if (!open(x, y)) return false; sum += cost(x, y); n++; return true; }, a, b)) return Infinity;
+  return Math.hypot(b[0] - a[0], b[1] - a[1]) * sum / n;
 }
 
 // Greedy string-pulling: from each kept vertex, extend to the farthest later path cell still in clear view. Exponential
 // then binary search on the path index (clear() is not monotone along the path, so the result is a good vertex, not
 // always the farthest; every kept segment is tested with clear(), so it never crosses a closed cell).
-export function stringPull(open, path) {
+// With cost (decision 0039): a shortcut i -> j is kept only if it also costs no more than the path cells it replaces
+// (step length x cost of the cell entered, as A* counts), so smoothing keeps the depth and clearance the search chose.
+export function stringPull(open, path, cost = null) {
   if (path.length < 3) return path.slice();
-  const out = [path[0]], n = path.length; let i = 0;
+  const n = path.length;
+  let ok = (i, j) => clear(open, path[i], path[j]);
+  if (cost) {
+    const P = new Float64Array(n);                 // path cost prefix
+    for (let k = 1; k < n; k++) {
+      const [x, y] = path[k], diag = x !== path[k - 1][0] && y !== path[k - 1][1];
+      P[k] = P[k - 1] + (diag ? SQ2 : 1) * cost(x, y);
+    }
+    ok = (i, j) => j === i + 1 || lineCost(open, cost, path[i], path[j]) <= P[j] - P[i] + 1e-6;
+  }
+  const out = [path[0]]; let i = 0;
   while (i < n - 1) {
     let lo = i + 1, step = 1;
-    while (lo + step < n && clear(open, path[i], path[lo + step])) { lo += step; step *= 2; }
+    while (lo + step < n && ok(i, lo + step)) { lo += step; step *= 2; }
     let hi = Math.min(lo + step, n - 1);
-    while (hi > lo + 1) { const m = (lo + hi) >> 1; if (clear(open, path[i], path[m])) lo = m; else hi = m; }
-    if (hi !== lo && clear(open, path[i], path[hi])) lo = hi;
+    while (hi > lo + 1) { const m = (lo + hi) >> 1; if (ok(i, m)) lo = m; else hi = m; }
+    if (hi !== lo && ok(i, hi)) lo = hi;
     out.push(path[lo]); i = lo;
   }
   return out;
+}
+
+// Clearance (decision 0039): distance in cells from an open cell to the nearest closed one (adjacent 1, half steps), capped at
+// r + 1 (r <= 7). Computed per 8 x 8 fine block with a 2-3 chamfer over the block and its 8 neighbours (24 x 24), from
+// the loaded tiles (cells of tiles not loaded count as closed). ok(v) is the open test on a cell value.
+export class Clearance {
+  constructor(depth, ok, r) { this.depth = depth; this.ok = ok; this.r = Math.min(7, r); this.d = new Map(); this.m = new Map(); this.w = new Uint8Array(576); }
+  mask(bx, by) {                                   // 64 open flags of a block
+    const k = bx * 4194304 + by;
+    let a = this.m.get(k);
+    if (a) return a;
+    a = new Uint8Array(64);
+    const t = this.depth.c.get(this.depth.key(ZF, bx >> 5, by >> 5));
+    if (t) {
+      const ox = (bx & 31) * 8, oy = (by & 31) * 8;
+      for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) a[v * 8 + u] = this.ok(t[(oy + v) * T + ox + u]) ? 1 : 0;
+    }
+    this.m.set(k, a);
+    return a;
+  }
+  block(bx, by) {
+    const k = bx * 4194304 + by;
+    let o = this.d.get(k);
+    if (o) return o;
+    const cap = 2 * (this.r + 1), w = this.w;
+    let any = false;
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+      const a = this.mask(bx - 1 + i, by - 1 + j);
+      for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) {
+        const c = a[v * 8 + u]; w[(j * 8 + v) * 24 + i * 8 + u] = c ? cap : 0; if (!c) any = true;
+      }
+    }
+    o = new Uint8Array(64);
+    if (!any) o.fill(cap);
+    else {
+      for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+        const i = y * 24 + x; let m = w[i]; if (!m) continue;
+        if (x > 0) m = Math.min(m, w[i - 1] + 2);
+        if (y > 0) { m = Math.min(m, w[i - 24] + 2); if (x > 0) m = Math.min(m, w[i - 25] + 3); if (x < 23) m = Math.min(m, w[i - 23] + 3); }
+        w[i] = m;
+      }
+      for (let y = 23; y >= 0; y--) for (let x = 23; x >= 0; x--) {
+        const i = y * 24 + x; let m = w[i]; if (!m) continue;
+        if (x < 23) m = Math.min(m, w[i + 1] + 2);
+        if (y < 23) { m = Math.min(m, w[i + 24] + 2); if (x < 23) m = Math.min(m, w[i + 25] + 3); if (x > 0) m = Math.min(m, w[i + 23] + 3); }
+        w[i] = m;
+      }
+      for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) o[v * 8 + u] = Math.min(cap, w[(8 + v) * 24 + 8 + u]);
+    }
+    this.d.set(k, o);
+    return o;
+  }
+  dist(x, y) { return this.block(x >> 3, y >> 3)[(y & 7) * 8 + (x & 7)] / 2; }
 }
 
 function snap(open, c, maxCells = 60) {
@@ -182,37 +274,91 @@ function coarseWindow(fa, fb, pad) {
            cw: Math.abs(a[0] - b[0]) + 2 * pad + 1, ch: Math.abs(a[1] - b[1]) + 2 * pad + 1 };
 }
 
-// Coarse corridor (in the endpoints' window, then once in a window 4 x wider: a passage can leave the first), then
-// fine A* inside the corridor widened by 3, 9 and 27 coarse cells, then a capped fine search over the first window.
-// m = {openC, openF, costC, costF} (cost null = length only). Returns the cell path or null.
-async function findPath(depth, fa, fb, m, opt, st) {
-  const PAD = opt.pad ?? 48, WIDEN = opt.widen ?? 3, win = coarseWindow(fa, fb, PAD);
-  let c = { path: null };
-  for (const w of [win, coarseWindow(fa, fb, 4 * PAD)]) {
-    const t1 = performance.now();
-    const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
-    await depth.load(ZC, ct);
-    c = astar(m.openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), [fa[0] >> 3, fa[1] >> 3], [fb[0] >> 3, fb[1] >> 3], 5e5, m.costC);
-    st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
-    if (c.path) break;
+// Defaults (decision 0039 pilot, docs/water-routing-pilot.md): depth term A over BAND dm above the slider minimum,
+// clearance term B fading over R cells, corridor repairs, widening steps.
+export const COST = { a: 0.25, band: 10, b: 1, r: 4 };
+export const REPAIRS = 4, REPAIRS_SHALLOW = 0, WIDEN_STEPS = [3, 9, 27];
+const LEGACY = { cost: null, repairs: 0, widenSteps: [3, 9, 27], window: true, pull: 'plain' };
+
+const tilesAround = (coarse) => {                  // fine tiles of a set of coarse cells and their 8 neighbours
+  const s = new Map();
+  for (const [x, y] of coarse) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const tx = ((x + dx) * F) >> 8, ty = ((y + dy) * F) >> 8; s.set(`${tx},${ty}`, [tx, ty]);
   }
-  if (!c.path) return null;
-  const { cx0, cy0, cw, ch } = win;
-  for (const widen of [WIDEN, WIDEN * 3, WIDEN * 9]) {
+  return [...s.values()];
+};
+
+// Coarse corridor (in the endpoints' window, then once in a window 4 x wider: a passage can leave the first), then fine
+// A* inside the corridor widened by widenSteps[0] coarse cells. A failed fine search that never met a corridor edge
+// cell that could be open (open, or in a tile not loaded) has proved there is no route: stop (checked from the start,
+// then from the end with a small cap). Otherwise a failed fine search (not capped) has expanded every
+// corridor cell it can reach: the first coarse path cell it never reached and the unreached corridor cells around it
+// are closed on the coarse level and the coarse search runs again (up to `repairs` times, while the failed narrow
+// searches total under maxExp / 4). Then the first corridor widens in steps (no full-window search); each fine search
+// is capped at opt.maxExp (2 M). m = {openC, openF, costC, costF} (cost null = length only). Returns the path or null.
+async function findPath(depth, fa, fb, m, opt, st) {
+  const PAD = opt.pad ?? 48, steps = opt.widenSteps ?? WIDEN_STEPS;
+  const blocked = new Set(), bk = (x, y) => x * 4194304 + y;
+  const openC = (x, y) => m.openC(x, y) && !blocked.has(bk(x, y));
+  const A = [fa[0] >> 3, fa[1] >> 3], B = [fb[0] >> 3, fb[1] >> 3];
+  let win = null;
+  const coarse = async () => {
+    for (const w of win ? [win] : [coarseWindow(fa, fb, PAD), coarseWindow(fa, fb, 4 * PAD)]) {
+      const t1 = performance.now();
+      const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
+      await depth.load(ZC, ct);
+      const c = astar(openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, 5e5, m.costC);
+      st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
+      if (c.path) { win = w; return c.path; }
+    }
+    return null;
+  };
+  let cpath = await coarse();
+  if (!cpath) return null;
+  const cpath0 = cpath;
+  const maxExp = opt.maxExp ?? 2e6;
+  let repairs = opt.repairs ?? REPAIRS, rbudget = maxExp / 4;   // fine expansions allowed for searches that end in repairs
+  for (let si = 0; si < steps.length; si++) {
+    const widen = steps[si];
     const t2 = performance.now();
     const cor = new Map();
-    for (const [x, y] of c.path) for (let dy = -widen; dy <= widen; dy++) for (let dx = -widen; dx <= widen; dx++) cor.set(`${x + dx},${y + dy}`, [x + dx, y + dy]);
-    const coarse = [...cor.values()];
-    await depth.load(ZF, tilesOf(coarse.map(([x, y]) => [x * F, y * F])));
+    for (const [x, y] of cpath) for (let dy = -widen; dy <= widen; dy++) for (let dx = -widen; dx <= widen; dx++) cor.set(bk(x + dx, y + dy), [x + dx, y + dy]);
+    const cells = [...cor.values()];
+    await depth.load(ZF, m.costF ? tilesAround(cells) : tilesOf(cells.map(([x, y]) => [x * F, y * F])));
     st.load2_ms = (st.load2_ms ?? 0) + performance.now() - t2;
     const t3 = performance.now();
-    const sp = corridorSpace(coarse);
-    const r = astar(m.openF, sp, fa, fb, opt.maxExp ?? 2e6, m.costF);
+    const sp = corridorSpace(cells);
+    const out = opt.window ? null : (x, y) => !depth.c.has(depth.key(ZF, x >> 8, y >> 8)) || m.openF(x, y);
+    const r = astar(m.openF, sp, fa, fb, maxExp, m.costF, out);
     st.fine_ms = (st.fine_ms ?? 0) + performance.now() - t3; st.fine_exp = (st.fine_exp ?? 0) + r.exp; st.corridor_cells = sp.N;
+    st.widen = widen;
     if (r.path) return r.path;
+    if (out) {
+      if (!r.leak) { st.proof = 'start'; return null; }
+      const t6 = performance.now(), rb = astar(m.openF, sp, fb, fa, 1e5, null, out);
+      st.fine_ms += performance.now() - t6; st.fine_exp += rb.exp;
+      if (!rb.path && !rb.capped && !rb.leak) { st.proof = 'end'; return null; }
+    }
+    if (si === 0 && repairs > 0 && !r.capped && r.exp > 0 && (rbudget -= r.exp) > 0) {
+      const reached = (X, Y) => { for (let k = 0; k < 64; k++) { const i = sp.idx(X * F + (k & 7), Y * F + (k >> 3)); if (i >= 0 && r.closed[i]) return true; } return false; };
+      const kc = cpath.findIndex(([X, Y]) => !reached(X, Y));
+      if (kc > 0) {
+        const [X0, Y0] = cpath[kc];
+        for (let dy = -widen; dy <= widen; dy++) for (let dx = -widen; dx <= widen; dx++) {
+          const X = X0 + dx, Y = Y0 + dy;
+          if (cor.has(bk(X, Y)) && !reached(X, Y) && !(X === B[0] && Y === B[1])) blocked.add(bk(X, Y));
+        }
+        repairs--; st.repairs = (st.repairs ?? 0) + 1;
+        const c2 = await coarse();
+        if (c2) { cpath = c2; si = -1; continue; }   // retry the narrow corridor on the repaired coarse path
+      }
+    }
+    if (si === 0) cpath = cpath0;                   // repairs did not help: widen around the first corridor
   }
-  // last resort (0027): fine search over the endpoints' window (coarse window x 8), capped at 2 M expansions and
-  // maxWindow cells (about 10 bytes per cell)
+  if (!opt.window) return null;
+  // 0027 last resort (legacy only): fine search over the endpoints' window (coarse window x 8), capped at 2 M
+  // expansions and maxWindow cells (about 10 bytes per cell)
+  const { cx0, cy0, cw, ch } = coarseWindow(fa, fb, PAD);
   const fx0 = cx0 * F, fy0 = cy0 * F, fw = cw * F, fh = ch * F;
   if (fw * fh > (opt.maxWindow ?? 16e6)) return null;
   const t5 = performance.now();
@@ -226,14 +372,15 @@ async function findPath(depth, fa, fb, m, opt, st) {
 // Split a cell path into pieces by step: a step is deep when its segment crosses only cells >= need (clear(), so a
 // diagonal past a shallow corner cell counts as shallow), else shallow. Each run of steps is pulled with its own open
 // test (deep, or any charted water), so a deep piece never touches water below need. Pieces share their end cells.
-export function pieces(path, deep, water) {
+// cost (optional): the search's cell cost, for the cost-aware pull (stringPull).
+export function pieces(path, deep, water, cost = null) {
   const out = [], n = path.length;
   if (n < 2) return n ? [{ shallow: !deep(path[0][0], path[0][1]), cells: path.slice() }] : out;
   const sh = []; for (let k = 1; k < n; k++) sh.push(!clear(deep, path[k - 1], path[k]));
   let a = 0;
   while (a < sh.length) {
     let b = a; while (b + 1 < sh.length && sh[b + 1] === sh[a]) b++;
-    out.push({ shallow: sh[a], cells: stringPull(sh[a] ? water : deep, path.slice(a, b + 2)) });
+    out.push({ shallow: sh[a], cells: stringPull(sh[a] ? water : deep, path.slice(a, b + 2), cost) });
     a = b + 1;
   }
   return out;
@@ -243,9 +390,11 @@ const hav = (a, b) => { const r = Math.PI / 180, s = Math.sin((b[1] - a[1]) * r 
 export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0) / 1000;
 
 // One leg a -> b ([lon, lat]) at slider dft. Returns {coords | null, pieces: [{shallow, coords}], shallow_km, reason,
-// stats}. opt.fallback === false skips the least-shallow route (option A only).
+// stats}. opt.fallback === false skips the least-shallow route (option A only). opt.cost = {a, band, b, r} overrides
+// COST (null: length only); opt.legacy = true is the 0027 search.
 export async function routeLeg(depth, a, b, dft, opt = {}) {
-  const nd = need(dft), K = opt.k ?? K_SHALLOW;
+  if (opt.legacy) opt = { ...LEGACY, ...opt };
+  const nd = need(dft), K = opt.k ?? K_SHALLOW, cm = opt.cost === undefined ? COST : opt.cost;
   const t0 = performance.now(), st = {};
   const vC = (x, y) => depth.v(ZC, x, y), vF = (x, y) => depth.v(ZF, x, y);
   const deepC = (x, y) => { const v = vC(x, y); return v !== NODATA && v >= nd; };
@@ -255,9 +404,18 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
   const fa0 = globalCell(a[0], a[1], ZF), fb0 = globalCell(b[0], b[1], ZF);
   await depth.load(ZF, tilesOf([fa0, fb0].flatMap(([x, y]) => [[x - SN, y - SN], [x + SN, y - SN], [x - SN, y + SN], [x + SN, y + SN]])));
   st.load1_ms = performance.now() - t0;
+  // cell costs (0039): depth term on both levels (coarse value = deepest of its block), clearance on the fine level
+  const dterm = (v) => (v >= nd ? 1 + (cm ? cm.a * Math.min(1, Math.max(0, (nd + cm.band - v) / cm.band)) : 0) : K);
+  const model = (okv) => {
+    if (!cm) return { costC: null, costF: null };
+    const clr = cm.b > 0 ? new Clearance(depth, okv, cm.r) : null, R = clr ? clr.r : 1;
+    return { costC: (x, y) => dterm(vC(x, y)),
+             costF: (x, y) => dterm(vF(x, y)) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0) };
+  };
+  let costF = null;
   const done = (path, shallowMode) => {
-    const t4 = performance.now();
-    const ps = shallowMode ? pieces(path, deepF, waterF) : [{ shallow: false, cells: stringPull(deepF, path) }];
+    const t4 = performance.now(), pc = opt.pull === 'plain' ? null : costF;
+    const ps = shallowMode ? pieces(path, deepF, waterF, pc) : [{ shallow: false, cells: stringPull(deepF, path, pc) }];
     st.pull_ms = performance.now() - t4; st.cells = path.length;
     const toLL = ([x, y]) => cellLonLat(x + 0.5, y + 0.5, ZF);
     const out = ps.map((p) => ({ shallow: p.shallow, coords: p.cells.map(toLL) }));
@@ -271,18 +429,21 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
   const fa = snap(deepF, fa0, SN), fb = snap(deepF, fb0, SN);
   let reason;
   if (fa && fb) {
-    const p = await findPath(depth, fa, fb, { openC: deepC, openF: deepF, costC: null, costF: null }, opt, st);
+    const mc = model((v) => v !== NODATA && v >= nd); costF = mc.costF;
+    const p = await findPath(depth, fa, fb, { openC: deepC, openF: deepF, ...mc }, opt, st);
     if (p) return done(p, false);
     reason = `no passage at ${dft} ft`;
   } else reason = `no water at ${dft} ft within 500 m of ${!fa ? 'start' : 'end'}`;
   if (opt.fallback === false) { st.total_ms = performance.now() - t0; return { coords: null, pieces: [], shallow_km: 0, reason, stats: st }; }
   // B (0027 amendment 1): least-shallow route through any charted water
-  st.fallback = true;
+  st.fallback = true; st.deep_fine_exp = st.fine_exp ?? 0; st.deep_fine_ms = st.fine_ms ?? 0; st.deep_proof = st.proof;
   const sa = snap(waterF, fa0, SN), sb = snap(waterF, fb0, SN);
   if (sa && sb) {
-    const cost = (v) => (v >= nd ? 1 : K);
-    const p = await findPath(depth, sa, sb, { openC: waterC, openF: waterF, costC: (x, y) => cost(vC(x, y)),
-                                                   costF: (x, y) => cost(vF(x, y)) }, opt, st);
+    const mc = cm ? model((v) => v !== NODATA && v >= 1)
+      : { costC: (x, y) => dterm(vC(x, y)), costF: (x, y) => dterm(vF(x, y)) };
+    costF = mc.costF;
+    const p = await findPath(depth, sa, sb, { openC: waterC, openF: waterF, ...mc },
+                             { ...opt, repairs: opt.repairsShallow ?? (opt.legacy ? 0 : REPAIRS_SHALLOW) }, st);
     if (p) return done(p, true);
     reason = 'no passage through charted water';
   } else reason = `no charted water within 500 m of ${!sa ? 'start' : 'end'}`;

@@ -5,8 +5,9 @@
 <script src="pmtiles.js"></script><script src="pathfinding-browser.min.js"></script></head><body>
 <script type="module">
 import * as WR from './waterrouting.js';
+let BUF = null;                                     // raster bytes fetched once; a new reader (cold cache) per leg
 async function open() {
-  const buf = await (await fetch('sf-depth.pmtiles')).arrayBuffer();
+  const buf = BUF ?? (BUF = await (await fetch('sf-depth.pmtiles')).arrayBuffer());
   const p = new pmtiles.PMTiles(new pmtiles.FileSource(new File([buf], 'sf-depth.pmtiles')));
   await p.getHeader();
   return new WR.Depth(async (z, x, y) => { const r = await p.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; });
@@ -79,6 +80,26 @@ window.runLegs = async (legs, depths, dump = false) => {
     out.push({ name, d, bad, found: !!r.coords, fallback: !!r.stats.fallback, reason: r.reason ?? null,
                km: r.coords ? +WR.lineKm(r.coords).toFixed(2) : null, shallow_km: +r.shallow_km.toFixed(2),
                pieces: r.pieces.length, ms: +r.stats.total_ms.toFixed(0), ...(dump ? { a, b, geometry: r.pieces } : {}),
+               stats: Object.fromEntries(Object.entries(r.stats).map(([k, v]) => [k, typeof v === "number" ? Math.round(v) : v])) });
+  }
+  return out;
+};
+// Decision 0039 pilot: the same legs under several option sets (variants: {name: opt}); geometry kept for the
+// channel / clearance measures (run_channels.py).
+window.runVariants = async (legs, depths, variants) => {
+  const out = [];
+  for (const [name, a, b] of legs) for (const d of depths) for (const [vn, opt] of Object.entries(variants)) {
+    const depth = await open();
+    const r = await WR.routeLeg(depth, a, b, d, opt);
+    const nd = WR.need(d), cell = ([lo, la]) => WR.globalCell(lo, la, 14);
+    const deep = (x, y) => { const v = depth.v(14, x, y); return v !== 255 && v >= nd; };
+    const water = (x, y) => { const v = depth.v(14, x, y); return v !== 255 && v >= 1; };
+    let bad = 0;
+    for (const p of r.pieces) for (let i = 1; i < p.coords.length; i++)
+      if (!WR.clear(p.shallow ? water : deep, cell(p.coords[i - 1]), cell(p.coords[i]))) bad++;
+    out.push({ name, d, variant: vn, bad, found: !!r.coords, fallback: !!r.stats.fallback, reason: r.reason ?? null,
+               km: r.coords ? +WR.lineKm(r.coords).toFixed(3) : null, shallow_km: +r.shallow_km.toFixed(3),
+               ms: +r.stats.total_ms.toFixed(0), pieces: r.pieces.map((p) => ({ shallow: p.shallow, coords: p.coords })),
                stats: Object.fromEntries(Object.entries(r.stats).map(([k, v]) => [k, typeof v === "number" ? Math.round(v) : v])) });
   }
   return out;

@@ -1,0 +1,78 @@
+# 0039 Water routes that follow channels and keep off the shoal edge; no full-window search (amends 0027)
+Status: PROPOSED
+Date: 2026-12-03
+
+## Context
+The owner wants water routes that follow channels and troughs and stay faithful between two distant points. The 0027
+search (src/gisnav/viewer/waterrouting.js) treats every passable cell alike (cost = length), so a route runs along the
+shoal edge whenever that is shortest, string-pulling pulls it onto corners, and when the coarse corridor is closed at
+the fine level it widens 3, 9, 27 coarse cells and then searches the whole window around the endpoints. Pilot and
+figures: docs/water-routing-pilot.md, section "Channels and troughs (0039)"; per-leg records in out/waterroute/.
+
+## Decision
+In the viewer search (routeLeg; plan.js unchanged):
+1. Cost per cell = step length x (1 + depth term + clearance term), on the fine level; the coarse level uses the
+   depth term only (its value is the deepest of 8 x 8 cells). Depth term: 0.25 x (need + 10 - v) / 10, clamped to
+   0..1, so water within 1 m of the slider minimum costs up to 25 % more. Clearance term: (5 - c) / 4, clamped to
+   0..1, where c is the distance in cells to the nearest closed cell (chamfer 2-3 per 8 x 8 block, capped at 5), so a
+   cell next to the shoal edge costs up to 1 more and the term fades out 4 cells (about 35 m) from it. All costs are
+   >= 1, so the A* heuristic stays a lower bound. The least-shallow fallback (0027 amendment 1) keeps K = 20 for cells
+   below the slider; its clearance term is to land and uncharted cells.
+2. Smoothing: a shortcut is kept only if every cell it touches is open (as before) and it costs no more than the path
+   it replaces, so smoothing never moves the route back onto the shoal edge or into shallower water.
+3. Corridor: no full-window search. A failed fine search that never met an open corridor-edge cell proves there is no
+   route and stops. Otherwise the corridor is repaired: the coarse cells the failed search proved unreachable around
+   the first unreached coarse path cell are closed and the coarse search runs again (up to 4 times, deep search only,
+   while the failed searches total under 0.5 M expansions); then the first corridor widens 3, 9, 27 coarse cells.
+4. opt.legacy = true keeps the 0027 search for benches; scripts/waterroute_bench/run_channels.py compares the two.
+
+## Pass criteria (set after the pilot, before the deciding run) and results
+Deciding run: defaults against the 0027 search, 4, 6 and 12 ft, Playwright WebKit 27.2 on the laptop, cold tile
+cache per leg; three leg sets: SF channel places (6 places on charted channels, 45 legs), SF 9 Biscayne places (108
+legs), Bahamas (6 places, 45 legs). Run 2 (after the tile-lookup speed-up, which serves both searches; routes
+identical to run 1):
+
+| Criterion | SF channels | SF 9 places | Bahamas |
+|---|---|---|---|
+| 1. 0 bad segments; no leg lost; no deep route turned red | 0; 45 = 45; 30 = 30 fallback | 0; 108 = 108; 78 = 78 | 0; 18 = 18; 42 = 42 |
+| 2. Channel share: SF channels >= 0027 + 1 point, others >= 0027 - 0.2 | 15.8 % vs 13.7 % | 4.0 % vs 3.8 % | 0.07 % vs 0.07 % |
+| 3. Length within one cell of a closed cell <= 0.85 x 0027 | 6.2 % vs 12.3 % (0.50) | 8.0 % vs 10.7 % (0.75) | 6.0 % vs 7.3 % (0.83) |
+| 4. Length vs 0027: median <= 1.01, max <= 1.05 | 1.0006, 1.022 | 1.0002, 1.027 | 0.9998, 1.005 |
+| 5. p95 <= max(3 s, 0027 p95); legs over 2 s <= 0027 + 2 | 2.55 s vs 3.31; 5 vs 6 | 1.03 s vs 1.09; 0 vs 1 | 2.53 s vs 1.96; 3 vs 1 |
+
+All pass in run 2. Run 1 (before the speed-up) missed criterion 5 on the Bahamas set twice (p95 3.15 s; the three
+legs over 3 s were one 90 km leg, Mackie Shoal - Great Harbour Cay, at 4, 6 and 12 ft); the other criteria passed.
+The task's 2 s per leg is not met by either search: legs over 2 s are 5 (0027: 6) SF channel legs and 3 (0027: 1)
+Bahamas legs, all 35-90 km. Channel share is the share of route length inside FAIRWY or DRGARE or within 50 m of
+RECTRC / NAVLNE (marine-full.gpkg). The Bahamas raster has one fairway (Bimini) and no tracks, so its channel share
+says nothing; 27 of its 45 legs have no charted-water route in either search (the bank is charted 0 ft).
+
+## Alternatives considered
+- Length only (0027): hugs the shoal edge (12 % of the length within one cell of it on the channel legs).
+- Clearance term only (a = 0): channel share 14.3 %, edge share 9.5 % on the channel legs; the small depth term adds
+  1.5 points of channel share and halves the edge share again at no length cost.
+- Stronger depth term (a = 0.5 or 1, band 1-2 m): pulls routes off the Intracoastal Waterway track in Biscayne Bay
+  (charted 6-12 ft) into deeper water beside it: channel share 12.3 % (a = 0.5) and 9.1 % (a = 1), legs up to 9 %
+  longer. Not chosen; the owner can raise it if troughs matter more than charted tracks.
+- 0027 corridor without the full window: loses the deep route on 4 channel legs (Miami River and Dinner Key to
+  Haulover, 4 and 6 ft), which then draw red; corridor repair finds all 4 in the narrow corridor.
+- A fourth widening step (81 coarse cells): never produced a route in the pilot and cost up to 5 s on legs with no
+  deep passage. Not chosen. Repairs in the least-shallow fallback: p95 1.6 s instead of 1.2 s on the 9-place set,
+  for 11 of 108 slightly different red routes (none on the channel set). Not chosen.
+- Charted tracks and fairways as a cost discount (a third raster plane): would make routes follow the ICW track,
+  which has no depth signal in Biscayne Bay, but changes the pack format and the meaning of a route. Not piloted;
+  a separate decision if the owner wants it.
+
+## Consequences
+- Routes keep about 35 m off the shoal edge where the water allows and prefer the deeper of two passages, at a length
+  cost under 3 % on every measured leg; nothing changes in what water a route may use.
+- Long legs no longer search the full window; time on long legs is about the same as 0027 (faster on the SF channel
+  legs, slower on long Bahamas legs, both within the 0027 amendment 1 budget in run 2).
+- Weakest points: (a) the depth and clearance weights were tuned on Biscayne legs only; (b) timing was measured with
+  other runner jobs on the same CPU (both searches equally); the iPhone is not measured; (c) a corridor repair is a
+  heuristic: it can close a passage reachable from outside the narrow corridor, then the first corridor is widened as
+  before, so the result is no worse than 0027 without the window, but the window itself is gone; (d) the minimum
+  clearance measure (half a cell on nearly every leg in both searches) does not discriminate: narrow channels and
+  marina entrances force the route next to a closed cell.
+- What would change it: owner preference for charted tracks over troughs (cost discount from FAIRWY / RECTRC), legs
+  over 3 s on the iPhone, or a leg where the 0027 window found a deep route that repair misses.
