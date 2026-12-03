@@ -20,7 +20,7 @@ Viewer: https://pr9r77kvmb-eng.github.io/gisnav/ (add it to the Home Screen; it 
 | Region | Version | Size |
 | --- | --- | --- |
 | South Florida | 0.1.23 | 1,202 MB |
-| Bahamas (satellite-derived depths, composite imagery, bottom type) | 0.1.14 | 1,386 MB |
+| Bahamas (satellite-derived depths, composite imagery to 800 m past the bank edge, coral-avoiding routes) | 0.1.15 | 1,421 MB |
 | Greater Yellowstone | 0.1.14 | 1,031 MB |
 | Canyon Country | 0.1.10 | 1,409 MB |
 | Sierra Nevada and Lake Tahoe | 0.1.6 | 1,525 MB |

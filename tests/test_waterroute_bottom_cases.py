@@ -109,6 +109,10 @@ def test_packs_without_the_plane_route_as_before_this_decision(raster, legs):
     equal the router of commit BEFORE, cell for cell, at 4 and 12 ft."""
     if not raster.exists():
         pytest.skip(f"{raster} not built")
+    import json
+    man = raster.parent.parent / "manifest.json"
+    if man.exists() and "bottom" in json.loads(man.read_text(encoding="utf-8")).get("routing", {}).get("depth", {}):
+        pytest.skip(f"{raster} carries the hard-bottom plane (pack 0.1.15 or later): not a pack without it")
     from gisnav import routebench as RB
     old_js = _router_before()
     for d in (4, 12):
