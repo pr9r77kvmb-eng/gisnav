@@ -540,7 +540,17 @@ def _publish_build(vdir, build):
 
 
 def _controls(page, build):
-    """The page is controlled by the worker of `build`, its shell cache is the only one, and it serves that shell."""
+    """The page is controlled by the worker of `build`, its shell cache is the only one, and it serves that shell.
+    After Update now the page may reload once more when the new worker claims it (clients.claim fires
+    controllerchange); wait for the page to settle before reading it (night 3: 1 run in 2 hit that reload)."""
+    for _ in range(5):
+        try:
+            page.evaluate("window.gisnav.appBuild()")
+            break
+        except Exception as e:  # context destroyed by that reload: wait for the next page
+            if "context was destroyed" not in str(e) and "navigation" not in str(e):
+                raise
+            page.wait_for_function("document.body.dataset.ready === '1'", timeout=60000)
     assert page.evaluate("window.gisnav.appBuild()") == build
     assert page.evaluate("caches.keys()") == [f"gisnav-shell-{build}"]
     assert f"/* build {build} */" in page.evaluate("fetch('style.css').then((r) => r.text())")
