@@ -70,6 +70,9 @@ accepted that layer (0036).
    notes state the non-commercial term of imagery-composite.
 6. iPhone check by the owner (after task 3): the composite at z15, depth-sdb-hd at z14-16, a route across the Exuma
    bank and one inside Andros.
+7. 0038 (PROPOSED): owner ruling first. If accepted, an OSM hazards source in the marine group (seamark:type=wreck
+   and rock, natural=reef; ENC first where both exist; source entry, attribution, tests); then the owner maps the
+   high-risk places in OSM by hand.
 Optional, low priority: measure the reference_pan order change (orbview3) over the OrbView-3 scenes; a blind check
 of the gate's rejected NOAA/OrbView-3 tiles; cloud-mask recall on hand-labelled blocks (weak points in 0036).
 
