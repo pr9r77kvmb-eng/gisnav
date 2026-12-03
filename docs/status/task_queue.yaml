@@ -35,3 +35,183 @@ tasks:
   cost_usd: 0.1731
   permission_denials: []
   last_result: 'done: success, 8 turns'
+- id: bahamas-osm-hazards
+  title: OSM hazards source in the marine group (0038 decision 3), Bahamas first
+  type: task
+  brief:
+    goal: 'Task 1 of docs/handoffs/2026-12-02-bahamas-sdb.md: read seamark:type=wreck and rock and
+      natural=reef from the Geofabrik extract already on disk into the marine group''s hazards, ENC first
+      where both exist (dedupe by distance, stated and tested), own source entry (ODbL attribution), tests.
+      Rebuild only the bahamas marine step into data/work/bahamas (allowed tonight); do not assemble or
+      bundle the pack (a long job does). Take a z14 screenshot at a place with OSM seamarks
+      (scripts/screenshots.py) into docs/screenshots/.'
+    inputs: docs/handoffs/2026-12-02-bahamas-sdb.md; docs/decisions/0038*; src/gisnav/marine/; src/gisnav/bottom.py
+      (pattern for a standalone layer with a manifest part)
+    may_write: src/gisnav/marine/, src/gisnav/style/fragments/marine.json, docs/sources/osm-seamarks.md,
+      tests/test_marine_osm_hazards.py, docs/screenshots/, data/work/bahamas/marine/
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q tests/test_marine_osm_hazards.py
+  max_minutes: 150
+  max_budget_usd: 20
+- id: bahamas-compaction
+  title: 'Bahamas pack: as much detail as now, in fewer bytes'
+  type: task
+  brief:
+    goal: 'The owner wants the Bahamas pack (packs/bahamas 0.1.13, 1,704 MB, 11 layers) at high detail
+      yet compact. Measure bytes per layer and per zoom; find redundancy (imagery layers that the
+      composite fully covers at the same zooms, uniform or duplicate tiles, zooms beyond source
+      resolution, WebP/PNG settings, vector simplification and attribute bloat). Pilot each option on a
+      sample of real tiles and set the pass criterion from the pilot (default: mean SSIM >= 0.97 and no
+      tile below 0.90 on 300 sampled raster tiles; vector: same features at z14 after simplification).
+      Implement the options that pass as pipeline settings for the bahamas region (no other region''s
+      output changes; tests prove it). Write the before/after table into docs/bahamas-compaction-bench.md.
+      Do not reassemble the pack yourself; end with the exact build command for the long job in your last
+      lines. Decisions are PROPOSED (0041 if one is needed).'
+    inputs: docs/bahamas-compaction-bench.md; docs/pack-format.md; src/gisnav/assemble.py; src/gisnav/imagery/;
+      packs/bahamas (read only)
+    may_write: src/gisnav/assemble.py, src/gisnav/imagery/, src/gisnav/sdb/, src/gisnav/bottom.py, regions/regions.yaml,
+      scripts/compaction_*.py, tests/test_compaction*.py, docs/bahamas-compaction-bench.md,
+      docs/decisions/0041-*.md, docs/decisions/INDEX.md, out/compaction/
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs: [bahamas-osm-hazards]
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 180
+  max_budget_usd: 25
+- id: waterroute-channels
+  title: 'Water routing: follow channels and troughs; better long legs (0039 PROPOSED)'
+  type: task
+  brief:
+    goal: 'The owner wants routes that follow channels and troughs and stay faithful between two distant
+      points. Today (docs/water-routing-pilot.md, src/gisnav/viewer/waterrouting.js, src/gisnav/waterroute.py)
+      the search treats every passable cell alike and long legs fall back to a full window. Pilot, in the
+      viewer search: (a) a depth-aware cost (cells near the slider minimum cost more, deep water less;
+      distance to the nearest non-passable cell as a centre-line term), (b) corridor widening in steps
+      instead of the full-window fallback, (c) line-of-sight smoothing that never cuts a non-passable
+      cell. Measure on south-florida and bahamas legs: share of route inside charted fairways / recommended
+      tracks / dredged areas (FAIRWY, RECTRC, NAVLNE, DRGARE from marine-full.gpkg), minimum clearance to
+      the shoal edge, length vs the current route, and time in the Playwright bench (2 s per leg limit).
+      Set pass criteria after the pilot, then implement and test. Run python scripts/stamp_sw.py after
+      the viewer change. Write decision 0039 (PROPOSED) with options, criteria and results.'
+    inputs: docs/water-routing-pilot.md; docs/decisions/0027*; src/gisnav/viewer/waterrouting.js; src/gisnav/waterroute.py;
+      scripts/waterroute_bench/
+    may_write: src/gisnav/viewer/, src/gisnav/waterroute.py, scripts/waterroute_bench/, tests/test_waterroute*.py,
+      docs/water-routing-pilot.md, docs/decisions/0039-*.md, docs/decisions/INDEX.md, out/waterroute/
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 180
+  max_budget_usd: 25
+- id: phase5-decision
+  title: 'Phase 5 salish-cascades: options, PROPOSED decision 0040, lessons checklist, download jobs'
+  type: task
+  brief:
+    goal: 'Start Phase 5 (docs/archive/handoffs/handoff-phase5.md, tasks 1-2 and the Phase 5 notes). The
+      owner expects a v1 pack that internalizes every learning of phases 1-4 and the Bahamas work. (1)
+      Write docs/phase5-lessons.md: a checklist of every rule learned (decisions 0001-0038, docs/*.md
+      reports, the 0030 tiling fix, masks, imagery, routing, tides, size) with how salish-cascades meets
+      each. (2) Research and options (source-finder subagent) for: coastal mask for a US region with
+      Canadian waters cut or covered; Canadian depths (CHS NONNA-10/100 open data, ENC coverage); BC
+      vegetation outside CONUS; WA NWI geodatabase size; 3DEP, NAIP, NHD, OSM extracts; imagery. Every
+      download size checked against the budget guard. (3) Decision 0040 PROPOSED with the choices and pass
+      criteria to be fixed after the pilot. (4) Add the region to regions/regions.yaml (box -124.8 46.7
+      -120.6 49.0) and long-job specs to docs/status/long_jobs.yaml for the downloads/fetch steps
+      (held: false only for downloads under 20 GB each and 100 GB total; anything over: held: true and
+      say so). Red-team the decision (red-team-reviewer subagent) before ending.'
+    inputs: docs/archive/handoffs/handoff-phase5.md; docs/phase3-options.md; docs/decisions/; regions/regions.yaml;
+      src/gisnav/regions.py; src/gisnav/fetch.py
+    may_write: docs/phase5-lessons.md, docs/decisions/0040-*.md, docs/decisions/INDEX.md, docs/sources/,
+      regions/regions.yaml, regions/salish-cascades*.geojson, docs/status/long_jobs.yaml, tests/test_regions*.py
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 180
+  max_budget_usd: 25
+- id: item1-land-tiling
+  title: 'Owner item 1: land layer tiling loss check, and the 0030 fix if it loses parts'
+  type: task
+  brief:
+    goal: 'Owner item 1 (docs/status/owner_queue.yaml), default taken by the owner on 2026-12-02: run a
+      coverage test like the one in 0030 on the land layer (OSM land cover) of two built packs; if it
+      shows a loss, apply the same fix (orient polygons, BUFFER 0 for fills) with tests. No pack rebuild.
+      Report figures in your last lines.'
+    inputs: docs/decisions/0030*; src/gisnav/land/; src/gisnav/vegetation/ (the fix)
+    may_write: src/gisnav/land/, tests/test_land*.py, scripts/land_coverage_check.py, out/land-check/
+    must_not_read: packs/_dist
+  model: sonnet
+  effort: high
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q tests/test_land.py
+  max_minutes: 90
+  max_budget_usd: 8
+- id: item6-resare-dissolve
+  title: 'Owner item 6: dissolve the Lake Tahoe RESARE across ENC cells'
+  type: task
+  brief:
+    goal: 'Owner item 6, default taken 2026-12-02: dissolve RESARE (and any same-attribute restricted
+      area) across ENC cell edges so no seam lines draw. Acceptance: a unit test on two adjacent synthetic
+      cells; a render of st-z11-lake-tahoe-boat into out/resare/ from a marine build written to a scratch
+      directory (not data/work, not packs/) shows no seam; SF and Bahamas marine output unchanged (test).'
+    inputs: src/gisnav/marine/build.py; src/gisnav/marine/s57.py; docs/handoff-phase3.md (archive)
+    may_write: src/gisnav/marine/, tests/test_marine*.py, out/resare/
+    must_not_read: packs/_dist
+  model: sonnet
+  effort: high
+  grade: screening
+  needs: [bahamas-osm-hazards]
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 90
+  max_budget_usd: 8
+- id: item5-playa
+  title: 'Owner item 5: measure what dropping playa/intermittent lakes saves'
+  type: task
+  brief:
+    goal: 'Owner item 5, default taken 2026-12-02: measure the km2 of NHD lakes with ftype playa or
+      intermittent in canyon-country and the imagery MB they cost; check greater-yellowstone''s lake list
+      is unchanged by the rule. If it saves more than 50 MB, implement the filter with tests (no rebuild;
+      the conductor queues it). Report figures in your last lines.'
+    inputs: src/gisnav/inland/; src/gisnav/config/inland.yaml; data/work/canyon-country (read only)
+    may_write: src/gisnav/inland/, src/gisnav/config/inland.yaml, tests/test_inland*.py, scripts/playa_measure.py,
+      out/playa/
+    must_not_read: packs/_dist
+  model: sonnet
+  effort: medium
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 60
+  max_budget_usd: 6
