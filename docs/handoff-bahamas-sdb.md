@@ -16,7 +16,7 @@ accepted that layer (0036).
 - Commits of this session: 3c8741b (orbview3 reference readers: owning MGRS tile on top), 6bb4a19 (composite pilot,
   0036, EOX look, 0034 corrections), and the commit that carries this file (0036 accepted).
 - Tests: fast 360 passed, 3 skipped (after 3c8741b). Full suite: 421 passed, 3 skipped (20 min, after 6bb4a19).
-- Pack `packs/bahamas` 0.1.10, 1,279.3 MB, unchanged. Not bundled, not released.
+- Pack `packs/bahamas` 0.1.11, 1,675.5 MB, with imagery-composite. Not bundled, not released.
 - Decisions: 0032 ACCEPTED (owner rulings in it), 0033 ACCEPTED, 0034 ACCEPTED (decision 2 amended by the owner;
   imagery-planet-nc superseded by 0036), 0035 ACCEPTED with an amendment, 0036 ACCEPTED (z15 only).
 
@@ -61,9 +61,9 @@ accepted that layer (0036).
 2. Done 2026-12-02: src/gisnav/imagery/composite.py (z15 only; `build` national into the pack, `tile <MGRS>` into
    data/work/bahamas/composite/), tests/test_composite.py (16), style fragment, layer `licence` in the schema and
    pack-format.md. 17RRH, 17RPJ and 18RTQ rebuilt by the module are byte-identical to the pilot's z15 tiles.
-3. National build of imagery-composite into packs/bahamas. Acceptance: size within 0036's 260-650 MB range (about
-   445); z15 screenshots in the viewer at Bimini, Marsh Harbour, Fresh Creek and one place in the Exumas and the
-   Berry Islands (not piloted); look for seams, cloud and tile-edge source switches; full suite.
+3. Done 2026-12-02: national imagery-composite, 396.2 MB, in packs/bahamas 0.1.11 (1,675.5 MB; assembled with
+   GISNAV_OPTIONAL_LAYERS=imagery-s2,imagery-noaa,imagery-noaa-detail,imagery-orbview3,imagery-composite). Results
+   and screenshots in 0036 "National build".
 4. 0035: ENC check of hard-bottom polygons on Cay Sal and Bimini, then the national `bottom-hard` layer styled to read
    over the composite. Acceptance: size, z13 and z15 screenshots over the composite, tests.
 5. Release (after question 3): bundle, release-index, owner upload, commit packs.json, push only when told; release

@@ -70,6 +70,12 @@ VIEWS = {
     "bs-z15-west-end-sdb+boat": ("bahamas", 15, 26.697, -78.985, "day", "full"),
     # OrbView-3 1 m imagery (decision 0033) beside the Sentinel-2 picture: needs the optional layers in the pack
     "bs-z16-middle-bight-orbview+imgp": ("bahamas", 16, 24.387, -77.805, "day", "full"),
+    # Composite imagery (decision 0036), z15: piloted places and two that were not (Exumas, Berry Islands)
+    "bs-z15-bimini-composite+imgp": ("bahamas", 15, 25.73, -79.28, "day", "full"),
+    "bs-z15-marsh-harbour-composite+imgp": ("bahamas", 15, 26.55, -77.08, "day", "full"),
+    "bs-z15-fresh-creek-composite+imgp": ("bahamas", 15, 24.707, -77.893, "day", "full"),
+    "bs-z15-staniel-cay-composite+imgp": ("bahamas", 15, 24.172, -76.44, "day", "full"),
+    "bs-z15-great-harbour-cay-composite+imgp": ("bahamas", 15, 25.748, -77.845, "day", "full"),
     # Phase 3 (decision 0028): canyon-country and sierra-tahoe
     "cc-z8-region": ("canyon-country", 8, 37.45, -111.30, "day", "standard"),
     "cc-z12-zion": ("canyon-country", 12, 37.27, -112.95, "day", "standard"),

@@ -96,6 +96,18 @@ scene seam in the mosaic). Detail share = share of the layer's water pixels whos
   had been a slow mask filter; a distance transform gives the same masks, and a block now takes about 1.8 s against
   13.9 s (registration included). No GPU is needed: what remains is reading pack tiles and WebP encoding.
 
+## National build (2026-12-02; `python -m gisnav.imagery.composite build`, composite/build-report.json)
+The module (src/gisnav/imagery/composite.py) reproduces the pilot byte for byte: 17RRH, 17RPJ and 18RTQ rebuilt by
+it equal the pilot's z15 tiles (4,938, 3,012 and 6,272 tiles). National, z15 only, WebP q90: 7,210 blocks, 102,466
+tiles, 119,755 km2, 396.2 MB (3.3 kB per km2; estimate 445 MB, range 260-650), 24 minutes with 6 workers. Detail
+share of the water: mosaic 97.7 %, NOAA 0.55 %, OrbView-3 0.37 %, none 1.35 %; mosaic cloud masked 1.1 %. Gates passed:
+NOAA 710 of 1,651 z15 tiles, OrbView-3 492 of 697. In pack 0.1.11 (optional; manifest layer `licence`).
+Looked at (docs/screenshots/bs-z15-<place>-composite-national.jpg, imagery-s2 | composite; viewer:
+bs-z15-<place>-composite-imgp.png): Bimini, Marsh Harbour, Fresh Creek, and two places not piloted, Staniel Cay
+(Exumas) and Great Harbour Cay (Berry Islands). Sharper shores, channels and patch reefs; tone as imagery-s2; no
+seam, cloud or tile-edge source switch seen; the mosaic's colour streaks at Great Harbour Cay (0034) do not show.
+Over open deep water near-uniform tiles are snapped (0024 d) in both layers alike.
+
 ## EOX Sentinel-2 cloudless (owner request; `python scripts/eox_look.py`)
 EOX publishes yearly cloudless Sentinel-2 mosaics at 10 m: 2016 and 2017 under CC BY 4.0, 2018 onward under
 CC BY-NC-SA 4.0. The free route is the WMTS tile service (JPEG, native to z14); the full-resolution GeoTIFFs are sold.
