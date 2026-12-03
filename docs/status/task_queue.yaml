@@ -289,6 +289,42 @@ tasks:
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 240
   max_budget_usd: 30
+- id: imagery-shelf-margin
+  title: 'Bahamas imagery: extend about half a mile seaward past the bank edge (owner, east Andros, Nassau,
+    Green Cay)'
+  type: task
+  brief:
+    goal: 'Owner (2026-12-03, docs/screenshots/owner/2026-12-03-imagery-edge-*.png): along east Andros
+      (Tongue of the Ocean), the west end of New Providence and Green Cay, the imagery stops abruptly
+      at the bank drop-off; "extend the imagery another half mile away from shore or so in these areas
+      to better represent the bottom structure." Find which mask sets the Bahamas imagery-water extent
+      (src/gisnav/imagery/water.py water_mask and the Bahamas inputs; decisions 0021, 0032-0036) and its
+      depth rule. Add a seaward margin of 800 m (about half a statute mile) to that mask where it meets
+      deep water, as a config value per region (other regions unchanged; tests prove it). Prefer Bahamas-wide
+      (every bank edge, not only the three places) if the measured size increase of the imagery layers
+      is under 150 MB in total; otherwise apply it to the three areas plus the rest of the Tongue of the
+      Ocean and Exuma Sound edges and say what was left out. Pilot first on two z13 blocks (one east Andros,
+      one Nassau west) to measure MB per km2 of added deep water per layer (imagery-s2, -noaa, -noaa-detail,
+      -orbview3, -composite), then fix the choice. Check that the added band is real imagery (not black,
+      not cloud, not edge-of-scene padding) on before/after screenshots at the three places (docs/screenshots/imagery-shelf/).
+      Do not rebuild the national layers here; last lines: the exact rebuild commands (the compaction
+      + --layers assemble chain the bahamas jobs use) and their estimated time and pack size. Write a
+      PROPOSED decision (next number) or amend 0021 per docs/decisions/README.md.'
+    inputs: docs/screenshots/owner/; src/gisnav/imagery/; regions/regions.yaml; docs/decisions/0021*,
+      0032-0036*
+    may_write: src/gisnav/, regions/, tests/, docs/decisions/, docs/screenshots/imagery-shelf/, data/work/bahamas/,
+      out/
+    must_not_read: packs/_dist
+  model: opus
+  effort: medium
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 180
+  max_budget_usd: 20
 - id: item1-land-tiling
   title: 'Owner item 1: land layer tiling loss check, and the 0030 fix if it loses parts'
   type: task
