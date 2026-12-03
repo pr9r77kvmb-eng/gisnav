@@ -126,6 +126,40 @@ def test_viewer_always_full_detail_ignores_old_level_pref(packs, tls_cert, brows
         assert not errors, errors
 
 
+def test_viewer_never_draws_bottom_type_from_an_older_pack(packs, tls_cert, browser):
+    """Owner, 2026-12-03 (0043): packs built before 0043 carry Bottom type layers in their style and presets; the
+    viewer drops them at load, so the overlay is gone after the app update alone, with no pack rebuild."""
+    import json as _json
+    app = serve.create_app(packs_dir=packs)
+    with Server(app, *tls_cert) as srv:
+        ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1100, "height": 750})
+        page = ctx.new_page()
+        errors = watch_console(page)
+        injected = []
+
+        def add_bottom(route):
+            injected.append(route.request.url)
+            resp = route.fetch()
+            style = resp.json()
+            base = next(l for l in style["layers"] if l["id"] == "fx-lines")
+            extra = _json.loads(_json.dumps(base))
+            extra["id"] = "fx-bottom"
+            extra.setdefault("metadata", {})["gisnav:group"] = "Bottom type"
+            style["layers"].append(extra)
+            for p in (style.get("metadata") or {}).get("gisnav:presets", []):
+                p["groups"] = list(p.get("groups", [])) + ["Bottom type"]
+            route.fulfill(response=resp, body=_json.dumps(style), content_type="application/json")
+
+        page.route("**/styles/day.json", add_bottom)
+        page.goto(srv.url + "/?sw=0")
+        wait_ready(page)
+        assert injected, "the style request was not intercepted"
+        ids = page.evaluate("window.gisnav.map.getStyle().layers.map((l) => l.id)")
+        assert "fx-lines" in ids and "fx-bottom" not in ids, ids
+        assert "Bottom type" not in page.evaluate("window.gisnav.state.groups")
+        assert not errors, errors
+
+
 def open_tracks(page):
     """Route panel, Tracks tab (Tracks and Route share one panel since 2026-12-01). The panel opens on Plan, which
     loads routing/trails.json; the fixture pack has none, so serve the synthetic network (no 404 in the console)."""

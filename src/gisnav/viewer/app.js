@@ -13,6 +13,7 @@ import * as tides from './tides.js';
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
 const $ = (id) => document.getElementById(id);
+const UNDRAWN_GROUPS = new Set(['Bottom type']);   // 0043: dropped from every pack's style at load
 
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', protocol.tile);
@@ -269,6 +270,9 @@ async function loadStyle() {
     }
   }
   delete style.center; delete style.zoom; delete style.bearing; delete style.pitch;
+  // Groups never drawn, whatever the pack's style says (owner, 2026-12-03: Bottom type is too busy). Packs built
+  // before 0043 still carry its layers; the data stays in the pack for routing, only the layers are dropped.
+  style.layers = style.layers.filter((l) => !UNDRAWN_GROUPS.has((l.metadata || {})['gisnav:group']));
   readLayers(style);
   arrange(style);
   $('pack').value = `${state.packWhere}:${state.packId}`;

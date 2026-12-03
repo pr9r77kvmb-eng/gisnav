@@ -21,3 +21,6 @@ the Bottom type overlay (decision 0035: red/yellow/dashed outlines and fills) to
 ## Consequences
 - Phones that saved Standard or Base get full detail after the in-place update (0042; sw BUILD bumped).
 - Amends 0035 (drawing of hard bottom) and 0042's viewer shell.
+- Packs built before this decision (Bahamas 0.1.14 on the release) still carry the Bottom type layers and presets
+  in their style. The viewer drops every layer of the Bottom type group when it loads a style, so the overlay is
+  gone after the app update alone, with no pack rebuild (test_viewer_never_draws_bottom_type_from_an_older_pack).
