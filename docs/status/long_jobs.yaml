@@ -80,6 +80,36 @@ jobs:
     needs: [pack0115:bahamas]
     note: then the conductor uploads to data-2026.12, runs release-index and pushes packs.json
 
+  # Decision 0047 (PROPOSED): Channels layer and the channel routing plane (data/work/<r>/channels, waterroute/depth-channels
+  # built by waterroute-marked-channels). Assemble only: no downloads. Upload and packs.json wait for the owner.
+  - id: pack0124:south-florida
+    kind: shell
+    where: windows
+    cmd: python -m gisnav build --region south-florida --layers assemble
+    env: {GISNAV_OPTIONAL_LAYERS: "imagery-shallow,imagery-shallow-s2"}
+    held: true
+    note: assemble with tiles/channels.pmtiles and routing plane 4; 0.1.23 -> 0.1.24
+
+  - id: bundle0124:south-florida
+    kind: shell
+    where: windows
+    cmd: python -m gisnav bundle --region south-florida
+    needs: [pack0124:south-florida]
+
+  - id: pack0116:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav build --region bahamas --layers assemble
+    env: {GISNAV_OPTIONAL_LAYERS: "imagery-s2,imagery-noaa,imagery-noaa-detail,imagery-orbview3,imagery-composite"}
+    needs: [bundle0124:south-florida]
+    note: assemble with the Channels layer and routing plane 4; 0.1.15 -> 0.1.16
+
+  - id: bundle0116:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav bundle --region bahamas
+    needs: [pack0116:bahamas]
+
   # Phase 5 salish-cascades source downloads (decision 0040 PROPOSED; sizes by HEAD Content-Length 2026-12-03).
   # Each is under 20 GB and together about 3.2 GB, so they start released (budget guard: 20 GB each, 100 GB total,
   # 150 GB free disk; 420 GB free on 2026-12-03). Files land in the shared data/raw/<source>/ cache; finished
