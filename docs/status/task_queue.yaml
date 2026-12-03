@@ -272,7 +272,13 @@ tasks:
       with screenshots in docs/screenshots/waterroute-bottom/ (scripts/screenshots.py); SF and other packs''
       routing output unchanged unless they carry bottom-hard. If the pack''s routing files must change,
       rebuild only the Bahamas routing layer in data/work and say the pack version a release needs; do
-      not bundle or upload.'
+      not bundle or upload. OWNER BAHAMAS TEST CASES (2026-12-03), required in the tests and the before/after
+      screenshots: (a) Sweetings Cay (east Grand Bahama) to Moore''s Island (Abaco), across the Little
+      Bahama Bank; (b) Cat Cay to the Bimini lighthouse, going around the EAST (bank) side of Bimini (use
+      a via point if the router needs one, and say so); (c) Andros Town (Fresh Creek) to Nicholls Town,
+      by water. Locate each end point with the pack''s name search and the imagery, state the coordinates,
+      and judge each route against the chart, imagery and bottom type: it must stay in navigable water,
+      follow known channels and cuts where they exist, avoid coral heads, and give a sane length.'
     inputs: docs/screenshots/owner/; docs/decisions/0039*, 0035*, 0032*; src/gisnav/waterroute.py; src/gisnav/bottom.py;
       src/gisnav/viewer/waterrouting.js, routing.js; tests/
     may_write: src/gisnav/, tests/, docs/decisions/, docs/screenshots/waterroute-bottom/, data/work/bahamas/,
@@ -385,7 +391,14 @@ tasks:
       unchanged or better; before/after screenshots in docs/screenshots/waterroute-channels-marked/; route
       time within the bench limit. Rebuild only the routing and channel layers in data/work for south-florida
       and bahamas; last lines: pack versions a release needs and the rebuild commands. PROPOSED decision
-      (next number) or amend 0039.'
+      (next number) or amend 0039. OWNER BAHAMAS TEST CASES (2026-12-03), required in the tests and the
+      before/after screenshots: (a) Sweetings Cay (east Grand Bahama) to Moore''s Island (Abaco), across
+      the Little Bahama Bank; (b) Cat Cay to the Bimini lighthouse, going around the EAST (bank) side
+      of Bimini (use a via point if the router needs one, and say so); (c) Andros Town (Fresh Creek) to
+      Nicholls Town, by water. Locate each end point with the pack''s name search and the imagery, state
+      the coordinates, and judge each route against the chart, imagery and bottom type: it must stay in
+      navigable water, follow known channels and cuts where they exist, avoid coral heads, and give a
+      sane length.'
     inputs: docs/research/2026-12-03-nav-channels.md; docs/decisions/0039*; src/gisnav/waterroute.py;
       src/gisnav/viewer/waterrouting.js; src/gisnav/marine/; src/gisnav/config/presets.yaml; docs/screenshots/owner/
     may_write: src/gisnav/, tests/, docs/decisions/, docs/screenshots/waterroute-channels-marked/, data/work/,
