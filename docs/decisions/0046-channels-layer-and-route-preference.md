@@ -138,3 +138,11 @@ Facts that drive the choice (verified 2026-12-03):
 - Q7 (sign-ups): "you can sign up for these" (ActiveCaptain, Global Fishing Watch). Accounts for these two only;
   each service's terms are read before any data is used, and the owner sets passwords and verification codes.
 - Q1-Q5: open, default leave out.
+- Terms read 2026-12-03 before signing up; no account created:
+  - Global Fishing Watch (https://globalfishingwatch.org/our-apis/documentation/docs/license-rate-limits): accounts
+    are for applicants "on behalf of an organization", the API terms forbid "derivative products from the API",
+    data CC BY-NC; its AIS is commercial fishing vessels, nearly blind to small craft. No use for channels.
+  - ActiveCaptain (Garmin Terms of Use, https://www.garmin.com/en-US/legal/terms-of-use/, effective 2026-04-01):
+    content "solely for your personal and non-commercial use", not to be "copied, reproduced ... or distributed" for
+    publication, and no process "automated or manual, that ... copies, or scrapes content"; API access is the
+    ActiveCaptain Business Program. The owner may consult it while validating channels; nothing goes into packs.
