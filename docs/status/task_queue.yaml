@@ -137,10 +137,16 @@ tasks:
   - bahamas-osm-hazards
   blocked_by_owner: []
   status: pending
-  attempts: 0
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 180
   max_budget_usd: 25
+  branch: task/bahamas-compaction
+  session_id: 00ffef32-993b-4f9e-892c-4182a98cb737
+  cost_usd: 11.1849
+  permission_denials: []
+  last_result: 'test set failed rc 1: ...mary info =========================== FAILED tests/test_viewer.py::test_app_updates_in_place_keeping_packs
+    - playwr... 1 failed, 371 passed, 27 skipped, 61 deselected, 45 warnings in 107.80s (0:01:47)'
 - id: phase5-decision
   title: 'Phase 5 salish-cascades: options, PROPOSED decision 0040, lessons checklist, download jobs'
   type: task
