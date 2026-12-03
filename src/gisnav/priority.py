@@ -24,7 +24,7 @@ import pyogrio
 import shapely
 
 from . import paths
-from .mask import SEAM_M, _union, area_km2, buffer_m, read_layer
+from .mask import SEAM_M, _union, area_km2, buffer_m, read_layer, shelf_band, shelf_margin_m
 from .regions import get
 
 REGION = "bahamas"
@@ -54,9 +54,17 @@ def _buf(gdf: gpd.GeoDataFrame, cls: str) -> shapely.Geometry:
     return gpd.GeoSeries(m.geometry.buffer(r, quad_segs=8), crs=c).to_crs(4326).union_all()
 
 
-def imagery_water(shallow=None) -> shapely.Geometry:
-    """`shallow` (water at most the cap) plus tidal wetlands, kept off land beyond the 200 m seam."""
+def margin_m() -> float:
+    return shelf_margin_m(get(REGION).rules)
+
+
+def imagery_water(shallow=None, margin: float | None = None) -> shapely.Geometry:
+    """`shallow` (water at most the cap) plus the seaward shelf margin (water within `imagery_shelf_margin_m` of the
+    cap line, decision 0045) plus tidal wetlands, kept off land beyond the 200 m seam."""
     shallow = read_layer(REGION, "shallow") if shallow is None else shallow
+    margin = margin_m() if margin is None else margin
+    if margin:
+        shallow = shallow.union(shelf_band(shallow, read_layer(REGION, "marine"), margin, crs=crs()))
     seam = read_layer(REGION, "seam")
     land_inner = buffer_m(read_layer(REGION, "land"), -SEAM_M, crs=crs())
     return shallow.union(seam).difference(land_inner)
@@ -103,7 +111,7 @@ def build(poi: gpd.GeoDataFrame, shallow=None, log=print) -> dict:
     stats = {k: round(area_km2(out[k], c), 1) for k in LAYERS}
     stats["imagery_water_km2_in_coverage"] = round(area_km2(water, c), 1)
     stats["params"] = {"buffer_m": BUFFER_M, "coast_m": COAST_M, "route_m": ROUTE_M, "cover_m": COVER_M,
-                       "depth_cap_m": cap}
+                       "depth_cap_m": cap, "shelf_margin_m": margin_m()}
     with p.with_name("classes-stats.json").open("w", encoding="utf-8", newline="\n") as f:
         json.dump(stats, f, indent=1)
     return stats

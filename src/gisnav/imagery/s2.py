@@ -299,6 +299,59 @@ def plan(log=print, force: bool = False, cache_only: bool = False, job: Job = SF
     return res
 
 
+COG_BLOCK = 1024              # internal tile of the earth-search Sentinel-2 L2A TCI and SCL COGs (10 m grid)
+
+
+def median_square(code: str, job: Job) -> tuple[int, shapely.Polygon, object, int, int]:
+    """(epsg, square, transform, width, height) of a tile from its local median (same grid as the scene's TCI)."""
+    import rasterio
+    with rasterio.open(median_path(code, job)) as ds:
+        return ds.crs.to_epsg(), shapely.box(*ds.bounds), ds.transform, ds.width, ds.height
+
+
+def extend_plan(p: dict, mask4326, job: Job, log=print, save: bool = True, bs: int = COG_BLOCK,
+                square=median_square) -> dict:
+    """Grow a cached plan to a larger mask (decision 0045 shelf margin) without changing any tile's scenes, so the
+    medians stay the same pixels and newly rendered blocks match their neighbours. Each planned tile's owned share is
+    recomputed on the new mask; blocks it newly touches are added (`added_blocks`); their bytes are estimated as the
+    tile's mean bytes per block (`added_bytes_est`; no header reads). Mask outside every planned tile's square is
+    reported as `unplanned_km2`, not planned (new MGRS tiles need a fresh plan). No-op when nothing is added."""
+    sq = {c: square(c, job) for c in sorted(p["tiles"])}
+    parts = owned_parts(mask4326, {c: (v[0], v[1]) for c, v in sq.items()})
+    covered = shapely.union_all([gpd.GeoSeries([v[1]], crs=v[0]).to_crs(4326).iloc[0] for v in sq.values()])
+    unplanned = _km2(mask4326.difference(covered))
+    added_total, bytes_total = 0, 0
+    for code, row in p["tiles"].items():
+        part = parts.get(code)
+        if part is None:
+            continue
+        epsg, _, tr, w, h = sq[code]
+        have = {tuple(b) for b in row["blocks"]}
+        add = [b for b in touched_blocks(part, epsg, tr, w, h, bs) if b not in have]
+        if not add:
+            continue
+        per = row["bytes"] / max(1, len(have))
+        row["blocks"] = sorted([list(b) for b in have] + [list(b) for b in add])
+        row["added_blocks"] = sorted([list(b) for b in add] + row.get("added_blocks", []))
+        row["added_bytes_est"] = int(row.get("added_bytes_est", 0) + per * len(add))
+        row["bytes"] = int(row["bytes"] + per * len(add))
+        row["owned_km2"] = _km2(part)
+        added_total += len(add)
+        bytes_total += int(per * len(add))
+    p["unplanned_km2"] = round(unplanned, 2)
+    if added_total:
+        p["mask_km2"] = _km2(mask4326)
+        p["bytes"] = sum(t["bytes"] for t in p["tiles"].values())
+        p["extended"] = W.stamp()
+        if save:
+            out = wd(job) / f"s2-plan-{job.region}{job.name}.json"
+            with out.open("w", encoding="utf-8", newline="\n") as f:
+                json.dump(p, f, indent=1)
+    log(f"  sentinel-2 plan extended: {added_total} blocks added, about {bytes_total / 1e9:.2f} GB to read; "
+        f"{unplanned:.2f} km2 of the mask outside every planned tile")
+    return p
+
+
 # ---------------------------------------------------------------- composite (reads)
 
 def median_path(code: str, job: Job = SF) -> Path:
@@ -314,10 +367,19 @@ def composite_tile(code: str, row: dict, workers: int = 6, log=print, job: Job =
     dst = median_path(code, job)
     stats_f = dst.with_suffix(".json")
     key = {"scenes": [s["id"] for s in row["scenes"]], "blocks": [list(b) for b in row["blocks"]]}
+    old = None
     if dst.exists() and stats_f.exists():
         old = json.loads(stats_f.read_text(encoding="utf-8"))
         if all(old.get(k) == v for k, v in key.items()):
             return old              # built from this plan row; a changed plan rebuilds the tile
+    # same scenes, more blocks (extend_plan): read only the new blocks into a copy of the median
+    add = None
+    if old is not None and old.get("scenes") == key["scenes"]:
+        have = {tuple(b) for b in old.get("blocks", [])}
+        if have and have <= {tuple(b) for b in row["blocks"]}:
+            add = [tuple(b) for b in row["blocks"] if tuple(b) not in have]
+    todo = add if add is not None else [tuple(b) for b in row["blocks"]]
+    read_bytes = row["bytes"] if add is None else int(row["bytes"] * len(todo) / max(1, len(row["blocks"])))
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_suffix(".tmp.tif")
     local = threading.local()
@@ -348,22 +410,31 @@ def composite_tile(code: str, row: dict, workers: int = 6, log=print, job: Job =
             return win, out, st
 
         tot = {"data_px": 0, "fallback_px": 0, "lt3_px": 0}
-        with rasterio.open(tmp, "w", **prof) as o:
-            o.colorinterp = [ColorInterp.red, ColorInterp.green, ColorInterp.blue, ColorInterp.alpha]
+        if add is not None:
+            import shutil
+            shutil.copy2(dst, tmp)
+            tot = {k: int(old.get(k, 0)) for k in tot}
+        with (rasterio.open(tmp, "r+") if add is not None else rasterio.open(tmp, "w", **prof)) as o:
+            if add is None:
+                o.colorinterp = [ColorInterp.red, ColorInterp.green, ColorInterp.blue, ColorInterp.alpha]
             with cf.ThreadPoolExecutor(workers) as ex:
-                for win, out, st in ex.map(one, [tuple(b) for b in row["blocks"]]):
+                for win, out, st in ex.map(one, todo):
                     o.write(np.moveaxis(out, -1, 0), window=win)
                     for k in tot:
                         tot[k] += st[k]
     for s in row["scenes"]:
-        fetch.log_download(SOURCE_ID, s["tci"].rsplit("/", 1)[0], s["bytes"], "vsicurl-window", job.region,
-                           f"s2 composite {code} {s['id']}: {len(row['blocks'])} TCI+SCL blocks (block table)")
+        b = s["bytes"] if add is None else int(s["bytes"] * len(todo) / max(1, len(row["blocks"])))
+        fetch.log_download(SOURCE_ID, s["tci"].rsplit("/", 1)[0], b, "vsicurl-window", job.region,
+                           f"s2 composite {code} {s['id']}: {len(todo)} TCI+SCL blocks "
+                           f"({'added, estimated' if add is not None else 'block table'})")
     tmp.replace(dst)
     res = {"code": code, **tot, "bytes": row["bytes"], "seconds": round(time.time() - t0, 1), **key}
+    if add is not None:
+        res["added_blocks"] = [list(b) for b in todo]
     with stats_f.open("w", encoding="utf-8", newline="\n") as f:
         json.dump(res, f)
-    log(f"  {code}: median of {len(row['scenes'])} scenes, {len(row['blocks'])} blocks, "
-        f"{row['bytes'] / 1e9:.2f} GB in {res['seconds'] / 60:.1f} min; fallback {tot['fallback_px'] / max(1, tot['data_px']):.1%}, "
+    log(f"  {code}: median of {len(row['scenes'])} scenes, {len(todo)} blocks read, "
+        f"{read_bytes / 1e9:.2f} GB in {res['seconds'] / 60:.1f} min; fallback {tot['fallback_px'] / max(1, tot['data_px']):.1%}, "
         f"<3 scenes {tot['lt3_px'] / max(1, tot['data_px']):.1%}")
     return res
 

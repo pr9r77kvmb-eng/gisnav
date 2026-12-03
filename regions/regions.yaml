@@ -109,6 +109,7 @@ regions:
       marine_within: geofabrik-poly  # marine = extract polygon (excludes Florida and Cuba) inside the box, minus land
       metric_crs: "+proj=aea +lat_1=21.5 +lat_2=26.5 +lat_0=24 +lon_0=-77 +datum=WGS84 +units=m +no_defs"
       imagery_depth_cap_m: 18        # owner 2026-11-30: no imagery deeper than 18 m (decision 0021)
+      imagery_shelf_margin_m: 800    # owner 2026-12-03: imagery this far seaward past the 18 m line (0045)
       # marine group (decision 0026): a fixed NOAA ENC cell list, not a bbox selection; band 2 stays out
       marine_cells: [US5PP2U4, US4PP2U0, US4PP2Z0, US4PQ1Q0, US4PQ1V0, US4FL2AL, US4FL2AM, US4FL2BL, US4FL2BM,
                      US4FL2CL, US4FL2CM, US3FL1BG, US3FL1CG, US3FL1BH, US3FL1CH, US3CU1EH]

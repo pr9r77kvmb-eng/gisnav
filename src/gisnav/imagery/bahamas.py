@@ -199,9 +199,13 @@ def noaa_source(retrieved: str | None = None) -> dict:
 def build_s2(workers: int = 6, allow_over: bool = False, log=print) -> dict:
     """plan (header reads only) -> guard -> per-MGRS-tile medians -> render z14 + pyramid to z8."""
     m = masks(log)
+    fresh = not (s2.wd(S2_JOB) / f"s2-plan-{REGION}{S2_JOB.name}.json").exists()
     p = s2.plan(log, job=S2_JOB, mask=m["s2"])
-    if p["bytes"] > GUARD_BYTES and not allow_over:
-        raise RuntimeError(f"Sentinel-2 plan reads {p['bytes'] / 1e9:.2f} GB, over the 20 GB guard: ask the owner")
+    if not fresh:                   # a grown mask (0045 shelf margin) adds blocks, keeps every tile's scenes
+        p = s2.extend_plan(p, m["s2"], S2_JOB, log)
+    reads = p["bytes"] if fresh else sum(t.get("added_bytes_est", 0) for t in p["tiles"].values())
+    if reads > GUARD_BYTES and not allow_over:
+        raise RuntimeError(f"Sentinel-2 plan reads {reads / 1e9:.2f} GB, over the 20 GB guard: ask the owner")
     stats = {c: s2.composite_tile(c, p["tiles"][c], workers, log, job=S2_JOB) for c in sorted(p["tiles"])}
     # reverse code order: gdalwarp draws later sources on top, so the owner tile of an overlap wins (as in SF)
     med = [s2.median_path(c, S2_JOB) for c in sorted(p["tiles"], reverse=True)]

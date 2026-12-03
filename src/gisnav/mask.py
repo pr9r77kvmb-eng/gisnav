@@ -83,6 +83,21 @@ def buffer_m(g, metres: float, simplify_m: float = 2.0, crs=METRIC):
     return _to_ll(m.buffer(metres, quad_segs=4), crs)
 
 
+def shelf_margin_m(rules: dict) -> float:
+    """Seaward imagery margin past the depth-cap line, metres (region rule `imagery_shelf_margin_m`; 0 = none)."""
+    return float(rules.get("imagery_shelf_margin_m") or 0.0)
+
+
+def shelf_band(shallow, water, margin_m: float, crs=METRIC, simplify_m: float = 20.0):
+    """Water within margin_m of `shallow` but not in it: the band past the depth-cap line, where the bank meets
+    deeper water. Empty when margin_m is 0. simplify_m: the line is simplified this much before buffering (the GEBCO
+    line is a 55 m grid trace; 20 m changes the band edge by at most that)."""
+    if not margin_m or shallow is None or shallow.is_empty:
+        return shapely.Polygon()
+    grown = buffer_m(shallow, margin_m, simplify_m=simplify_m, crs=crs)
+    return _polys(shapely.make_valid(grown.intersection(water).difference(shallow)))
+
+
 def area_km2(g, crs=METRIC) -> float:
     if g is None or g.is_empty:
         return 0.0

@@ -131,3 +131,80 @@ def test_set_source_keeps_retrieved_when_unchanged():
     assert part["sources"] == [{"id": "naip", "edition": "NAIP FL 2025", "retrieved": "2026-11-30"}]
     W.set_source(part, {"id": "naip", "edition": "NAIP FL 2021, FL 2025", "retrieved": "2026-12-05"})
     assert part["sources"][0]["retrieved"] == "2026-12-05"
+
+
+# ---------------------------------------------------------------- 0045: growing the Bahamas mask keeps the scenes
+
+def _plan_one_tile(blocks):
+    return {"tiles": {"18RTQ": {"epsg": 32618, "owned_km2": 1.0, "blocks": [list(b) for b in blocks],
+                                "scenes": [{"id": "a", "bytes": 100}], "bytes": 100 * len(blocks)}},
+            "bytes": 100 * len(blocks), "mask_km2": 1.0}
+
+
+def _square(code, job):
+    # a 20 x 20 km UTM 18N square at 600-620 km E, 2,700-2,720 km N, 10 m pixels, 1000 px blocks
+    tr = Affine(10, 0, 600000, 0, -10, 2720000)
+    return 32618, shapely.box(600000, 2700000, 620000, 2720000), tr, 2000, 2000
+
+
+def _ll(x0, y0, x1, y1):
+    import geopandas as gpd
+    return gpd.GeoSeries([shapely.box(x0, y0, x1, y1)], crs=32618).to_crs(4326).iloc[0]
+
+
+def test_extend_plan_adds_blocks_keeps_scenes():
+    p = _plan_one_tile([(0, 0)])
+    grown = _ll(601000, 2711000, 612000, 2719000)          # reaches from block (0, 0) into block (1, 0)
+    q = s2.extend_plan(p, grown, s2.SF, log=lambda *a: None, save=False, bs=1000, square=_square)
+    row = q["tiles"]["18RTQ"]
+    assert row["blocks"] == [[0, 0], [1, 0]] and row["added_blocks"] == [[1, 0]]
+    assert row["scenes"] == [{"id": "a", "bytes": 100}]
+    assert row["added_bytes_est"] == 100 and q["bytes"] == 200
+    assert q["unplanned_km2"] < 0.01
+
+
+def test_extend_plan_is_a_no_op_when_nothing_is_new():
+    p = _plan_one_tile([(0, 0), (1, 0)])
+    q = s2.extend_plan(p, _ll(601000, 2711000, 612000, 2719000), s2.SF, log=lambda *a: None, save=False, bs=1000,
+                       square=_square)
+    assert "extended" not in q and q["bytes"] == 200 and "added_blocks" not in q["tiles"]["18RTQ"]
+
+
+def test_extend_plan_reports_mask_outside_planned_tiles():
+    q = s2.extend_plan(_plan_one_tile([(0, 0)]), _ll(625000, 2701000, 630000, 2705000), s2.SF,
+                       log=lambda *a: None, save=False, bs=1000, square=_square)
+    assert q["unplanned_km2"] > 15 and q["tiles"]["18RTQ"]["blocks"] == [[0, 0]]
+
+
+def test_composite_tile_reads_only_added_blocks(tmp_path, monkeypatch):
+    import rasterio
+    from rasterio.transform import Affine as A
+    job = s2.Job(region="t", name="-t")
+    monkeypatch.setattr(s2, "wd", lambda job=None: tmp_path)
+    monkeypatch.setattr(s2.fetch, "log_download", lambda *a, **k: None)
+    tr = A(10, 0, 600000, 0, -10, 2720000)
+    for nm, val in (("tci", 120), ("scl", 6)):
+        n, cnt = (64, 3) if nm == "tci" else (32, 1)
+        t = tr if nm == "tci" else A(20, 0, 600000, 0, -20, 2720000)
+        with rasterio.open(tmp_path / f"{nm}.tif", "w", driver="GTiff", width=n, height=n, count=cnt, dtype="uint8",
+                           crs="EPSG:32618", transform=t, tiled=True, blockxsize=n // 2, blockysize=n // 2) as o:
+            o.write(np.full((cnt, n, n), val, np.uint8))
+    monkeypatch.setattr(s2, "_open", lambda href: rasterio.open(href))
+    scene = {"id": "a", "tci": str(tmp_path / "tci.tif"), "scl": str(tmp_path / "scl.tif"), "bytes": 10}
+    row = {"scenes": [scene], "blocks": [[0, 0]], "bytes": 10}
+    reads = []
+    real = s2.median
+
+    def spy(stack, scl):
+        reads.append(stack.shape)
+        return real(stack, scl)
+    monkeypatch.setattr(s2, "median", spy)
+    s2.composite_tile("X", row, workers=1, log=lambda *a: None, job=job)
+    assert len(reads) == 1
+    row2 = {"scenes": [scene], "blocks": [[0, 0], [1, 0]], "bytes": 20}
+    res = s2.composite_tile("X", row2, workers=1, log=lambda *a: None, job=job)
+    assert len(reads) == 2 and res["added_blocks"] == [[1, 0]] and res["blocks"] == [[0, 0], [1, 0]]
+    with rasterio.open(s2.median_path("X", job)) as ds:
+        a = ds.read(4)
+    assert (a[:32, :] == 255).all() and (a[32:, :] == 0).all()        # both top blocks now, bottom still empty
+    assert s2.composite_tile("X", row2, workers=1, log=lambda *a: None, job=job) == res and len(reads) == 2
