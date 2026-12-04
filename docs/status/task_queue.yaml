@@ -899,8 +899,15 @@ tasks:
   needs:
   - job:bundle0118:bahamas
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: failed
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 90
   max_budget_usd: 8
+  branch: task/rebaseline-bahamas-cases
+  session_id: fb3add14-00b7-4f85-a185-494ab30381b0
+  cost_usd: 0.3457
+  permission_denials: []
+  last_result: 'session reported BLOCKED: `test_calabash_cay_routes_over_the_sand_flat` fails on the 0.1.18
+    rasters (2.685 km against the 2.637 km limit). The brief says not to loosen it, so the acceptance
+    check cannot pass until the owner decides.'

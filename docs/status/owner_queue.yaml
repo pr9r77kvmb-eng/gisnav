@@ -178,3 +178,24 @@ items:
   evidence:
   - task/verify-bahamas-0117
   card: null
+- id: 11
+  date: '2026-12-04'
+  text: 'runner: task rebaseline-bahamas-cases (Re-baseline the Bahamas route cases on the rebuilt 0.1.18
+    rasters (owner accepted the verify-0117 defaults)) failed after 1 attempt(s): session reported BLOCKED:
+    `test_calabash_cay_routes_over_the_sand_flat` fails on the 0.1.18 rasters (2.685 km against the 2.637
+    km limit). The brief says not to loosen it, so the acceptance check cannot pass until the owner decides..
+    Branch task/rebaseline-bahamas-cases kept; resume: `claude --resume fb3add14-00b7-4f85-a185-494ab30381b0`
+    in ../OFFLINE GIS NAV.worktrees/rebaseline-bahamas-cases.'
+  default: 'Default: the task stays failed and its dependents wait; nothing merged.'
+  status: null
+  state: open
+  blocks:
+  - rebaseline-bahamas-cases
+  reversible: 'yes'
+  options: []
+  latest_attempt: null
+  recommendation: read the branch and session, fix the cause or the brief, then set the task back to pending.
+  confidence: null
+  evidence:
+  - task/rebaseline-bahamas-cases
+  card: null
