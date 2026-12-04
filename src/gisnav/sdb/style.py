@@ -30,7 +30,7 @@ INK = {"day": "#9a3d00", "night": "#ffad5c"}        # inferred-feature orange (0
 HALO = {"day": "#ffffff", "night": "#101418"}
 INFERRED = "gisnav:inferred"
 LEGEND = [{"label": "Orange figures and lines: inferred depth (satellite, Sentinel-2), shown only where the chart has "
-                    "no sounding or contour within 1 km", "color": INK["day"]}]
+                    "no sounding or contour within 250 m", "color": INK["day"]}]
 ATTRIBUTION = ("Satellite depths: estimated from Copernicus Sentinel-2, calibrated with NASA ICESat-2 ATL24; "
                "MLLW from NOAA tide predictions.")
 

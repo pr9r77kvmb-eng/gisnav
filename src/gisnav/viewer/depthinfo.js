@@ -74,7 +74,7 @@ export function describe(v, code, band) {
     // 0050: the cell holds the satellite estimate less 1 ft (the router's margin); inside a chart band it may be
     // held at the band's limit, so only the routed value is shown there
     const dd = bandTxt || ft == null ? d : `about ${ft + 1} ft by the satellite estimate (the router counts ${ft} ft)`;
-    return { depth: dd, source: `inferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more), no charted sounding or contour within 1 km${bandTxt ? `, held inside the ${bandTxt}` : ', no chart here'}`,
+    return { depth: dd, source: `inferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more), no charted sounding or contour within 250 m${bandTxt ? `, held inside the ${bandTxt}` : ', no chart here'}`,
              confidence: 'medium', inferred: true };
   }
   if (!band && (code === 4 || code === 5)) {

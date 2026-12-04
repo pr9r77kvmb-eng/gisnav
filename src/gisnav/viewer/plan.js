@@ -420,7 +420,7 @@ function renderWater(t, n) {
     notes.push(`${fmtNm(t.thin_m)} with under 1.5 ft below a ${P.dft} ft keel by the satellite estimate (yellow dashes; `
                + 'routed up to 1 ft).');
   }
-  if (t.inf_m > 0) notes.push(`${fmtNm(t.inf_m)} over inferred satellite depths (orange; no charted reading within 1 km).`);
+  if (t.inf_m > 0) notes.push(`${fmtNm(t.inf_m)} over inferred satellite depths (orange; no charted reading within 250 m).`);
   if (t.hard_m >= M_PER_NM / 100) notes.push(`${fmtNm(t.hard_m)} over coral or rock charted ${t.hard_max_ft} ft or less (Allen Coral Atlas).`);
   const bad = P.legs.filter((l) => l.noRoute);
   if (bad.length) {

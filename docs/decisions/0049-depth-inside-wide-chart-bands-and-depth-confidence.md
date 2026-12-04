@@ -319,3 +319,9 @@ default"; the viewer draws the Boating and Hiking groups together, Hiking now wi
 "Land ownership matters, especially out west in public lands"); an Imagery switch puts the photo above fills and relief and below every line, figure, mark and label, so where
 the photo has no tiles the map under it still shows; the channel review button is gone (`?review=channels` still opens
 the review). Both switches are off by default and remembered per pack.
+
+## Owner answer (2026-12-04, chat): question A is 250 m
+"I thought we did the sat sounding to no data within 250M." and "We discussed 0049 last night before I went to bed, I
+noted 250m." The note did not reach any session transcript on this machine, so the 1 km default had been built.
+`gisnav.inferred.MISSING_M` is now 250 m: an inferred depth shows, and the router may use it, where no published
+sounding, contour or dredged area lies within 250 m. Bahamas rebuilt from the satellite layers (0.1.19).

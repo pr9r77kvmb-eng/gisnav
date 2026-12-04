@@ -133,7 +133,7 @@
     "gisnav:inferred": true,
     "gisnav:legend": [
      {
-      "label": "Orange figures and lines: inferred depth (satellite, Sentinel-2), shown only where the chart has no sounding or contour within 1 km",
+      "label": "Orange figures and lines: inferred depth (satellite, Sentinel-2), shown only where the chart has no sounding or contour within 250 m",
       "color": "#9a3d00"
      }
     ]

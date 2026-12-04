@@ -372,7 +372,7 @@ document.addEventListener('visibilitychange', () => {
 function renderButton() {
   const b = ctx.$('rec');
   b.setAttribute('aria-pressed', String(!!T.active));
-  b.textContent = T.active ? '● Rec' : 'Rec';
+  b.textContent = T.active ? '● Record' : 'Record';
   b.title = T.active ? `Recording "${T.active.name}": tap to stop` : 'Start recording a track';
   ctx.$('panel-toggle').classList.toggle('recording', !!T.active);   // Rec sits in the menu: show it on the Menu button
 }

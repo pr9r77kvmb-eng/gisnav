@@ -458,7 +458,7 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
             "depth_unit": "dm, ceil(charted ft x 3.048)", "min_band": MIN_BAND,
             "sounding_datum": {k: len(v) for k, v in datums.items()},
             "cells_not_mllw": rep["non_mllw"],
-            **({"sdb": "cells without chart coverage where no published reading lies within 1 km: satellite-derived "
+            **({"sdb": "cells without chart coverage where no published reading lies within 250 m: satellite-derived "
                        "depths below MLLW, the displayed estimate less 1 ft in dm rounded down, plane-1 code 7 "
                        "(decisions 0032, 0049, 0050; rasters merged before 0050: whole feet of the 10th-percentile "
                        "model rounded down; before 0049: code 4 or 5)"} if sdb else {}),

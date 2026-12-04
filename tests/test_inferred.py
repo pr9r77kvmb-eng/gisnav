@@ -1,5 +1,5 @@
 """Decision 0049 owner direction: inferred depths only where published readings are missing (no charted sounding,
-depth contour or dredged area within 1 km), held inside a charted band's limits, never changing a published figure."""
+depth contour or dredged area within 250 m, owner 2026-12-04), held inside a charted band's limits, never changing a published figure."""
 import math
 
 import numpy as np
@@ -33,31 +33,32 @@ def centres(b, n):
 
 
 @pytest.mark.parametrize("lat", [0.0, 25.7, 47.0])
-def test_missing_is_one_ground_km_from_a_sounding(lat):
+def test_missing_is_missing_m_ground_metres_from_a_sounding(lat):
     b, n = window(-79.3, lat, 3000, 300)                 # 20 m cells
     x, y = merc(-79.3, lat)
     rd = I.Readings([Point(x, y)])
     m = rd.missing(b, n)
     X, Y = centres(b, n)
     ground = np.hypot(X - x, Y - y) * np.cos(np.radians(I._lat(Y)))
-    assert not m[ground < I.MISSING_M - 40].any()      # within 1 km (less a cell or two): readings are there
+    assert not m[ground < I.MISSING_M - 40].any()      # within MISSING_M (less a cell or two): readings are there
     assert m[ground > I.MISSING_M + 40].all()          # beyond: missing
-    assert abs((1 - m.mean()) - math.pi / 36) < 0.01      # a 1 km disc in a 6 km square
+    assert abs((1 - m.mean()) - math.pi * I.MISSING_M ** 2 / 6000 ** 2) < 0.01   # a MISSING_M disc in a 6 km square
 
 
 def test_missing_counts_contours_and_readings_outside_the_window():
     b, n = window(-79.3, 25.7, 2000, 200)
     x0, y0, x1, y1 = b
-    # a contour 500 m beyond the window's east edge still covers the cells within 1 km of it
-    k = 500 / math.cos(math.radians(25.7))
+    # a contour half of MISSING_M beyond the window's east edge still covers the cells within MISSING_M of it
+    k = I.MISSING_M / 2 / math.cos(math.radians(25.7))
     rd = I.Readings([LineString([(x1 + k, y0 - 5000), (x1 + k, y1 + 5000)])])
     m = rd.missing(b, n)
-    assert not m[:, -20:].any() and m[:, :50].all()
+    inside = int((I.MISSING_M / 2 - 40) / 20)            # 20 m cells covered, less a cell or two
+    assert inside >= 3 and not m[:, -inside:].any() and m[:, :n // 2].all()
     assert I.Readings([]).missing(b, n).all()          # no readings at all: everything is missing
 
 
 def test_rule_keeps_published_figures_and_band_limits():
-    """Property test on random windows: an inferred depth never appears where a reading is within 1 km, never inside
+    """Property test on random windows: an inferred depth never appears where a reading is within MISSING_M, never inside
     chart coverage outside a depth area, never outside its band's DRVAL1-DRVAL2; cells without SDB stay empty."""
     rng = np.random.default_rng(49)
     for _ in range(25):
@@ -102,7 +103,7 @@ def test_depthconf_masks_satellite_candidates_near_a_sounding(monkeypatch):
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     rd = I.Readings([Point(cx, cy)])
     m = rd.missing((x0, y0, x1, y1), W.TILE)
-    assert not m.all() and not m[96:160, 96:160].any()   # a tile is about 2.2 km: the centre is all within 1 km
+    assert not m.all() and not m[118:138, 118:138].any()  # a tile is about 2.2 km: its central 170 m are within 250 m
     sv = np.full((256, 256), 60, np.uint8)
     import geopandas as gpd
     wide = gpd.GeoDataFrame({"lo": [1], "hi": [55]}, geometry=[box(x0 - 50, y0 - 50, x1 + 50, y1 + 50)], crs=3857)
@@ -129,7 +130,7 @@ def test_clamp_never_wraps_on_deep_bands():
 
 
 def test_sdb_rule_apply_on_a_block():
-    """sdb.layers.InferredRule.apply (what the display layers are traced from): nothing within 1 km of a sounding;
+    """sdb.layers.InferredRule.apply (what the display layers are traced from): nothing within MISSING_M of a sounding;
     inside chart coverage only in a depth area, held to its limits; outside coverage the model's own depth."""
     import geopandas as gpd
     from gisnav.sdb import layers as L

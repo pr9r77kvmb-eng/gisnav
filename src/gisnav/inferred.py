@@ -3,7 +3,7 @@
     python -m gisnav.inferred report --region bahamas|south-florida    # out/inferred/<region>-extent.json
 
 Owner: "only in places where depth readings are missing, not just sparse, we should give our best inference contours
-and measures". Missing (owner question A, default): no published sounding (SOUNDG), depth contour (DEPCNT) or dredged
+and measures". Missing (owner question A; 250 m, owner 2026-12-04): no published sounding (SOUNDG), depth contour (DEPCNT) or dredged
 area (DRGARE, a published depth too) within MISSING_M of the place, counting every chart the pack carries
 (marine-full.gpkg: bands 3-5). Inside a charted depth area an inferred depth stays within the area's limits
 (CLAUDE.md, published depths win: `clamp_to_bands`); inside chart coverage with no depth area (land, unsurveyed) none
@@ -18,7 +18,7 @@ would show them"):
 
 The mask is a raster on the caller's grid (EPSG:3857 bounds, n x n cells, row 0 north): readings are burnt into a grid
 padded by MISSING_M and a Euclidean distance transform gives each cell centre its distance to the nearest reading,
-scaled to ground metres by cos(latitude) row by row. Error: about one cell (17-20 m at the SDB grids) on a 1 km rule.
+scaled to ground metres by cos(latitude) row by row. Error: about one cell (17-20 m at the SDB grids) on a 250 m rule.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ import numpy as np
 
 from . import paths
 
-MISSING_M = 1000.0                    # owner question A default: no published reading within 1 km
+MISSING_M = 250.0                     # owner, 2026-12-04 (0049 A): no published reading within 250 m
 BBOX_PAD_DEG = 0.02                   # readings this far outside the region still count (about 2 km)
 READING_LAYERS = ("soundg", "depcnt", "drgare")
 OUT = paths.REPO / "out" / "inferred"
@@ -223,7 +223,7 @@ def sdb_cover(bounds, n, ny):
 
 
 def report(region_id: str, cell_m: float = 100.0, log=print, sdb: bool | None = None) -> dict:
-    """Area (km2) where inferred depths may appear under owner question A (no published reading within 1 km) and
+    """Area (km2) where inferred depths may appear under owner question A (no published reading within 250 m) and
     under the current extent (no band 3+ chart coverage), on a grid of about cell_m."""
     import pyogrio
     from .regions import get

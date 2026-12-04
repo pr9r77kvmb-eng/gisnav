@@ -24,7 +24,7 @@ viewer flags open satellite cells with estimate - SAT_FLAG_MARGIN_FT < D (thin m
 waterrouting.js). Grid band 3 (the 10th-percentile model) is kept only as the routable mask: pixels outside the
 model's training range, seen by one scene, or in a tile that failed the 0032 routing gate stay unrouted.
 Where SDB is drawn and routed (decision 0049, owner direction 2026-12-03, question A default; gisnav.inferred): only
-where published readings are missing, i.e. no charted sounding, depth contour or dredged area within 1 km; inside ENC
+where published readings are missing, i.e. no charted sounding, depth contour or dredged area within 250 m; inside ENC
 coverage (band 3 and finer) only in a charted depth area, every depth held within that area's DRVAL1-DRVAL2. The
 display layers are inferred features (sdb.style: gisnav:inferred, orange, shown under "Include inferred features");
 the routing merge uses the same mask whether or not the switch is on (question B default). Before 0049 every layer
@@ -505,7 +505,7 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print, rule: In
                                 "251 > 25 m, 255 no coverage; catzoc 1-6",
                     "routing_rule": f"0050: estimate - {SAT_OPEN_MARGIN_FT:g} ft",
                     "sdb": f"cells without chart coverage filled from Sentinel-2 derived depths (decision 0032) where "
-                           f"no published sounding, contour or dredged area lies within 1 km (decision 0049), "
+                           f"no published sounding, contour or dredged area lies within 250 m (decision 0049), "
                            f"the displayed estimate less {SAT_OPEN_MARGIN_FT:g} ft in dm rounded down (decision 0050; flagged in "
                            f"the viewer under {SAT_FLAG_MARGIN_FT:g} ft below the keel), at most {ROUTE_CAP_FT} ft; "
                            f"plane-1 code {CONF_SDB}"})

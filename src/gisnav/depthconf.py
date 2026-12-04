@@ -21,7 +21,7 @@ confidence, and inside a charted band stays within that band's limits):
   candidates, best first: the owner's depth (curated/bahamas-owner-observations.geojson channels and coral-head
   areas with a minimum depth; caution channels and shifting shoals give none), then an accepted satellite-derived
   routing depth (sdb rasters with verdict pass / near: the displayed estimate less 1.0 ft, decision 0050) only
-  where published readings are missing (gisnav.inferred: no charted sounding, contour or dredged area within 1 km; owner direction
+  where published readings are missing (gisnav.inferred: no charted sounding, contour or dredged area within 250 m; owner direction
   2026-12-03, questions A and B defaults: the router uses inferred depths exactly where the switch shows them).
   A fill never lowers a value, never leaves the band, never passes a charted sounding or hazard, and never touches a
   cell outside a wide band: every published figure keeps its value (tests/test_depthconf.py).
