@@ -207,7 +207,9 @@ items:
     its routing gate (false-open <= 0.09 % at 1-3 ft): may it give routing-only depths (not drawn)? (b) where the
     routable mask (band 3) is off but the displayed estimate exists, route on the estimate less 2.0 ft, always
     flagged? (c) the Bimini - Chub Cay merge (3c7e28c, average of two lines): redo it as the AIS line moved only to
-    deeper points within 50 m?'
+    deeper points within 50 m? Also (owner, same day, screen recording): east Andros has the same unusable
+    satellite depth; the router should link the two points through the deepest sections and draw the too-shallow
+    parts red (handoff task 2b).'
   default: 'Default: (a) no until the owner says yes (it changes a pass/fail criterion); (b) yes, 2.0 ft, flagged;
     (c) yes, the later message wins. Nothing is pushed until the router work is done (owner).'
   status: null

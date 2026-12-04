@@ -59,6 +59,22 @@ point is available with 50M."
    - Acceptance: rerun the diagnosis (`python <scratch>/diag.py` was ad hoc; rewrite it as a test or a
      `depthconf cases` entry). Value-1 km on the Chub and Bimini lines should drop sharply, no published figure
      changes, and tests/test_depthconf.py passes.
+2b. East Andros: same problem, plus a red fallback. Owner, 2026-12-04, with a screen recording:
+   "the same router problem of unusable sat imagery depth is plaguing east Andros. The router should attempt to link
+   the two points through the deepest sections between them and highlight the sections of the route where depth is
+   too shallow in Red."
+   - The recording is at
+     `C:\Users\Pierre\.claude\uploads\de3a03f1-3f2d-48f2-ac33-27704f2c5236\784f403e-ScreenRecording_12-04-2026_10-16-46_1.mp4`.
+     It has not been watched yet: this machine had no ffmpeg, cv2 or av. Pull frames with a throwaway
+     `uv run --with imageio-ffmpeg` script in the scratchpad.
+   - Likely cause, to verify: the 0027 amendment 1 fallback (least-shallow route, pieces drawn red) only crosses
+     charted water (values 1..need-1). Satellite pixels outside the routable mask, and 17R* tiles without a raster,
+     are 255, so the fallback cannot cross them and the leg fails or detours.
+   - Fix: let the fallback cross those cells on their displayed estimate (band 1), or at a high cost where there is
+     no estimate but the imagery water mask says water. Draw every piece below the slider depth in red.
+   - Acceptance: a case on the owner's east Andros legs (inside the reef; owner line from the 0050 evaluation
+     `east-andros-inside-reef`) returns one connected route with red pieces where it is too shallow, and no route
+     crosses land.
 3. AIS default route:
    - (a) Router: in gisnav.channels, AIS lines (owner-channel with candidate_source "ais-2023", or a MarineCadastre
      source) get a stronger preference than other channels. Proposed: a new plane, or a distinct cost, so cells more
