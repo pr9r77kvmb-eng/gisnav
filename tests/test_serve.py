@@ -200,3 +200,13 @@ def test_sprites_from_svg_and_empty_fallback(tmp_path):
     for f in ("sprite.json", "sprite.png", "sprite@2x.json", "sprite@2x.png"):
         assert (tmp_path / "s" / f).stat().st_size > 0
     assert json.loads((tmp_path / "s" / "sprite@2x.json").read_text())["fixture-star"]["pixelRatio"] == 2
+
+
+def test_server_has_no_opentelemetry(packs):
+    """fastapi 0.165's native telemetry raised on every request with opentelemetry-api 1.46.0 (CI viewer job,
+    2026-12-04); the pack server turns it off."""
+    app = serve.create_app(packs_dir=packs)
+    tel = getattr(app, "_telemetry", None)
+    if tel is None:
+        pytest.skip("this fastapi has no native telemetry")
+    assert not (tel["tracing"] or tel["metrics"] or tel["logs"])

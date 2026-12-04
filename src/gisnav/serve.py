@@ -12,6 +12,7 @@ private address ranges. HTTPS with a mkcert certificate kept in data/certs/ (git
 from __future__ import annotations
 
 import hashlib
+import inspect
 import ipaddress
 import json
 import logging
@@ -261,8 +262,13 @@ def create_app(packs_dir: Path | None = None, viewer_dir: Path | None = None,
     ca = ca_cert or cert_dir() / "ca" / "rootCA.pem"
     viewer_files = {p.relative_to(vdir).as_posix(): p for p in vdir.rglob("*") if p.is_file()}
 
+    # No OpenTelemetry: a LAN pack server has nothing to report, and fastapi 0.165's native telemetry raised on every
+    # request with opentelemetry-api 1.46.0 (get_logger() TypeError; the CI viewer job, 2026-12-04). Older fastapi has
+    # no `telemetry` argument.
+    off = ({"telemetry": {"tracing": False, "metrics": False, "logs": False}}
+           if "telemetry" in inspect.signature(FastAPI).parameters else {})
     app = FastAPI(title="gisnav pack server", docs_url=None, redoc_url=None,
-                  openapi_url=None)
+                  openapi_url=None, **off)
     app.state.store = store
 
     @app.api_route("/packs", methods=["GET", "HEAD"])
