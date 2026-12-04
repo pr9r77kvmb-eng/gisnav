@@ -95,13 +95,15 @@ def test_channel_share_rises_where_there_are_channels(sf_cases):
 
 
 # Stored baseline (km, red km, hard-bottom km) of the three owner Bahamas cases at 4 ft, measured 2026-12-04 with this
-# checkout's router on the 0.1.18 rasters (depth-channels.pmtiles built 06:34 by the depthconf0118 .. bundle0118 job
-# chain: 0049 fill, 0050 satellite rule, owner coral heads, rt-calabash-cay at 4 ft), task rebaseline-bahamas-cases.
-# Replaces "before = main's router at e847255 on depth-bottom.pmtiles", which moved with the rasters (verify-0117).
+# checkout's router on the 0.1.21 rasters (depth-channels.pmtiles from the sdbgrid0122 .. channels0122 job chain:
+# decision 0051 satellite routing, GEBCO deep water, the owner-validated Little Bahama Bank tiles). Re-baselined as
+# after the 0.1.18 rebuild (owner accepted that default, item 10), same limits. Against the 0.1.18 numbers:
+# Sweetings - Moore's unchanged (47.275, 2.457, 0); Cat Cay - Bimini east 41.328 km with 32.191 km red -> 50.914 km
+# with none (hard 2.051 -> 1.847); Andros - Nicholl's 56.935 km, 1.247 red -> 55.929 km, none.
 BH_BASELINE = {
     "bh-sweetings-moores": (47.275, 2.457, 0.0),
-    "bh-cat-cay-bimini-east": (41.328, 32.191, 2.051),
-    "bh-andros-nicholls": (56.935, 1.247, 25.443),
+    "bh-cat-cay-bimini-east": (50.914, 0.0, 1.847),
+    "bh-andros-nicholls": (55.929, 0.0, 25.036),
 }
 
 
@@ -109,7 +111,7 @@ BH_BASELINE = {
 @bh
 @pytest.mark.parametrize("name", list(BH_BASELINE))
 def test_owner_bahamas_cases_unchanged(bh_cases, name):
-    """The routes stay those measured on the 0.1.18 rasters (BH_BASELINE, 2026-12-04): same length within 2 %, red and
+    """The routes stay those measured on the 0.1.21 rasters (BH_BASELINE, 2026-12-04): same length within 2 %, red and
     hard-bottom length within 0.1 km (Cat Cay - Bimini east: red within 0.5 km, as before). Cat Cay - Bimini east runs
     along the owner's accepted lines (decision 0048), which carry no coral cost since decision 0050 item 3; Andros -
     Nicholls follows the owner's reviewed line inside the reef over more mapped coral: its coral length is reported,
