@@ -804,7 +804,7 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
             assert ids[k:k + 3] == ["gisnav-track-casing", "gisnav-track-line", "gisnav-track-gap"], ids
             assert all(o < 900 for _, o in order[:k]) and all(o >= 900 for _, o in order[k + 3:]), order
         check_order()
-        page.select_option("#preset", "default")                            # a view change re-applies the layers
+        page.evaluate("window.gisnav.setImagery(false)")                     # a switch change re-applies the layers
         check_order()
         page.evaluate("window.gisnav.loadStyle()")                           # a style reload re-adds them
         page.wait_for_function("!!window.gisnav.map.getLayer('gisnav-track-line')")
@@ -891,13 +891,17 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
 
 
 def _with_presets(route):
-    """Serve the fixture style with gisnav:presets and gisnav:legend, as compose() writes them for real packs, and fx-lines
-    marked inferred (shipped hidden, with its own legend), as the satellite-depth layers are (0049)."""
+    """Serve the fixture style with gisnav:presets and gisnav:legend, as compose() writes them for real packs, fx-lines
+    marked inferred (shipped hidden, with its own legend), as the satellite-depth layers are (0049), and the background
+    in the Imagery group (order 0), so fx-areas (a fill above it) is a layer that covers the imagery."""
     import json as _json
     st = route.fetch().json()
-    st["metadata"]["gisnav:presets"] = [{"id": "chart", "name": "Chart", "groups": ["base", "areas", "points"]},
-                                        {"id": "lines", "name": "Lines only", "groups": ["base", "lines"]}]
+    st["metadata"]["gisnav:presets"] = [{"id": "boating", "name": "Boating", "groups": ["base", "areas", "Imagery"]},
+                                        {"id": "hiking", "name": "Hiking", "groups": ["base", "points", "lines"]},
+                                        {"id": "imagery", "name": "Imagery", "groups": ["Imagery"]}]
     for lyr in st["layers"]:
+        if lyr["id"] == "background":
+            lyr["metadata"]["gisnav:group"] = "Imagery"
         if lyr["id"] == "fx-areas":
             lyr["metadata"]["gisnav:legend"] = [{"label": "Shoal", "color": "#a0c8f0"},
                                                 {"label": "Deep", "color": "#ffffff"}]
@@ -908,10 +912,11 @@ def _with_presets(route):
     route.fulfill(body=_json.dumps(st), content_type="application/json")
 
 
-def test_presets_inferred_switch_legend_and_ownership_summary(packs, browser):
-    """O4 and 0049 item 6: the View menu is the presets and "Pack default" only (no Custom, no per-group toggles); the
-    choice persists. 0049 item 2: "Include inferred features" is off by default, shows the inferred layers of the
-    view's groups when on, is remembered. O3: the legends of the active view show; PAD-US codes read as words."""
+def test_one_view_two_switches_legend_and_ownership_summary(packs, browser):
+    """Owner, 2026-12-04: one view, the Boating and Hiking presets together; no view menu, no pack default, no channel
+    review button; the only switches are Imagery and "Include inferred features" (0049 item 2), both off by default and
+    remembered. With Imagery on, layers that would cover the photo (fills above it) are hidden. O3: legends of what is
+    drawn show; PAD-US codes read as words."""
     app = serve.create_app(packs_dir=packs)
     with Server(app) as srv:
         ctx = browser.new_context(viewport={"width": 1000, "height": 700})
@@ -920,41 +925,41 @@ def test_presets_inferred_switch_legend_and_ownership_summary(packs, browser):
         errors = watch_console(page)
         page.goto(srv.url + "/?sw=0")
         wait_ready(page)
-        opts = page.eval_on_selector_all("#preset option", "els => els.map(e => e.value)")
-        assert opts == ["default", "chart", "lines"], opts
-        assert page.input_value("#preset") == "default"
+        assert page.locator("#preset").count() == 0 and page.locator("#open-review").count() == 0
+        assert page.locator("#panel select").count() == 1                     # the pack picker only
+        assert page.locator("#imagery-row").is_visible() and not page.is_checked("#imagery")
         assert page.locator("#inferred-row").is_visible() and not page.is_checked("#inferred")
+        assert page.locator("#layers input, #layers button").count() == 0
+        vis = "(id) => window.gisnav.map.getLayoutProperty(id, 'visibility') || 'visible'"
         page.wait_for_timeout(300)
         by = rendered(page)
-        assert by.get("fx-areas") and by.get("fx-points") and not by.get("fx-lines"), by     # inferred: off by default
-        assert page.locator("#layers input, #layers button").count() == 0
-        page.select_option("#preset", "lines")
-        page.wait_for_timeout(400)
-        by = rendered(page)
-        assert not by.get("fx-lines") and not by.get("fx-areas") and not by.get("fx-points"), by
-        assert page.locator("#layers ul.legend").count() == 0                 # areas off, switch off: no legend
+        assert by.get("fx-areas") and by.get("fx-points") and not by.get("fx-lines"), by     # both presets' groups
+        assert page.evaluate(vis, "background") == "none"                                  # imagery off
+        legend = page.locator('#layers > li[data-group="areas"] ul.legend')
+        assert legend.inner_text().splitlines() == ["Shoal", "Deep"]
         page.check("#inferred")
         page.wait_for_timeout(400)
         assert rendered(page).get("fx-lines")
         assert page.locator('#layers > li[data-group="inferred"] ul.legend').inner_text() == "Inferred line"
-        page.select_option("#preset", "chart")
+        page.check("#imagery")
         page.wait_for_timeout(400)
         by = rendered(page)
-        assert by.get("fx-areas") and by.get("fx-points") and not by.get("fx-lines"), by     # lines not in the view
-        legend = page.locator('#layers > li[data-group="areas"] ul.legend')
-        assert legend.inner_text().splitlines() == ["Shoal", "Deep"]
-        assert page.locator('#layers > li[data-group="inferred"]').count() == 0
+        assert page.evaluate(vis, "background") == "visible"
+        assert by.get("fx-points") and by.get("fx-lines"), by
+        ids = page.evaluate("window.gisnav.map.getStyle().layers.map((l) => l.id)")
+        # the photo above the fill that would cover it, below the line, points and labels
+        assert ids.index("fx-areas") < ids.index("background") < ids.index("fx-lines") < ids.index("fx-points"), ids
         # Both persist across a reload.
         page.reload()
         wait_ready(page)
-        assert page.input_value("#preset") == "chart" and page.is_checked("#inferred")
-        page.select_option("#preset", "default")
-        page.wait_for_timeout(400)
-        by = rendered(page)
-        assert by.get("fx-areas") and by.get("fx-points") and by.get("fx-lines"), by
+        assert page.is_checked("#imagery") and page.is_checked("#inferred")
+        page.uncheck("#imagery")
         page.uncheck("#inferred")
         page.wait_for_timeout(400)
-        assert not rendered(page).get("fx-lines")
+        by = rendered(page)
+        ids = page.evaluate("window.gisnav.map.getStyle().layers.map((l) => l.id)")
+        assert ids.index("background") < ids.index("fx-areas"), ids                         # back to the pack's order
+        assert by.get("fx-areas") and by.get("fx-points") and not by.get("fx-lines"), by
         # PAD-US codes in words (owner item O3).
         rows = page.evaluate("""async () => (await import('./padus.js')).summary('protected', {name: 'Grand Teton National Park',
             owner: 'NPS', own_type: 'FED', manager: 'NPS', mang_type: 'FED', designation: 'NP',

@@ -1,7 +1,8 @@
 # Layer presets (owner item O4). Written into every composed style as metadata "gisnav:presets" so the web viewer
 # and the iOS app read the same list (docs/pack-format.md section 3). A preset turns ON exactly the groups listed
-# (those the pack has) and turns every other group OFF. The viewer offers only the presets and one "Include inferred
-# features" switch (decision 0049, owner 2026-12-03: "get rid of individual layer filtering"), so every drawn group
+# (those the pack has) and turns every other group OFF. Since 2026-12-04 (owner: one view) the web viewer has no view
+# menu: it draws Boating and Hiking together (ONE_VIEW_GROUPS in viewer/app.js, kept equal to these two lists by
+# tests/test_presets.py) with two switches, Imagery and "Include inferred features" (decision 0049). Every drawn group
 # must sit in at least one preset; tests/test_presets.py fails otherwise. Layers marked inferred (metadata
 # gisnav:inferred) follow the switch inside the presets that list their group. Retired groups (never drawn):
 # Bottom type (owner 2026-12-03, decision 0043) and Data quality (CATZOC) (0049 question D default); see

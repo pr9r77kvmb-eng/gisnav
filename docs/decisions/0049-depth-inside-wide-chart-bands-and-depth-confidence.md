@@ -311,3 +311,11 @@ the SDB 3 x 3 minimum stops at z9 block edges, as in the 0032 merge.
 
 ## Owner answers (2026-12-04, chat): "Accept all defaults"
 Questions A-E (and 2, 3, 6, 7 above) take their stated defaults. Status stays PROPOSED until the owner sets it.
+
+## Owner direction (2026-12-04, chat): one view
+"Remove the channel review button. Get rid of pack defaults. Just mesh perfectly the boating and hiking view so I have
+only 1 view. ... The only two toggles should be for imagery and inferred features." Built: no View menu and no "Pack
+default"; the viewer draws the Boating and Hiking groups together (the Ownership view's land-ownership shading is not
+in it); an Imagery switch puts the photo above fills and relief and below every line, figure, mark and label, so where
+the photo has no tiles the map under it still shows; the channel review button is gone (`?review=channels` still opens
+the review). Both switches are off by default and remembered per pack.

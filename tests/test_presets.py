@@ -101,3 +101,20 @@ def test_published_depths_read_better_and_are_never_hidden():
     terr = {l["id"]: l for f in G.load_fragments() if f["group"] == "terrain" for l in f["layers"]}
     assert terr["lake-depcnt-label"]["minzoom"] <= 10 and terr["lake-depcnt"]["paint"]["line-color"] == "#2f5680"
     assert not any(terr[k]["metadata"].get(G.INFERRED) for k in ("lake-depare", "lake-depcnt", "lake-depcnt-label"))
+
+
+def test_viewer_one_view_groups_match_boating_and_hiking():
+    """Owner, 2026-12-04: one view, Boating and Hiking together. app.js carries the union (Imagery excluded: it has
+    its own switch) so packs built with older preset lists draw the full view; it must equal presets.yaml."""
+    import json
+    import re
+    from pathlib import Path
+    import yaml
+    root = Path(__file__).resolve().parents[1]
+    js = (root / "src/gisnav/viewer/app.js").read_text(encoding="utf-8")
+    got = json.loads(re.search(r"const ONE_VIEW_GROUPS = new Set\((\[.*?\])\);", js).group(1))
+    want = []
+    for p in yaml.safe_load((root / "src/gisnav/config/presets.yaml").read_text(encoding="utf-8"))["presets"]:
+        if p["id"] in ("boating", "hiking"):
+            want += [g for g in p["groups"] if g != "Imagery" and g not in want]
+    assert got == want

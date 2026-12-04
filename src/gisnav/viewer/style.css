@@ -58,7 +58,7 @@ button { cursor: pointer; }
 #layers ul.legend li { display: flex; align-items: center; padding: 1px 0; gap: 6px; }
 label.switch { display: flex; align-items: center; gap: 8px; min-height: 34px; font-weight: 600; color: #9a3d00; }
 label.switch input { width: 22px; height: 22px; accent-color: #9a3d00; }
-#inferred-row[hidden], #inferred-row[hidden] + #inferred-note { display: none; }
+#imagery-row[hidden], #inferred-row[hidden], #inferred-row[hidden] + #inferred-note { display: none; }
 #layers .sw { display: inline-block; width: 14px; height: 10px; border: 1px solid rgba(0,0,0,.3); opacity: .75; flex: none; }
 .inspect table.summary td:first-child { font-weight: 600; }
 

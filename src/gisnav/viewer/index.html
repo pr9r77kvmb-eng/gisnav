@@ -34,9 +34,8 @@
     <label for="pack">Pack</label>
     <select id="pack"></select>
   </div>
-  <div class="row">
-    <label for="preset">View</label>
-    <select id="preset"><option value="default">Pack default</option></select>
+  <div class="row" id="imagery-row" hidden>
+    <label class="switch"><input id="imagery" type="checkbox"> Imagery</label>
   </div>
   <div class="row" id="inferred-row" hidden>
     <label class="switch"><input id="inferred" type="checkbox"> Include inferred features</label>
@@ -44,7 +43,6 @@
   <p class="small" id="inferred-note">Inferred depths draw in orange; a figure in the chart's own colour is published.</p>
   <div class="row btns">
     <button id="open-storage" type="button">Storage</button>
-    <button id="open-review" type="button" hidden title="Check and draw Bahamas channels">Channel review</button>
   </div>
   <div id="posinfo" class="small" aria-live="polite"></div>
   <h2 id="legend-h" hidden>Legend</h2>

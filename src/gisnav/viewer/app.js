@@ -29,10 +29,10 @@ const state = {
   palette: 'day',      // night mode removed from the viewer (owner, 2026-12-01)
   layers: [],          // [{id, order, group, display, idx, inferred}] in the pack's style order
   groups: [],          // group names, in the pack's order (top of the stack first)
-  groupOn: {},         // set by the active preset only: no per-group toggles (owner, 2026-12-03, decision 0049)
-  groupDefault: {},    // group -> on in the pack's own style
-  presets: [],         // style metadata gisnav:presets [{id, name, groups}]
-  preset: 'default',   // 'default' | a preset id | 'review' (set by the channel review only)
+  groupOn: {},         // set by the one view only: no per-group toggles (owner, 2026-12-03, decision 0049)
+  presets: [],         // style metadata gisnav:presets [{id, name, groups}]; only boating and hiking are read
+  imagery: false,      // "Imagery" switch (owner, 2026-12-04): off by default, remembered per pack
+  review: false,       // the channel review (?review=channels) sets its own groups until the next pack load
   inferred: false,     // "Include inferred features" (0049): off by default, remembered per pack
   legend: {},          // group -> [{label, color?}] from layer metadata gisnav:legend
   serverHere: false,   // this page is served by a gisnav pack server (GET ./packs works)
@@ -80,7 +80,8 @@ map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-window.gisnav = { map, state, store, packio, tracks, plan, tides, review, loadStyle: () => loadStyle() };
+window.gisnav = { map, state, store, packio, tracks, plan, tides, review, loadStyle: () => loadStyle(),
+                  setImagery: (on) => setImagery(on) };
 
 // Glyphs, sprites and other small pack files of an on-device pack: gisnavpack://<pack id>/<path>.
 maplibregl.addProtocol('gisnavpack', async (p) => {
@@ -235,7 +236,8 @@ async function loadPack(where, id, fit) {
   }
   state.groupOn = {};
   state.groups = [];
-  state.preset = pref('preset:' + id) || 'default';
+  state.imagery = pref('imagery:' + id) === 'true';
+  state.review = false;
   state.inferred = pref('inferred:' + id) === 'true';
   await loadStyle();
   if (fit) {
@@ -285,8 +287,7 @@ async function loadStyle() {
   map.setStyle(style, { diff: false });
   map.once('idle', () => { document.body.dataset.ready = '1'; status(''); });
   renderLayerList();
-  // Channel review (decision 0048): Bahamas candidates only; ?review=channels opens it once the pack is drawn.
-  $('open-review').hidden = !/bahamas/.test(state.packId || '');
+  // Channel review (decision 0048): no button since 2026-12-04 (owner); ?review=channels still opens it.
   if (params.get('review') === 'channels' && !review.active() && !reviewAutoOpened) {
     reviewAutoOpened = true;
     map.once('idle', () => openReview().catch((e) => status('Channel review: ' + e.message, 6000)));
@@ -299,16 +300,12 @@ function readLayers(style) {
     const md = l.metadata || {};
     return { id: l.id, idx, order: Number(md['gisnav:order'] ?? 500), group: md['gisnav:group'] || 'other',
              display: md['gisnav:display'] || 'standard', off: (l.layout || {}).visibility === 'none',
-             inferred: md[INFERRED] === true };
+             inferred: md[INFERRED] === true, type: l.type };
   });
   // Groups in the pack's order, top of the stack first. The user no longer reorders them (owner, 2026-12-03).
   const top = {};
   for (const l of state.layers) top[l.group] = Math.max(top[l.group] ?? -1, l.order);
   state.groups = Object.keys(top).sort((a, b) => top[b] - top[a]);
-  // A group is on in the pack default when one of its layers ships visible. Inferred layers ship hidden (the switch
-  // shows them), so they count as on here.
-  state.groupDefault = {};
-  for (const g of state.groups) state.groupDefault[g] = state.layers.some((l) => l.group === g && (!l.off || l.inferred));
   state.presets = ((style.metadata || {})['gisnav:presets'] || []).filter((p) => p && p.id && Array.isArray(p.groups));
   // gisnav:legend on a layer: swatches [{label, color}] or a text note; shown for the groups the active view draws.
   state.legend = {};
@@ -321,47 +318,51 @@ function readLayers(style) {
     if (md[INFERRED] === true) state.legendInferred.push(...items.map((it) => ({ ...it, group: md['gisnav:group'] || 'other' })));
     else (state.legend[md['gisnav:group'] || 'other'] ||= []).push(...items);
   }
-  // A saved view that no longer exists (old "Custom" choice, a preset the pack lost) falls back to the pack default.
-  if (state.preset === 'review') {
+  if (state.review) {
     for (const g of state.groups) if (!(g in state.groupOn)) state.groupOn[g] = false;
-  } else {
-    if (state.preset !== 'default' && !state.presets.some((p) => p.id === state.preset)) state.preset = 'default';
-    setGroups(state.preset);
-  }
-  renderPresets();
+  } else setGroups();
+  renderSwitches();
 }
 
-// Views (owner item O4; decision 0049 item 6): the presets defined once in the style metadata, plus "Pack default".
-// No per-group checkboxes or ordering: a preset turns on exactly its groups. One switch adds the inferred layers.
-function renderPresets() {
-  const sel = $('preset');
-  sel.innerHTML = '<option value="default">Pack default</option>' +
-    state.presets.map((p) => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`).join('') +
-    (state.preset === 'review' ? '<option value="review">Channel review</option>' : '');
-  sel.value = state.preset;
-  const any = state.layers.some((l) => l.inferred);
-  $('inferred-row').hidden = !any;
+// One view (owner, 2026-12-04: "mesh perfectly the boating and hiking view so I have only 1 view"; no pack default,
+// no view menu): the groups of the pack's Boating and Hiking presets together. Two switches: Imagery and "Include
+// inferred features" (0049). With Imagery on, the photo draws above every layer that would cover it (fills, relief
+// rasters, hillshade) and below every line, figure, mark and label; where it has no tiles (land beyond a lakes-only
+// mosaic) the relief and fills under it still show.
+const ONE_VIEW = ['boating', 'hiking'];
+// The same union from src/gisnav/config/presets.yaml (tests/test_presets.py keeps it equal), so packs built with older
+// preset lists draw the full view too.
+const ONE_VIEW_GROUPS = new Set(["base", "inland", "Depths", "Satellite depths", "Lake depths", "Topobathy relief", "Chart land", "Regulated areas", "Routes", "Channels", "Cables and pipelines", "Bridges", "Hazards", "Lights", "Aids to navigation", "inland-hazards", "inland-bridges", "inland-structures", "inland-access", "inland-gauges", "inland-zones", "labels", "Chart labels", "Overscale", "land cover", "Relief", "Slope angle", "Contours", "boundaries", "roads", "trails", "points of interest", "campsites"]);
+const IMAGERY = 'Imagery';
+const COVERS = new Set(['fill', 'raster', 'hillshade', 'color-relief', 'fill-extrusion', 'background']);
+function renderSwitches() {
+  $('imagery-row').hidden = !state.groups.includes(IMAGERY);
+  $('imagery').checked = state.imagery;
+  $('inferred-row').hidden = !state.layers.some((l) => l.inferred);
   $('inferred').checked = state.inferred;
 }
-function setGroups(id) {
-  const p = state.presets.find((x) => x.id === id);
-  for (const g of state.groups) state.groupOn[g] = p ? p.groups.includes(g) : state.groupDefault[g];
+function setGroups() {
+  const ps = state.presets.filter((p) => ONE_VIEW.includes(p.id));
+  // a pack without presets (test fixtures): every group
+  const on = ps.length ? new Set([...ONE_VIEW_GROUPS, ...ps.flatMap((p) => p.groups)]) : new Set(state.groups);
+  for (const g of state.groups) state.groupOn[g] = g === IMAGERY ? state.imagery : on.has(g);
 }
-function applyPreset(id) {
-  if (id === 'review') return;
-  setGroups(id);
-  state.preset = id;
-  pref('preset:' + state.packId, id);
-  renderPresets();
+function refresh() {
+  renderSwitches();
   applyToMap();
   renderLayerList();
+}
+function setImagery(on) {
+  state.imagery = !!on;
+  pref('imagery:' + state.packId, String(state.imagery));
+  if (state.review) state.groupOn[IMAGERY] = state.imagery;
+  else setGroups();
+  refresh();
 }
 function setInferred(on) {
   state.inferred = !!on;
   pref('inferred:' + state.packId, String(state.inferred));
-  $('inferred').checked = state.inferred;
-  applyToMap();
-  renderLayerList();
+  refresh();
 }
 
 function layerVisible(l) {
@@ -370,8 +371,18 @@ function layerVisible(l) {
 }
 
 function sortedLayers() {
-  // Band (gisnav:order) first, then the pack's order.
-  return [...state.layers].sort((a, b) => a.order - b.order || a.idx - b.idx);
+  // Band (gisnav:order) first, then the pack's order. With Imagery on: covering layers, then the photo, then the rest.
+  const tier = (l) => !state.groupOn[IMAGERY] ? 0 : l.group === IMAGERY ? 1 : COVERS.has(l.type) ? 0 : 2;
+  return [...state.layers].sort((a, b) => tier(a) - tier(b) || a.order - b.order || a.idx - b.idx);
+}
+let drawnOrder = '';
+function restack() {
+  // Put the map's pack layers in sortedLayers() order (only when it changed: the Imagery switch).
+  const ids = sortedLayers().map((l) => l.id).filter((id) => map.getLayer(id));
+  const key = ids.join('|');
+  if (key === drawnOrder) return;
+  for (const id of ids) map.moveLayer(id);
+  drawnOrder = key;
 }
 
 function arrange(style) {
@@ -381,6 +392,7 @@ function arrange(style) {
     sl.layout = { ...(sl.layout || {}), visibility: layerVisible(l) ? 'visible' : 'none' };
     return sl;
   });
+  drawnOrder = style.layers.map((l) => l.id).join('|');
 }
 
 function applyToMap() {
@@ -388,6 +400,7 @@ function applyToMap() {
   for (const l of state.layers) {
     if (map.getLayer(l.id)) map.setLayoutProperty(l.id, 'visibility', layerVisible(l) ? 'visible' : 'none');
   }
+  restack();
   tracks.raise();
   plan.raise();
 }
@@ -1151,7 +1164,7 @@ $('pack').addEventListener('change', (e) => {
   const [where, ...rest] = e.target.value.split(':');
   loadPack(where, rest.join(':'), true).catch((err) => status(err.message));
 });
-$('preset').addEventListener('change', (e) => applyPreset(e.target.value));
+$('imagery').addEventListener('change', (e) => setImagery(e.target.checked));
 $('inferred').addEventListener('change', (e) => setInferred(e.target.checked));
 
 // Route panel: one panel, two tabs. Map taps add route points only while the Plan tab is open.
@@ -1174,17 +1187,14 @@ $('route').addEventListener('click', () => { if (review.active()) review.close()
 // Channel review (decision 0048): imagery and depths underneath, the review sheet at the bottom.
 function showGroups(list) {
   for (const g of state.groups) state.groupOn[g] = list.includes(g);
-  state.preset = 'review';            // shown in the View menu, never saved: the next pack load restores the saved view
-  renderPresets();
-  applyToMap();
-  renderLayerList();
+  state.review = true;                // never saved: the next pack load restores the one view
+  refresh();
 }
 async function openReview() {
   openRoutes(false);
   if (narrow()) openMenu(false);
   await review.open({ map, status, download: tracks.download, showGroups });
 }
-$('open-review').addEventListener('click', () => openReview().catch((e) => status('Channel review: ' + e.message, 6000)));
 $('close-routes').addEventListener('click', () => openRoutes(false));
 $('tab-plan').addEventListener('click', () => routesTab('plan'));
 $('tab-tracks').addEventListener('click', () => routesTab('tracks'));
