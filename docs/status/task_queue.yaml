@@ -858,15 +858,16 @@ tasks:
   needs:
   - job:bundle0117:bahamas
   blocked_by_owner: []
-  status: pending
-  attempts: 1
+  status: failed
+  attempts: 2
   acceptance: python -c "import pathlib,sys; sys.exit(0 if pathlib.Path('out/verify-0117/report.md').exists()
     else 1)"
   max_minutes: 120
   max_budget_usd: 12
   branch: task/verify-bahamas-0117
-  session_id: 5c912619-de95-4e2c-a874-453e815627b9
-  cost_usd: 3.5223
+  session_id: 835298e7-a18c-4227-815e-cd0692292ef4
+  cost_usd: 5.4237
   permission_denials: []
-  last_result: 'test set failed rc 1: ...-cay-bimini-east] FAILED tests/test_waterroute_channel_cases.py::test_owner_bahamas_cases_unchanged[bh-andros-nicholls]
-    4 failed, 567 passed, 9 skipped, 68 deselected, 61 warnings in 200.36s (0:03:20)'
+  last_result: 'session reported ...cases_unchanged`). Decide on Calabash (default: add a depth to `rt-calabash-cay`
+    and rebuild from depthconf0117) and whether to re-baseline the three cases on the 0.1.17 numbers (default:
+    yes, same limits); details are in `out/verify-0117/report.md`.'

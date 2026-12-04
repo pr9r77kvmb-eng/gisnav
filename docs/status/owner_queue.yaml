@@ -157,3 +157,24 @@ items:
   evidence:
   - task/phase5-code
   card: null
+- id: 10
+  date: '2026-12-04'
+  text: 'runner: task verify-bahamas-0117 (Independent check of the rebuilt Bahamas 0.1.17 pack before
+    the owner releases it (0049 owner direction, 0050)) failed after 2 attempt(s): session reported ...cases_unchanged`).
+    Decide on Calabash (default: add a depth to `rt-calabash-cay` and rebuild from depthconf0117) and
+    whether to re-baseline the three cases on the 0.1.17 numbers (default: yes, same limits); details
+    are in `out/verify-0117/report.md`.. Branch task/verify-bahamas-0117 kept; resume: `claude --resume
+    835298e7-a18c-4227-815e-cd0692292ef4` in ../OFFLINE GIS NAV.worktrees/verify-bahamas-0117.'
+  default: 'Default: the task stays failed and its dependents wait; nothing merged.'
+  status: null
+  state: open
+  blocks:
+  - verify-bahamas-0117
+  reversible: 'yes'
+  options: []
+  latest_attempt: null
+  recommendation: read the branch and session, fix the cause or the brief, then set the task back to pending.
+  confidence: null
+  evidence:
+  - task/verify-bahamas-0117
+  card: null
