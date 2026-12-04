@@ -703,11 +703,16 @@ tasks:
   needs:
   - phase5-code
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 240
   max_budget_usd: 30
+  branch: task/phase5-pilot
+  session_id: c2ada248-7415-4e63-9295-9b91cf4aca2a
+  cost_usd: 14.0835
+  permission_denials: []
+  last_result: 'done: success, 1 turns'
 - id: inferred-features-switch
   title: Presets plus one "Include inferred features" switch (no per-group layer toggles); readable published
     depths; inferred depths in orange (0049 owner direction)
