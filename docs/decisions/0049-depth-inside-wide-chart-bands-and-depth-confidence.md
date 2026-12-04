@@ -22,6 +22,12 @@ Revised plan (replaces the confidence wash, colour schemes a/b/c and questions 1
 5. Land: no land layer is an inference today (searched the style fragments and pipeline); the switch is generic, so
    a future inferred land layer joins it by its metadata.
 
+6. Owner, same day: "we should also get rid of individual layer filtering. Just the presets and enhanced/inferred
+   features." The layer menu keeps the presets (Default, Boating, Hiking, Ownership, Imagery; src/gisnav/config/presets.yaml)
+   and the one inferred-features switch; the per-group checkboxes and up/down order buttons go, and the legends show
+   for the active preset. Four groups sit in no preset today and would become unreachable: Bottom type (on by default),
+   inland-zones (on by default), Slope angle (off), Data quality (CATZOC) (off). Owner question D.
+
 ### Owner questions on the revised plan (default taken if unanswered)
 A. "Missing": (default) no published sounding or depth contour within 1 km; or the current satellite-depth extent,
    wherever no harbour, approach or coastal chart (band 3+) exists. The build reports the area under both.
@@ -29,6 +35,8 @@ B. Router: (default) uses inferred depths exactly where the switch would show th
    with the route's orange casing over those legs; or never routes on inferred depths (charts and your own lines only).
 C. Your own observations (Bimini channel 20 ft, approach, coral heads 8-16 ft, the South Bimini caution cut): (default)
    stay always visible in Channels, as they are your measurements; or move under the switch.
+D. Groups in no preset: (default) Bottom type and inland-zones join Boating; Slope angle joins Hiking; Data quality
+   (CATZOC) leaves the menu (the orange inferred figures replace it). Or name another home for any of them.
 Questions 2, 3, 6 and 7 below keep their defaults unless the owner answers them.
 
 ## Context
