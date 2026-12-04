@@ -4,10 +4,12 @@ Checked on 2026-12-04 against `packs/bahamas` (manifest 0.1.17, created 2026-12-
 bundle in `packs/_dist` was not read. Scripts and raw results are in this folder: `check*.py` and `check*.json`. Run
 them from the worktree root after `. scripts/env.sh` with PYTHONPATH set to src.
 
-**Release recommendation for the owner: release 0.1.17.** All five checks pass. No published figure changed, East
-Andros stays inside the reef at 3 and 4 ft, the viewer works at phone size with no console errors, and the pack is
-1.51 GB. Three wording nits and one observation about the north Bimini coral heads are listed below. None of them
-blocks the release.
+**Release recommendation for the owner: hold 0.1.17 until you decide on Calabash Cay (item 6). At 4 ft its route
+goes back through the coral-head field you reported on 2026-12-03 (decision 0044).** Checks 1-5 pass. No published
+figure changed, East Andros stays inside the reef at 3 and 4 ft, the viewer works at phone size with no console
+errors, and the pack is 1.51 GB. Item 6 was found on the retry, when the runner's test set failed. The same test set
+also fails three Bahamas regression cases whose baseline moved with the rebuild. That blocks every merge on main
+until it is settled (last section).
 
 | # | Check | Result |
 |---|---|---|
@@ -16,6 +18,7 @@ blocks the release.
 | 3 | Bench routes on the built raster | **PASS** (1 route shorter by more than 20 %, as intended; 4 cases cross flagged water) |
 | 4 | Viewer on the built pack, phone size | **PASS** |
 | 5 | Manifest, attribution, sizes | **PASS** |
+| 6 | Owner's Calabash Cay case (0044), added on the retry | **FAIL**: 3.98 km against at most 2.64 km, 239 m across mapped coral |
 
 ## 1. No published figure changed: PASS
 
@@ -177,3 +180,67 @@ Script: `check5_manifest.py`.
    The owner's 8 ft minimum clears a 4 ft keel. The owner may want to look at the screenshot.
 4. **The 0.1.16 raster comparison could not be made** (overwritten, and `_dist` is off limits). The before numbers
    come from decision 0050's recorded tables.
+
+## 6. Owner's Calabash Cay case (decision 0044): FAIL
+
+Script: `check6_calabash.py`, `check6.json`. Found on the retry: `tests/test_waterroute_bottom_cases.py::
+test_calabash_cay_routes_over_the_sand_flat` fails on the rebuilt raster. Calabash Cay is the owner's case from
+2026-12-03 (decision 0044): at 4 ft the route ran 3.10 km through the coral-head field. With 0044 it ran over the sand
+flat, within 15 % of the owner's traced line (2.29 km, so at most 2.64 km) and across no Coral/Algae polygon.
+
+At 4 ft, end points (-77.9122, 24.9181) to (-77.90174, 24.89973):
+
+| Raster | km | Red km | Flagged km | Hard km | Across Coral/Algae polygons |
+|---|---|---|---|---|---|
+| Pack `routing/depth.pmtiles` (0.1.17) | 3.98 | 0 | 0.95 | 0.55 | 239 m |
+| data/work `depth-bottom.pmtiles` (what the test reads) | 4.09 | 0 | 1.11 | 0.45 | 218 m |
+| 0050 evaluation raster | 3.98 | 0 | 0.95 | 0.55 | 239 m |
+
+- **Cause: the 0050 satellite rule, not the build.** The pack and the 0050 evaluation give the same route. Along the
+  owner's traced line every cell is satellite water (code 7) at 0.9-1.2 m (median 1.2 m). That is estimate − 1 ft, and
+  65 of the 113 samples (every 20 m) are under the 1.3 m a 4 ft keel needs. So the sand flat is now closed at 4 ft.
+  The route winds round the dark patches, which are the coral heads, and the satellite reads them deeper. On the
+  imagery the sand reads shallower than the coral heads.
+- The owner's accepted channel `rt-calabash-cay` (curated/bahamas-channels-owner.geojson) has no `depth_ft`, so the
+  0049/0050 owner lift does not raise it.
+- 0050's bench did not include this case, and the pack test only reads `data/work/.../depth-bottom.pmtiles`, which
+  the chain rebuilt. That is why this was not seen before the build.
+- Screenshot: `shot-calabash-built-4ft.png`. The pack's own route, Imagery preset, zigzags through the coral heads
+  instead of crossing the light sand.
+- Not a code bug (the 0050 rule as specified), so nothing in src/ was changed. **Owner choice. Recommended default:
+  give `rt-calabash-cay` its depth on the review page, which you know from running it (the 0050 question 4
+  mechanism). Then rerun depthconf0117 .. bundle0117.** Other options: release as is, or a smaller margin under owner
+  channels.
+
+## Per-commit test set fails on the rebuilt rasters (found on the retry, 2026-12-04)
+
+The runner's per-commit set (`pytest -m "not slow"`) fails on main's data since the 0.1.17 chain rebuilt
+`data/work/bahamas/waterroute/`. This branch changes nothing outside `out/verify-0117/`, so main fails the same way:
+every task's merge is blocked until this is settled.
+
+`tests/test_waterroute_channel_cases.py::test_owner_bahamas_cases_unchanged` compares, at 4 ft, the current router on
+`depth-channels.pmtiles` ("after") with main's router at `e847255` on `depth-bottom.pmtiles` ("before"). Its
+docstring calls "before" the 0044 routes, but the chain rebuilt `depth-bottom.pmtiles` too (00:49 on 2026-12-04, with
+the 0049 fill, the 0050 satellite rule and the owner's coral heads), so both sides moved:
+
+| Case | Before km / red / hard | After km / red / hard | Bound broken |
+|---|---|---|---|
+| bh-sweetings-moores | 47.98 / 2.31 / 0 | 47.28 / 2.46 / 0 | red +0.15 km (limit +0.1) |
+| bh-cat-cay-bimini-east | 38.66 / 31.63 / 1.34 | 41.33 / 32.19 / 2.05 | km +6.9 % (limit 2 %); red +0.56 (limit +0.5); hard +0.72 (limit +0.1) |
+| bh-andros-nicholls | 58.55 / 0.93 / 4.10 | 56.94 / 1.25 / 25.44 | red +0.32 km (limit +0.1); hard not bounded |
+
+- Against the 0.1.16 shipping numbers recorded in 0050 item 6, Sweetings–Moores (red 2.67 -> 2.46) and
+  Andros–Nicholls (60.15 km / 2.13 red -> 56.94 / 1.25) are better. Cat Cay–Bimini is longer (38.90 -> 41.33 km), has
+  less red (33.09 -> 32.19) and crosses 2.05 km of hard bottom (0 before).
+- Cat Cay–Bimini is the one real finding: on the same depth data the old router finds a route that is shorter, less
+  red and over less coral. The new route follows the owner's accepted channel lines (channel km 19.1 -> 28.9), which
+  carry no coral cost (0050 item 3, owner question 2 default) and cross the 0-18 ft band that stays unfilled (DRVAL1
+  0 ft) where there is no satellite estimate. This is the designed behaviour, not a code bug, so nothing in src/ or
+  tests/ was changed.
+- The bounds were not loosened: they are pass/fail criteria, and a verifier widening the gate that caught a change
+  is the wrong way round. Owner item: re-baseline the three cases on the 0.1.17 rasters (recommended default: replace
+  "before = old router on depth-bottom" with the 0.1.17 numbers above as stored values, same tolerances), or keep
+  the test and treat Cat Cay–Bimini as a defect to fix through question 2 ("only your own lines" carry no coral cost).
+
+The fourth failure in the set is Calabash Cay (item 6). Look at `shot-bh-cat-cay-bimini-east-built-4ft.png` and
+`shot-calabash-built-4ft.png`, and answer 0050 question 2, before releasing.

@@ -1,0 +1,108 @@
+{
+ "owner_km": 2.2931552017971795,
+ "limit_km": 2.637128482066756,
+ "pack": {
+  "hard-off": {
+   "found": true,
+   "km": 3.645,
+   "red_km": 0,
+   "hard_km": 1.23,
+   "thin_km": 0.504,
+   "coral_polygon_m": 397.0
+  },
+  "default": {
+   "found": true,
+   "km": 3.979,
+   "red_km": 0,
+   "hard_km": 0.551,
+   "thin_km": 0.949,
+   "coral_polygon_m": 239.2
+  },
+  "owner_line": {
+   "samples": 113,
+   "nodata": 0,
+   "depth_dm_min": 9,
+   "depth_dm_median": 12.0,
+   "under_4ft_need": 65,
+   "codes": {
+    "7": 113
+   },
+   "hard_samples": 6
+  }
+ },
+ "work-bottom": {
+  "hard-off": {
+   "found": true,
+   "km": 3.652,
+   "red_km": 0,
+   "hard_km": 1.411,
+   "thin_km": 0.474,
+   "coral_polygon_m": 499.3
+  },
+  "default": {
+   "found": true,
+   "km": 4.092,
+   "red_km": 0,
+   "hard_km": 0.452,
+   "thin_km": 1.106,
+   "coral_polygon_m": 218.0
+  },
+  "owner_line": {
+   "samples": 113,
+   "nodata": 0,
+   "depth_dm_min": 9,
+   "depth_dm_median": 12.0,
+   "under_4ft_need": 65,
+   "codes": {
+    "7": 113
+   },
+   "hard_samples": 6
+  }
+ },
+ "eval-0050": {
+  "hard-off": {
+   "found": true,
+   "km": 3.645,
+   "red_km": 0,
+   "hard_km": 1.23,
+   "thin_km": 0.504,
+   "coral_polygon_m": 397.0
+  },
+  "default": {
+   "found": true,
+   "km": 3.979,
+   "red_km": 0,
+   "hard_km": 0.551,
+   "thin_km": 0.949,
+   "coral_polygon_m": 239.2
+  },
+  "owner_line": {
+   "samples": 113,
+   "nodata": 0,
+   "depth_dm_min": 9,
+   "depth_dm_median": 12.0,
+   "under_4ft_need": 65,
+   "codes": {
+    "7": 113
+   },
+   "hard_samples": 6
+  }
+ },
+ "need_4ft": 13,
+ "shot": {
+  "calabash": {
+   "stats": "2.16 nm (4.00 km) \u00b7 2 points \u00b7 shoalest 4 ft",
+   "note": "0.51 nm (0.95 km) with under 1.5 ft below a 4 ft keel by the satellite estimate (yellow dashes; routed up to 1 ft). 2.15 nm (3.98 km) over inferred satellite depths (orange; no charted reading within 1 km). 0.30 nm (0.55 km) over coral or rock charted 17 ft or less (Allen Coral Atlas).",
+   "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Satellite depths (orange casing) are used with at least 1 ft below the keel by the estimate; yellow dashes: under 1.5 ft. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+   "legs": [
+    {
+     "dist_m": 4000.4260353340624,
+     "shallow_m": 0,
+     "hard_m": 550.6155147171132,
+     "ms": 130
+    }
+   ],
+   "errors": []
+  }
+ }
+}
