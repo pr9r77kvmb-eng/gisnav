@@ -150,3 +150,76 @@ jobs:
     where: windows
     cmd: 'python -c "from gisnav import fetch; fetch.fetch(\"https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip\", \"osm-land-polygons\", region=\"salish-cascades\", timeout=7200)"'
     note: OSM land polygons (osmcoastline, ODbL) 932.0 MB; the salish-cascades land mask (0040 D2 - the 0023 coastline rings cannot close the mainland)
+
+  # Bahamas 0.1.17 with the owner's channel review, 0049 owner direction (inferred features) and 0050 (satellite
+  # estimate routing, owner lift). Order from 0049/0050 job lists; release is the owner's (0014). Queued 2026-12-03 23:30.
+  - id: sdblayers0117:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav.sdb layers
+    held: true
+    note: rule-A satellite display layers (0049 owner direction), about 1 h
+
+  - id: sdbrouting0117:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav.sdb routing
+    held: true
+    needs: [sdblayers0117:bahamas]
+    note: depth-merged with 0050 values (estimate - 1.0 ft), about 15 min
+
+  - id: depthconf0117:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav.depthconf routing --region bahamas
+    held: true
+    needs: [sdbrouting0117:bahamas]
+    note: wide-band fill and owner lift (east Andros)
+
+  - id: bottom0117:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav.bottom build && python -m gisnav.bottom routing
+    held: true
+    needs: [depthconf0117:bahamas]
+    note: owner coral heads in the layer; hard-bottom plane on the filled raster
+
+  - id: channels0117:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav.channels build --region bahamas && python -m gisnav.channels routing --region bahamas
+    held: true
+    needs: [bottom0117:bahamas]
+    note: owner channel review (a4ef41e) and observations; channel plane 4
+
+  - id: pack0117:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav build --region bahamas --layers assemble
+    env: {GISNAV_OPTIONAL_LAYERS: "imagery-s2,imagery-noaa,imagery-noaa-detail,imagery-orbview3,imagery-composite"}
+    held: true
+    needs: [channels0117:bahamas]
+    note: 0.1.16 -> 0.1.17
+
+  - id: bundle0117:bahamas
+    kind: shell
+    where: windows
+    cmd: python -m gisnav bundle --region bahamas
+    held: true
+    needs: [pack0117:bahamas]
+
+  - id: pack0125:south-florida
+    kind: shell
+    where: windows
+    cmd: python -m gisnav build --region south-florida --layers assemble
+    env: {GISNAV_OPTIONAL_LAYERS: "imagery-shallow,imagery-shallow-s2"}
+    held: true
+    needs: [bundle0117:bahamas]
+    note: styles only (readable depths, presets); 0.1.24 -> 0.1.25
+
+  - id: bundle0125:south-florida
+    kind: shell
+    where: windows
+    cmd: python -m gisnav bundle --region south-florida
+    held: true
+    needs: [pack0125:south-florida]
