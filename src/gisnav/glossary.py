@@ -119,6 +119,8 @@ def _entry(e: dict, layers: dict, icons: dict) -> list[dict]:
             out.append(o)
         return out
     label = e["label"]
+    if e.get("compass"):                                  # drawn by the viewer (compass.js roseSvg), as on the map
+        return [{"label": label, "kind": "compass"}]
     if "icon" in e or "icons" in e:
         return [{"label": label, "kind": "icon", "icons": [use(n) for n in e.get("icons", [e.get("icon")])]}]
     if "pattern" in e:

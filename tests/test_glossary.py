@@ -48,7 +48,7 @@ def test_glossary_entries_are_complete():
     for s in g["sections"]:
         assert s["entries"], s["title"]
         for e in s["entries"]:
-            assert e["label"].strip() and e["kind"] in ("fill", "line", "icon", "text"), e
+            assert e["label"].strip() and e["kind"] in ("fill", "line", "icon", "text", "compass"), e
             if e["kind"] in ("line", "text"):
                 assert re.fullmatch(r"#[0-9a-fA-F]{3,8}", e["color"]), e
             for n in e.get("icons", []) + ([e["pattern"]] if e.get("pattern") else []):

@@ -11,6 +11,7 @@ import * as plan from './plan.js';
 import * as tides from './tides.js';
 import * as review from './review.js';
 import * as depthinfo from './depthinfo.js';
+import * as compass from './compass.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -685,6 +686,7 @@ function glossarySample(e, icons) {
     return `<svg class="gl-ln" viewBox="0 0 44 18" width="44" height="18" aria-hidden="true">${casing}` +
       `<line x1="3" y1="9" x2="41" y2="9" stroke="${esc(e.color)}" stroke-width="${w}"${dash} opacity="${e.opacity ?? 1}"/></svg>`;
   }
+  if (e.kind === 'compass') return compass.roseSvg(40);
   if (e.kind === 'text') {
     const halo = e.halo ? `;text-shadow:0 0 2px ${esc(e.halo)},0 0 2px ${esc(e.halo)}` : '';
     return `<span class="gl-tx" style="color:${esc(e.color)}${halo}">${esc(e.sample)}</span>`;
@@ -1228,6 +1230,10 @@ $('tab-tracks').addEventListener('click', () => routesTab('tracks'));
 // (MapLibre zooms from touch events, which this leaves alone).
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault());
 $('gps').addEventListener('click', () => (pos.on ? stopGps() : startGps()));
+// Compass rose (owner, 2026-12-04): phone heading on a north-up rose; the variation at the GPS fix, else the map centre.
+const rose = compass.attach($('compass'), () => own.fix || { lat: map.getCenter().lat, lon: map.getCenter().lng });
+$('compass').addEventListener('click', () => rose.toggle().then((msg) => { if (msg) status(msg, 6000); }));
+window.gisnav.compass = compass;
 $('centre').addEventListener('click', () => {
   if (own.fix) map.easeTo({ center: [own.fix.lon, own.fix.lat], zoom: Math.max(map.getZoom(), 13) });
   else status(pos.on ? 'No position yet.' : 'Turn GPS on first.', 3000);

@@ -13,9 +13,16 @@
 # colour or dash must appear in that layer's paint (the generator checks), so the page cannot drift from the map.
 # Directives: {depth_bands: true} (config/depth_bands.yaml), {legend: <layer id>} (that layer's gisnav:legend).
 # covers: [<layer id>, ...] on an entry says it stands for those layers' gisnav:legend in other words.
-# Entries without `layer` (Your routes and tracks) are drawn by the viewer itself (plan.js, tracks.js).
+# Entries without `layer` (Your routes and tracks) are drawn by the viewer itself (plan.js, tracks.js); compass: true
+# is the compass rose (compass.js roseSvg).
 
 sections:
+  - title: Compass
+    entries:
+      - {label: "Compass rose (the round button under Route). Red N is north: the map always stays north-up. The blue
+           needle shows where the top of the phone points, and the number under it is the phone's heading in
+           degrees magnetic (°M). Tap the rose to turn it on or off; it works offline.", compass: true}
+
   - title: Depths
     entries:
       - {depth_bands: true}
@@ -40,6 +47,7 @@ sections:
       - {label: "Channel gate", line: {layer: channels-gate}}
       - {label: "Owner-reviewed channel", line: {layer: channels-owner}}
       - {label: "Owner-reviewed channel, use caution", line: {layer: channels-owner-caution}}
+      - {label: "Offshore passage (magnetic course each way)", line: {layer: channels-passage}}
       - {label: "Fairway", line: {layer: marine-fairwy}}
       - {label: "Deep-water route centreline", line: {layer: marine-dwrtcl}}
       - {label: "Navigation line", line: {layer: marine-navlne}}

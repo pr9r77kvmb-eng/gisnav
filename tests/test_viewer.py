@@ -956,7 +956,9 @@ def test_one_view_two_switches_legend_and_ownership_summary(packs, browser):
         box = page.locator("#glossary").bounding_box()
         assert box["x"] == 0 and box["y"] == 0 and box["width"] == 1000 and box["height"] == 700   # full screen
         heads = page.locator("#glossary h3").all_inner_texts()
-        assert heads[0] == "Depths" and "Buoys" in heads and "Land ownership" in heads, heads
+        assert heads[:2] == ["Compass", "Depths"] and "Buoys" in heads and "Land ownership" in heads, heads
+        first = page.locator("#glossary li").first                    # the compass rose leads the page (owner)
+        assert first.locator("svg.rose .n").text_content() == "N" and "Red N is north" in first.inner_text()
         assert page.locator("#glossary li").count() > 150
         assert page.evaluate("""[...document.querySelectorAll('#glossary img')].every((i) => i.complete && i.naturalWidth > 0)""")
         page.click("#close-glossary")
@@ -1349,3 +1351,40 @@ def test_tracks_record_tide_samples_and_gpx(browser, tmp_path):
         assert out == {"datum": "MLLW", "samples": [], "outside": True}
         assert not errors, errors
         ctx.close()
+
+
+def test_compass_rose_north_up(packs, browser):
+    """Owner, 2026-12-04: a compass rose on the map; the map stays north-up, the needle shows where the phone points.
+    iOS path (permission tap, webkitCompassHeading) and Android path (deviceorientationabsolute); the needle is true
+    (WMM2025 variation at the map centre), the number magnetic."""
+    app = serve.create_app(packs_dir=packs)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_init_script("window.__asked = 0; if (window.DeviceOrientationEvent) "
+                            "DeviceOrientationEvent.requestPermission = async () => { window.__asked++; return 'granted'; };")
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0")
+        wait_ready(page)
+        rose, route = page.locator("#compass").bounding_box(), page.locator("#route").bounding_box()
+        assert rose["y"] >= route["y"] + route["height"]                       # under Route, not over it
+        assert page.get_attribute("#compass", "aria-pressed") == "false"
+        page.evaluate("window.gisnav.map.jumpTo({center: [-80.2, 25.8], zoom: 9})")   # Miami: variation 7.4 W
+        page.click("#compass")
+        page.wait_for_function("document.querySelector('#compass').getAttribute('aria-pressed') === 'true'")
+        assert page.evaluate("window.__asked") == 1                              # iOS asks from the tap
+        page.evaluate("""() => { for (let i = 0; i < 60; i++) { const e = new Event('deviceorientationabsolute');
+            Object.defineProperty(e, 'absolute', {value: true}); Object.defineProperty(e, 'alpha', {value: 249});
+            window.dispatchEvent(e); } }""")
+        page.wait_for_function("document.querySelector('#compass .hdg').textContent === '111°M'")
+        rot = page.get_attribute("#compass .needle", "transform")
+        assert abs(float(rot[7:-1]) - (111 - 7.4)) < 0.3, rot                   # true on the north-up map
+        assert "°T" in page.get_attribute("#compass", "title")
+        hf = "(a) => window.gisnav.compass.headingFrom(a[0], a[1])"
+        assert page.evaluate(hf, [{"webkitCompassHeading": 350}, 90]) == 80     # landscape: the screen's top
+        assert page.evaluate(hf, [{"alpha": 10}, 0]) is None                     # relative alpha: no heading
+        assert page.evaluate("window.gisnav.compass.declination(40, -100)") is None
+        page.click("#compass")
+        assert page.get_attribute("#compass", "aria-pressed") == "false"
+        assert page.locator("#compass .hdg").inner_text() == ""
+        assert not errors, errors
