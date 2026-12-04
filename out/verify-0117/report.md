@@ -265,3 +265,6 @@ owner lift).
   15 % bound only after a smaller detour.
 - **Release recommendation: Bahamas 0.1.18 can ship.** The three owner cases and the Calabash coral condition hold;
   only the Calabash length is 48 m over a test bound that the owner can widen.
+- **Owner ruling 2026-12-04:** Calabash bound +21 %, and the hard-off route passes when it stays inside the reef line
+  within the depth rule (0050). `test_calabash_cay_routes_over_the_sand_flat` passes on 0.1.18; fast set 571 passed.
+  **Bahamas 0.1.18 is clear to release** (release is the owner's, 0014).

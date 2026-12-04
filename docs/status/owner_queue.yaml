@@ -187,8 +187,8 @@ items:
     Branch task/rebaseline-bahamas-cases kept; resume: `claude --resume fb3add14-00b7-4f85-a185-494ab30381b0`
     in ../OFFLINE GIS NAV.worktrees/rebaseline-bahamas-cases.'
   default: 'Default: the task stays failed and its dependents wait; nothing merged.'
-  status: null
-  state: open
+  status: 'Owner 2026-12-04: Calabash length bound +15 % -> +21 %; the hard-off route passes inside the reef line within the depth rule (0050). Merged and pushed.'
+  state: closed
   blocks:
   - rebaseline-bahamas-cases
   reversible: 'yes'

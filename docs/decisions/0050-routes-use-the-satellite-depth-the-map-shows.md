@@ -201,3 +201,9 @@ estimate - 1.5 ft) take their defaults. The verify report's defaults too: rt-cal
 (4 ft, inferred from the owner's 0044 Calabash case routed at 4 ft; owner to correct on the review page), the
 0.1.17 chain reruns from depthconf, and the three Bahamas channel cases are re-baselined on the rebuilt numbers
 with the same tolerances (out/verify-0117/report.md).
+
+## Owner answers (2026-12-04, chat): Calabash Cay bounds
+"it is OK for routing to increase from +15% to +21%"; the route with hard bottom switched off "If the second failure
+is inside the reef line and fits the depth rule then it passes." On 0.1.18 at 4 ft: route 2.685 km (+17.1 % on the
+owner's 2.293 km line), 0 km shallow, 0 m across Coral/Algae; with hard bottom off 2.413 km, 0 km shallow, east edge
+31 m past the owner line's (test: within 100 m). `test_calabash_cay_routes_over_the_sand_flat` carries both.

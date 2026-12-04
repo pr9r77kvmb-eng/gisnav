@@ -51,15 +51,19 @@ def _coral_m(coords):
 @real
 def test_calabash_cay_routes_over_the_sand_flat():
     """Owner screenshots 2026-12-03 (min depth 4 ft): the route ran 3.10 km through the coral-head field (1.23 km red,
-    shoalest 1 ft). Now: over the sand flat, within 15 % of the owner's line, crossing no Coral/Algae polygon."""
+    shoalest 1 ft). Now: over the sand flat, within 21 % of the owner's line (owner, 2026-12-04: +15 % -> +21 %),
+    crossing no Coral/Algae polygon. The route with hard bottom switched off ran through the coral field before the
+    owner lift (0.1.17); since 0.1.18 it passes when it stays inside the reef line and fits the depth rule (owner,
+    2026-12-04): nothing shallower than the 4 ft draft, and no more than 100 m east (reef side) of the owner's line."""
     old, new = _legs(CALABASH, {"hard": False})[0], _legs(CALABASH, {})[0]
-    assert old["found"] and old["km"] == pytest.approx(3.10, abs=0.02) and old["shallow_km"] == pytest.approx(1.23, abs=0.02)
     owner = _km(CALABASH_OWNER)
     assert owner == pytest.approx(2.29, abs=0.02)
-    assert new["found"] and new["km"] <= 1.15 * owner
-    assert _coral_m(old["coords"]) > 50 and _coral_m(CALABASH_OWNER) > 50
+    assert old["found"] and old["shallow_km"] == 0
+    assert max(c[0] for c in old["coords"]) <= max(c[0] for c in CALABASH_OWNER) + 0.001   # ~100 m at 24.9 N
+    assert new["found"] and new["km"] <= 1.21 * owner and new["shallow_km"] == 0
+    assert _coral_m(CALABASH_OWNER) > 50
     assert _coral_m(new["coords"]) == 0               # a sand path exists, and the route keeps to it
-    assert new["hard_km"] < 0.02 < 1.0 < old["hard_km"]
+    assert new["hard_km"] < 0.02
 
 
 @pytest.mark.pack

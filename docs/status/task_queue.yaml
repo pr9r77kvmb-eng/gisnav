@@ -899,7 +899,7 @@ tasks:
   needs:
   - job:bundle0118:bahamas
   blocked_by_owner: []
-  status: failed
+  status: done
   attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 90
