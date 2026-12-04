@@ -854,7 +854,7 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
         li.first.wait_for()
         assert li.count() == 1
         txt = li.first.inner_text()
-        assert " nm" in txt and "min" in txt and "7 points" in txt, txt
+        assert " mi" in txt and "min" in txt and "7 points" in txt, txt        # a land pack (no sea routing): miles
         li.first.locator('[data-act="name"]').fill("Biscayne <test>")
         li.first.locator('[data-act="name"]').dispatch_event("change")
         page.wait_for_timeout(300)
@@ -1111,6 +1111,7 @@ def test_route_planner_follows_trails_and_matches_scipy(packs, browser, tmp_path
         page.wait_for_function("document.querySelector('#status').innerText.includes('Saved')")
         open_tracks(page)
         page.wait_for_function("document.querySelector('#tr-list').innerText.includes('planned route')")
+        assert re.search(r"planned route · \d+\.\d\d mi", page.locator("#tr-list").inner_text())   # a land route: miles
         page.click("#close-routes")
         # reload: the plan comes back when Route is opened again
         page.reload()
@@ -1219,6 +1220,11 @@ def test_route_planner_water_mode(browser, tmp_path):
         assert l1["shallow_m"] > 100 and any(p["kind"] == "shoal" for p in l1["pieces"]) and l1["shoalest_ft"] == 3
         assert "charted shallower than 4 ft" in page.locator("#pl-note").inner_text()
         assert " nm (" in page.locator("#pl-stats").inner_text()
+        page.click("#pl-save")                                               # a water route is listed in nautical miles
+        page.wait_for_function("document.querySelector('#status').innerText.includes('Saved')")
+        page.click("#tab-tracks")
+        page.wait_for_function("/planned route · \\d+\\.\\d\\d nm/.test(document.querySelector('#tr-list').innerText)")
+        page.click("#tab-plan")
         page.wait_for_function("document.querySelector('#pl-tide').textContent.length > 0")
         tide = page.locator("#pl-tide").inner_text()                         # 0027 item 5: tide now, first point
         assert tide.startswith("Tide now ") and "ft above MLLW" in tide and "Alpha Marina" in tide, tide
@@ -1453,6 +1459,7 @@ def test_velocity_tracker_rules(packs, browser):
             out.short = run([at(0, 0, 0), at(3, 30, 0)]);                         // under 5 s of positions
             out.fresh = run([at(0, 0, 0, { spd: 3, cog: 90 })], 15000);
             out.stale = run([at(0, 0, 0, { spd: 3, cog: 90 })], 15001);
+            out.text = [V.speedText(5.83, true), V.speedText(5.83, false)];
             return out; }""")
         g = r["gps"]
         # fixes 2..12 are in the last 10 s: ten at 3 m/s and one at 1 m/s
@@ -1463,14 +1470,16 @@ def test_velocity_tracker_rules(packs, browser):
         assert min(p["cog"], 360 - p["cog"]) < 0.1, p
         assert r["jitter"]["sog_kn"] == 0 and r["jitter"]["cog"] is None, r["jitter"]
         assert r["slow"]["cog"] is None and r["slow"]["sog_kn"] < 0.5, r["slow"]
+        assert r["text"] == ["5.8 kn", "6.7 mph"], r["text"]                 # sea pack; land pack
         assert r["short"] is None
         assert r["fresh"] is not None and r["stale"] is None
         assert not errors, errors
 
 
 def test_velocity_readout(packs, browser):
-    """Plain text at the top right on the Menu button's row: SOG in knots and COG in degrees magnetic while the GPS has
-    recent fixes; hidden with no GPS, on a stale fix and after GPS off (the GPS button is its only switch)."""
+    """Plain text at the top right on the Menu button's row: SOG (mph in a land pack, knots in a pack with sea routing)
+    and COG in degrees magnetic while the GPS has recent fixes; hidden with no GPS, on a stale fix and after GPS off (the
+    GPS button is its only switch)."""
     app = serve.create_app(packs_dir=packs)
     with Server(app) as srv:
         for width in (390, 1000):                                            # phone; desktop (Find at the top right)
@@ -1496,7 +1505,12 @@ def test_velocity_readout(packs, browser):
             assert page.is_visible("#velocity")
             d = page.evaluate("window.gisnav.compass.declination(25.53, -80.27)")
             text = page.locator("#velocity").inner_text()
-            assert text == "5.8 kn · COG %03d°M" % (round(90 - d) % 360), (text, d)
+            assert text == "6.7 mph · COG %03d°M" % (round(90 - d) % 360), (text, d)       # the fixture is a land pack
+            page.evaluate("window.gisnav.state.manifest.routing = { depth: {} }")           # a pack with sea routing
+            send([[0, 3, 90]])
+            assert page.locator("#velocity").inner_text() == "5.8 kn · COG %03d°M" % (round(90 - d) % 360)
+            page.evaluate("delete window.gisnav.state.manifest.routing")
+            send([[0, 3, 90]])
             v, m = page.locator("#velocity").bounding_box(), page.locator("#panel-toggle").bounding_box()
             assert abs((v["y"] + v["height"] / 2) - (m["y"] + m["height"] / 2)) <= 2, (v, m)   # the Menu row
             assert v["x"] + v["width"] >= width - 100 and v["x"] > m["x"] + m["width"], (v, m, width)
@@ -1506,7 +1520,7 @@ def test_velocity_readout(packs, browser):
                         or v["y"] + v["height"] <= o["y"] or o["y"] + o["height"] <= v["y"]), (other, v, o)
             page.evaluate("window.gisnav.vel.t.reset()")
             send([[0, 0.1, None]])                                           # drifting: a speed, no course
-            assert page.locator("#velocity").inner_text() == "0.2 kn · COG ---"
+            assert page.locator("#velocity").inner_text() == "0.2 mph · COG ---"
             send([[20, 3, 90]])                                              # an old fix (clock went back): stale
             assert not page.is_visible("#velocity")
             send([[0, 3, 90]])

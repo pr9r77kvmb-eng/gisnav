@@ -531,7 +531,7 @@ function showFix(f) {
   drawAcc();
   const bits = [`${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}`];
   if (f.acc) bits.push(`±${Math.round(f.acc)} m`);
-  if (f.sog != null) bits.push(`${f.sog.toFixed(1)} kn`);
+  if (f.sog != null) bits.push(velocity.speedText(f.sog, plan.hasWater()));
   if (f.cog != null) bits.push(`${Math.round(f.cog)}°`);
   $('posinfo').textContent = bits.join(' · ');
 }
@@ -1234,6 +1234,7 @@ window.gisnav.compass = compass;
 
 // Speed and course over ground (owner, 2026-12-04: "Add COG and the velocity feature"; "plain text in top right of
 // screen in line with menu button"; the GPS button is its switch): shown while the GPS has a recent fix, averaged (velocity.js); the course in degrees magnetic like the rose and the passages.
+// Speed in mph in a land pack, knots in a pack with sea routing (owner, 2026-12-04; velocity.speedText).
 function drawVelocity() {
   const v = pos.on ? vel.t.get() : null;
   vel.el.hidden = !v;
@@ -1242,7 +1243,7 @@ function drawVelocity() {
   const d = f ? compass.declination(f.lat, f.lon) : null;
   const cog = v.cog == null ? '---' : String(Math.round(d == null ? v.cog : ((v.cog - d) % 360 + 360) % 360) % 360)
     .padStart(3, '0') + (d == null ? '°T' : '°M');
-  vel.el.textContent = `${v.sog_kn.toFixed(1)} kn · COG ${cog}`;
+  vel.el.textContent = `${velocity.speedText(v.sog_kn, plan.hasWater())} · COG ${cog}`;
   vel.el.title = `Speed and course over ground, ${v.src === 'gps' ? 'GPS speed' : 'from positions'}, averaged`;
 }
 pos.listeners.add((f) => { vel.t.add(f); drawVelocity(); });
@@ -1277,7 +1278,7 @@ if ('serviceWorker' in navigator && window.isSecureContext && params.get('sw') !
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') quiet(); });
   window.addEventListener('online', quiet);
 }
-tracks.init({ map, pos, startGps, stopGps, status, $, tides: packTides, closeRoutes: () => openRoutes(false) }).catch((e) => status('Tracks: ' + e.message, 6000));
+tracks.init({ map, pos, startGps, stopGps, status, $, tides: packTides, water: plan.hasWater, closeRoutes: () => openRoutes(false) }).catch((e) => status('Tracks: ' + e.message, 6000));
 plan.init({ map, $, status, packText, packArchive, tides: packTides, manifest: () => state.manifest, saveRoute: tracks.saveRoute,
             download: tracks.download })
   .catch((e) => status('Route: ' + e.message, 6000));

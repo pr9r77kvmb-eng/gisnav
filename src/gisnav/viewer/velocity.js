@@ -41,6 +41,11 @@ function meanAngle(degs) {
 const ok = (v) => v != null && Number.isFinite(v) && v >= 0;
 
 // A tracker of recent fixes {lat, lon, t (ms), acc (m), spd (m/s) | null, cog (deg true) | null}.
+// Speed as text (owner, 2026-12-04: "Speed when over land should be mph"): miles per hour in a land pack, knots in a
+// pack with sea routing (the caller passes plan.hasWater()). The rules above stay in knots.
+export const MPH_PER_KN = 1.150779;
+export const speedText = (kn, water) => (water ? `${kn.toFixed(1)} kn` : `${(kn * MPH_PER_KN).toFixed(1)} mph`);
+
 export function tracker() {
   let fixes = [];
   return {

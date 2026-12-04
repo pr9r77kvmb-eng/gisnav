@@ -121,11 +121,18 @@ function tideLine(rec) {
 }
 
 // Distance and duration over the solid segments plus the straight chord across each gap (a lower bound for it).
+// Nautical miles for a track recorded, or a route planned, on water (rec.water: the pack had sea routing; for a route,
+// Water mode), statute miles on land. Records from before 2026-12-04 have no rec.water and follow the open pack.
+const seaPack = () => !!(ctx && ctx.water && ctx.water());
+function distText(rec) {
+  const water = rec.water != null ? rec.water : seaPack();
+  return water ? `${(rec.dist_m / 1852).toFixed(2)} nm` : `${(rec.dist_m / 1609.344).toFixed(2)} mi`;
+}
 function stats(rec) {
-  if (rec.kind === 'route') return `planned route · ${(rec.dist_m / 1609.344).toFixed(2)} mi`;
+  if (rec.kind === 'route') return `planned route · ${distText(rec)}`;
   const dur = rec.end && rec.start ? (rec.end - rec.start) / 1000 : 0;
   const h = Math.floor(dur / 3600), m = Math.floor((dur % 3600) / 60);
-  return `${(rec.dist_m / 1852).toFixed(2)} nm · ${h ? h + ' h ' : ''}${m} min`;
+  return `${distText(rec)} · ${h ? h + ' h ' : ''}${m} min`;
 }
 
 // ------------------------------------------------------------------------------------------------ logging
@@ -133,7 +140,7 @@ function stats(rec) {
 async function startTrack() {
   const now = Date.now();
   const used = new Set((await listTracks()).map((r) => r.color));
-  const rec = { name: defaultName(now), start: now, end: now, dist_m: 0, n: 0, visible: true,
+  const rec = { name: defaultName(now), start: now, end: now, dist_m: 0, n: 0, visible: true, water: seaPack(),
                 color: COLORS.find((c) => !used.has(c)) || COLORS[(await listTracks()).length % COLORS.length] };
   rec.id = await store.put('tracks', rec);
   T.active = rec; T.pts = []; T.last = null; T.jumps = 0;
@@ -207,11 +214,12 @@ export const tracking = () => !!T.active;
 
 // A planned route (plan.js) saved as a track: no times, so the points get 1 ms steps (never a gap) and the
 // list shows it like any other track (GPX, colour, rename, delete).
-export async function saveRoute(name, coords, distM) {
+export async function saveRoute(name, coords, distM, water = seaPack()) {
   const now = Date.now();
   const recs = await listTracks();
   const used = new Set(recs.map((r) => r.color));
   const rec = { name, start: now, end: now + coords.length, dist_m: distM, n: coords.length, visible: true, kind: 'route',
+                water: !!water,
                 color: COLORS.find((c) => !used.has(c)) || COLORS[recs.length % COLORS.length] };
   if (coords.length) addTide(rec, await tideTable(), { lon: coords[0][0], lat: coords[0][1], t: now });   // departure
   rec.id = await store.put('tracks', rec);

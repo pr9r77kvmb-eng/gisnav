@@ -521,7 +521,7 @@ export async function init(c) {
   $('pl-clear').addEventListener('click', clear);
   $('pl-save').addEventListener('click', async () => {
     const name = routeName();
-    await c.saveRoute(name, coords(), totals().dist_m);
+    await c.saveRoute(name, coords(), totals().dist_m, waterOn());
     c.status(`Saved "${name}" to Tracks.`, 4000);
   });
   $('pl-gpx').addEventListener('click', () => {
