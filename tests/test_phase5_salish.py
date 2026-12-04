@@ -97,9 +97,13 @@ def test_layers_synthetic_coast_and_border():
     land_frame = shapely.union_all([main, island]).intersection(frame)
     us = sbox(-123.0, 48.0, -122.8, 48.1)                 # border: latitude 48.1
     lake = Point(-122.95, 48.05).buffer(0.005)
+    edge_lake = sbox(-123.05, 48.12, -122.99, 48.13)       # crosses the west box edge; its own interior point is out
     sea_pond = Point(-122.85, 48.05).buffer(0.002)          # water polygon at sea: not inland water
-    L = landpolymask.layers(box, frame, land_frame, us, [lake, sea_pond], [], CRS)
-    assert L["inland_water"].area == pytest.approx(lake.area, rel=1e-3)
+    L = landpolymask.layers(box, frame, land_frame, us, [lake, edge_lake, sea_pond], [], CRS)
+    assert L["inland_water"].area == pytest.approx(lake.area + 0.01 * 0.01, rel=1e-3)
+    assert L["inland_water"].covers(Point(-122.995, 48.125))
+    # inland water on the US side is in marine_clip (NOAA charts Lake Washington); foreign lakes are not
+    assert L["marine_clip"].covers(Point(-122.95, 48.05)) and L["marine_clip"].covers(lake.buffer(-1e-6))
     assert L["land"].covers(Point(-122.95, 48.15)) and not L["land"].covers(Point(-122.95, 48.05))
     # US water and foreign water split at the line; neither covers land; together they are all salt water
     assert L["marine"].covers(Point(-122.85, 48.05)) and L["nochart"].covers(Point(-122.82, 48.15))
@@ -214,7 +218,8 @@ def test_cover_masks_fallback_only_where_tcc_has_no_data():
     evc = np.array([[veg.EVC_NODATA, veg.EVC_NODATA, 11, 150, 150]], np.int16)
     fb = np.array([[1, 0, 1, 1, 0]], bool)
     m = veg.cover_masks(evc, cc, c, fallback_wood=fb)
-    assert m["woodland"].tolist() == [[1, 0, 0, 0, 1]]           # never over TCC data or EVC water
+    # only where TCC has no data; there WorldCover decides alone (EVC is CONUS only, whatever it reads outside)
+    assert m["woodland"].tolist() == [[1, 0, 1, 0, 1]]
     assert not m["woodland_closed"][0, :3].any() and not m["shrubland"].any()
     assert (veg.cover_masks(evc, cc, c)["woodland"] == veg.cover_masks(evc, cc, c, None)["woodland"]).all()
 
@@ -276,3 +281,18 @@ def test_worldcover_reads_woodland_on_the_gulf_islands():
         x0, y1, w, h = veg.grid(bbox, 0)
         wood = veg.worldcover_wood(tiles, from_origin(x0, y1, veg.RES, veg.RES), (h, w))
         assert wood.mean() > 0.5, (lon, lat, wood.mean())
+
+
+def test_tiny_markers_are_per_bbox(tmp_path, monkeypatch):
+    """Pilot sub-boxes share the tiny- done markers: a marker counts only for the bbox it was written for."""
+    ran = []
+    step = pipeline.Step("mask.x", lambda ctx: ran.append(tuple(ctx.bbox)))
+    monkeypatch.setattr(paths, "DATA", tmp_path)
+    monkeypatch.setattr(pipeline, "load_steps", lambda groups: [step])
+    a, b = [0.0, 0.0, 1.0, 1.0], [1.0, 1.0, 2.0, 2.0]
+    for bb in (a, a, b, a):
+        pipeline.build(SC, "mask", tiny_bbox=bb)
+    assert ran == [tuple(a), tuple(b), tuple(a)]
+    pipeline.build(SC, "mask")                       # a full run keeps its own marker rule
+    pipeline.build(SC, "mask")
+    assert len(ran) == 4

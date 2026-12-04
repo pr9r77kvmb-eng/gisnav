@@ -9,7 +9,9 @@ come out as sea. OSM land polygons (osmdata.openstreetmap.de, closed world-wide 
   nochart      the box minus land, inland water and marine: foreign salt water, drawn as water without chart data
   seam         OSM tidal wetlands and 200 m either side of the coastline, on the whole box (both countries)
   land_clip    land + inland water + 200 m (both countries)
-  marine_clip  marine + 200 m, stopping at the boundary (nothing charted crosses into foreign water)
+  marine_clip  marine and US inland water + 200 m, stopping at the boundary (nothing charted crosses into foreign
+               water). Inland water is in it because OSM land polygons count lakes as land while NOAA charts some
+               of them (Lake Washington, Lake Union, the Ship Canal), as on Lake Tahoe; elsewhere it holds no chart.
 Land is read from a frame slightly larger than the box, so the box edge is never taken for a shore. Buffers and areas
 in rules.metric_crs. The border split is always made on the full region box (named points may lie outside a tiny
 bbox) and then cut to the bbox.
@@ -78,6 +80,7 @@ def extract_water_wetlands(pbfs: list[Path], bbox, work: Path) -> tuple[list, li
         stamp = d / "clip-bbox.txt"
         if not (clip.exists() and clip.stat().st_mtime >= pbf.stat().st_mtime and stamp.exists()
                 and stamp.read_text(encoding="utf-8") == b):
+            stamp.unlink(missing_ok=True)              # a failed extract must not leave the old stamp beside it
             subprocess.run(["osmium", "extract", "-b", b, "-s", "smart", "-S", "types=multipolygon",
                             "--overwrite", "-o", str(clip), str(pbf)], check=True)
             stamp.write_text(b, encoding="utf-8")
@@ -122,7 +125,13 @@ def layers(box, frame, land_frame, us, water: list, wet: list, crs: str, seam_m:
     tidal wetland polygons. Pure geometry (tests call it with synthetic shapes)."""
     coast_land = _polys(land_frame.intersection(box))
     shapely.prepare(coast_land)
-    inland = [g for g in water if coast_land.contains(g.representative_point())]
+    # a lake counts as inland water when the part of it inside the box has its interior point on land (a lake that
+    # crosses the box edge, e.g. Lake Chelan, has its own interior point outside the box)
+    inland = []
+    for g in water:
+        part = _polys(shapely.intersection(g, box))
+        if not part.is_empty and coast_land.contains(part.representative_point()):
+            inland.append(part)
     inland_u = _polys(_union(inland).intersection(coast_land))
     land = _polys(coast_land.difference(inland_u))
     us_box = _polys(us.intersection(box))
@@ -131,7 +140,7 @@ def layers(box, frame, land_frame, us, water: list, wet: list, crs: str, seam_m:
     shore = shapely.intersection(land_frame.boundary, box)       # the frame edges lie outside the box
     coast_band = buffer_m(shore, seam_m, crs=crs).intersection(box) if not shore.is_empty else shapely.Polygon()
     wet_u = _polys(_union(wet).intersection(box))
-    land_inner = buffer_m(land_frame, -seam_m, crs=crs)
+    land_inner = buffer_m(_polys(land_frame.difference(inland_u)), -seam_m, crs=crs)
     sea_frame = _polys(frame.difference(land_frame))
     land_clip = _polys(box.difference(buffer_m(sea_frame, -seam_m, crs=crs)))
     marine_clip = _polys(us_box.difference(land_inner))
@@ -158,7 +167,7 @@ def build_osm_land_polygons(ctx: Ctx) -> dict:
     lines = boundary_lines(bzip, region_box.buffer(LINE_FRAME_DEG, join_style="mitre").bounds, border["feat_types"])
     us, brep = us_side(region_box, lines, border["us_points"], border.get("not_us_points", {}))
     pbfs = state_files(ctx.region.id)
-    water, wet = extract_water_wetlands(pbfs, frame.bounds, ctx.work("mask"))
+    water, wet = extract_water_wetlands(pbfs, frame.bounds, ctx.work("mask") / ("tiny" if ctx.tiny_bbox else ""))
     L = layers(box, frame, land_frame, us, water, wet, crs)
     out = paths.mask_gpkg(ctx.region.id) if not ctx.tiny_bbox else ctx.work("mask") / "mask-tiny.gpkg"
     write_mask(out, {"land": [("osm_land_polygons", L["land"])], "inland_water": [("osm_water", L["inland_water"])],

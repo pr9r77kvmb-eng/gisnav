@@ -245,12 +245,13 @@ def cover_masks(evc: np.ndarray, cc: np.ndarray, c: dict | None = None,
     LANDFIRE EVC codes: 2xx = shrub lifeform with xx % cover; 11 open water; 12 snow/ice; 13-15 and 22-24
     developed (trees in built-up areas are left out, as on the quads). EVC no-data blocks shrubland only.
     fallback_wood (decision 0040 D6): woodland from another source (WorldCover), used only where the canopy raster
-    has no data (255); it never adds closed woodland or brush."""
+    has no data (255), whatever EVC reads there (EVC is CONUS only; WorldCover has its own water and built-up
+    classes); it never adds closed woodland or brush."""
     c = c or cfg()["classify"]
     water = np.isin(evc, c["no_veg_evc"])
     wood = ~water & ~np.isin(evc, c["no_woodland_evc"]) & (cc != 255) & (cc >= c["woodland_min_tcc"])
     if fallback_wood is not None:
-        wood = wood | (~water & (cc == 255) & fallback_wood)
+        wood = wood | ((cc == 255) & fallback_wood)
     closed = wood & (cc != 255) & (cc >= c["closed_min_tcc"])     # no closed tone from the fallback (0040 D6)
     shrub = ~wood & (evc >= 200 + c["shrub_min_cover"]) & (evc < 300)
     return {"shrubland": shrub, "woodland": wood, "woodland_closed": closed}

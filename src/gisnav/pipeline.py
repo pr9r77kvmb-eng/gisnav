@@ -88,12 +88,16 @@ def build(region_id: str, layers: str = "all", force: bool = False, tiny_bbox: l
         if not step.applies(ctx.region):
             continue
         m = _marker(ctx, step)
-        if m.exists() and not force and not step.always:
+        # a tiny run's marker counts only for the same bbox (pilot sub-boxes share the tiny- markers)
+        same = not ctx.tiny_bbox or (m.exists() and json.loads(m.read_text()).get("bbox") == list(ctx.tiny_bbox))
+        if m.exists() and same and not force and not step.always:
             ctx.log(f"skip  {step.name} (done {json.loads(m.read_text())['finished']})")
             continue
         ctx.log(f"run   {step.name}")
         t0 = time.time()
         step.run(ctx)
-        m.write_text(json.dumps({"finished": dt.datetime.now().isoformat(timespec="seconds"),
-                                 "seconds": round(time.time() - t0, 1)}))
+        rec = {"finished": dt.datetime.now().isoformat(timespec="seconds"), "seconds": round(time.time() - t0, 1)}
+        if ctx.tiny_bbox:
+            rec["bbox"] = list(ctx.tiny_bbox)
+        m.write_text(json.dumps(rec))
         ctx.log(f"done  {step.name} in {time.time() - t0:.1f}s")

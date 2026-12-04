@@ -217,10 +217,12 @@ The D2-D8 code and the regions.yaml keys are in. Nothing was built; the pilot bu
 | Mask `osm-land-polygons` | gisnav/landpolymask.py; mask.py dispatch | land read from a frame 0.02 deg past the box, so the box edge is never a shore; stats `mask: osm-land-polygons` (pilot step 0 asserts it) |
 | Border | landpolymask.us_side; rules.border | the box cut by the boundary lines (FEAT_TYPE Maritime Boundary and Land Boundary) into faces; US side = the faces holding the named US points; fails if Sidney is on it |
 | `nochart` | mask layer; coast.py chart mode; coast.json | its own coast source-layer `nochart` (not a `water` class as D2 says): style layers marked `gisnav:only-with-source-layer` are left out of packs without it, so the other packs' styles do not change. Fill #e3edf6 plus the inland hatch at 0.45, legend "Canadian water: no chart data (hatched). Blank is not deep." Water classes are `marine` and `inland` |
-| Clips by rules | Region.coastal_mask; terrain land_clip; land merge | SF and every rules.mask region |
+| Clips by rules | Region.coastal_mask; terrain land_clip; land merge | SF and every rules.mask region; slope now takes the land_clip mask too (None, so unchanged, for land-only packs) |
+| marine_clip and lakes | landpolymask.layers | **reading of D2:** marine_clip = (marine + US inland water) + 200 m, cut at the line. OSM land polygons count lakes as land, but NOAA charts Lake Washington, Lake Union and the Ship Canal; "marine + 200 m" alone would cut those charts out. Elsewhere it holds no chart. The mask layer `marine` stays salt water. Owner may overrule |
+| Edge lakes | landpolymask.layers | a lake is inland water when the part of it inside the box has its interior point on land (Lake Chelan crosses the east edge) |
 | BC extract | land.yaml `base_urls`; land/osm.extract_url | canada/british-columbia/british-columbia-261127.osm.pbf; inland.yaml lists both extracts |
 | Marine, tides, routing | marine/tides/waterroute REGIONS; rules marine_clip, marine_tile_exclude | ENC cells by bbox (no marine_cells) |
-| Vegetation | vegetation.yaml `nwi_states`, `worldcover`, `mangrove_regions`; vegetation/build.py | WorldCover only where TCC reads 255; never the closed tone; built-up: a cell with a class-50 share >= 0.2 is never woodland (NLCD developed starts at 20 % impervious; unverified as an analogue). E2FO/E2SS are mangrove in south-florida only |
+| Vegetation | vegetation.yaml `nwi_states`, `worldcover`, `mangrove_regions`; vegetation/build.py | WorldCover only where TCC reads 255, whatever LANDFIRE EVC returns outside CONUS (unread there); never the closed tone; built-up: a cell with a class-50 share >= 0.2 is never woodland (NLCD developed starts at 20 % impervious; unverified as an analogue). E2FO/E2SS are mangrove in south-florida only |
 | Attribution | rules.attribution coast, marine, vegetation | |
 
 Checked against the downloaded files (2026-12-03, read only):
@@ -233,9 +235,18 @@ Checked against the downloaded files (2026-12-03, read only):
 - Gating and composed day styles of the five other packs are identical to main (04dc201); test fixture
   tests/fixtures/phase5-gating-pinned.json. No built wetlands layer outside south-florida holds mangrove.
 
+Red-team review of the code (2026-12-03, fresh subagent): six findings. Fixed: charted lakes cut out of
+marine_clip, edge lakes counted as land, slope not clipped, the fallback depending on EVC outside CONUS, the osmium
+clip stamp; tiny runs' done-markers now hold their bbox (pipeline.py).
+
 Open for the pilot:
+- Tiny runs of different sub-boxes: markers are now per bbox, but some steps keep their own tiny caches (e.g.
+  land/tiny/osm-land.osm.pbf is reused if present). Clear data/work/salish-cascades/*/tiny* between sub-boxes.
+- Does the LANDFIRE EVC export answer for windows over Canada (no data, not an error)? hoh-pilot is US only; the
+  full vegetation run is the first to ask.
 - The coast layer draws land tan (#efe4c4), as in Bahamas, over the whole box, under the land and terrain layers.
-  The other mountain packs show paper. Look at it in the screenshots.
+  The other mountain packs show paper. Its shoreline line also strokes the box's S, E and N edges and every lake
+  outline. Look at both in the screenshots.
 - The 3DEP Canada check (D5), the IBC line check (D2), criterion 2.
 
 ## Pass criteria (provisional; fixed after the pilot, before the run that counts)

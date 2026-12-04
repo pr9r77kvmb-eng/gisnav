@@ -203,7 +203,7 @@ def step_slope(ctx) -> None:
     t0 = time.time()
     zmax = cfg["maxzoom"]
     base = {"fmt": cfg["encoding"], "palette": pal, "bands": [{"lo": b["lo"], "hi": b["hi"]} for b in bands]}
-    jobs = _jobs(ctx, "slope", zmax, base)
+    jobs = _jobs(ctx, "slope", zmax, base, land_clip(ctx, 3857))   # None (no clip) for land-only regions
     tiles, strips = tiling.run_jobs(jobs, keep_extra=True)
     g = zoom_grid(data_bbox(ctx), zmax)
     arr = np.zeros((g.height, g.width), np.uint8)
