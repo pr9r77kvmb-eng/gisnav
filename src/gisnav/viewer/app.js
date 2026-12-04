@@ -497,8 +497,8 @@ const own = (() => {
 const pos = { on: false, watch: null, listeners: new Set() };
 window.gisnav.pos = pos;
 // speed and course over ground (velocity.js); drawn by drawVelocity as plain text at the top right, on the Menu
-// button's row; the SOG/COG switch in the Menu shows or hides it (kept across visits, on by default)
-const vel = { t: velocity.tracker(), el: document.createElement('div'), show: pref('velocity') !== 'off' };
+// button's row; the GPS button turns it on and off (owner, 2026-12-04: no separate switch)
+const vel = { t: velocity.tracker(), el: document.createElement('div') };
 vel.el.id = 'velocity';
 vel.el.hidden = true;
 vel.el.setAttribute('aria-live', 'off');
@@ -1233,10 +1233,9 @@ map.addControl({ onAdd: () => { const w = document.createElement('div'); w.class
 window.gisnav.compass = compass;
 
 // Speed and course over ground (owner, 2026-12-04: "Add COG and the velocity feature"; "plain text in top right of
-// screen in line with menu button", with a switch beside Imagery and inferred features): shown while the switch is on
-// and the GPS has a recent fix, averaged (velocity.js); the course in degrees magnetic like the rose and the passages.
+// screen in line with menu button"; the GPS button is its switch): shown while the GPS has a recent fix, averaged (velocity.js); the course in degrees magnetic like the rose and the passages.
 function drawVelocity() {
-  const v = pos.on && vel.show ? vel.t.get() : null;
+  const v = pos.on ? vel.t.get() : null;
   vel.el.hidden = !v;
   if (!v) { vel.el.textContent = ''; return; }
   const f = own.fix;
@@ -1247,9 +1246,6 @@ function drawVelocity() {
   vel.el.title = `Speed and course over ground, ${v.src === 'gps' ? 'GPS speed' : 'from positions'}, averaged`;
 }
 pos.listeners.add((f) => { vel.t.add(f); drawVelocity(); });
-$('show-velocity').checked = vel.show;
-$('show-velocity').addEventListener('change', (e) => { vel.show = e.target.checked; pref('velocity', vel.show ? 'on' : 'off');
-  drawVelocity(); });
 setInterval(drawVelocity, 5000);                 // hide a stale readout (no fix for 15 s)
 window.gisnav.velocity = velocity;
 window.gisnav.vel = vel;

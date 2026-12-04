@@ -187,7 +187,7 @@ def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
         assert by.get("fx-areas") and by.get("fx-points") and by.get("fx-lines") and by.get("fx-labels"), by
         # Groups from gisnav:group; no per-group checkboxes or order buttons (0049 owner direction item 6).
         assert set(page.evaluate("window.gisnav.state.groups")) == {"base", "areas", "lines", "points"}
-        assert page.locator("#panel input[type=checkbox]:visible:not(#show-velocity)").count() == 0   # SOG/COG: not a group
+        assert page.locator("#panel input[type=checkbox]:visible").count() == 0
         assert page.locator("#layers button").count() == 0
         assert page.locator("#inferred-row").is_hidden()          # the fixture has no inferred layer
         SCREENSHOT.parent.mkdir(parents=True, exist_ok=True)
@@ -1457,8 +1457,7 @@ def test_velocity_tracker_rules(packs, browser):
 
 def test_velocity_readout(packs, browser):
     """Plain text at the top right on the Menu button's row: SOG in knots and COG in degrees magnetic while the GPS has
-    recent fixes; hidden with no GPS, on a stale fix, after GPS off and with the Menu's SOG/COG switch off (which sits
-    on the switches row and is remembered)."""
+    recent fixes; hidden with no GPS, on a stale fix and after GPS off (the GPS button is its only switch)."""
     app = serve.create_app(packs_dir=packs)
     with Server(app) as srv:
         for width in (390, 1000):                                            # phone; desktop (Find at the top right)
@@ -1499,32 +1498,9 @@ def test_velocity_readout(packs, browser):
             assert not page.is_visible("#velocity")
             send([[0, 3, 90]])
             assert page.is_visible("#velocity")
-            # The Menu switch, on the same phone row as Imagery and inferred features; off hides the readout, remembered.
             if not page.is_visible("#panel"):
                 page.click("#panel-toggle")
-            page.evaluate("document.getElementById('imagery-row').hidden = false; "
-                          "document.getElementById('inferred-row').hidden = false")
-            boxes = page.evaluate("""() => ['imagery-row', 'inferred-row', 'velocity-row'].map((id) => {
-                const r = document.getElementById(id).getBoundingClientRect();
-                return [Math.round(r.top), Math.round(r.width)]; })""")
-            if width < 601:                                                  # the 290 px desktop panel wraps them
-                assert len({t for t, _ in boxes}) == 1, (boxes, page.evaluate("innerWidth"))
-            assert page.is_checked("#show-velocity")                         # on by default
-            page.click("#show-velocity")
-            assert not page.is_visible("#velocity")
-            send([[0, 3, 90]])
-            assert not page.is_visible("#velocity")
-            page.reload()
-            wait_ready(page)
-            assert not page.is_checked("#show-velocity")
-            if not page.is_visible("#panel"):
-                page.click("#panel-toggle")
-            page.check("#show-velocity")
-            page.evaluate("window.gisnav.startGps()")
-            page.wait_for_function("window.gisnav.pos.watch != null")
-            page.evaluate("navigator.geolocation.clearWatch(window.gisnav.pos.watch)")
-            send([[0, 3, 90]])
-            assert page.is_visible("#velocity")
+            assert page.locator("#show-velocity").count() == 0                # no separate switch (owner)
             page.click("#gps")                                               # GPS off: gone
             assert page.get_attribute("#gps", "aria-pressed") == "false"
             assert not page.is_visible("#velocity")

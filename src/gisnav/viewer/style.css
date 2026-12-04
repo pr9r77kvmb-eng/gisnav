@@ -68,10 +68,7 @@ button { cursor: pointer; }
 label.switch { display: flex; align-items: center; gap: 8px; min-height: 34px; font-weight: 600; color: #9a3d00; }
 label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00; }
 /* Both switches on one row (owner, 2026-12-04), each taking the width it needs; they wrap only if the panel is narrower. */
-.row.switches { flex-wrap: wrap; gap: 6px 6px; justify-content: space-between; }
-/* three switches on one phone-width row (owner, 2026-12-04: SOG/COG beside Imagery and inferred features) */
-.row.switches > label.switch { gap: 5px; white-space: nowrap; }
-.row.switches > label.switch input { width: 20px; height: 20px; }
+.row.switches { flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; }
 /* Every menu row spans the panel's full inner width (owner, 2026-12-04: margins line up on each row): the top buttons
    share the row (wrapping on a narrow desktop panel, each line still edge to edge), the select fills the pack row and
    the switches sit at the two edges. */
@@ -80,7 +77,7 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 /* Last row (owner, 2026-12-04): Storage left of Symbols, the two the same width. */
 #lastrow button { flex: 1 1 0; min-width: 0; }
 .row.switches > label.switch { width: auto; flex: 0 1 auto; }
-#imagery-row[hidden], #inferred-row[hidden], #velocity-row[hidden], #inferred-note[hidden] { display: none; }
+#imagery-row[hidden], #inferred-row[hidden], #inferred-note[hidden] { display: none; }
 .inspect table.summary td:first-child { font-weight: 600; }
 
 #status {
