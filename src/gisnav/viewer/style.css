@@ -63,7 +63,8 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
    the switches sit at the two edges. */
 #toprow button { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
 #panel > .small { margin-left: 0; margin-right: 0; }
-#glossary-row button { flex: 1 1 auto; }
+/* Last row (owner, 2026-12-04): Storage left of Symbols, the two the same width. */
+#lastrow button { flex: 1 1 0; min-width: 0; }
 .row.switches > label.switch { width: auto; flex: 0 1 auto; }
 #imagery-row[hidden], #inferred-row[hidden], #inferred-note[hidden] { display: none; }
 .inspect table.summary td:first-child { font-weight: 600; }
