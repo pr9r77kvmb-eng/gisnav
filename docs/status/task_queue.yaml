@@ -577,11 +577,16 @@ tasks:
   grade: screening
   needs: []
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q tests/test_land.py
   max_minutes: 90
   max_budget_usd: 8
+  branch: task/item1-land-tiling
+  session_id: af453907-5f2b-4461-b562-8fd7002078c6
+  cost_usd: 0.9153
+  permission_denials: []
+  last_result: 'done: success, 1 turns'
 - id: item6-resare-dissolve
   title: 'Owner item 6: dissolve the Lake Tahoe RESARE across ENC cells'
   type: task
