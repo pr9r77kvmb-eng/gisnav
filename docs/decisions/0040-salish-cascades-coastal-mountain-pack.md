@@ -249,22 +249,48 @@ Open for the pilot:
   outline. Look at both in the screenshots.
 - The 3DEP Canada check (D5), the IBC line check (D2), criterion 2.
 
-## Pass criteria (provisional; fixed after the pilot, before the run that counts)
-Pilot first: the three sub-boxes with `--bbox`. Each bar below is a candidate. The pilot report states what is
-achievable, then the bars are fixed in an amendment here before the full build.
+## Pilot (2026-12-03, task phase5-pilot)
+The report is docs/phase5-pilot.md. It holds the numbers, the method of each measure and the size projection.
+- Step 0 built the full mask (`mask: osm-land-polygons`, asserted). The three sub-boxes were built with `--bbox`.
+- The pilot found and fixed three bugs, each with tests:
+  - tiny-run caches ignored the bbox (ENC cell list, land and inland OSM clips);
+  - a land-only sub-box of a marine region failed in marine.tiles;
+  - Canadian land had no relief.
+- **D5 resolved:** 3DEP has no data on Canadian land. NRCan MRDEM 30 m DTM (COG, OGL-Canada) now fills it:
+  - read only over land on the foreign side of the border, one window per part;
+  - cut to land, because MRDEM carries the sea surface;
+  - mosaicked under 3DEP;
+  - credited in the manifest and the terrain attribution;
+  - config/terrain.yaml `dem_fill`.
+- **D2 IBC check resolved:** the NOAA line is within 1.63 m of the IBC line (Census TIGER 2024, IBC-sourced) in the
+  water up to the treaty terminus (-124.727, 48.493). No IBC line exists west of the terminus. The NOAA line is
+  kept.
+- **D6 calibration passed:** F1 0.962, WorldCover area -5.4 %. V1 stands.
+- **D7 not settled by the pilot:** the projection is 1.19-2.02 GB without shallow coastal imagery. The imagery
+  (2,139 km2 of US water under 20 ft) would add about 270 MB, which straddles 2 GB. The full build measures the
+  pack without it first; shallow imagery goes in only if the measured pack plus about 270 MB is under 2 GB.
+- A red-team review of the pilot was taken in: docs/phase5-pilot.md, its last section.
+- **D8:** the land layer tiles without loss (100 % within 2 m). The 0030 MVT fix is not needed.
 
-| # | What | Candidate bar | Near miss |
-| --- | --- | --- | --- |
-| 1 | Land | all 15 must_contain points in `land`; land vs Census TIGER ALAND within +-5 % for San Juan (islands) and Kitsap and Whatcom (mainland) counties | 5-8 %: ship with a note; beyond: investigate. Any must_contain point outside land blocks |
-| 2 | Shore agreement (haro-pilot) | ENC COALNE of the finest band at each place (4 or 5) to the OSM coast: median <= 15 m, 95th percentile <= 50 m | median over 15 m: reconsider M1 for US shores |
-| 3 | Border | Friday Harbor, Point Roberts, Boundary Bay on the US side, Sidney not. NOAA line within 20 m of the IBC line, else use IBC. 0 marine features past the line. Screenshot: Haro Strait shows Canadian water as hatched water, not paper | none: any failure blocks |
-| 4 | Clips | at 2,000 random points in marine minus seam, and 500 in nochart: no contour, slope or opaque hillshade | none |
-| 5 | Hazards | the slow test_marine hazards and one-band tests pass for salish-cascades (100 % at z4-14) | none |
-| 6 | Vegetation | 0030 criteria 1-3 on one Olympic and one North Cascades HTMC line quad (recall >= 0.70, precision >= 0.75; fidelity >= 0.93; wetlands >= 99 %). WorldCover calibration on the San Juans fixed in D6 (F1 >= 0.80, area +-15 %). 0 mangrove polygons. vegetation.pmtiles <= 80 MB | as 0030; calibration fail: V2 |
-| 7 | Tiling | decoded-tile coverage of built fills >= 99.5 % (land, coast water, vegetation, marine areas), misses within 2 m | 99.0-99.5 % with a note |
-| 8 | Tides | the stored table equals a fresh CO-OPS request (a copy check, not accuracy). Hourly Catmull-Rom within 0.10 m of NOAA 6-minute values at Seattle 9447130, Friday Harbor 9449880 and one south Sound station (Olympia or Tacoma: largest range, shallow-water tides) | 0.10-0.15 m with a note; over 0.15 m: hi/lo + half-cosine for that station |
-| 9 | Routing | depth.pmtiles < 10 MB; 95 % of legs < 3 s; independent 3,000-point check, 0 cells deeper than the chart | as 0027 |
-| 10 | Size and look | pack <= 2 GB; largest tile < 500 KB; screenshots with 0 console errors | the D9 order |
+## Pass criteria (fixed after the pilot, 2026-12-03; they count for the full build)
+"Pilot" is what the pilot measured. A bar in **bold** differs from the candidate bar; the reason is in its row.
+The quad check uses the WA-calibrated detector (below).
+
+| # | What | Pilot | Bar for the full build | Near miss |
+| --- | --- | --- | --- | --- |
+| 1 | Land | measured on the full mask: San Juan -0.75 %, Kitsap -0.41 %, Whatcom +0.08 %; 15/15 must_contain on land | all 15 must_contain points in `land`; San Juan, Kitsap and Whatcom land within +-5 % of TIGER ALAND. Re-measured only if the mask is rebuilt | 5-8 %: ship with a note; beyond: investigate. Any must_contain point outside land blocks |
+| 2 | Shore agreement | haro: median 2.2 m, 95th percentile 11.9 m (687 km of band 4-5 COALNE) | ENC COALNE of the finest band (4 or 5) to the OSM coast, **on every US shore in the box**: median <= 15 m, 95th percentile <= 50 m | median over 15 m: reconsider M1 for US shores |
+| 3 | Border | named points right; NOAA to IBC max 1.63 m; 0 of 23,831 chart features past the line; hatched water in the screenshot | named points as stated; NOAA within 20 m of the IBC line **in the water up to the treaty terminus** (west of it no IBC line exists); 0 marine features **more than 1 m** past the line; Haro Strait screenshot shows hatched Canadian water | none: any failure blocks |
+| 4 | Clips | marine minus seam: 1 of 2,000 hillshade hits, 0.1 m from the land_clip edge; nochart: 5 of 500, 0.5-8.3 m from land | at 2,000 points in marine minus seam: no contour within 10 m, no slope pixel, no hillshade pixel **farther than 10 m from land_clip**. At 500 points in nochart: the same, **farther than 10 m from land**. This guards the MRDEM land cut: its sea surface would draw a halo. 10 m is about 1.5 pixels at z14 | none |
+| 5 | Hazards | not measured (needs the full build) | the slow test_marine hazards and one-band tests pass for salish-cascades (100 % at z4-14) | none |
+| 6 | Vegetation | Owl Mountain P 0.989, R 0.984; **Cascade Pass P 0.51, R 0.947 (fail)**; calibration F1 0.962, area -5.4 %; 0 mangrove; projected 15-50 MB | 0030 criteria 1-3 on Owl Mountain 1990 and Cascade Pass 1999 (recall >= 0.70, precision >= 0.75; fidelity >= 0.93; wetlands >= 99 %), with the **WA-calibrated detector**. It is quad_check.py's 9 x 9 window, >= 15 counted pixels and green-against-paper majority, with green g-b >= 22, g-r >= 3, g > 200 and paper r > 215, g > 215, b > 195, g-b < 15. Thresholds come from the scans' colour clusters; checked visually, not blind. Owl Mountain (98 % green) tests recall only. Calibration as D6. 0 mangrove polygons. vegetation.pmtiles <= 80 MB | as 0030. Cascade Pass is already beyond it and no TCC threshold passes (sweep 10-60 %), so 0030's remedy does not apply: owner question 6. It blocks the release (no shipping default), not the build |
+| 7 | Tiling | land: 100 % within 2 m | decoded-tile coverage of built fills >= 99.5 % (land, coast water, vegetation, marine areas), misses within 2 m | 99.0-99.5 % with a note |
+| 8 | Tides | not measured (the tiny table is one month) | as the candidate: the stored table equals a fresh CO-OPS request; hourly Catmull-Rom within 0.10 m of NOAA 6-minute values at Seattle 9447130, Friday Harbor 9449880 and Olympia or Tacoma | 0.10-0.15 m with a note; over 0.15 m: hi/lo + half-cosine for that station |
+| 9 | Routing | depth raster 0.75 MB for haro; projected about 10.5 MB | depth.pmtiles < 10 MB; 95 % of legs < 3 s; independent 3,000-point check, 0 cells deeper than the chart | 0027 sets no near-miss band: over 10 MB, report and ask the owner (the projection is about 10.5 MB) |
+| 10 | Size and look | largest pilot tile 114.7 KB; 11 screenshots, 0 console errors; projected 1.19-2.02 GB without shallow imagery, 1.46-2.29 GB with it | pack <= 2 GB, measured; shallow coastal imagery only if it fits (D7, above); largest tile < 500 KB; screenshots with 0 console errors | over 2 GB: the D9 order |
+
+What the full build re-measures: 2 (whole box), 3 (features), 4 (on the full tiles), 5-10. Criterion 1 holds
+unless the mask is rebuilt. The pilot scripts are in out/phase5/ (not committed).
 
 ## Weakest points, and what would change the choice
 - **ENC and OSM shores.** The chart's depth areas end at NOAA's shoreline, while OSM draws the land. A mismatch
@@ -290,8 +316,9 @@ achievable, then the bars are fixed in an amendment here before the full build.
 | 1 | Canadian depths from CHS NONNA? Its licence requires a navigation notice and forbids passing the data on | no: Canadian water stays chart-free |
 | 2 | Keep Canadian land (OSM, WorldCover woodland, terrain) in the pack? | yes |
 | 3 | Tidal current predictions (NOAA current stations) as a new feature? | not in v1; a follow-up decision |
-| 4 | Shallow coastal imagery? | yes, if the pilot fits it under 2 GB |
+| 4 | Shallow coastal imagery? | yes, if the measured full pack plus about 270 MB is under 2 GB (the pilot projection straddles 2 GB) |
 | 5 | Feet-label rule for soundings? | as the other packs, until the owner rules |
+| 6 | North Cascades woodland (pilot, criterion 6): TCC >= 10 % maps 58 % woodland on the Cascade Pass 1999 quad, which prints 31 % (WorldCover 40 %). No TCC threshold reaches both bars (best F1 0.71 at 50 %). Options: (a) build at 10 % as every other pack and ship with a note; (b) a subalpine rule for this pack (for example TCC >= 40-50 % above a set elevation), a follow-up decision; (c) WorldCover trees instead of TCC for the open tone in this pack | The build runs at 10 % (a); the release waits for the owner's answer (no shipping default, because the result is beyond 0030's near-miss band). Recommended: (b), as a follow-up decision. Reversible: rerun vegetation.cover and vegetation.tiles |
 
 ## Red-team review (2026-12-03) and what changed
 A red-team subagent read this record, the code and the jobs.

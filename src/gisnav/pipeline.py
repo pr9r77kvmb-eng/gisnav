@@ -66,6 +66,29 @@ def _marker(ctx: Ctx, step: Step):
     return d / f"{tag}{step.name}.json"
 
 
+def _bbox_stamp(path):
+    return path.with_name(path.name + ".bbox.json")
+
+
+def same_bbox(path, bbox) -> bool:
+    """A tiny run's cached file counts only for the bbox it was made for (pilot sub-boxes share the tiny- names;
+    the salish-cascades pilot, 0040, found steps reusing another sub-box's cache). False when the file or its stamp
+    is missing."""
+    s = _bbox_stamp(path)
+    return path.exists() and s.exists() and json.loads(s.read_text(encoding="utf-8")) == [round(float(v), 6)
+                                                                                            for v in bbox]
+
+
+def stamp_bbox(path, bbox) -> None:
+    _bbox_stamp(path).write_text(json.dumps([round(float(v), 6) for v in bbox]), encoding="utf-8")
+
+
+def cache_ok(path, tiny_bbox) -> bool:
+    """Reuse rule for a cached intermediate: full runs reuse what exists; tiny runs only a file stamped with their
+    bbox (stamp_bbox)."""
+    return same_bbox(path, tiny_bbox) if tiny_bbox else path.exists()
+
+
 def load_steps(groups: list[str]) -> list[Step]:
     steps: list[Step] = []
     for g in GROUPS:

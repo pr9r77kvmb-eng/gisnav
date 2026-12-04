@@ -14,12 +14,15 @@ def cells_json(ctx) -> Path:
 
 
 def ensure_cells(ctx) -> list[dict]:
+    from ..pipeline import cache_ok, stamp_bbox
     p = cells_json(ctx)
-    if p.exists() and not ctx.force:
+    if cache_ok(p, ctx.tiny_bbox) and not ctx.force:
         return json.loads(p.read_text(encoding="utf-8"))
     recs = catalog.fetch_cells(ctx.bbox, ctx.region.id, ctx.log, names=ctx.region.rules.get("marine_cells"),
                                tiny=bool(ctx.tiny_bbox))
-    p.write_text(json.dumps(recs, indent=1), encoding="utf-8")
+    p.write_text(json.dumps(recs, indent=1), encoding="utf-8")     # newer than s57_all: the merge is redone
+    if ctx.tiny_bbox:
+        stamp_bbox(p, ctx.tiny_bbox)
     return recs
 
 

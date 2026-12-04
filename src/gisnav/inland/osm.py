@@ -65,27 +65,30 @@ def edition(files: list[Path]) -> str:
 def extract(ctx, work: Path) -> Path:
     """bbox extract per state -> merge -> tags-filter. Re-runs reuse existing files."""
     files = state_files(ctx.region.id)
+    from ..pipeline import cache_ok, stamp_bbox
     tag = "tiny-" if ctx.tiny_bbox else ""
     filtered = work / f"{tag}osm-inland.osm.pbf"
-    if filtered.exists():
+    if cache_ok(filtered, ctx.tiny_bbox):
         return filtered
     bb = ",".join(str(v) for v in ctx.bbox)
     exe = osmium_exe()
     parts = []
     for f in files:
         out = work / f"{tag}extract-{f.name}"
-        if not out.exists():
+        if ctx.tiny_bbox or not out.exists():          # a tiny run's clips belong to another bbox: redo them
             subprocess.run([exe, "extract", "-b", bb, "-s", "smart", "--overwrite", "-o", str(out), str(f)],
                            check=True)
         parts.append(out)
     if len(parts) > 1:
         merged = work / f"{tag}extract-merged.osm.pbf"
-        if not merged.exists():
+        if ctx.tiny_bbox or not merged.exists():
             subprocess.run([exe, "merge", "--overwrite", "-o", str(merged), *map(str, parts)], check=True)
     else:
         merged = parts[0]
     exprs = config.load()["osm_filter"]
     subprocess.run([exe, "tags-filter", "--overwrite", "-o", str(filtered), str(merged), *exprs], check=True)
+    if ctx.tiny_bbox:
+        stamp_bbox(filtered, ctx.tiny_bbox)
     return filtered
 
 
@@ -254,9 +257,10 @@ def parse(pbf: Path) -> dict[str, gpd.GeoDataFrame]:
 
 
 def build(ctx, work: Path) -> Path:
+    from ..pipeline import cache_ok, stamp_bbox
     tag = "tiny-" if ctx.tiny_bbox else ""
     out = work / f"{tag}osm.gpkg"
-    if out.exists() and not ctx.force:
+    if cache_ok(out, ctx.tiny_bbox) and not ctx.force:
         return out
     pbf = extract(ctx, work)
     layers = parse(pbf)
@@ -270,4 +274,6 @@ def build(ctx, work: Path) -> Path:
          "counts": {k: len(g) for k, g in layers.items()}}), encoding="utf-8")
     out.unlink(missing_ok=True)
     tmp.replace(out)
+    if ctx.tiny_bbox:
+        stamp_bbox(out, ctx.tiny_bbox)
     return out

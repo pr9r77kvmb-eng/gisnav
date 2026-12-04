@@ -41,7 +41,24 @@ def _out(ctx: Ctx) -> dict:
 
 
 def run_depth(ctx: Ctx) -> None:
+    if not _charted(ctx, _out(ctx)["full"]):
+        for f in _wr.work_files(ctx.region.id, bool(ctx.tiny_bbox)):
+            f.unlink(missing_ok=True)
+        return
     _wr.run_step(ctx)
+
+
+def _charted(ctx: Ctx, path) -> bool:
+    """False when marine.prepare found no chart feature to keep: a land-only (tiny) box of a marine region, e.g. the
+    salish-cascades hoh-pilot, whose marine_clip is empty (decision 0040 pilot). The later marine steps then write
+    nothing instead of failing on the missing file. A full-region build always has charts: there it raises, so a
+    pack can never ship without its marine layer."""
+    if path.exists():
+        return True
+    if not ctx.tiny_bbox:
+        raise RuntimeError(f"{ctx.region.id}: {path} missing after marine.prepare (no chart features in the region)")
+    ctx.log(f"  no chart features in this box ({path.name} not written): nothing to tile")
+    return False
 
 
 def run_tides(ctx: Ctx) -> None:
@@ -72,6 +89,10 @@ def run_prepare(ctx: Ctx) -> None:
 
 def run_tiles(ctx: Ctx) -> None:
     o = _out(ctx)
+    if not _charted(ctx, o["tiling"]):
+        for k in ("pmtiles", "sizes", "part"):
+            o[k].unlink(missing_ok=True)
+        return
     plan = json.loads((o["tiling"].parent / "tiling-plan.json").read_text(encoding="utf-8"))
     t0 = time.time()
     tiles.write_pmtiles(o["tiling"], plan["conf"], o["pmtiles"])
@@ -83,6 +104,9 @@ def run_tiles(ctx: Ctx) -> None:
 
 def run_manifest(ctx: Ctx) -> None:
     o = _out(ctx)
+    if not o["pmtiles"].exists():          # nothing charted in the box (run_tiles): no marine layer
+        o["part"].unlink(missing_ok=True)
+        return
     recs = steps.ensure_cells(ctx)
     s = json.loads(o["sizes"].read_text(encoding="utf-8"))
     meta = tiles.metadata(o["pmtiles"])

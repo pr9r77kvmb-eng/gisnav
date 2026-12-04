@@ -95,6 +95,94 @@ def fetch_usgs13(bbox, margin: float, region: str, log=print, clip=None) -> list
     return out
 
 
+def fill_window(foreign, bbox, margin: float) -> list[float] | None:
+    """Window (lon/lat) of the DEM fill: the foreign land (shapely, EPSG:4326) inside bbox, plus margin; None when
+    the bbox holds none (decision 0040 D5: 3DEP stops at the border)."""
+    import shapely
+    if foreign is None:
+        return None
+    b = shapely.box(bbox[0] - margin, bbox[1] - margin, bbox[2] + margin, bbox[3] + margin)
+    part = shapely.intersection(foreign, b)
+    if part.is_empty:
+        return None
+    pb = part.bounds
+    return [max(b.bounds[0], pb[0] - margin), max(b.bounds[1], pb[1] - margin),
+            min(b.bounds[2], pb[2] + margin), min(b.bounds[3], pb[3] + margin)]
+
+
+def fill_windows(foreign, bbox, margin: float) -> list[list[float]]:
+    """fill_window per part of the foreign land, overlapping windows merged. One window for the whole box would
+    span the 49 N sliver face east to the Cascades (37,135 x 8,046 px at 1/3" for salish-cascades)."""
+    import shapely
+    if foreign is None:
+        return []
+    wins = [w for p in shapely.get_parts(foreign) if (w := fill_window(p, bbox, margin))]
+    boxes = list(shapely.get_parts(shapely.union_all([shapely.box(*w) for w in wins]))) if wins else []
+    return [[round(v, 6) for v in b.envelope.bounds] for b in boxes]
+
+
+def fetch_fill(url: str, source: str, win: list[float], like: Path, region: str, log=print) -> Path:
+    """A window of another DEM (a COG over /vsicurl/, e.g. NRCan MRDEM) warped onto the CRS, pixel size and nodata
+    of a 3DEP crop (`like`), so the two mosaic in one VRT; cached in data/raw/<source>/ by window."""
+    from osgeo import gdal
+    gdal_http_defaults()
+    gdal.UseExceptions()
+    raw = paths.raw(source)
+    stem = Path(url).stem
+    for f in raw.glob(f"{stem}__*.tif"):
+        b = _parse(f.name)
+        if b and b[0] <= win[0] + TOL and b[1] <= win[1] + TOL and b[2] >= win[2] - TOL and b[3] >= win[3] - TOL:
+            return f
+    ref = gdal.Open(str(like))
+    gt = ref.GetGeoTransform()
+    nod = ref.GetRasterBand(1).GetNoDataValue()
+    dest = raw / f"{stem}__{'_'.join(_fmt(v) for v in win)}.tif"
+    tmp = dest.with_suffix(".part.tif")
+    log(f"  fill window {source} {win}")
+    with network_stats() as st:
+        ds = gdal.Warp(str(tmp), "/vsicurl/" + url, dstSRS=ref.GetProjection(), outputBounds=win,
+                       outputBoundsSRS="EPSG:4326", xRes=gt[1], yRes=abs(gt[5]), targetAlignedPixels=True,
+                       resampleAlg="bilinear", dstNodata=nod if nod is not None else NODATA,
+                       outputType=gdal.GDT_Float32, multithread=True, creationOptions=CO_F32)
+        ds = None
+    ref = None
+    check = gdal.Open(str(tmp))
+    check.GetRasterBand(1).Checksum()
+    check = None
+    tmp.replace(dest)
+    fetch.log_download(source, url, st["bytes"], "vsicurl-window", region,
+                       note=f"window {win}; bytes from GDAL CPL network stats")
+    return dest
+
+
+def mask_to(src: Path, geom, dest: Path) -> Path:
+    """Copy of src with the pixels outside geom (shapely, lon/lat) set to nodata. A fill DEM is cut to land: MRDEM
+    carries the sea surface (about 0.1-0.3 m in Haro Strait) where 3DEP has no data, which would draw a 0 ft contour
+    and hillshade over the water of the 200 m land_clip band."""
+    import numpy as np
+    import rasterio
+    from rasterio.features import geometry_mask
+    with rasterio.open(src) as s:
+        a = s.read(1)
+        prof = s.profile
+        out = geometry_mask([geom], out_shape=a.shape, transform=s.transform, invert=False, all_touched=True)             if geom is not None and not geom.is_empty else np.ones(a.shape, bool)
+    a[out] = prof["nodata"] if prof.get("nodata") is not None else NODATA
+    tmp = dest.with_suffix(".part.tif")
+    with rasterio.open(tmp, "w", **prof) as d:
+        d.write(a, 1)
+    tmp.replace(dest)
+    return dest
+
+
+def last_modified(url: str) -> str | None:
+    import email.utils
+    import urllib.request
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": fetch.UA})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        lm = r.headers.get("Last-Modified")
+    return email.utils.parsedate_to_datetime(lm).date().isoformat() if lm else None
+
+
 def editions(files: list[Path], url_tpl: str = USGS13) -> dict[str, str]:
     """Source tile -> ISO date (HTTP Last-Modified of the COG), cached in editions.json next to the crops."""
     import email.utils
@@ -114,10 +202,12 @@ def editions(files: list[Path], url_tpl: str = USGS13) -> dict[str, str]:
     return {k: v for k, v in known.items() if k in names}
 
 
-def mosaic_vrt(files: list[Path], dest: Path) -> Path:
+def mosaic_vrt(files: list[Path], dest: Path, under: list[Path] | None = None) -> Path:
+    """VRT of the 3DEP crops; `under` (fill DEMs, same CRS) go first, so a 3DEP pixel with data always wins (later
+    VRT sources are drawn over earlier ones; each source's nodata is transparent)."""
     from osgeo import gdal
     gdal.UseExceptions()
-    gdal.BuildVRT(str(dest), [str(f) for f in files], srcNodata=None)
+    gdal.BuildVRT(str(dest), [str(f) for f in [*(under or []), *files]], srcNodata=None, resolution="highest")
     return dest
 
 

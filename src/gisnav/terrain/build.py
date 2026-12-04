@@ -15,6 +15,9 @@ from .grid import TILE, zoom_grid
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "terrain.yaml"
 ATTR_3DEP = "USGS 3D Elevation Program (3DEP), public domain"
+# style attribution added to a terrain layer that cites a fill source (assemble; licence requirement)
+FILL_ATTRIBUTION = {"nrcan-mrdem": "Canada: NRCan MRDEM, contains information licensed under the Open Government "
+                                  "Licence - Canada"}
 
 
 def config(region: str) -> dict:
@@ -116,11 +119,52 @@ def step_dem(ctx) -> None:
     if not files:
         raise RuntimeError("no 3DEP tiles intersect the bbox")
     eds = dem.editions(files)
-    vrt = dem.mosaic_vrt(files, w / "dem_src.vrt")
+    fill = None
+    fc = fill_config(ctx.region.id)
+    if fc:
+        wins = dem.fill_windows(foreign_land(ctx), ctx.bbox, cfg["dem"]["margin_deg"])
+        under = []
+        if wins:
+            import shapely
+            land = shapely.union_all([g for g in (masks.load(ctx.region.id, "land"),
+                                                  masks.load(ctx.region.id, "inland_water")) if g is not None])
+            crops = []
+            for i, win in enumerate(wins):
+                crop = dem.fetch_fill(fc["url"], fc["source"], win, files[0], ctx.region.id, log=ctx.log)
+                under.append(dem.mask_to(crop, shapely.intersection(land, shapely.box(*win)),
+                                         w / f"dem_fill_land_{i}.tif"))
+                crops.append(crop.name)
+            fill = {"source": fc["source"], "crops": crops, "windows": wins,
+                    "edition_date": dem.last_modified(fc["url"])}
+    vrt = dem.mosaic_vrt(files, w / "dem_src.vrt", under=under or None)
     dem.zoom_dems(vrt, data_bbox(ctx), _zoom_set(cfg), w, log=ctx.log)
-    (w / "dem-sources.json").write_text(json.dumps({
-        "source": "usgs-3dep", "tiles": eds, "crops": [f.name for f in files],
-        "edition_date": max(eds.values()) if eds else None, "seconds": round(time.time() - t0, 1)}, indent=1))
+    rec = {"source": "usgs-3dep", "tiles": eds, "crops": [f.name for f in files],
+           "edition_date": max(eds.values()) if eds else None, "seconds": round(time.time() - t0, 1)}
+    if fill:
+        rec["fill"] = fill
+    (w / "dem-sources.json").write_text(json.dumps(rec, indent=1))
+
+
+def fill_config(region_id: str) -> dict | None:
+    """config/terrain.yaml dem_fill[region]: a DEM read where 3DEP has none (salish-cascades: NRCan MRDEM on the
+    Canadian land, decision 0040 D5)."""
+    c = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    return (c.get("dem_fill") or {}).get(region_id)
+
+
+def foreign_land(ctx):
+    """land_clip on the foreign side of rules.border (EPSG:4326), or None for regions without a border."""
+    import shapely
+    border = ctx.region.rules.get("border")
+    clip = land_clip(ctx)
+    if not border or clip is None:
+        return None
+    from .. import landpolymask as lpm
+    rb = shapely.box(*ctx.region.box.bbox)
+    lines = lpm.boundary_lines(lpm.boundary_zip(), rb.buffer(lpm.LINE_FRAME_DEG, join_style="mitre").bounds,
+                               border["feat_types"])
+    us, _ = lpm.us_side(rb, lines, border["us_points"], border.get("not_us_points", {}))
+    return shapely.make_valid(clip).difference(us)
 
 
 def _dem_path(ctx, z: int, prefix: str = "dem") -> Path:
@@ -284,6 +328,11 @@ SOURCES = {
     "ncei-cudem": {"name": "NOAA NCEI CUDEM 1/9 arc-second topobathy tiles",
                    "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/",
                    "licence": "US public domain (NOAA)"},
+    "nrcan-mrdem": {"name": "NRCan Medium Resolution Digital Elevation Model (MRDEM) 30 m DTM (COG); fills the "
+                           "land 3DEP does not cover (Canada)",
+                    "url": "https://open.canada.ca/data/en/dataset/18752265-bda3-498c-a4ba-9dfe68cb98da",
+                    "licence": "Open Government Licence - Canada 2.0 (contains information licensed under the Open "
+                               "Government Licence - Canada)"},
     "lake-bathymetry": {"name": "Bathymetry (10m) of Yellowstone Lake, NPS Yellowstone Spatial Analysis Center",
                         "url": "https://irma.nps.gov/DataStore/Reference/Profile/1021256",
                         "licence": "US public domain (NPS); no access or use constraints stated"},
@@ -298,11 +347,16 @@ def step_manifest(ctx) -> None:
              "slope": "Slope-angle bands 27-29, 30-34, 35-45, 46+ deg", "topobathy": "Continuous land/sea surface",
              "lake-bathy": "Lake depth areas and contours"}
     skip_dem = (w / NO_LAND).exists()
+    ds = w / "dem-sources.json"
+    dsrc = json.loads(ds.read_text()) if ds.exists() else {}
+    fill = dsrc.get("fill")
     for f in sorted(w.glob("stats-*.json")):
         s = json.loads(f.read_text())
         if skip_dem and s["layer"] in DEM_LAYERS:
             continue
         srcs = s.get("sources", ["usgs-3dep"])
+        if fill and s["layer"] in DEM_LAYERS:
+            srcs = [*srcs, fill["source"]]
         e = {"id": s["layer"], "file": s["file"], "kind": s["kind"], "encoding": s["encoding"],
              "minzoom": int(s["minzoom"]), "maxzoom": int(s["maxzoom"]), "bounds": s["bounds"], "sources": srcs,
              "description": descr.get(s["layer"], s["layer"]) + "."}
@@ -316,14 +370,14 @@ def step_manifest(ctx) -> None:
         for sid in srcs:
             used[sid] = s.get("source_editions", {}).get(sid)
             defs.update(s.get("source_defs", {}))
-    ds = w / "dem-sources.json"
-    dsrc = json.loads(ds.read_text()) if ds.exists() else {}
     sources = []
     for sid, ed in used.items():
         base = SOURCES.get(sid) or defs[sid]
         if sid == "usgs-3dep":
             ed = {"edition": "current (tiles " + ", ".join(f"{k} {v}" for k, v in sorted(dsrc.get("tiles", {}).items()))
                   + ")", "edition_date": dsrc.get("edition_date")}
+        if fill and sid == fill["source"]:
+            ed = {"edition": f"current (Last-Modified {fill.get('edition_date')})", "edition_date": fill.get("edition_date")}
         ed = ed or {"edition": "unknown", "edition_date": None}
         sources.append({"id": sid, **base, "edition": ed["edition"], "edition_date": ed["edition_date"],
                         "retrieved": ed.get("retrieved", today)})

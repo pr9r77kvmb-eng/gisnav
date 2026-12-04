@@ -111,11 +111,14 @@ def edition_date(region_id: str | None = None) -> str:
     return dt.date(2000 + int(e[:2]), int(e[2:4]), int(e[4:6])).isoformat()
 
 
-def extract(region_id: str, bbox: list[float], workdir: Path, tag: str = "") -> Path:
-    """Clip each state extract to bbox, merge, tag-filter. Returns the filtered .osm.pbf; writes osm-clip.json."""
+def extract(region_id: str, bbox: list[float], workdir: Path, tag: str = "", tiny: bool = False) -> Path:
+    """Clip each state extract to bbox, merge, tag-filter. Returns the filtered .osm.pbf; writes osm-clip.json.
+    tiny: a cached file is reused only for the same bbox (pipeline.cache_ok)."""
+    from ..pipeline import cache_ok, stamp_bbox
     out = workdir / f"{tag}osm-land.osm.pbf"
-    if out.exists():
+    if cache_ok(out, bbox if tiny else None):
         return out
+    out.unlink(missing_ok=True)
     raw = state_files(region_id)
     b = ",".join(f"{x:.6f}" for x in bbox)
     clips = []
@@ -140,6 +143,8 @@ def extract(region_id: str, bbox: list[float], workdir: Path, tag: str = "") -> 
            "clipped_bytes": merged.stat().st_size, "kept_bytes": out.stat().st_size}
     rec["waste_bytes"] = rec["downloaded_bytes"] - rec["clipped_bytes"]
     (workdir / f"{tag}osm-clip.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
+    if tiny:
+        stamp_bbox(out, bbox)
     return out
 
 

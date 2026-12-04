@@ -52,6 +52,18 @@ def apply_attribution(st: dict, override: dict | None) -> dict:
     return st
 
 
+def fill_attribution(st: dict, layer_ids: dict) -> dict:
+    """Terrain layers built partly from a fill DEM (NRCan MRDEM in Canada, decision 0040 D5) credit it too."""
+    from .terrain.build import FILL_ATTRIBUTION
+    for lid, lyr in layer_ids.items():
+        src = st["sources"].get(lid)
+        for sid in lyr.get("sources", []) if src is not None else []:
+            text = FILL_ATTRIBUTION.get(sid)
+            if text and text not in src.get("attribution", ""):
+                src["attribution"] = "; ".join(filter(None, [src.get("attribution"), text]))
+    return st
+
+
 def assemble(region: Region) -> dict:
     pack = paths.pack(region.id)
     from . import channels
@@ -92,6 +104,7 @@ def assemble(region: Region) -> dict:
         if "channels" in st["sources"] and region.id in channels.ATTRIBUTION:   # per-region source list (0047)
             st["sources"]["channels"]["attribution"] = channels.ATTRIBUTION[region.id]
         apply_attribution(st, region.rules.get("attribution"))
+        fill_attribution(st, layer_ids)
         style.write(st, pack / "styles" / f"{palette}.json")
     from .assets import build_assets, source_entry
     build_assets(region.id)

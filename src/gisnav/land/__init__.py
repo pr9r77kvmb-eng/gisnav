@@ -35,7 +35,7 @@ def out_dir(ctx: Ctx) -> Path:
 
 def _osm(ctx: Ctx) -> None:
     w = wdir(ctx)
-    pbf = osm.extract(ctx.region.id, ctx.bbox, w)
+    pbf = osm.extract(ctx.region.id, ctx.bbox, w, tiny=bool(ctx.tiny_bbox))
     out = w / "osm.gpkg"
     if out.exists():
         out.unlink()

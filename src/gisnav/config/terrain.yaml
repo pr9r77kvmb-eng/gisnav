@@ -52,3 +52,12 @@ regions:
       maxzoom: 14
       encoding: webp                  # raster-dem terrain-RGB (mapbox), lossless
       quantize_m: 0.1
+
+# DEM read where 3DEP has no data, on the foreign side of rules.border only (decision 0040 D5; pilot 2026-12-03:
+# 3DEP n49w124 reads no data on Vancouver Island and the Gulf Islands). The window is warped onto the 3DEP grid and
+# mosaicked under the 3DEP crops (3DEP wins wherever it has data). Vertical datum CGVD2013 against NAVD88 for 3DEP:
+# they differ by well under one contour interval here (unmeasured).
+dem_fill:
+  salish-cascades:
+    source: nrcan-mrdem
+    url: https://canelevation-dem.s3.ca-central-1.amazonaws.com/mrdem-30/mrdem-30-dtm.tif
