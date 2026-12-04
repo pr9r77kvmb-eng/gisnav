@@ -826,3 +826,41 @@ tasks:
   cost_usd: 14.5017
   permission_denials: []
   last_result: 'done: success, 25 turns'
+- id: verify-bahamas-0117
+  title: Independent check of the rebuilt Bahamas 0.1.17 pack before the owner releases it (0049 owner
+    direction, 0050)
+  type: task
+  brief:
+    goal: 'You did not build this; try to break it. The job chain sdblayers0117 .. bundle0117 (docs/status/long_jobs.yaml)
+      rebuilt packs/bahamas as 0.1.17 with the owner''s channel review (a4ef41e), the 0049 owner direction
+      (presets plus one "Include inferred features" switch, orange inferred depths, readable published
+      depths) and decision 0050 (satellite cells open at estimate - 1.0 ft, flagged under estimate - 1.5
+      ft; owner depths lift satellite-only cells). Check on the BUILT pack (packs/bahamas, routing/depth.pmtiles
+      and the bundle in packs/_dist is not to be read; use packs/bahamas): (1) HARD RULE: no published
+      figure changed: compare charted cells (ENC coverage) of the 0.1.17 routing raster against the ENC-only
+      raster data/work/bahamas/waterroute/depth.pmtiles and against 0.1.16 where available; report any
+      cell where a chart value changed. (2) East Andros (owner, 2026-12-03): route (-77.880, 24.835) ->
+      (-77.778, 24.731) at 3 and 4 ft stays inside the reef along curated owner line east-andros-inside-reef;
+      report km, red km, flagged km. (3) The bench cases (gisnav.channel_cases, depthconf cases) on the
+      built raster: list routes that got shorter by > 20 % or now cross water the satellite flags, and
+      look at the three worst on the map (screenshots into out/verify-0117/). (4) Viewer on the built
+      pack (serve.py, Playwright, phone size): presets only, the inferred switch hides and shows the orange
+      layers, tap readout, no console errors. (5) Manifest, attribution and sizes sane (pack size vs 0.1.16;
+      budget 2 GB per pack). Write out/verify-0117/report.md: pass / fail per item with numbers, and a
+      one-line release recommendation for the owner. Fix nothing in src/ unless a check proves a bug;
+      then fix with a test and say so.'
+    inputs: docs/decisions/0049*, 0050*; packs/bahamas; data/work/bahamas/waterroute/; curated/; src/gisnav/
+    may_write: out/verify-0117/, tests/, src/gisnav/
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs:
+  - job:bundle0117:bahamas
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -c "import pathlib,sys; sys.exit(0 if pathlib.Path('out/verify-0117/report.md').exists()
+    else 1)"
+  max_minutes: 120
+  max_budget_usd: 12
