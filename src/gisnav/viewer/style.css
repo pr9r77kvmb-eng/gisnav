@@ -1,8 +1,8 @@
 :root {
-  /* iPhone (owner, 2026-12-04, two screenshots): iOS blurs the page from the status bar down to about 25 pt below it,
-     so the map and the top buttons start 28 px below the safe area. min(..., inset * 100) is 0 where there is no safe
-     area (desktop), the full value on a phone. */
-  --edge-blur: min(28px, calc(env(safe-area-inset-top) * 100));
+  /* iPhone (owner, 2026-12-04, three screenshots): iOS blurs the page below the status bar, so the map and the top
+     buttons start 44 px below the safe area (28 px still left the Menu button's top edge in the blur).
+     min(..., inset * 100) is 0 where there is no safe area (desktop), the full value on a phone. */
+  --edge-blur: min(44px, calc(env(safe-area-inset-top) * 100));
   --top: calc(env(safe-area-inset-top) + var(--edge-blur));
   /* the rounded screen corners clipped the scale bars and the attribution button: in a few pixels on a phone */
   --corner: min(8px, calc(env(safe-area-inset-bottom) * 100));
