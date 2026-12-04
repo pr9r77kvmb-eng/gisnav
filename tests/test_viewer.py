@@ -978,7 +978,10 @@ def test_one_view_two_switches_legend_and_ownership_summary(packs, browser):
         assert page.is_checked("#imagery") and page.is_checked("#inferred")
         page.uncheck("#imagery")
         page.uncheck("#inferred")
-        page.wait_for_timeout(400)
+        # wait for the redraw, not a fixed 400 ms: the CI mac had not redrawn yet (2026-12-04, 64f4175)
+        page.wait_for_function("""() => { const f = window.gisnav.map.queryRenderedFeatures();
+            return !f.some((x) => x.layer.id === 'fx-lines') && f.some((x) => x.layer.id === 'fx-areas'); }""",
+                               timeout=10000)
         by = rendered(page)
         ids = page.evaluate("window.gisnav.map.getStyle().layers.map((l) => l.id)")
         assert ids.index("background") < ids.index("fx-areas"), ids                         # back to the pack's order
