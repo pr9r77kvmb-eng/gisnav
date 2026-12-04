@@ -266,6 +266,19 @@ def test_shell_list_covers_viewer_code():
     assert {p for p in shell if not (VIEWER / p).is_file()} == set()
 
 
+def test_viewer_text_files_have_no_control_characters():
+    """The recording dot's CSS escape once lost its backslash on the way into the file and became a raw control byte
+    (0x15), so the Menu button drew a box and "CF" while recording. No viewer source file carries a control byte."""
+    bad = {}
+    for p in VIEWER.rglob("*"):
+        if p.suffix in (".js", ".mjs", ".css", ".html", ".json", ".webmanifest") and "vendor" not in p.parts:
+            hits = sorted({b for b in p.read_bytes() if b < 0x20 and b not in (0x09, 0x0A, 0x0D)})
+            if hits:
+                bad[p.relative_to(VIEWER).as_posix()] = [hex(b) for b in hits]
+    assert not bad, bad
+    assert 'content: " ' + chr(92) + '25CF"' in (VIEWER / "style.css").read_text(encoding="utf-8")
+
+
 def store_pack_from_server(page, server_url):
     page.click("#open-storage")
     page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", server_url)   # the Storage box is gone (owner)

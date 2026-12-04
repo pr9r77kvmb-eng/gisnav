@@ -62,7 +62,7 @@ button { cursor: pointer; }
 #panel .btns button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 #panel #rec[aria-pressed="true"] { background: #c62828; border-color: #c62828; }
 #panel-toggle.recording { border-color: #c62828; box-shadow: inset 4px 0 0 #c62828; }
-#panel-toggle.recording::after { content: " CF"; color: #c62828; }
+#panel-toggle.recording::after { content: " \25CF"; color: #c62828; }
 .small { font-size: 12px; opacity: 0.8; }
 #posinfo { min-height: 1em; }
 label.switch { display: flex; align-items: center; gap: 8px; min-height: 34px; font-weight: 600; color: #9a3d00; }
