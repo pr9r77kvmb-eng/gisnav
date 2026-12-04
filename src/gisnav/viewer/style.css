@@ -57,9 +57,14 @@ button { cursor: pointer; }
 #layers ul.legend { list-style: none; margin: 2px 0 2px 8px; padding: 0; font-size: 12px; }
 #layers ul.legend li { display: flex; align-items: center; padding: 1px 0; gap: 6px; }
 label.switch { display: flex; align-items: center; gap: 8px; min-height: 34px; font-weight: 600; color: #9a3d00; }
-label.switch input { width: 22px; height: 22px; accent-color: #9a3d00; }
+label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00; }
 /* Both switches on one row (owner, 2026-12-04), each taking the width it needs; they wrap only if the panel is narrower. */
-.row.switches { flex-wrap: wrap; gap: 6px 18px; }
+.row.switches { flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; }
+/* Every menu row spans the panel's full inner width (owner, 2026-12-04: margins line up on each row): the top buttons
+   share the row (wrapping on a narrow desktop panel, each line still edge to edge), the select fills the pack row and
+   the switches sit at the two edges. */
+#toprow button { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
+#panel > .small { margin-left: 0; margin-right: 0; }
 .row.switches > label.switch { width: auto; flex: 0 1 auto; }
 #imagery-row[hidden], #inferred-row[hidden], #inferred-note[hidden] { display: none; }
 #layers .sw { display: inline-block; width: 14px; height: 10px; border: 1px solid rgba(0,0,0,.3); opacity: .75; flex: none; }
