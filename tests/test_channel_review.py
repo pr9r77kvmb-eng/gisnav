@@ -303,13 +303,20 @@ def test_review_page_export_round_trip(tmp_path):
             pytest.skip(f"chromium not installed for playwright: {e}")
         ctx = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                              device_scale_factor=2, accept_downloads=True)
+        # A fresh review: the committed candidates file carries the owner's verdicts (property reviewed, from the
+        # 2026-12-04 import), which would make every candidate start accepted or rejected. Serve a copy without them.
+        fresh = json.loads(CR.VIEWER_FILE.read_text(encoding="utf-8"))
+        for f in fresh["features"]:
+            f["properties"].pop("reviewed", None)
+        ctx.route("**/review/bahamas-channels.json",
+                  lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(fresh)))
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url + "/?sw=0&review=channels")
         page.wait_for_function("window.gisnav && window.gisnav.review && window.gisnav.review.active()", timeout=60000)
         assert page.locator("#review").is_visible()
-        cand = json.loads(CR.VIEWER_FILE.read_text(encoding="utf-8"))["features"]
+        cand = fresh["features"]
         line = next(f for f in cand if f["properties"]["source"] == "router")
         other = next(f for f in cand if f["properties"]["source"] in ("depth-cut", "water-path", "ais-2023"))
         wp = next(f for f in cand if f["geometry"]["type"] == "Point")
