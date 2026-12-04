@@ -212,8 +212,11 @@ items:
     parts red (handoff task 2b).'
   default: 'Default: (a) no until the owner says yes (it changes a pass/fail criterion); (b) yes, 2.0 ft, flagged;
     (c) yes, the later message wins. Nothing is pushed until the router work is done (owner).'
-  status: null
-  state: open
+  status: 'Closed 2026-12-04 (owner, chat): (a) yes, routing only; (b) yes, 2 ft, flagged; (c) the router line
+    kept (similar unknowns on the bank: pick the router); then applied to every long passage (West End - Great Sale
+    keeps the AIS line: the router line had 48 km under 8 ft). Little Bahama Bank validated on screenshots: 17RQL
+    routing-only, 17RQK routes as through its gate (0051 item 6). East Andros: a drawing-order fix (b9ff50e).'
+  state: closed
   blocks: [router inferred-depth and AIS work, Bahamas 0.1.20 release, push of 4f611f2 107ff6f 3c7e28c]
   reversible: 'yes'
   options: [as the defaults, use 17RPJ for routing too, keep the averaged Chub line]

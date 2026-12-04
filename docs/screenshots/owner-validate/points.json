@@ -1,0 +1,163 @@
+{
+ "lbb-1-west-end-mangrove": {
+  "A": {
+   "lon": -78.91747,
+   "lat": 26.79149,
+   "estimate_ft": 9.3,
+   "owner": "right"
+  },
+  "B": {
+   "lon": -78.90188,
+   "lat": 26.80139,
+   "estimate_ft": 11.2,
+   "owner": "right"
+  },
+  "C": {
+   "lon": -78.88563,
+   "lat": 26.81027,
+   "estimate_ft": 10.0,
+   "owner": "right"
+  },
+  "D": {
+   "lon": -78.8689,
+   "lat": 26.81774,
+   "estimate_ft": 12.6,
+   "owner": "right"
+  },
+  "E": {
+   "lon": -78.8521,
+   "lat": 26.82575,
+   "estimate_ft": 13.0,
+   "owner": "right"
+  },
+  "F": {
+   "lon": -78.83557,
+   "lat": 26.83461,
+   "estimate_ft": 13.5,
+   "owner": "right"
+  }
+ },
+ "lbb-2-mangrove-great-sale": {
+  "A": {
+   "lon": -78.57639,
+   "lat": 26.99512,
+   "estimate_ft": 14.8,
+   "owner": "right"
+  },
+  "B": {
+   "lon": -78.55792,
+   "lat": 26.99904,
+   "estimate_ft": 15.1,
+   "owner": "right"
+  },
+  "C": {
+   "lon": -78.53947,
+   "lat": 27.00182,
+   "estimate_ft": 15.4,
+   "owner": "right"
+  },
+  "D": {
+   "lon": -78.52062,
+   "lat": 27.00526,
+   "estimate_ft": 15.6,
+   "owner": "right"
+  },
+  "E": {
+   "lon": -78.5021,
+   "lat": 27.00783,
+   "estimate_ft": 15.7,
+   "owner": "right"
+  },
+  "F": {
+   "lon": -78.4835,
+   "lat": 27.00492,
+   "estimate_ft": 15.9,
+   "owner": "right"
+  }
+ },
+ "lbb-3-grand-cays": {
+  "A": {
+   "lon": -78.37521,
+   "lat": 27.23428,
+   "estimate_ft": 13.9,
+   "owner": "right"
+  },
+  "B": {
+   "lon": -78.35702,
+   "lat": 27.22474,
+   "estimate_ft": 5.1,
+   "owner_moved_to": {
+    "lon": -78.357056,
+    "lat": 27.224708
+   },
+   "owner": "right 5 m SW of the point (owner: 'move that point sw 5 meters and call it good enough')"
+  },
+  "C": {
+   "lon": -78.33976,
+   "lat": 27.17652,
+   "estimate_ft": 21.3,
+   "owner": "right"
+  },
+  "D": {
+   "lon": -78.32161,
+   "lat": 27.16608,
+   "estimate_ft": 16.8,
+   "owner": "right"
+  },
+  "E": {
+   "lon": -78.30216,
+   "lat": 27.20953,
+   "estimate_ft": 17.2,
+   "owner": "right"
+  },
+  "F": {
+   "lon": -78.28309,
+   "lat": 27.23691,
+   "estimate_ft": 23.5,
+   "owner": "right"
+  }
+ },
+ "lbb-4-strangers-cay": {
+  "A": {
+   "lon": -78.07508,
+   "lat": 27.14436,
+   "estimate_ft": 26.6,
+   "owner": "right"
+  },
+  "B": {
+   "lon": -78.05693,
+   "lat": 27.13479,
+   "estimate_ft": 15.0,
+   "owner": "right"
+  },
+  "C": {
+   "lon": -78.03981,
+   "lat": 27.08655,
+   "estimate_ft": 4.3,
+   "owner": "right"
+  },
+  "D": {
+   "lon": -78.0217,
+   "lat": 27.07607,
+   "estimate_ft": 12.7,
+   "owner": "right"
+  },
+  "E": {
+   "lon": -78.00217,
+   "lat": 27.11947,
+   "estimate_ft": 13.9,
+   "owner": "right"
+  },
+  "F": {
+   "lon": -77.98304,
+   "lat": 27.1468,
+   "estimate_ft": 34.1,
+   "owner": "right"
+  }
+ },
+ "_owner_answer": {
+  "date": "2026-12-04",
+  "text": "all validated except for B on Grand Cays. move that point sw 5 meters and call it good enough.",
+  "decision": "0051 item 6: 17RQL routing-only (grid.ROUTE_ONLY); 17RQK routes as through its gate (grid.OWNER_GATE)"
+ }
+}

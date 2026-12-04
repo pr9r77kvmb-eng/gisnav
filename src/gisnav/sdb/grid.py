@@ -55,8 +55,19 @@ Z0_DEFAULT_M = 0.40
 MIN_SCENES = 2                      # a pixel seen clear by one scene has no median behind it
 # Routing-only rasters (decision 0051, owner 2026-12-04): a tile that failed the display check but passed its routing
 # gate gives the router depths that are never drawn (sdb/depth-route/<code>.tif, 20 m, same bands; band 2 = 5). Owner:
-# "Yes, routing only" for the Bimini tile; 17RQL (Little Bahama Bank N) passes the gate too and waits for the owner.
-ROUTE_ONLY = ("17RPJ",)
+# "Yes, routing only" for the Bimini tile; 17RQL (Little Bahama Bank N) after the owner validated its satellite bands
+# on annotated screenshots (2026-12-04, chat: "all validated except for B on Grand Cays. move that point sw 5 meters
+# and call it good enough"; docs/screenshots/owner-validate).
+ROUTE_ONLY = ("17RPJ", "17RQL")
+# Owner-validated routing gate (decision 0051 item 6): 17RQK (Little Bahama Bank, West End - Great Sale) is drawn but
+# missed its routing gate (2.3 % false-open at 3 ft against 2 %); the owner validated its satellite bands on the same
+# screenshots, so it routes as a tile through its gate, at both resolutions.
+OWNER_GATE = ("17RQK",)
+
+
+def routes(code: str, row: dict) -> bool:
+    """The tile gives routing depths: through its 0032 routing gate, or owner-validated (OWNER_GATE)."""
+    return bool(row.get("routing")) or code in OWNER_GATE
 
 
 RANK = {"pass": 0, "near": 1, "fail": 2, "no-data": 3}
@@ -224,7 +235,7 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int 
             tile_path(code, res).unlink(missing_ok=True)
             log(f"  {code}: {row['verdict']} on the pooled 10 m model only, no depth raster")
             continue
-        out[code] = predict_tile(code, mdl, ZOC[row["verdict"]], z0, bool(row.get("routing")),
+        out[code] = predict_tile(code, mdl, ZOC[row["verdict"]], z0, routes(code, row),
                                  guard if row["model"] == "local" else None, res)
         r = out[code]
         log(f"  {code}: {r['water_km2']:,.0f} km2 water, {r['dry_km2']:,.0f} km2 not water, Z0 {r['z0_m']} m, "

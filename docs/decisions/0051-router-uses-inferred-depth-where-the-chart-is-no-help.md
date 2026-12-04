@@ -33,9 +33,8 @@ and with Imagery on that is marine-overscale (1100), which the viewer keeps unde
    that the map never draws:
    - written to sdb/depth-route/<code>.tif (20 m, same bands, band 2 = 5);
    - routed as any routable satellite pixel: estimate less 1 ft, code 7, flagged under 1.5 ft below the keel;
-   - only for the tiles in sdb.grid.ROUTE_ONLY = 17RPJ.
-   Owner: "Yes, routing only". 17RQL (Little Bahama Bank N) also fails display and passes its gate; it waits for the
-   owner's word.
+   - only for the tiles in sdb.grid.ROUTE_ONLY = 17RPJ, 17RQL.
+   Owner: "Yes, routing only". 17RQL joined after the owner's validation (item 6).
 2. The estimate outside the routable mask. In a tile through its routing gate, where band 3 is off over water that the
    estimate shows, the router takes the estimate less 2.0 ft (SAT_LOOSE_MARGIN_FT):
    - plane-1 code 9 (CONF_SDB_LOOSE);
@@ -57,8 +56,13 @@ and with Imagery on that is marine-overscale (1100), which the viewer keeps unde
    - no routing cell with a value (charted, satellite or owner) lies within 500 m.
    The viewer marks those stretches amber (unsurveyed) and names GEBCO on tap (gisnav.deepwater). 65 % of the GEBCO
    grid qualifies; the Chub bank, the water 1 km off the Andros reef and Nassau harbour do not.
-6. 17RQL (Little Bahama Bank N): the owner asked to validate the satellite bands from annotated screenshots in chat
-   before deciding. Its routing gate shows 1.1 % false-open at 3 ft, against 0.09 % for 17RPJ.
+6. Little Bahama Bank, validated by the owner on annotated screenshots (docs/screenshots/owner-validate: 24 lettered
+   points along the West End - Great Sale AIS line in 17RQK and around Grand Cays and Strangers Cay in 17RQL). Owner,
+   2026-12-04: "all validated except for B on Grand Cays. move that point sw 5 meters and call it good enough" (5 m is a
+   quarter of a 20 m pixel). So:
+   - 17RQL (fails display, routing gate passed: 1.1 % false-open at 3 ft) joins ROUTE_ONLY, like 17RPJ;
+   - 17RQK (drawn; routing gate missed: 2.3 % false-open at 3 ft against 2 %) routes as a tile through its gate at 20 m
+     and 10 m (sdb.grid.OWNER_GATE): band 3 is written and its loose pixels (item 2) count.
 4. The map's inferred layers do not change: the switch still shows satellite depths only where 0049 allows. The
    router now uses inferred depth in places the map does not draw, and the route says so with its inferred casing,
    its flags and the tap text.

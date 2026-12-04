@@ -470,3 +470,12 @@ def test_gebco_deep_water_keeps_clear_of_depths_0051():
     assert DW.CONF_GEBCO == 10
     js = (paths.REPO / "src" / "gisnav" / "viewer" / "depthinfo.js").read_text(encoding="utf-8")
     assert f"CONF_GEBCO = {DW.CONF_GEBCO}" in js
+
+
+def test_owner_validated_lbb_tiles_route_0051():
+    """Owner, 2026-12-04 (docs/screenshots/owner-validate): 17RQL routes from a routing-only raster; 17RQK, drawn but
+    short of its routing gate, routes as a tile through it (band 3 written, loose pixels allowed)."""
+    from gisnav.sdb import grid
+    assert "17RQL" in grid.ROUTE_ONLY and "17RPJ" in grid.ROUTE_ONLY
+    assert grid.routes("17RQK", {"routing": False}) and grid.routes("17XXX", {"routing": True})
+    assert not grid.routes("17RPH", {"routing": False})

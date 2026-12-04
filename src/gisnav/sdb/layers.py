@@ -173,7 +173,7 @@ class Mosaic:
             f = model.run_file("fit-report.json", res)
             if f.exists():
                 self.gate |= {(res, c) for c, r in json.loads(f.read_text(encoding="utf-8"))["tiles"].items()
-                              if r.get("routing")}
+                              if grid.routes(c, r)}
         sh = pyogrio.read_dataframe(paths.mask_gpkg(REGION), layer="shallow")
         self.mask = gpd.GeoSeries(sh.geometry, crs=4326).explode(index_parts=False).to_crs(3857).reset_index(drop=True)
         self.mask.sindex
@@ -592,7 +592,7 @@ def _summary(res: int, only: set[str] | None = None) -> dict:
     return {"rep": rep, "shipped": shipped, "mae": sorted(key(r)["mae"] for r in shipped.values()),
             "p90": sorted(key(r)["p90"] for r in shipped.values()), "n": sum(key(r)["n"] for r in shipped.values()),
             "near": sorted(c for c, r in shipped.items() if r["verdict"] == "near"),
-            "routed": sorted(c for c, r in shipped.items() if r.get("routing")),
+            "routed": sorted(c for c, r in shipped.items() if grid.routes(c, r)),
             "left": sorted(c for c, r in rep["tiles"].items() if r["verdict"] not in grid.ZOC)}
 
 
