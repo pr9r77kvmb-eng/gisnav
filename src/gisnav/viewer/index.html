@@ -39,11 +39,15 @@
     <label class="switch" id="imagery-row" hidden><input id="imagery" type="checkbox"> Imagery</label>
     <label class="switch" id="inferred-row" hidden><input id="inferred" type="checkbox"> Include inferred features</label>
   </div>
-  <p class="small" id="inferred-note" hidden>Inferred depths draw in orange; a figure in the chart's own colour is published.</p>
+  <p class="small" id="inferred-note" hidden></p>
+  <div class="row btns" id="glossary-row"><button id="open-glossary" type="button">Symbols</button></div>
   <div id="posinfo" class="small" aria-live="polite"></div>
-  <h2 id="legend-h" hidden>Legend</h2>
-  <ol id="layers"></ol>
 </aside>
+
+<section id="glossary" hidden aria-labelledby="glossary-h">
+  <header><h2 id="glossary-h">Symbols</h2><button id="close-glossary" type="button">Close</button></header>
+  <div id="glossary-body"><p class="small">Loading...</p></div>
+</section>
 
 <section id="storage" hidden aria-labelledby="storage-h">
   <header><h2 id="storage-h">Storage</h2><button id="close-storage" type="button" aria-label="Close storage">Close</button></header>

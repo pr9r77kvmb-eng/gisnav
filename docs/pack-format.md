@@ -134,8 +134,10 @@ Marine and lake bathymetry both read it. Darker/bluer = shallower.
     900 marine points (soundings, hazards, aids, lights) · 1000 labels and POIs · 1100 overlays (overscale, CATZOC).
   - `gisnav:group` (toggle group shown in the layer list), `gisnav:display` = `base` | `standard` | `full`.
     Hazards, aids and depths are always `base`.
-  - Optional `gisnav:legend`: either swatches `[{"label": str, "color": "#rrggbb"}]` or one text note (str). The
-    viewers show it under the layer's group while the group is on.
+  - Optional `gisnav:legend`: either swatches `[{"label": str, "color": "#rrggbb"}]` or one text note (str). The web
+    viewer shows the legend of the inferred layers as the one callout under its switches; every other legend is on its
+    Symbols page (`viewer/glossary.json`, built by `python -m gisnav.glossary` from the fragments, the same for every
+    pack).
 - Style-level `metadata`: `gisnav:palette` (`day` | `night`) and `gisnav:presets`: `[{"id", "name", "groups": [...]}]`,
   written by `compose()` from `src/gisnav/config/presets.yaml` (owner item O4). A preset turns on exactly the listed
   groups (all present in the style) and turns every other group off. Viewers that do not know the key ignore it, so

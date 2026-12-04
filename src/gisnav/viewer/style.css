@@ -11,7 +11,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #f2efe6;
   touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* No page zoom from the menus (owner, 2026-12-01): no double-tap or pinch zoom on panels, and 16 px text fields so
    iOS does not zoom in when one gets focus. The map canvas keeps its own gestures. */
-#panel, #storage, #search, #routes, #packmsg { touch-action: pan-y; }
+#panel, #storage, #glossary, #search, #routes, #packmsg { touch-action: pan-y; }
 input, select, textarea { font-size: 16px !important; }
 
 #map { position: absolute; inset: 0; }
@@ -27,6 +27,9 @@ input, select, textarea { font-size: 16px !important; }
   padding: 10px 12px; border-radius: 8px; border: 1px solid var(--panel-border);
   background: var(--panel-bg); color: var(--panel-fg); box-shadow: 0 2px 10px rgba(0,0,0,.2);
 }
+/* Opaque: the map's attribution (kept, licence requirement) no longer shows through the menu (owner screenshot,
+   2026-12-04). */
+#panel { background: #fff; }
 #panel[hidden] { display: none; }
 #panel h2 { font-size: 14px; margin: 10px 0 4px; }
 .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
@@ -51,11 +54,6 @@ button { cursor: pointer; }
 #panel-toggle.recording::after { content: " CF"; color: #c62828; }
 .small { font-size: 12px; opacity: 0.8; }
 #posinfo { min-height: 1em; }
-#layers { list-style: none; margin: 0; padding: 0; }
-#layers > li { padding: 4px 0; border-top: 1px solid var(--panel-border); }
-#layers .lg-name { font-weight: 600; font-size: 13px; }
-#layers ul.legend { list-style: none; margin: 2px 0 2px 8px; padding: 0; font-size: 12px; }
-#layers ul.legend li { display: flex; align-items: center; padding: 1px 0; gap: 6px; }
 label.switch { display: flex; align-items: center; gap: 8px; min-height: 34px; font-weight: 600; color: #9a3d00; }
 label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00; }
 /* Both switches on one row (owner, 2026-12-04), each taking the width it needs; they wrap only if the panel is narrower. */
@@ -65,9 +63,9 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
    the switches sit at the two edges. */
 #toprow button { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
 #panel > .small { margin-left: 0; margin-right: 0; }
+#glossary-row button { flex: 1 1 auto; }
 .row.switches > label.switch { width: auto; flex: 0 1 auto; }
 #imagery-row[hidden], #inferred-row[hidden], #inferred-note[hidden] { display: none; }
-#layers .sw { display: inline-block; width: 14px; height: 10px; border: 1px solid rgba(0,0,0,.3); opacity: .75; flex: none; }
 .inspect table.summary td:first-child { font-weight: 600; }
 
 #status {
@@ -112,17 +110,25 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 }
 
 /* Storage sheet and pack messages */
-#storage {
+#storage, #glossary {
   position: fixed; z-index: 1000; inset: 0; overflow: auto; padding: calc(var(--top) + 10px) 14px 24px;
-  background: var(--panel-bg); color: var(--panel-fg);
+  background: #fff; color: var(--panel-fg);   /* full-screen pages: opaque, nothing shows through */
 }
-#storage[hidden], #packmsg[hidden], #tracks[hidden], #search[hidden], #plan[hidden], #routes[hidden] { display: none; }
-#storage header { display: flex; align-items: center; justify-content: space-between; }
-#storage h2 { margin: 0; font-size: 18px; }
-#storage h3 { font-size: 14px; margin: 16px 0 6px; }
-#storage ul { list-style: none; margin: 0; padding: 0; }
-#storage li { padding: 6px 0; border-top: 1px solid var(--panel-border); }
-#storage button, #packmsg button { font: inherit; color: inherit; background: transparent; min-height: 36px; padding: 0 10px;
+#glossary[hidden], #storage[hidden], #packmsg[hidden], #tracks[hidden], #search[hidden], #plan[hidden], #routes[hidden] { display: none; }
+#storage header, #glossary header { display: flex; align-items: center; justify-content: space-between; }
+#storage h2, #glossary h2 { margin: 0; font-size: 18px; }
+#storage h3, #glossary h3 { font-size: 14px; margin: 16px 0 6px; }
+#storage ul, #glossary ul { list-style: none; margin: 0; padding: 0; }
+#storage li, #glossary li { padding: 6px 0; border-top: 1px solid var(--panel-border); }
+/* Symbols page: the sample in a fixed column, the words beside it */
+#glossary li { display: flex; align-items: center; gap: 10px; }
+#glossary .gl-s { flex: 0 0 112px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 26px; }
+#glossary .gl-sw { position: relative; display: inline-block; width: 44px; height: 22px; background: #fff;
+  border: 1px solid var(--panel-border); border-radius: 3px; overflow: hidden; }
+#glossary .gl-sw i, #glossary .gl-sw b { position: absolute; inset: 0; }
+#glossary .gl-sw b { background-size: 16px 16px; background-repeat: repeat; }
+#glossary .gl-tx { font-weight: 600; font-size: 15px; padding: 0 4px; }
+#storage button, #glossary button, #packmsg button { font: inherit; color: inherit; background: transparent; min-height: 36px; padding: 0 10px;
   border: 1px solid var(--panel-border); border-radius: 5px; }
 #storage .row { flex-wrap: wrap; }
 #st-server { flex: 1; min-width: 0; min-height: 36px; font: inherit; color: inherit; background: transparent;

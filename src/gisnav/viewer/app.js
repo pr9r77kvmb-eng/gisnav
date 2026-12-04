@@ -34,7 +34,7 @@ const state = {
   imagery: false,      // "Imagery" switch (owner, 2026-12-04): off by default, remembered per pack
   review: false,       // the channel review (?review=channels) sets its own groups until the next pack load
   inferred: false,     // "Include inferred features" (0049): off by default, remembered per pack
-  legend: {},          // group -> [{label, color?}] from layer metadata gisnav:legend
+  legendInferred: [],  // labels of the inferred layers' gisnav:legend: the callout under the switches
   serverHere: false,   // this page is served by a gisnav pack server (GET ./packs works)
   searchIndex: null,   // search.makeIndex() of the open pack's search/names.json, loaded on first use
 };
@@ -286,7 +286,6 @@ async function loadStyle() {
   $('pack').value = `${state.packWhere}:${state.packId}`;
   map.setStyle(style, { diff: false });
   map.once('idle', () => { document.body.dataset.ready = '1'; status(''); });
-  renderLayerList();
   // Channel review (decision 0048): no button since 2026-12-04 (owner); ?review=channels still opens it.
   if (params.get('review') === 'channels' && !review.active() && !reviewAutoOpened) {
     reviewAutoOpened = true;
@@ -307,16 +306,15 @@ function readLayers(style) {
   for (const l of state.layers) top[l.group] = Math.max(top[l.group] ?? -1, l.order);
   state.groups = Object.keys(top).sort((a, b) => top[b] - top[a]);
   state.presets = ((style.metadata || {})['gisnav:presets'] || []).filter((p) => p && p.id && Array.isArray(p.groups));
-  // gisnav:legend on a layer: swatches [{label, color}] or a text note; shown for the groups the active view draws.
-  state.legend = {};
+  // The inferred layers' gisnav:legend is the one callout under the switches (it carries the pack's own distance rule,
+  // 250 m since 0.1.19). Every other symbol is on the Symbols page, the same for all packs (owner, 2026-12-04).
   state.legendInferred = [];
   for (const l of style.layers) {
     const md = l.metadata || {};
+    if (md[INFERRED] !== true) continue;
     const leg = md['gisnav:legend'];
     const items = Array.isArray(leg) ? leg.filter((x) => x && x.label) : typeof leg === 'string' && leg ? [{ label: leg }] : [];
-    if (!items.length) continue;
-    if (md[INFERRED] === true) state.legendInferred.push(...items.map((it) => ({ ...it, group: md['gisnav:group'] || 'other' })));
-    else (state.legend[md['gisnav:group'] || 'other'] ||= []).push(...items);
+    for (const it of items) if (!state.legendInferred.includes(it.label)) state.legendInferred.push(it.label);
   }
   if (state.review) {
     for (const g of state.groups) if (!(g in state.groupOn)) state.groupOn[g] = false;
@@ -338,8 +336,18 @@ const COVERS = new Set(['fill', 'raster', 'hillshade', 'color-relief', 'fill-ext
 function renderSwitches() {
   $('imagery-row').hidden = !state.groups.includes(IMAGERY);
   $('imagery').checked = state.imagery;
-  $('inferred-row').hidden = $('inferred-note').hidden = !state.layers.some((l) => l.inferred);
+  $('inferred-row').hidden = !state.layers.some((l) => l.inferred);
   $('inferred').checked = state.inferred;
+  renderNote();
+}
+// One callout for the inferred features (owner, 2026-12-04: the switch note and the legend line compacted into one),
+// shown while the switch is on.
+const INFERRED_NOTE = 'Orange figures and lines: inferred depth';
+function renderNote() {
+  const note = $('inferred-note');
+  note.hidden = !state.inferred || $('inferred-row').hidden;
+  const first = (state.legendInferred.join('. ') || INFERRED_NOTE).replace(/[.\s]+$/, '');
+  note.textContent = `${first}. Figures in the chart's own colour are published.`;
 }
 function setGroups() {
   const ps = state.presets.filter((p) => ONE_VIEW.includes(p.id));
@@ -350,7 +358,6 @@ function setGroups() {
 function refresh() {
   renderSwitches();
   applyToMap();
-  renderLayerList();
 }
 function setImagery(on) {
   state.imagery = !!on;
@@ -403,30 +410,6 @@ function applyToMap() {
   restack();
   tracks.raise();
   plan.raise();
-}
-
-// The legends of the active view: one entry per drawn group that has a legend, then the inferred legend while the
-// switch is on.
-function renderLayerList() {
-  const ol = $('layers');
-  ol.innerHTML = '';
-  const legendHtml = (items) => `<ul class="legend">${items.map((it) =>
-    `<li>${it.color ? `<span class="sw" style="background:${esc(it.color)}"></span>` : ''}${esc(it.label)}</li>`).join('')}</ul>`;
-  for (const g of state.groups) {
-    if (!state.legend[g] || state.groupOn[g] === false) continue;
-    const li = document.createElement('li');
-    li.dataset.group = g;
-    li.innerHTML = `<span class="lg-name">${esc(g)}</span>${legendHtml(state.legend[g])}`;
-    ol.appendChild(li);
-  }
-  const inf = state.legendInferred.filter((it) => state.groupOn[it.group] !== false);
-  if (state.inferred && inf.length) {
-    const li = document.createElement('li');
-    li.dataset.group = 'inferred';
-    li.innerHTML = `<span class="lg-name">Inferred features</span>${legendHtml(inf)}`;
-    ol.appendChild(li);
-  }
-  $('legend-h').hidden = !ol.children.length;
 }
 
 // Storage read failures are reported by BlobSource (onArchiveReadError). Other map errors are only logged.
@@ -680,6 +663,46 @@ function openStorage() {
   renderStorage();
 }
 function closeStorage() { $('storage').hidden = true; }
+
+// ----------------------------------------------------------------------------------------------- symbols page
+
+// One glossary for every pack (owner, 2026-12-04), built by `python -m gisnav.glossary` from the style fragments and
+// icons the packs are built from; glossary.json is in the app shell, so the page works offline.
+let glossaryShown = false;
+function glossarySample(e, icons) {
+  const uri = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  if (e.kind === 'icon') {
+    return e.icons.map((n) => `<img src="${uri(icons[n] || '')}" alt="" width="26" height="26">`).join('');
+  }
+  if (e.kind === 'fill') {
+    const pat = e.pattern ? `<b style="background-image:url('${uri(icons[e.pattern] || '')}')"></b>` : '';
+    const col = e.color ? `<i style="background:${esc(e.color)};opacity:${e.opacity ?? 1}"></i>` : '';
+    return `<span class="gl-sw">${col}${pat}</span>`;
+  }
+  if (e.kind === 'line') {
+    const w = e.width, dash = e.dash ? ` stroke-dasharray="${e.dash.map((d) => Math.max(d * w, 0.5)).join(' ')}"` : '';
+    const casing = e.casing ? `<line x1="3" y1="9" x2="41" y2="9" stroke="${esc(e.casing)}" stroke-width="${w + 3}"/>` : '';
+    return `<svg class="gl-ln" viewBox="0 0 44 18" width="44" height="18" aria-hidden="true">${casing}` +
+      `<line x1="3" y1="9" x2="41" y2="9" stroke="${esc(e.color)}" stroke-width="${w}"${dash} opacity="${e.opacity ?? 1}"/></svg>`;
+  }
+  if (e.kind === 'text') {
+    const halo = e.halo ? `;text-shadow:0 0 2px ${esc(e.halo)},0 0 2px ${esc(e.halo)}` : '';
+    return `<span class="gl-tx" style="color:${esc(e.color)}${halo}">${esc(e.sample)}</span>`;
+  }
+  return '';
+}
+async function openGlossary() {
+  $('glossary').hidden = false;
+  if (glossaryShown) return;
+  try {
+    const g = await (await fetch('glossary.json')).json();
+    $('glossary-body').innerHTML = g.sections.map((s) => `<h3>${esc(s.title)}</h3><ul>` + s.entries.map((e) =>
+      `<li><span class="gl-s">${glossarySample(e, g.icons)}</span><span>${esc(e.label)}</span></li>`).join('') + '</ul>').join('');
+    glossaryShown = true;
+  } catch (err) {
+    $('glossary-body').textContent = 'The symbol list could not be loaded: ' + err.message;
+  }
+}
 
 function log(msg) {
   const d = document.createElement('div');
@@ -1149,6 +1172,8 @@ $('st-app-check').addEventListener('click', () => checkAppUpdate(true));
 $('st-packs-update').addEventListener('click', () => updateAllPacks().catch((e) => { $('st-packs-msg').textContent = e.message; }));
 $('open-storage').addEventListener('click', openStorage);
 $('close-storage').addEventListener('click', closeStorage);
+$('open-glossary').addEventListener('click', openGlossary);
+$('close-glossary').addEventListener('click', () => { $('glossary').hidden = true; });
 
 // ----------------------------------------------------------------------------------------------- UI wiring
 

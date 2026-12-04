@@ -1,0 +1,234 @@
+# Symbol glossary: one page, the same for every pack (owner, 2026-12-04: "a separate page that opens in full screen a
+# symbol glossary that is universal to all the packs"). `python -m gisnav.glossary` turns this file into
+# src/gisnav/viewer/glossary.json; tests/test_glossary.py keeps that file current and checks that every icon in
+# src/gisnav/style/icons and every gisnav:legend in the style fragments appears here.
+#
+# An entry has a label and one sample:
+#   fill: "#hex" | {layer: <id>, color?: "#hex", pattern?: <icon>}   a swatch (pattern: a tiled sprite icon)
+#   pattern: <icon>                                                     a tiled sprite icon on white
+#   line: {layer: <id>, color?, dash?, width?, casing?}                 a line sample
+#   icon: <name> | icons: [<name>, ...]                                 sprite icons from src/gisnav/style/icons
+#   text: {layer: <id>, sample: "12", color?}                           a figure drawn as the map draws it
+# With `layer`, colours and dashes come from that layer's day paint in src/gisnav/style/fragments/*.json; an explicit
+# colour or dash must appear in that layer's paint (the generator checks), so the page cannot drift from the map.
+# Directives: {depth_bands: true} (config/depth_bands.yaml), {legend: <layer id>} (that layer's gisnav:legend).
+# covers: [<layer id>, ...] on an entry says it stands for those layers' gisnav:legend in other words.
+# Entries without `layer` (Your routes and tracks) are drawn by the viewer itself (plan.js, tracks.js).
+
+sections:
+  - title: Depths
+    entries:
+      - {depth_bands: true}
+      - {label: "Unsurveyed: no depth on the chart", fill: {layer: marine-unsare}}
+      - {label: "Charted sounding (feet)", text: {layer: marine-soundg, sample: "12"}}
+      - {label: "Depth contour (feet)", line: {layer: marine-depcnt}}
+      - {label: "Inferred sounding: satellite estimate, shown only where the chart has none nearby",
+         text: {layer: sdb-spot, sample: "12"}}
+      - {label: "Inferred depth contour", line: {layer: sdb-contour, casing: "#ffffff"}}
+      - {legend: coast-nochart, pattern: inland-hatch}
+      - {label: "Lake or river with no depth data (hatched). Blank is not deep.",
+         fill: {layer: inland-water-base, color: "#aecbf8", pattern: inland-hatch}, covers: [inland-water-nodata]}
+      - {label: "Lake depth contour", line: {layer: lake-depcnt}}
+      - {label: "Chart drawn past its compiled scale (overscale): less detail than it looks",
+         pattern: marine-overscale}
+
+  - title: Channels and routes
+    entries:
+      - {label: "Channel or fairway", fill: {layer: channels-fill}}
+      - {label: "Channel edge", line: {layer: channels-outline}}
+      - {label: "Channel track line", line: {layer: channels-track}}
+      - {label: "Channel gate", line: {layer: channels-gate}}
+      - {label: "Owner-reviewed channel", line: {layer: channels-owner}}
+      - {label: "Owner-reviewed channel, use caution", line: {layer: channels-owner-caution}}
+      - {label: "Fairway", line: {layer: marine-fairwy}}
+      - {label: "Deep-water route centreline", line: {layer: marine-dwrtcl}}
+      - {label: "Navigation line", line: {layer: marine-navlne}}
+      - {label: "Recommended track", line: {layer: marine-rectrc}}
+
+  - title: Regulated areas, cables and bridges
+    entries:
+      - {label: "Restricted area", line: {layer: marine-resare}}
+      - {label: "Caution area", line: {layer: marine-ctnare}}
+      - {label: "Anchorage area", line: {layer: marine-achare}}
+      - {label: "Submarine cable", line: {layer: marine-cblsub}}
+      - {label: "Overhead cable", line: {layer: marine-cblohd}}
+      - {label: "Pipeline", line: {layer: marine-pipsol}}
+      - {label: "Bridge", line: {layer: marine-bridge}}
+      - {label: "Shoreline construction (pier, seawall)", line: {layer: marine-slcons}}
+
+  - title: Buoys
+    entries:
+      - {label: "Green: keep on your left returning from sea (can, nun, pillar, spar)",
+         icons: [marine-boy-can-green, marine-boy-nun-green, marine-boy-pillar-green, marine-boy-spar-green]}
+      - {label: "Red: keep on your right returning from sea (red right returning)",
+         icons: [marine-boy-can-red, marine-boy-nun-red, marine-boy-pillar-red, marine-boy-spar-red]}
+      - {label: "Preferred channel, green top band: treat as green",
+         icons: [marine-boy-can-gr, marine-boy-nun-gr, marine-boy-pillar-gr, marine-boy-spar-gr]}
+      - {label: "Preferred channel, red top band: treat as red",
+         icons: [marine-boy-can-rg, marine-boy-nun-rg, marine-boy-pillar-rg, marine-boy-spar-rg]}
+      - {label: "Cardinal: safe water lies north, east, south, west of it",
+         icons: [marine-boy-car-n, marine-boy-car-e, marine-boy-car-s, marine-boy-car-w]}
+      - {label: "Isolated danger: hazard at the mark, water all round", icon: marine-boy-isd}
+      - {label: "Safe water: fairway or landfall", icon: marine-boy-saw}
+      - {label: "Special purpose (yellow)", icon: marine-boy-spp}
+      - {label: "Other or unknown buoy", icon: marine-boy-other}
+
+  - title: Daybeacons
+    entries:
+      - {label: "Green square: keep on your left returning from sea", icon: marine-bcn-green}
+      - {label: "Red triangle: keep on your right returning from sea", icon: marine-bcn-red}
+      - {label: "Preferred channel: green top (treat as green), red top (treat as red)",
+         icons: [marine-bcn-gr, marine-bcn-rg]}
+      - {label: "Cardinal beacons: north, east, south, west",
+         icons: [marine-bcn-car-n, marine-bcn-car-e, marine-bcn-car-s, marine-bcn-car-w]}
+      - {label: "Isolated danger beacon", icon: marine-bcn-isd}
+      - {label: "Special purpose beacon", icon: marine-bcn-spp}
+      - {label: "Other or unknown beacon", icon: marine-bcn-other}
+
+  - title: Lights
+    entries:
+      - {label: "Light: white, red, green; magenta when the colour is other or unknown. The label reads like the
+                chart: Fl(2) G 6s 16ft 5M = 2 green flashes every 6 s, 16 ft high, seen 5 nautical miles",
+         icons: [marine-light-white, marine-light-red, marine-light-green, marine-light-magenta]}
+      - {label: "Light sector: red", line: {layer: marine-lights-sector-arc, color: "#d4282b"}}
+      - {label: "Light sector: green", line: {layer: marine-lights-sector-arc, color: "#1f9a3c"}}
+      - {label: "Light sector: white or yellow", line: {layer: marine-lights-sector-arc, color: "#f2c500"}}
+      - {label: "Sector limit", line: {layer: marine-lights-sector-leg}}
+
+  - title: Hazards
+    entries:
+      - {label: "Rock, always under water", icon: marine-rock-submerged}
+      - {label: "Rock that covers and uncovers with the tide", icon: marine-rock-covers}
+      - {label: "Rock awash at low water", icon: marine-rock-awash}
+      - {label: "Wreck, dangerous", icon: marine-wreck-dangerous}
+      - {label: "Wreck, not dangerous to surface vessels", icon: marine-wreck-nondangerous}
+      - {label: "Wreck showing part of its hull", icon: marine-wreck-showing}
+      - {label: "Obstruction", icon: marine-obstruction}
+      - {label: "Snag or stump", icon: marine-obstruction-snag}
+      - {label: "Piling or post", icon: marine-piling}
+      - {label: "Reef, wreck or obstruction area (dotted edge)", line: {layer: marine-osm-reef}}
+
+  - title: Rivers and lakes
+    entries:
+      - {label: "River, canal", line: {layer: inland-waterway-major, color: "#89ace0"}}
+      - {label: "Stream", line: {layer: inland-waterway-minor}}
+      - {label: "Intermittent stream", line: {layer: inland-waterway-intermittent}}
+      - {label: "Paddle route", line: {layer: inland-paddle-route}}
+      - {label: "Hazard reach (rapids, falls)", line: {layer: inland-hazards-line}}
+      - {label: "Rapids", icon: inland-rapids}
+      - {label: "Waterfall", icon: inland-waterfall}
+      - {label: "Diversion", icon: inland-diversion}
+      - {label: "Other river hazard", icon: inland-hazard}
+      - {label: "Low-head dam: deadly recirculation below it", icon: inland-lowhead}
+      - {label: "Dam or spillway", icon: inland-dam}
+      - {label: "Lock", icon: inland-lock}
+      - {label: "Gate", icon: inland-gate}
+      - {label: "Pump station", icon: inland-pump}
+      - {label: "Culvert", icon: inland-culvert}
+      - {label: "Other structure", icon: inland-structure}
+      - {legend: inland-bridges, icon: inland-bridge}
+      - {label: "Boat ramp", icon: inland-ramp}
+      - {label: "Marina", icon: inland-marina}
+      - {label: "Fuel", icon: inland-fuel}
+      - {label: "Dock or mooring", icon: inland-dock}
+      - {label: "Put-in", icon: inland-putin}
+      - {label: "Take-out", icon: inland-takeout}
+      - {label: "Portage", icon: inland-portage}
+      - {label: "Other water access", icon: inland-access}
+      - {label: "USGS river or lake gauge", icon: inland-gauge}
+      - {label: "Manatee zone", fill: {layer: inland-zones-fill, color: "#e08a1e"}}
+      - {label: "Closed zone", fill: {layer: inland-zones-fill, color: "#c62828"}}
+      - {label: "Park zone", fill: {layer: inland-zones-fill, color: "#7a4fa3"}}
+      - {label: "Other restricted zone", fill: {layer: inland-zones-fill, color: "#d4a017"}}
+
+  - title: Land ownership
+    entries:
+      - {legend: land-protected-fee}
+      - {label: "Easement (lighter tint of the same colour)", fill: {layer: land-protected-easement, color: "#4f9a3a"}}
+      - {label: "Special designation edge", line: {layer: land-protected-designation}}
+      - {label: "Wilderness boundary", line: {layer: land-boundary-wilderness, dash: [6, 2]}}
+      - {label: "Wilderness study area boundary", line: {layer: land-boundary-wilderness, dash: [2, 2]}}
+      - {label: "Park boundary", line: {layer: land-boundary-park}}
+      - {label: "State boundary", line: {layer: land-boundary-state}}
+      - {label: "County boundary", line: {layer: land-boundary-county}}
+
+  - title: Land cover
+    entries:
+      - {label: "Forest", fill: {layer: land-landcover, color: "#dcedcc"}}
+      - {label: "Scrub", fill: {layer: land-landcover, color: "#e6f1da"}}
+      - {label: "Grass", fill: {layer: land-landcover, color: "#eef4e3"}}
+      - {label: "Bare rock", fill: {layer: land-landcover, color: "#ecebe6"}}
+      - {label: "Ice and snow", fill: {layer: land-landcover, color: "#f2f8fb"}}
+      - {label: "Sand", fill: {layer: land-landcover, color: "#f4efdc"}}
+      - {label: "Wetland", fill: {layer: land-landcover-wetland}}
+      - {legend: veg-shrubland}
+      - {label: "Dense brush", pattern: veg-shrub}
+      - {label: "Marsh", pattern: veg-marsh}
+      - {label: "Mangrove", pattern: veg-mangrove}
+      - {label: "Orchard", pattern: veg-orchard}
+      - {label: "Vineyard", pattern: veg-vineyard}
+
+  - title: Terrain
+    entries:
+      - {label: "Contour (feet)", line: {layer: contour-minor}}
+      - {label: "Index contour, labelled", line: {layer: contour-index}}
+      - {legend: slope}
+
+  - title: Roads and trails
+    entries:
+      - {label: "Motorway, highway", line: {layer: land-road-motorway, casing: "#822929"}}
+      - {label: "Main road", line: {layer: land-road-primary, casing: "#822929"}}
+      - {label: "Local road", line: {layer: land-road-tertiary, casing: "#2e2e2e"}}
+      - {label: "Minor road", line: {layer: land-road-minor}}
+      - {label: "Track", line: {layer: land-road-track, color: "#3d3d3d", dash: [4, 1.5]}}
+      - {label: "Rough track: 4WD or high clearance", line: {layer: land-road-track, color: "#1f1f1f", dash: [2, 1.5]}}
+      - {label: "Tunnel", line: {layer: land-road-tunnel}}
+      - {label: "Railway", line: {layer: land-rail}}
+      - {label: "Trail, easy (long dashes)", line: {layer: land-trail, dash: [3.4, 1.4], casing: "#f6f4ec"}}
+      - {label: "Trail, moderate", line: {layer: land-trail, dash: [2.2, 1.4], casing: "#f6f4ec"}}
+      - {label: "Trail, difficult", line: {layer: land-trail, dash: [1.1, 1.3], casing: "#f6f4ec"}}
+      - {label: "Trail, very difficult or route-finding (dots)", line: {layer: land-trail, dash: [0.4, 1.6],
+                                                                         casing: "#f6f4ec"}}
+      - {label: "Path in town", line: {layer: land-trail-urban}}
+
+  - title: Places and camping
+    entries:
+      - {label: "Trailhead", icon: land-trailhead}
+      - {label: "Peak", icon: land-peak}
+      - {label: "Pass", icon: land-pass}
+      - {label: "Viewpoint", icon: land-viewpoint}
+      - {label: "Lookout", icon: land-lookout}
+      - {label: "Drinking water", icon: land-water}
+      - {label: "Spring", icon: land-spring}
+      - {label: "Hot spring", icon: land-hot_spring}
+      - {label: "Geyser", icon: land-geyser}
+      - {label: "Waterfall", icon: land-waterfall}
+      - {label: "Cave", icon: land-cave}
+      - {label: "Hut", icon: land-hut}
+      - {label: "Shelter", icon: land-shelter}
+      - {label: "Ranger station", icon: land-ranger_station}
+      - {label: "Information", icon: land-information}
+      - {label: "Parking", icon: land-parking}
+      - {label: "Toilets", icon: land-toilets}
+      - {label: "Picnic site", icon: land-picnic}
+      - {label: "Lodging", icon: land-lodging}
+      - {label: "Fuel", icon: land-fuel}
+      - {label: "Ski area", icon: land-ski}
+      - {label: "Other place", icon: land-poi}
+      - {label: "Campground", icon: land-campsite-campground}
+      - {label: "Backcountry campsite", icon: land-campsite-backcountry}
+      - {label: "Dispersed or basic camping", icon: land-campsite-dispersed}
+      - {label: "RV camping", icon: land-campsite-rv}
+      - {label: "Cabin", icon: land-campsite-cabin}
+      - {label: "Single tent pitch", icon: land-campsite-pitch}
+
+  - title: Your routes and tracks
+    entries:
+      - {label: "Planned route", line: {color: "#6a1b9a", width: 3, casing: "#ffffff"}}
+      - {label: "Route leg shallower than your draft on the chart", line: {color: "#d50000", width: 3}}
+      - {label: "Route leg with under 1.5 ft below the keel by the satellite estimate",
+         line: {color: "#ffd600", width: 3, dash: [1, 1]}}
+      - {label: "Route leg through a poorly surveyed zone (amber edge)", line: {color: "#ff8f00", width: 5, dash: [1.5, 1]}}
+      - {label: "Route leg off the water or trail network (drawn straight)", line: {color: "#6a1b9a", width: 2, dash: [2, 2]}}
+      - {label: "Recorded track (each track gets its own colour)", line: {color: "#d81b60", width: 3, casing: "#ffffff"}}
+      - {label: "Gap in a recorded track (no fixes)", line: {color: "#d81b60", width: 1.2, dash: [2, 3]}}

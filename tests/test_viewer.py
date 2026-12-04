@@ -922,8 +922,9 @@ def _with_presets(route):
 def test_one_view_two_switches_legend_and_ownership_summary(packs, browser):
     """Owner, 2026-12-04: one view, the Boating and Hiking presets together; no view menu, no pack default, no channel
     review button; the only switches are Imagery and "Include inferred features" (0049 item 2), both off by default and
-    remembered. With Imagery on, layers that would cover the photo (fills above it) are hidden. O3: legends of what is
-    drawn show; PAD-US codes read as words."""
+    remembered. With Imagery on, layers that would cover the photo (fills above it) are hidden. No legend in the menu
+    (owner, 2026-12-04): one callout for the inferred features while that switch is on, from the pack's own legend, and
+    a Symbols page, full screen, the same for every pack. PAD-US codes read as words (O3)."""
     app = serve.create_app(packs_dir=packs)
     with Server(app) as srv:
         ctx = browser.new_context(viewport={"width": 1000, "height": 700})
@@ -936,18 +937,30 @@ def test_one_view_two_switches_legend_and_ownership_summary(packs, browser):
         assert page.locator("#panel select").count() == 1                     # the pack picker only
         assert page.locator("#imagery-row").is_visible() and not page.is_checked("#imagery")
         assert page.locator("#inferred-row").is_visible() and not page.is_checked("#inferred")
-        assert page.locator("#layers input, #layers button").count() == 0
+        assert page.locator("#layers, #legend-h").count() == 0
+        assert page.locator("#inferred-note").is_hidden()                    # switch off: no callout
         vis = "(id) => window.gisnav.map.getLayoutProperty(id, 'visibility') || 'visible'"
         page.wait_for_timeout(300)
         by = rendered(page)
         assert by.get("fx-areas") and by.get("fx-points") and not by.get("fx-lines"), by     # both presets' groups
         assert page.evaluate(vis, "background") == "none"                                  # imagery off
-        legend = page.locator('#layers > li[data-group="areas"] ul.legend')
-        assert legend.inner_text().splitlines() == ["Shoal", "Deep"]
+        assert "Shoal" not in page.locator("#panel").inner_text()           # other legends: the Symbols page
         page.check("#inferred")
         page.wait_for_timeout(400)
         assert rendered(page).get("fx-lines")
-        assert page.locator('#layers > li[data-group="inferred"] ul.legend').inner_text() == "Inferred line"
+        assert page.locator("#panel .small:visible", has_text="Inferred line").count() == 1
+        assert page.locator("#inferred-note").inner_text() == (
+            "Inferred line. Figures in the chart's own colour are published.")
+        page.click("#open-glossary")
+        page.wait_for_selector("#glossary h3", timeout=10000)
+        box = page.locator("#glossary").bounding_box()
+        assert box["x"] == 0 and box["y"] == 0 and box["width"] == 1000 and box["height"] == 700   # full screen
+        heads = page.locator("#glossary h3").all_inner_texts()
+        assert heads[0] == "Depths" and "Buoys" in heads and "Land ownership" in heads, heads
+        assert page.locator("#glossary li").count() > 150
+        assert page.evaluate("""[...document.querySelectorAll('#glossary img')].every((i) => i.complete && i.naturalWidth > 0)""")
+        page.click("#close-glossary")
+        assert page.locator("#glossary").is_hidden()
         page.check("#imagery")
         page.wait_for_timeout(400)
         by = rendered(page)
