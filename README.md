@@ -20,7 +20,7 @@ Viewer: https://pr9r77kvmb-eng.github.io/gisnav/ (add it to the Home Screen; it 
 | Region | Version | Size |
 | --- | --- | --- |
 | South Florida (marked channels; water routes prefer them; readable charted depths) | 0.1.25 | 1,204 MB |
-| Bahamas (satellite-derived depths, composite imagery to 800 m past the bank edge, coral-avoiding routes; routes use the satellite depth less 1 ft, flagged within 1.5 ft; owner channels) | 0.1.18 | 1,514 MB |
+| Bahamas (satellite-derived depths, composite imagery to 800 m past the bank edge, coral-avoiding routes; routes use the satellite depth less 1 ft, flagged within 1.5 ft; owner channels; inferred depths where no charted reading within 250 m) | 0.1.19 | 1,517 MB |
 | Greater Yellowstone | 0.1.14 | 1,031 MB |
 | Canyon Country | 0.1.10 | 1,409 MB |
 | Sierra Nevada and Lake Tahoe | 0.1.6 | 1,525 MB |
