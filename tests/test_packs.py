@@ -32,11 +32,21 @@ def test_manifest_validates_and_hashes_match(mpath):
 @pytest.mark.parametrize("mpath", PACKS, ids=[p.parent.name for p in PACKS])
 def test_pmtiles_bounds_inside_region(mpath):
     m = json.loads(mpath.read_text(encoding="utf-8"))
-    w, s, e, n = regions.get(m["region"]["id"]).box.bbox
+    box = regions.get(m["region"]["id"]).box.bbox
     for layer in m["layers"]:
+        w, s_, e, n = box
+        if layer["id"] == "channels":
+            # the offshore passages (owner, 2026-12-04) run whole in both packs: Haulover Inlet to Bimini and West End
+            # leave South Florida's box; nothing else may
+            from gisnav import channels as CH
+            for f in json.loads(CH.PASSAGES.read_text(encoding="utf-8"))["features"]:
+                xs = [c[0] for c in f["geometry"]["coordinates"]]
+                ys = [c[1] for c in f["geometry"]["coordinates"]]
+                if max(xs) >= w and min(xs) <= e and max(ys) >= s_ and min(ys) <= n:
+                    w, s_, e, n = min(w, min(xs)), min(s_, min(ys)), max(e, max(xs)), max(n, max(ys))
         h = _header(mpath.parent / layer["file"])
         bw, bs, be, bn = (h["min_lon_e7"] / 1e7, h["min_lat_e7"] / 1e7, h["max_lon_e7"] / 1e7, h["max_lat_e7"] / 1e7)
-        assert w - EPS <= bw < be <= e + EPS and s - EPS <= bs < bn <= n + EPS, (layer["id"], (bw, bs, be, bn))
+        assert w - EPS <= bw < be <= e + EPS and s_ - EPS <= bs < bn <= n + EPS, (layer["id"], (bw, bs, be, bn))
         assert h["min_zoom"] == layer["minzoom"] and h["max_zoom"] == layer["maxzoom"], layer["id"]
 
 

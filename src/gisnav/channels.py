@@ -22,6 +22,10 @@ name, depth_m / depth_ft (charted or project depth; null where none), source and
     owner judged there carry owner_review = confirmed / rejected / superseded; a rejected or superseded OSM feature is not routed
     (an ENC feature is: published charts win).
 
+  Both regions: offshore passages (curated/passages.geojson; owner, 2026-12-04), kind passage: thick rhumb lines
+    between sea-side waypoints, labelled with the magnetic course each way (properties label, course_east_true /
+    _mag, course_west_true / _mag, distance_nm, variation_deg); routed like a track; source owner.
+
 Routing plane (decision 0047): the routing raster (gisnav-depth-v1, waterroute.py) gains plane 4 in tiles near a
 channel, on the same z14 / z11 grid. Channel cells for routing = every polygon kind, plus TRACK_M either side of
 track, navline, osm-track, osm-navline, plus gates (all-touched). Positions are not routed.
@@ -58,7 +62,10 @@ ROUTING_RASTER = "depth-channels.pmtiles"
 ROUTES_CSV = paths.DATA / "raw" / "bahamas-routes" / "routes.csv"
 NCF = paths.DATA / "raw" / "usace-ncf"
 POLY_KINDS = ("ncf", "fairway", "dredged", "osm-fairway", "osm-dredged")
-LINE_KINDS = ("track", "navline", "osm-track", "osm-navline", "owner-channel")
+LINE_KINDS = ("track", "navline", "osm-track", "osm-navline", "owner-channel", "passage")
+PASSAGES = paths.REPO / "curated" / "passages.geojson"
+PASSAGE_PROPS = ("label", "course_east_true", "course_east_mag", "course_west_true", "course_west_mag", "distance_nm",
+                 "variation_deg")
 OWNER_KINDS = ("owner-channel", "owner-caution", "owner-waypoint")
 OSM_KIND = {"fairway": "osm-fairway", "dredged_area": "osm-dredged", "recommended_track": "osm-track",
             "navigation_line": "osm-navline"}
@@ -74,6 +81,10 @@ SOURCES = {
                    "url": "https://msi.nga.mil/Publications/SDEnroute",
                    "licence": "US Government work, no copyright claimed under Title 17 U.S.C.",
                    "edition": "15th ed. 2015", "edition_date": "2015", "retrieved": "2026-12-03"},
+    "owner-passages": {"id": "owner-passages", "name": "Offshore passages drawn for the owner (rhumb lines; magnetic "
+                       "variation WMM2025)", "url": "curated/passages.geojson", "licence": "the owner's own work; "
+                       "WMM2025: NOAA NCEI / BGS, public domain", "edition": "2026-12-04", "edition_date": "2026-12-04",
+                       "retrieved": "2026-12-04"},
     "owner": {"id": "owner", "name": "The owner's own channel lines and waypoints (review page, decision 0048)",
               "url": "curated/bahamas-channels-owner.geojson", "licence": "the owner's own work",
               "edition": "owner review imports", "edition_date": None, "retrieved": None},
@@ -264,6 +275,25 @@ def owner_rows(bbox, owner: dict | None = None) -> tuple[list[dict], str | None]
     return rows, (max(dates) if dates else None)
 
 
+def passage_rows(bbox, path: Path = PASSAGES) -> list[dict]:
+    """The offshore passages (curated/passages.geojson) that touch bbox, whole (both packs draw the full crossing)."""
+    import shapely
+    if not Path(path).exists():
+        return []
+    box = shapely.box(*bbox)
+    rows = []
+    for f in json.loads(Path(path).read_text(encoding="utf-8"))["features"]:
+        p = f["properties"]
+        g = shapely.geometry.shape(f["geometry"])
+        if p.get("kind") != "passage" or not g.intersects(box):
+            continue
+        r = _row("passage", p.get("name"), None, "owner-passages", "owner", g)
+        r.update({k: p.get(k) for k in PASSAGE_PROPS})
+        r["note"] = p.get("note")
+        rows.append(r)
+    return rows
+
+
 def mark_owner_review(rows: list[dict], owner: dict | None = None) -> int:
     """owner_review = confirmed / rejected / superseded on the OSM and ENC rows the owner judged on the review page (ids from
     channel_review.geom_key). Returns how many rows were marked."""
@@ -303,6 +333,7 @@ def collect(region_id: str, bbox) -> tuple["object", dict]:
     routed = [r["geometry"] for r in rows if r["kind"] in POLY_KINDS + LINE_KINDS and r["source"] != "owner"
               and r.get("owner_review") not in ("rejected", "superseded")]
     rows += gate_rows(full, bbox, routed)
+    rows += passage_rows(bbox)
     if region_id == "bahamas":
         rows += position_rows(bbox)
     g = gpd.GeoDataFrame(rows, geometry="geometry", crs=4326) if rows else gpd.GeoDataFrame(

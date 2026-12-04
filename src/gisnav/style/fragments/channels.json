@@ -358,6 +358,50 @@
    }
   },
   {
+   "id": "channels-passage",
+   "type": "line",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 8,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "passage"
+   ],
+   "metadata": {
+    "gisnav:order": 816,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard",
+    "gisnav:title": "Channels: offshore passages, labelled with the magnetic course each way"
+   },
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#0d47a1",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     4,
+     12,
+     7,
+     16,
+     10
+    ],
+    "line-opacity": 0.75
+   }
+  },
+  {
    "id": "channels-label",
    "type": "symbol",
    "source": "channels",
@@ -544,6 +588,67 @@
     "text-halo-color": "rgba(255,255,255,0.85)",
     "text-halo-width": 1.2
    }
+  },
+  {
+   "id": "channels-label-passage",
+   "type": "symbol",
+   "source": "channels",
+   "source-layer": "channels",
+   "minzoom": 8,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "passage"
+    ],
+    [
+     "has",
+     "label"
+    ]
+   ],
+   "metadata": {
+    "gisnav:order": 1007,
+    "gisnav:group": "Channels",
+    "gisnav:display": "standard"
+   },
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "get",
+     "label"
+    ],
+    "text-font": [
+     "Open Sans Semibold"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     12,
+     14,
+     14
+    ],
+    "symbol-spacing": 350,
+    "text-max-angle": 30,
+    "text-offset": [
+     0,
+     -1.1
+    ]
+   },
+   "paint": {
+    "text-color": "#0d47a1",
+    "text-halo-color": "rgba(255,255,255,0.9)",
+    "text-halo-width": 1.5
+   }
   }
  ],
  "night": {
@@ -579,6 +684,13 @@
   "channels-owner-waypoint": {
    "circle-color": "#a04ca0",
    "circle-stroke-color": "#202020"
+  },
+  "channels-passage": {
+   "line-color": "#4a78c8"
+  },
+  "channels-label-passage": {
+   "text-color": "#7aa0e0",
+   "text-halo-color": "rgba(0,0,0,0.8)"
   }
  }
 }

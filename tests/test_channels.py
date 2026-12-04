@@ -352,3 +352,60 @@ def test_sources_only_the_channel_layer_brings_validate():
     schema = json.loads((paths.REPO / "schemas" / "manifest.schema.json").read_text(encoding="utf-8"))
     for sid in ("usace-ncf", "nga-pub147"):
         jsonschema.validate(CH.SOURCES[sid], schema["properties"]["sources"]["items"])
+
+
+# ---------------------------------------------------------------- offshore passages (owner, 2026-12-04)
+
+def _rhumb_deg(lo1, la1, lo2, la2):
+    p1, p2 = np.radians(la1), np.radians(la2)
+    dpsi = np.log(np.tan(np.pi / 4 + p2 / 2) / np.tan(np.pi / 4 + p1 / 2))
+    return float(np.degrees(np.arctan2(np.radians(lo2 - lo1), dpsi)) % 360)
+
+
+def test_passages_file_courses_agree_with_the_lines():
+    """curated/passages.geojson: each passage's courses are the rhumb bearing of its line (true), its reciprocal, and
+    true less the variation (magnetic, west negative); the label says the magnetic courses."""
+    feats = json.loads(CH.PASSAGES.read_text(encoding="utf-8"))["features"]
+    assert {f["properties"]["name"] for f in feats} >= {"Bakers Haulover Inlet - Bimini",
+                                                        "Bakers Haulover Inlet - West End"}
+    for f in feats:
+        p, c = f["properties"], f["geometry"]["coordinates"]
+        assert p["kind"] == "passage"
+        brg = _rhumb_deg(*c[0], *c[-1])
+        east, west = (brg, (brg + 180) % 360) if 0 < brg < 180 else ((brg + 180) % 360, brg)
+        assert abs((p["course_east_true"] - east + 180) % 360 - 180) <= 0.5
+        assert abs((p["course_west_true"] - west + 180) % 360 - 180) <= 0.5
+        for k in ("east", "west"):
+            mag = (p[f"course_{k}_true"] - p["variation_deg"]) % 360
+            assert abs((p[f"course_{k}_mag"] - mag + 180) % 360 - 180) <= 1
+        assert f"E {p['course_east_mag']:03d}°M" in p["label"] and f"W {p['course_west_mag']:03d}°M" in p["label"]
+        assert -9 < p["variation_deg"] < -6                      # WMM2025, Straits of Florida: about 7-8 degrees W
+
+
+def test_passage_rows_reach_both_packs_whole_and_are_routed(tmp_path):
+    line = [[-80.11, 25.899], [-79.316, 25.729]]
+    f = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": line},
+         "properties": {"id": "p", "kind": "passage", "name": "A - B", "label": "A - B: E 111°M · W 291°M · 44 nm",
+                        "course_east_true": 103, "course_east_mag": 111, "course_west_true": 283,
+                        "course_west_mag": 291, "distance_nm": 44.1, "variation_deg": -7.7}}
+    p = tmp_path / "passages.geojson"
+    p.write_text(json.dumps({"type": "FeatureCollection", "features": [f]}), encoding="utf-8")
+    sf = CH.passage_rows((-83.15, 24.35, -79.95, 26.35), p)          # South Florida stops at -79.95: the line is whole
+    bh = CH.passage_rows((-80.75, 20.8, -72.6, 27.6), p)
+    assert len(sf) == len(bh) == 1
+    assert sf[0]["geometry"].bounds[2] == pytest.approx(-79.316)
+    assert sf[0]["label"].startswith("A - B") and sf[0]["course_west_mag"] == 291 and sf[0]["kind"] == "passage"
+    assert CH.passage_rows((-70, 20, -69, 21), p) == []
+    g = gpd.GeoDataFrame([{k: v for k, v in sf[0].items() if k != "geometry"}], geometry=[sf[0]["geometry"]], crs=4326)
+    out = CH.routed_geoms(g)
+    assert len(out) == 1 and out[0].area > 0                     # routed like a track: buffered TRACK_M
+
+
+def test_passage_style_is_thick_and_labelled():
+    frag = json.loads((paths.REPO / "src/gisnav/style/fragments/channels.json").read_text(encoding="utf-8"))
+    L = {l["id"]: l for l in frag["layers"]}
+    w = L["channels-passage"]["paint"]["line-width"]
+    owner_w = L["channels-owner"]["paint"]["line-width"]
+    assert w[3::2] == owner_w[3::2] and all(a >= 2 * b for a, b in zip(w[4::2], owner_w[4::2]))   # twice as thick
+    assert L["channels-label-passage"]["layout"]["text-field"] == ["get", "label"]
+    assert L["channels-passage"]["metadata"]["gisnav:order"] < 900   # under the planned route (plan.raise)

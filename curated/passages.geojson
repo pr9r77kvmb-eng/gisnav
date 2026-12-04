@@ -1,0 +1,392 @@
+{
+ "type": "FeatureCollection",
+ "name": "passages",
+ "format": "gisnav-passages-v1",
+ "description": "Offshore passages drawn for both packs (owner, 2026-12-04): rhumb lines between sea-side waypoints with true and magnetic courses both ways (gisnav.channels, kind passage).",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "passage-haulover-bimini",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -80.11,
+      25.899
+     ],
+     [
+      -80.09015,
+      25.89475
+     ],
+     [
+      -80.0703,
+      25.8905
+     ],
+     [
+      -80.05045,
+      25.88625
+     ],
+     [
+      -80.0306,
+      25.882
+     ],
+     [
+      -80.01075,
+      25.87775
+     ],
+     [
+      -79.9909,
+      25.8735
+     ],
+     [
+      -79.97105,
+      25.86925
+     ],
+     [
+      -79.9512,
+      25.865
+     ],
+     [
+      -79.93135,
+      25.86075
+     ],
+     [
+      -79.9115,
+      25.8565
+     ],
+     [
+      -79.89165,
+      25.85225
+     ],
+     [
+      -79.8718,
+      25.848
+     ],
+     [
+      -79.85195,
+      25.84375
+     ],
+     [
+      -79.8321,
+      25.8395
+     ],
+     [
+      -79.81225,
+      25.83525
+     ],
+     [
+      -79.7924,
+      25.831
+     ],
+     [
+      -79.77255,
+      25.82675
+     ],
+     [
+      -79.7527,
+      25.8225
+     ],
+     [
+      -79.73285,
+      25.81825
+     ],
+     [
+      -79.713,
+      25.814
+     ],
+     [
+      -79.69315,
+      25.80975
+     ],
+     [
+      -79.6733,
+      25.8055
+     ],
+     [
+      -79.65345,
+      25.80125
+     ],
+     [
+      -79.6336,
+      25.797
+     ],
+     [
+      -79.61375,
+      25.79275
+     ],
+     [
+      -79.5939,
+      25.7885
+     ],
+     [
+      -79.57405,
+      25.78425
+     ],
+     [
+      -79.5542,
+      25.78
+     ],
+     [
+      -79.53435,
+      25.77575
+     ],
+     [
+      -79.5145,
+      25.7715
+     ],
+     [
+      -79.49465,
+      25.76725
+     ],
+     [
+      -79.4748,
+      25.763
+     ],
+     [
+      -79.45495,
+      25.75875
+     ],
+     [
+      -79.4351,
+      25.7545
+     ],
+     [
+      -79.41525,
+      25.75025
+     ],
+     [
+      -79.3954,
+      25.746
+     ],
+     [
+      -79.37555,
+      25.74175
+     ],
+     [
+      -79.3557,
+      25.7375
+     ],
+     [
+      -79.33585,
+      25.73325
+     ],
+     [
+      -79.316,
+      25.729
+     ]
+    ]
+   },
+   "properties": {
+    "id": "passage-haulover-bimini",
+    "kind": "passage",
+    "name": "Bakers Haulover Inlet - Bimini",
+    "label": "Bakers Haulover Inlet - Bimini: E 111°M · W 291°M · 44.1 nm",
+    "course_east_true": 103,
+    "course_east_mag": 111,
+    "course_west_true": 283,
+    "course_west_mag": 291,
+    "distance_nm": 44.1,
+    "variation_deg": -7.69,
+    "variation_model": "WMM2025 at mid-track, epoch 2027.0",
+    "from_wp": "1 km east of the Bakers Haulover Inlet jetty light (ENC), charted 18 ft band",
+    "to_wp": "1.5 km west of North Bimini light (ENC), 60 ft; the entrance bar lies between",
+    "source": "owner",
+    "confidence": "owner",
+    "note": "Rhumb line between the sea-side waypoints. The courses are over the ground: the Gulf Stream sets north, so the heading to steer is south of the course both ways.",
+    "updated": "2026-12-04T15:58:06.000Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "passage-haulover-westend",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -80.11,
+      25.899
+     ],
+     [
+      -80.082375,
+      25.91915
+     ],
+     [
+      -80.05475,
+      25.9393
+     ],
+     [
+      -80.027125,
+      25.95945
+     ],
+     [
+      -79.9995,
+      25.9796
+     ],
+     [
+      -79.971875,
+      25.99975
+     ],
+     [
+      -79.94425,
+      26.0199
+     ],
+     [
+      -79.916625,
+      26.04005
+     ],
+     [
+      -79.889,
+      26.0602
+     ],
+     [
+      -79.861375,
+      26.08035
+     ],
+     [
+      -79.83375,
+      26.1005
+     ],
+     [
+      -79.806125,
+      26.12065
+     ],
+     [
+      -79.7785,
+      26.1408
+     ],
+     [
+      -79.750875,
+      26.16095
+     ],
+     [
+      -79.72325,
+      26.1811
+     ],
+     [
+      -79.695625,
+      26.20125
+     ],
+     [
+      -79.668,
+      26.2214
+     ],
+     [
+      -79.640375,
+      26.24155
+     ],
+     [
+      -79.61275,
+      26.2617
+     ],
+     [
+      -79.585125,
+      26.28185
+     ],
+     [
+      -79.5575,
+      26.302
+     ],
+     [
+      -79.529875,
+      26.32215
+     ],
+     [
+      -79.50225,
+      26.3423
+     ],
+     [
+      -79.474625,
+      26.36245
+     ],
+     [
+      -79.447,
+      26.3826
+     ],
+     [
+      -79.419375,
+      26.40275
+     ],
+     [
+      -79.39175,
+      26.4229
+     ],
+     [
+      -79.364125,
+      26.44305
+     ],
+     [
+      -79.3365,
+      26.4632
+     ],
+     [
+      -79.308875,
+      26.48335
+     ],
+     [
+      -79.28125,
+      26.5035
+     ],
+     [
+      -79.253625,
+      26.52365
+     ],
+     [
+      -79.226,
+      26.5438
+     ],
+     [
+      -79.198375,
+      26.56395
+     ],
+     [
+      -79.17075,
+      26.5841
+     ],
+     [
+      -79.143125,
+      26.60425
+     ],
+     [
+      -79.1155,
+      26.6244
+     ],
+     [
+      -79.087875,
+      26.64455
+     ],
+     [
+      -79.06025,
+      26.6647
+     ],
+     [
+      -79.032625,
+      26.68485
+     ],
+     [
+      -79.005,
+      26.705
+     ]
+    ]
+   },
+   "properties": {
+    "id": "passage-haulover-westend",
+    "kind": "passage",
+    "name": "Bakers Haulover Inlet - West End",
+    "label": "Bakers Haulover Inlet - West End: E 059°M · W 239°M · 76.7 nm",
+    "course_east_true": 51,
+    "course_east_mag": 59,
+    "course_west_true": 231,
+    "course_west_mag": 239,
+    "distance_nm": 76.7,
+    "variation_deg": -7.83,
+    "variation_model": "WMM2025 at mid-track, epoch 2027.0",
+    "from_wp": "1 km east of the Bakers Haulover Inlet jetty light (ENC), charted 18 ft band",
+    "to_wp": "off Old Bahama Bay, West End; satellite depth 35 ft",
+    "source": "owner",
+    "confidence": "owner",
+    "note": "Rhumb line between the sea-side waypoints. The courses are over the ground: the Gulf Stream sets north, so the heading to steer is south of the course both ways.",
+    "updated": "2026-12-04T15:58:06.000Z"
+   }
+  }
+ ]
+}
