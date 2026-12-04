@@ -36,16 +36,19 @@
   </div>
   <div class="row">
     <label for="preset">View</label>
-    <select id="preset"><option value="custom">Custom</option></select>
+    <select id="preset"><option value="default">Pack default</option></select>
   </div>
+  <div class="row" id="inferred-row" hidden>
+    <label class="switch"><input id="inferred" type="checkbox"> Include inferred features</label>
+  </div>
+  <p class="small" id="inferred-note">Inferred depths draw in orange; a figure in the chart's own colour is published.</p>
   <div class="row btns">
     <button id="open-storage" type="button">Storage</button>
     <button id="open-review" type="button" hidden title="Check and draw Bahamas channels">Channel review</button>
   </div>
   <div id="posinfo" class="small" aria-live="polite"></div>
-  <h2>Layers <span class="small">(top draws on top)</span></h2>
+  <h2 id="legend-h" hidden>Legend</h2>
   <ol id="layers"></ol>
-  <p class="small">Reorder changes stacking within shared z-order bands; fills never cover hazards or labels.</p>
 </aside>
 
 <section id="storage" hidden aria-labelledby="storage-h">

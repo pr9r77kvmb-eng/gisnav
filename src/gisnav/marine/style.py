@@ -15,21 +15,19 @@ SRC = "marine"
 OSM_SRC = "marine-osm"      # OSM wrecks, rocks and reefs (decision 0038; gisnav.marine.osm), own file and attribution
 F_REG, F_SEMI, F_IT = ["Open Sans Regular"], ["Open Sans Semibold"], ["Open Sans Italic"]
 
-DAY = {"land": "#efe4c4", "coast": "#4a4a3a", "contour": "#6f8fae", "unsurveyed": "#d9d9d9", "dredged": "#cfe2f3",
+DAY = {"land": "#efe4c4", "coast": "#4a4a3a", "contour": "#2f5680", "unsurveyed": "#d9d9d9", "dredged": "#cfe2f3",
        "magenta": "#c2188f", "text": "#1b2a3a", "halo": "#ffffff", "cable": "#c2188f", "slcons": "#3d3d3d",
        "bridge": "#5a5a5a", "sector_leg": "#333333", "route": "#555555"}
-NIGHT = {"land": "#2b2a22", "coast": "#8f8a6a", "contour": "#3e5878", "unsurveyed": "#303030", "dredged": "#20354e",
+NIGHT = {"land": "#2b2a22", "coast": "#8f8a6a", "contour": "#6f93bd", "unsurveyed": "#303030", "dredged": "#20354e",
          "magenta": "#9c3f86", "text": "#a9b4bf", "halo": "#0c1014", "cable": "#9c3f86", "slcons": "#7a7a6a",
          "bridge": "#8a8a8a", "sector_leg": "#9a9a9a", "route": "#8a8a8a"}
-# Depth confidence (decision 0049): Okabe-Ito blue / sky blue / orange, readable with every common colour-vision
-# deficiency and in sun, and never red (red marks the shallow parts of a planned route). High = surveyed A1 / A2,
-# medium = B, low = C, D, U and the wide chart bands (depth somewhere between DRVAL1 and DRVAL2).
-CONF_HIGH, CONF_MED, CONF_LOW = "#0072B2", "#56B4E9", "#E69F00"
-CATZOC = {1: CONF_HIGH, 2: CONF_HIGH, 3: CONF_MED, 4: CONF_LOW, 5: CONF_LOW, 6: CONF_LOW}   # A1 A2 B C D U
-CATZOC_LABEL = {1: "A1 high", 2: "A2 high", 3: "B medium", 4: "C low", 5: "D low", 6: "U low"}
-WIDE_BAND_M, WIDE_TOP_M = 3.0, 3.0      # same rule as gisnav.depthconf: DRVAL2 - DRVAL1 >= 3 m, 0 <= DRVAL1 < 3 m
-WIDE = ["all", [">=", ["coalesce", ["get", "drval1_m"], -1], 0], ["<", ["get", "drval1_m"], WIDE_TOP_M],
-        [">=", ["-", ["coalesce", ["get", "drval2_m"], 0], ["get", "drval1_m"]], WIDE_BAND_M]]
+# Published depths read better (decision 0049, owner direction 2026-12-03): darker, thicker contours with labels from
+# z10 and closer together, larger soundings, day and night. Nothing published is hidden or changed. The Data quality
+# (CATZOC) group is retired (owner question D default: the orange inferred figures replace it).
+CONTOUR_WIDTH = ["interpolate", ["linear"], ["zoom"], 8, 0.7, 12, 1.1, 14, 1.5, 17, 2.0]
+CONTOUR_LABEL_MINZOOM, CONTOUR_LABEL_SPACING = 10, 220
+CONTOUR_LABEL_SIZE = ["interpolate", ["linear"], ["zoom"], 10, 11, 14, 12.5, 17, 14]
+SOUNDING_SIZE = ["interpolate", ["linear"], ["zoom"], 9, 10.5, 12, 12, 14, 13.5, 17, 15]
 
 
 def depth_fill(palette: str) -> list:
@@ -99,10 +97,13 @@ def layers(p: dict, palette: str) -> list[dict]:
         lyr("lndare", "fill", "lndare", 103, "Chart land", "base", {"fill-color": p["land"]}, filter_=POLY),
         # 800 marine lines
         lyr("depcnt", "line", "depcnt", 800, "Depths", "base",
-            {"line-color": p["contour"], "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.4, 14, 0.9]}),
-        lyr("depcnt-label", "symbol", "depcnt", 1000, "Depths", "base", text_paint,
-            {"symbol-placement": "line", "text-field": ["to-string", ["get", "depth_ft"]], "text-font": F_REG,
-             "text-size": 10, "symbol-spacing": 350}, minzoom=12),
+            {"line-color": p["contour"], "line-width": CONTOUR_WIDTH}),
+        lyr("depcnt-label", "symbol", "depcnt", 1000, "Depths", "base",
+            {"text-color": p["contour"] if palette == "night" else p["text"], "text-halo-color": p["halo"],
+             "text-halo-width": 1.6},
+            {"symbol-placement": "line", "text-field": ["to-string", ["get", "depth_ft"]], "text-font": F_SEMI,
+             "text-size": CONTOUR_LABEL_SIZE, "symbol-spacing": CONTOUR_LABEL_SPACING},
+            minzoom=CONTOUR_LABEL_MINZOOM),
         lyr("coalne", "line", "coalne", 801, "Chart land", "base", {"line-color": p["coast"], "line-width": 0.8}),
         lyr("lndare-line", "line", "lndare", 801, "Chart land", "base", {"line-color": p["coast"], "line-width": 0.8},
             filter_=LINE),
@@ -144,16 +145,16 @@ def layers(p: dict, palette: str) -> list[dict]:
         # 900 points
         # soundings: shoaler first in placement (symbol-sort-key), drying heights in italics
         lyr("soundg", "symbol", "soundg", 900, "Depths", "base",
-            {"text-color": p["text"], "text-halo-color": p["halo"], "text-halo-width": 0.8},
+            {"text-color": p["text"], "text-halo-color": p["halo"], "text-halo-width": 1.2},
             {"text-field": ["to-string", ["get", "depth_ft"]], "text-font": F_REG,
-             "text-size": ["interpolate", ["linear"], ["zoom"], 9, 9, 14, 11],
+             "text-size": SOUNDING_SIZE,
              "symbol-sort-key": ["get", "depth_m"], "text-padding": 1, "text-allow-overlap": False},
             filter_=[">=", ["coalesce", ["get", "depth_ft"], 0], 0]),
         # drying heights sort ABOVE ordinary soundings: MapLibre places the top symbol layer first, so they win
         lyr("soundg-drying", "symbol", "soundg", 901, "Depths", "base",
-            {"text-color": p["text"], "text-halo-color": p["halo"], "text-halo-width": 0.8},
+            {"text-color": p["text"], "text-halo-color": p["halo"], "text-halo-width": 1.2},
             {"text-field": ["to-string", ["abs", ["get", "depth_ft"]]], "text-font": F_IT,
-             "text-size": ["interpolate", ["linear"], ["zoom"], 9, 9, 14, 11],
+             "text-size": SOUNDING_SIZE,
              "symbol-sort-key": ["get", "depth_m"], "text-padding": 1, "text-allow-overlap": False},
             filter_=["<", ["coalesce", ["get", "depth_ft"], 0], 0]),
         lyr("pilpnt", "symbol", "pilpnt", 905, "Hazards", "standard", {},
@@ -192,30 +193,6 @@ def layers(p: dict, palette: str) -> list[dict]:
         lyr("overscale", "fill", "m_covr", 1100, "Overscale", "base",
             {"fill-pattern": "marine-overscale" if palette == "day" else "marine-overscale-night",
              "fill-opacity": overscale_opacity()}),
-    ]
-    catzoc = ["match", ["get", "catzoc"]]
-    for k, c in CATZOC.items():
-        catzoc += [k, c]
-    catzoc.append("#888888")
-    L += [
-        lyr("m-qual", "fill", "m_qual", 1101, "Data quality (CATZOC)", "full",
-            {"fill-color": catzoc, "fill-opacity": 0.35 if palette == "day" else 0.25},
-            {"visibility": "none"}),
-        lyr("m-qual-label", "symbol", "m_qual", 1102, "Data quality (CATZOC)", "full", text_paint,
-            {"visibility": "none", "text-field": ["concat", "Survey ", ["match", ["get", "catzoc"],
-                                                                         *[x for k, v in CATZOC_LABEL.items()
-                                                                           for x in (k, v)], "?"]],
-             "text-font": F_SEMI, "text-size": 11}),
-        # wide chart bands: the depth is only known to lie in the band (the router reads its shoal limit)
-        lyr("depare-wide", "line", "depare", 1103, "Data quality (CATZOC)", "full",
-            {"line-color": CONF_LOW, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.9},
-            {"visibility": "none"}, filter_=WIDE, minzoom=9),
-        lyr("depare-wide-label", "symbol", "depare", 1104, "Data quality (CATZOC)", "full", text_paint,
-            {"visibility": "none", "text-field": ["concat", "Chart band ", ["to-string", ["round", ["get", "drval1_ft"]]], "-",
-                                                  ["to-string", ["round", ["get", "drval2_ft"]]],
-                                                  " ft: depth inside not known"],
-             "text-font": F_SEMI, "text-size": 11, "symbol-placement": "point", "text-max-width": 9},
-            filter_=WIDE, minzoom=10),
     ]
     return L
 
@@ -276,7 +253,7 @@ def fragment() -> dict:
         "depth_bands_ft": bands.depth_config()["edges_ft"],
         "display_levels": {"base": "depths, hazards, aids, lights, chart land, overscale",
                            "standard": "+ regulated areas, routes, cables/pipelines, bridges, light sectors",
-                           "full": "+ caution areas, sea-area names, CATZOC overlay (toggle, off by default)"},
+                           "full": "+ caution areas, sea-area names"},
     }
 
 

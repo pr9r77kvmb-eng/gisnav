@@ -15,7 +15,10 @@ import * as depthinfo from './depthinfo.js';
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
 const $ = (id) => document.getElementById(id);
-const UNDRAWN_GROUPS = new Set(['Bottom type']);   // 0043: dropped from every pack's style at load
+// Retired groups (gisnav.style.RETIRED_GROUPS): dropped from every pack's style at load. Bottom type (0043); Data
+// quality (CATZOC) (0049 question D default: the orange inferred figures replace it).
+const UNDRAWN_GROUPS = new Set(['Bottom type', 'Data quality (CATZOC)']);
+const INFERRED = 'gisnav:inferred';   // layer metadata: an inference, drawn only while the switch is on (0049)
 
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', protocol.tile);
@@ -24,12 +27,13 @@ const state = {
   packs: [],           // [{id, name, pack_version, total_bytes, where: 'device'|'server', record?}]
   packId: null, packWhere: null, manifest: null, packUrl: null,
   palette: 'day',      // night mode removed from the viewer (owner, 2026-12-01)
-  layers: [],          // [{id, order, group, display, idx}] in the pack's style order
-  groups: [],          // group names, index 0 = top of the list = drawn on top within a band
-  groupOn: {},
+  layers: [],          // [{id, order, group, display, idx, inferred}] in the pack's style order
+  groups: [],          // group names, in the pack's order (top of the stack first)
+  groupOn: {},         // set by the active preset only: no per-group toggles (owner, 2026-12-03, decision 0049)
   groupDefault: {},    // group -> on in the pack's own style
   presets: [],         // style metadata gisnav:presets [{id, name, groups}]
-  preset: 'custom',    // 'custom' | 'default' | a preset id
+  preset: 'default',   // 'default' | a preset id | 'review' (set by the channel review only)
+  inferred: false,     // "Include inferred features" (0049): off by default, remembered per pack
   legend: {},          // group -> [{label, color?}] from layer metadata gisnav:legend
   serverHere: false,   // this page is served by a gisnav pack server (GET ./packs works)
   searchIndex: null,   // search.makeIndex() of the open pack's search/names.json, loaded on first use
@@ -231,8 +235,8 @@ async function loadPack(where, id, fit) {
   }
   state.groupOn = {};
   state.groups = [];
-  try { Object.assign(state.groupOn, JSON.parse(pref('groups:' + id) || '{}')); } catch (e) { /* ignore */ }
-  state.preset = pref('preset:' + id) || 'custom';
+  state.preset = pref('preset:' + id) || 'default';
+  state.inferred = pref('inferred:' + id) === 'true';
   await loadStyle();
   if (fit) {
     const [w, s, e, n] = state.manifest.region.bbox;
@@ -294,66 +298,80 @@ function readLayers(style) {
   state.layers = style.layers.map((l, idx) => {
     const md = l.metadata || {};
     return { id: l.id, idx, order: Number(md['gisnav:order'] ?? 500), group: md['gisnav:group'] || 'other',
-             display: md['gisnav:display'] || 'standard', off: (l.layout || {}).visibility === 'none' };
+             display: md['gisnav:display'] || 'standard', off: (l.layout || {}).visibility === 'none',
+             inferred: md[INFERRED] === true };
   });
-  // Groups: saved order first, then new groups by their highest z-order (top of the list = on top).
-  const saved = (() => { try { return JSON.parse(pref('order:' + state.packId) || '[]'); } catch (e) { return []; } })();
+  // Groups in the pack's order, top of the stack first. The user no longer reorders them (owner, 2026-12-03).
   const top = {};
   for (const l of state.layers) top[l.group] = Math.max(top[l.group] ?? -1, l.order);
-  const fresh = Object.keys(top).filter((g) => !saved.includes(g)).sort((a, b) => top[b] - top[a]);
-  state.groups = saved.filter((g) => g in top).concat(fresh);
-  // A group starts off when every one of its layers ships with visibility "none" (e.g. the CATZOC overlay).
-  for (const g of state.groups) {
-    state.groupDefault[g] = state.layers.some((l) => l.group === g && !l.off);
-    if (!(g in state.groupOn)) state.groupOn[g] = state.groupDefault[g];
-  }
+  state.groups = Object.keys(top).sort((a, b) => top[b] - top[a]);
+  // A group is on in the pack default when one of its layers ships visible. Inferred layers ship hidden (the switch
+  // shows them), so they count as on here.
+  state.groupDefault = {};
+  for (const g of state.groups) state.groupDefault[g] = state.layers.some((l) => l.group === g && (!l.off || l.inferred));
   state.presets = ((style.metadata || {})['gisnav:presets'] || []).filter((p) => p && p.id && Array.isArray(p.groups));
-  // gisnav:legend on a layer: swatches [{label, color}] or a text note; shown under its group while it is on.
+  // gisnav:legend on a layer: swatches [{label, color}] or a text note; shown for the groups the active view draws.
   state.legend = {};
+  state.legendInferred = [];
   for (const l of style.layers) {
     const md = l.metadata || {};
     const leg = md['gisnav:legend'];
     const items = Array.isArray(leg) ? leg.filter((x) => x && x.label) : typeof leg === 'string' && leg ? [{ label: leg }] : [];
-    if (items.length) (state.legend[md['gisnav:group'] || 'other'] ||= []).push(...items);
+    if (!items.length) continue;
+    if (md[INFERRED] === true) state.legendInferred.push(...items.map((it) => ({ ...it, group: md['gisnav:group'] || 'other' })));
+    else (state.legend[md['gisnav:group'] || 'other'] ||= []).push(...items);
   }
-  if (state.preset !== 'custom' && state.preset !== 'default' && !state.presets.some((p) => p.id === state.preset)) {
-    state.preset = 'custom';
+  // A saved view that no longer exists (old "Custom" choice, a preset the pack lost) falls back to the pack default.
+  if (state.preset === 'review') {
+    for (const g of state.groups) if (!(g in state.groupOn)) state.groupOn[g] = false;
+  } else {
+    if (state.preset !== 'default' && !state.presets.some((p) => p.id === state.preset)) state.preset = 'default';
+    setGroups(state.preset);
   }
   renderPresets();
 }
 
-// Presets (owner item O4): defined once in the style metadata, read by both viewers. A preset turns on exactly its
-// groups; toggling a group afterwards makes the choice "Custom".
+// Views (owner item O4; decision 0049 item 6): the presets defined once in the style metadata, plus "Pack default".
+// No per-group checkboxes or ordering: a preset turns on exactly its groups. One switch adds the inferred layers.
 function renderPresets() {
   const sel = $('preset');
-  sel.innerHTML = '<option value="custom">Custom</option><option value="default">Pack default</option>' +
-    state.presets.map((p) => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`).join('');
+  sel.innerHTML = '<option value="default">Pack default</option>' +
+    state.presets.map((p) => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`).join('') +
+    (state.preset === 'review' ? '<option value="review">Channel review</option>' : '');
   sel.value = state.preset;
+  const any = state.layers.some((l) => l.inferred);
+  $('inferred-row').hidden = !any;
+  $('inferred').checked = state.inferred;
+}
+function setGroups(id) {
+  const p = state.presets.find((x) => x.id === id);
+  for (const g of state.groups) state.groupOn[g] = p ? p.groups.includes(g) : state.groupDefault[g];
 }
 function applyPreset(id) {
-  const p = state.presets.find((x) => x.id === id);
-  for (const g of state.groups) {
-    if (id === 'default') state.groupOn[g] = state.groupDefault[g];
-    else if (p) state.groupOn[g] = p.groups.includes(g);
-  }
-  setPreset(id);
+  if (id === 'review') return;
+  setGroups(id);
+  state.preset = id;
+  pref('preset:' + state.packId, id);
+  renderPresets();
   applyToMap();
   renderLayerList();
 }
-function setPreset(id) {
-  state.preset = id;
-  pref('preset:' + state.packId, id);
-  $('preset').value = id;
+function setInferred(on) {
+  state.inferred = !!on;
+  pref('inferred:' + state.packId, String(state.inferred));
+  $('inferred').checked = state.inferred;
+  applyToMap();
+  renderLayerList();
 }
 
 function layerVisible(l) {
-  return state.groupOn[l.group] !== false;   // every layer draws at full detail (owner, 2026-12-03)
+  // every layer draws at full detail (owner, 2026-12-03); inferred layers only while the switch is on (0049)
+  return state.groupOn[l.group] !== false && (!l.inferred || state.inferred);
 }
 
 function sortedLayers() {
-  // Band (gisnav:order) first, then the user's group order within a band, then the pack's order.
-  const rank = (g) => state.groups.length - state.groups.indexOf(g);
-  return [...state.layers].sort((a, b) => a.order - b.order || rank(a.group) - rank(b.group) || a.idx - b.idx);
+  // Band (gisnav:order) first, then the pack's order.
+  return [...state.layers].sort((a, b) => a.order - b.order || a.idx - b.idx);
 }
 
 function arrange(style) {
@@ -370,45 +388,32 @@ function applyToMap() {
   for (const l of state.layers) {
     if (map.getLayer(l.id)) map.setLayoutProperty(l.id, 'visibility', layerVisible(l) ? 'visible' : 'none');
   }
-  for (const l of sortedLayers()) if (map.getLayer(l.id)) map.moveLayer(l.id);
   tracks.raise();
   plan.raise();
-  pref('groups:' + state.packId, state.groupOn);
-  pref('order:' + state.packId, state.groups);
 }
 
+// The legends of the active view: one entry per drawn group that has a legend, then the inferred legend while the
+// switch is on.
 function renderLayerList() {
   const ol = $('layers');
   ol.innerHTML = '';
-  state.groups.forEach((g, i) => {
+  const legendHtml = (items) => `<ul class="legend">${items.map((it) =>
+    `<li>${it.color ? `<span class="sw" style="background:${esc(it.color)}"></span>` : ''}${esc(it.label)}</li>`).join('')}</ul>`;
+  for (const g of state.groups) {
+    if (!state.legend[g] || state.groupOn[g] === false) continue;
     const li = document.createElement('li');
-    li.draggable = true;
     li.dataset.group = g;
-    const n = state.layers.filter((l) => l.group === g).length;
-    li.innerHTML = `<label><input type="checkbox" ${state.groupOn[g] !== false ? 'checked' : ''}> ${esc(g)} <span class="small">(${n})</span></label>
-      <button type="button" class="up" aria-label="Move ${esc(g)} up" ${i === 0 ? 'disabled' : ''}>&#9650;</button>
-      <button type="button" class="down" aria-label="Move ${esc(g)} down" ${i === state.groups.length - 1 ? 'disabled' : ''}>&#9660;</button>` +
-      (state.legend[g] && state.groupOn[g] !== false ? `<ul class="legend" aria-label="${esc(g)} legend">${state.legend[g].map((it) =>
-        `<li>${it.color ? `<span class="sw" style="background:${esc(it.color)}"></span>` : ''}${esc(it.label)}</li>`).join('')}</ul>` : '');
-    li.querySelector('input').addEventListener('change', (e) => {
-      state.groupOn[g] = e.target.checked; setPreset('custom'); applyToMap(); renderLayerList();
-    });
-    li.querySelector('.up').addEventListener('click', () => moveGroup(i, i - 1));
-    li.querySelector('.down').addEventListener('click', () => moveGroup(i, i + 1));
-    li.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', String(i)); li.classList.add('dragging'); });
-    li.addEventListener('dragend', () => li.classList.remove('dragging'));
-    li.addEventListener('dragover', (e) => e.preventDefault());
-    li.addEventListener('drop', (e) => { e.preventDefault(); moveGroup(Number(e.dataTransfer.getData('text/plain')), i); });
+    li.innerHTML = `<span class="lg-name">${esc(g)}</span>${legendHtml(state.legend[g])}`;
     ol.appendChild(li);
-  });
-}
-
-function moveGroup(from, to) {
-  if (to < 0 || to >= state.groups.length || from === to) return;
-  const [g] = state.groups.splice(from, 1);
-  state.groups.splice(to, 0, g);
-  applyToMap();
-  renderLayerList();
+  }
+  const inf = state.legendInferred.filter((it) => state.groupOn[it.group] !== false);
+  if (state.inferred && inf.length) {
+    const li = document.createElement('li');
+    li.dataset.group = 'inferred';
+    li.innerHTML = `<span class="lg-name">Inferred features</span>${legendHtml(inf)}`;
+    ol.appendChild(li);
+  }
+  $('legend-h').hidden = !ol.children.length;
 }
 
 // Storage read failures are reported by BlobSource (onArchiveReadError). Other map errors are only logged.
@@ -1147,6 +1152,7 @@ $('pack').addEventListener('change', (e) => {
   loadPack(where, rest.join(':'), true).catch((err) => status(err.message));
 });
 $('preset').addEventListener('change', (e) => applyPreset(e.target.value));
+$('inferred').addEventListener('change', (e) => setInferred(e.target.checked));
 
 // Route panel: one panel, two tabs. Map taps add route points only while the Plan tab is open.
 function routesTab(tab) {
@@ -1168,7 +1174,8 @@ $('route').addEventListener('click', () => { if (review.active()) review.close()
 // Channel review (decision 0048): imagery and depths underneath, the review sheet at the bottom.
 function showGroups(list) {
   for (const g of state.groups) state.groupOn[g] = list.includes(g);
-  setPreset('custom');
+  state.preset = 'review';            // shown in the View menu, never saved: the next pack load restores the saved view
+  renderPresets();
   applyToMap();
   renderLayerList();
 }

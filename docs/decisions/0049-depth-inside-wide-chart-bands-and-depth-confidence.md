@@ -41,6 +41,78 @@ Owner answer to B (2026-12-03, chat): "what we learned is we can let the router 
    router uses inferred depths (decision 0050: the displayed satellite estimate, not the 10th-percentile model).
 Questions 2, 3, 6 and 7 below keep their defaults unless the owner answers them.
 
+### Built and measured (2026-12-03, task inferred-features-switch; defaults A-D taken, owner unanswered)
+Code only; no pack rebuilt (jobs at the end of this section).
+1. Published depths (marine.style, terrain.json): depth contours day #2f5680 (was #6f8fae), night #6f93bd (was
+   #3e5878), width 0.7 / 1.1 / 1.5 / 2.0 at z8 / 12 / 14 / 17 (was 0.4-0.9); contour labels from z10 (was z12),
+   every 220 px (was 350), Semibold 11-14 px with a 1.6 halo; soundings 10.5-15 px (was 9-11) with a 1.2 halo. Lake
+   depth contours and labels the same way. Contrast of the day contour on the 3-6 ft fill 3.3 (was 1.5). Filters,
+   zooms and visibility of every published layer unchanged (tests/test_presets.py).
+2. Switch: viewer "Include inferred features" under View, off by default, remembered per pack like the view; it shows
+   every layer with metadata gisnav:inferred true inside the active view's groups (generic: no land layer has it
+   yet). compose() ships inferred layers hidden. All sdb.json layers are inferred; their contours, labels and spots
+   are day #9a3d00 with a white halo (and a white casing under the contours), night #ffad5c. #b34700 was tried first:
+   1.6:1 on the 0-3 ft fill, too weak for lines. WCAG ratios of #9a3d00: 6.5 on white, 5.1 on pale sand, 2.1 / 3.0 /
+   4.2 on the 0-3 / 3-6 / 6-12 ft day fills (the casing carries the line there); #ffad5c 5.2-10 on every night fill.
+   Phone screenshots (docs/screenshots/inferred-features/, `python -m gisnav.depthconf screenshots`, Boating view,
+   switch off / on, tap readout open; the packs' own data with this branch's styles): at Calabash Cay the orange
+   figures and contours read on the turquoise and sand imagery and vanish with the switch off. Bimini entrance and
+   the coral heads show no inferred figure: 17RPJ has no accepted SDB (question 2) and today's SDB layers stop at the
+   chart edge until job 1 runs. Black Point (South Florida) has no inferred layer; its published contours and
+   soundings show the new weight.
+3. Missing (question A default; gisnav.inferred, `python -m gisnav.inferred report`, out/inferred/<region>-extent.json,
+   100 m grid): a place is missing readings when no SOUNDG, DEPCNT or DRGARE of any chart in the pack (bands 3-5) lies
+   within 1 km. Inside ENC coverage an inferred depth appears only in a charted depth area, held within its DRVAL1-
+   DRVAL2 (a band deeper than the depth grid holds, DRVAL1 over 327 m, gets none).
+
+   | Region | Satellite depths (SDB) | Current extent (no band 3+ chart) | Rule A | of which inside charted bands (wide) |
+   |---|---|---|---|---|
+   | Bahamas | 85,832 km2 | 66,406 km2 | 82,968 km2 | 16,590 km2 (12,312) |
+   | South Florida | none | 0 | 0 | 0 |
+
+   Rule A keeps all but 27.9 km2 of the current extent (cells within 1 km of a reading just outside a chart's edge) and
+   adds 16,590 km2 inside charted bands, 12,312 of it in the wide bands. Charted water with no reading within 1 km:
+   Bahamas 35,719 of 54,135 km2 (20,411 of 29,667 km2 shallower than 18 m; wide bands 14,752 of 17,136 km2); South
+   Florida 21,131 of 55,321 km2 (3,139 of 22,422 km2 shallower than 18 m; wide bands 1.3 of 138 km2): where South
+   Florida could take inferred depths if it ever gets a satellite model.
+4. Router (question B default): the same mask. sdb.layers merges satellite depths into uncovered cells only where
+   readings are missing and codes them 7 ("satellite-derived") in plane 1 (was the tile's 4 or 5); depthconf's
+   wide-band fill takes satellite candidates only there too (the owner's own depths are not masked, question C). The
+   route draws an orange dashed casing over code-7 legs and notes "x nm over inferred satellite depths"; C, D, U keep
+   the amber casing. Inside a narrow charted band the display may show a clamped satellite figure while the router
+   keeps the band's DRVAL1: the router is never deeper than the display. The confidence wash, colour schemes a/b/c,
+   their screenshots and the wide-band outline layers are retired (gisnav.depthconf.screenshots now shoots the switch).
+5. Tap readout (depthinfo.js): the source starts "inferred: satellite-derived ..." and the depth and source read in
+   orange for codes 7 (and 4 / 5 where no chart band lies under the tap: rasters merged before this change); charted
+   and owner values in the usual ink; the coloured confidence dot is gone, the confidence word stays.
+6. Owner observations stay in Channels, always visible (question C default): Channels is not inferred.
+7. Layer menu (question D default): View lists Pack default and the presets; the per-group checkboxes and order
+   buttons are gone; the legend list shows the active view's groups (and the inferred legend while the switch is on).
+   presets.yaml: inland-zones joins Boating, Slope angle joins Hiking. Data quality (CATZOC) is retired (its layers
+   left the marine fragment; the viewer drops them from older packs). Bottom type stays retired as the owner decided
+   earlier the same day (0043: never drawn), so the D default "joins Boating" does not apply to it.
+   tests/test_presets.py fails if a style group is in no preset and neither inferred nor retired.
+
+Red-team review (fresh agent) and what changed: (1) clamping into an int16 grid wrapped DRVAL1 over 327 m into a
+wrong depth: such bands now get no inferred depth (test). (2) the routing merge masked before its 3 x 3 minimum, so a
+shoal just outside the mask no longer held its neighbours down: now minimum first, as depthconf does. (3) readings
+just outside the region bbox were ignored: loaded 0.02 deg beyond it. (4) the display and router coverage differ in
+catcov filtering: measured 0 rows with catcov 2 in both regions, so no effect today. Not changed, known limits:
+traced contours and band polygons can sit up to 2 px (about 35 m) shoalward of a charted band edge, since the SDB
+tracing takes a 3 x 3 minimum and smooths (spots are exact, and the error is to the shoal side); a satellite reading
+shoaler than its band's DRVAL1 is shown at DRVAL1 in orange rather than dropped (question E). Cells along a coverage
+edge (one cell) may show SDB where the router holds the chart (the router is the conservative side).
+
+E. (new) A satellite reading shoaler than the chart band's DRVAL1 (or "not water" inside a band): (default) shown
+   clamped at DRVAL1 in orange; or dropped there, so no inferred figure contradicts the satellite model.
+
+Jobs (not run; packs not rebuilt), in order, then the owner's release (0014):
+1. `python -m gisnav.sdb layers` (rule-A satellite layers, about 1 h with 6 workers; depth-merged routing with code 7)
+2. `python -m gisnav.depthconf routing --region bahamas` (wide-band fill, satellite candidates masked)
+3. assemble every pack (styles: readable published depths, inferred metadata, retired groups, presets), Bahamas and
+   South Florida first
+4. bundle and release, the owner's steps.
+
 ## Context
 Owner, 2026-12-03 (docs/screenshots/owner/2026-12-03-bimini-entrance-channel.jpg; curated/bahamas-owner-observations.geojson):
 "feed back to be applied pack wide so you can better read and infer depth", and "you need to display more depth

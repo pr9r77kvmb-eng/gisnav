@@ -14,7 +14,9 @@ const LAYERS = ['gisnav-plan-zoc', 'gisnav-plan-casing', 'gisnav-plan-line', 'gi
                 'gisnav-plan-pts', 'gisnav-plan-num'];
 const N_LINES = 5;                                   // LAYERS[0..4] draw below the hazard / label band, the rest on top
 const TINT = 'gisnav-plan-tint', ZOC_LOW = 4;        // CATZOC C (4), D (5), U (6): amber casing (0027 item 3)
-const ZOC_AMBER_MAX = 7;                             // and 7, satellite depth inside a chart band; 8 (owner) is not (0049)
+const ZOC_AMBER_MAX = 6;                             // 8 (owner) is not (0049)
+const CONF_SDB = 7;     // satellite-derived (inferred) depth: the route's orange inferred casing (0049 question B default)
+const INFERRED_COLOR = '#9a3d00';                   // the inferred-feature orange (gisnav.sdb.style.INK day)
 const M_PER_NM = 1852, DFT_MIN = 3, DFT_MAX = 16, DFT_DEFAULT = 4;
 const SNAP_PX = 30, SNAP_MIN_M = 60, SNAP_MAX_M = 2000;
 const M_PER_MI = 1609.344, M_PER_FT = 0.3048;
@@ -97,8 +99,8 @@ async function waterLeg(a, b) {
   let shoalest = Infinity;
   for (const [x, y] of r.raw) shoalest = Math.min(shoalest, dep.v(WR.ZF, x, y));
   // survey quality: a routed segment whose midpoint cell is CATZOC C, D or U gets the amber casing and counts
-  const zoc = [];
-  let zocM = 0;
+  const zoc = [], inf = [];
+  let zocM = 0, infM = 0;
   for (const p of pieces) {
     if (p.kind === 'off') continue;
     for (let i = 1; i < p.coords.length; i++) {
@@ -108,11 +110,14 @@ async function waterLeg(a, b) {
       if (zc >= ZOC_LOW && zc <= ZOC_AMBER_MAX) {
         zoc.push([a0, b0]);
         zocM += routing.straight({ lon: a0[0], lat: a0[1] }, { lon: b0[0], lat: b0[1] }).dist_m;
+      } else if (zc === CONF_SDB) {
+        inf.push([a0, b0]);
+        infM += routing.straight({ lon: a0[0], lat: a0[1] }, { lon: b0[0], lat: b0[1] }).dist_m;
       }
     }
   }
   return { coords, dist_m: dist, up_m: 0, down_m: 0, edges: [], water: true, pieces, shallow_m: r.shallow_km * 1000,
-           shoalest_ft: vToFt(shoalest), zoc, zoc_m: zocM, fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
+           shoalest_ft: vToFt(shoalest), zoc, zoc_m: zocM, inf, inf_m: infM, fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
            hard_m: (r.hard_km || 0) * 1000, hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null };
 }
 
@@ -189,15 +194,15 @@ export function clear() {
 }
 
 export function totals() {
-  let d = 0, up = 0, down = 0, off = 0, shallow = 0, shoalest = Infinity, zoc = 0, hard = 0, hardFt = 0;
+  let d = 0, up = 0, down = 0, off = 0, shallow = 0, shoalest = Infinity, zoc = 0, inf = 0, hard = 0, hardFt = 0;
   for (const l of P.legs) {
     d += l.dist_m; up += l.up_m; down += l.down_m; if (l.offTrail) off += l.dist_m;
     if (l.water) {
-      shallow += l.shallow_m; zoc += l.zoc_m || 0; hard += l.hard_m || 0; hardFt = Math.max(hardFt, l.hard_max_ft || 0);
+      shallow += l.shallow_m; zoc += l.zoc_m || 0; inf += l.inf_m || 0; hard += l.hard_m || 0; hardFt = Math.max(hardFt, l.hard_max_ft || 0);
       if (l.shoalest_ft != null) shoalest = Math.min(shoalest, l.shoalest_ft);
     }
   }
-  return { dist_m: d, up_m: up, down_m: down, off_m: off, shallow_m: shallow, shoalest_ft: shoalest, zoc_m: zoc,
+  return { dist_m: d, up_m: up, down_m: down, off_m: off, shallow_m: shallow, shoalest_ft: shoalest, zoc_m: zoc, inf_m: inf,
            hard_m: hard, hard_max_ft: hardFt };
 }
 
@@ -258,6 +263,10 @@ function features() {
         f.push({ type: 'Feature', properties: { off: false, shoal: false, zoc: true },
                  geometry: { type: 'LineString', coordinates: [[a[0], a[1]], [b[0], b[1]]] } });
       }
+      for (const [a, b] of (l.inf || [])) {
+        f.push({ type: 'Feature', properties: { off: false, shoal: false, zoc: true, inferred: true },
+                 geometry: { type: 'LineString', coordinates: [[a[0], a[1]], [b[0], b[1]]] } });
+      }
       for (const p of l.pieces) {
         f.push({ type: 'Feature', properties: { off: p.kind === 'off', shoal: p.kind === 'shoal' },
                  geometry: { type: 'LineString', coordinates: p.coords.map((c) => [c[0], c[1]]) } });
@@ -291,7 +300,8 @@ function ensureLayers() {
   const line = ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['coalesce', ['get', 'zoc'], false]]];
   add({ id: 'gisnav-plan-zoc', type: 'line', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['get', 'zoc']],
         layout: { 'line-join': 'round' },                // survey zone C, D or U: amber dashed casing (0027 item 3)
-        paint: { 'line-color': '#ff8f00', 'line-dasharray': [1.5, 1],
+        paint: { 'line-color': ['case', ['coalesce', ['get', 'inferred'], false], INFERRED_COLOR, '#ff8f00'],
+                 'line-dasharray': [1.5, 1],
                  'line-width': ['interpolate', ['linear'], ['zoom'], 8, 8, 16, 14] } });
   add({ id: 'gisnav-plan-casing', type: 'line', filter: ['all', line, ['!', ['get', 'off']]],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
@@ -390,6 +400,7 @@ function renderWater(t, n) {
   const notes = [];
   if (t.shallow_m > 0) notes.push(`${fmtNm(t.shallow_m)} charted shallower than ${P.dft} ft (red).`);
   if (t.zoc_m > 0) notes.push(`${fmtNm(t.zoc_m)} over survey zone C, D or U (amber).`);
+  if (t.inf_m > 0) notes.push(`${fmtNm(t.inf_m)} over inferred satellite depths (orange; no charted reading within 1 km).`);
   if (t.hard_m >= M_PER_NM / 100) notes.push(`${fmtNm(t.hard_m)} over coral or rock charted ${t.hard_max_ft} ft or less (Allen Coral Atlas).`);
   const bad = P.legs.filter((l) => l.noRoute);
   if (bad.length) {

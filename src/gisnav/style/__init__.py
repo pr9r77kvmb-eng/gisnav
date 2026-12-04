@@ -6,9 +6,15 @@ import json
 from pathlib import Path
 
 FRAGMENTS = Path(__file__).parent / "fragments"
-# Groups whose data stays in the pack but is not drawn: Bottom type (owner, 2026-12-03: too busy, blocks the imagery).
-# bottom-hard still ships for routing (task waterroute-bottom-type).
-UNDRAWN_GROUPS = {"Bottom type"}
+# Retired groups, never drawn: Bottom type (owner, 2026-12-03: too busy, blocks the imagery; its data stays in the pack,
+# bottom-hard ships for routing) and Data quality (CATZOC) (decision 0049 question D default: the orange inferred
+# figures replace it; packs built before carry its layers and the viewer drops them).
+RETIRED_GROUPS = {"Bottom type", "Data quality (CATZOC)"}
+UNDRAWN_GROUPS = RETIRED_GROUPS
+# A layer whose metadata has gisnav:inferred true is an inference, not a published figure (decision 0049): the viewer
+# draws it only while "Include inferred features" is on. compose() ships it hidden (visibility none) so a reader that
+# knows nothing of the switch shows published data only.
+INFERRED = "gisnav:inferred"
 PRESETS = Path(__file__).resolve().parents[1] / "config" / "presets.yaml"
 
 
@@ -135,6 +141,8 @@ def compose(name: str, palette: str, available_sources, groups: list[str] | None
             lyr = copy.deepcopy(lyr)
             if palette == "night" and lyr["id"] in night:
                 lyr.setdefault("paint", {}).update(night[lyr["id"]])
+            if lyr.get("metadata", {}).get(INFERRED):
+                lyr.setdefault("layout", {})["visibility"] = "none"
             layers.append((lyr.get("metadata", {}).get("gisnav:order", 500), len(layers), lyr))
     _apply_overrides(layers, overrides, style["sources"])
     # A group none of whose layers can draw (its source-layers are all absent from the tiles) is left out, with

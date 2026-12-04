@@ -4,11 +4,13 @@
 //   plane 1: 1-6 CATZOC of the charted value (A1, A2 high; B medium; C, D, U low); 7 satellite-derived depth inside a
 //   wide chart band (medium-low); 8 the owner's own depth (high, local knowledge). Satellite depths where the chart
 //   has no coverage carry 4 or 5 (0032) and no chart band.
-// Colours match the Data quality group (Okabe-Ito, never red): high #0072B2, medium #56B4E9, low #E69F00.
+// Owner direction (2026-12-03): the readout names the source; an inferred value (a satellite-derived depth, codes 7,
+// or 4 / 5 where no chart band lies under the tap) reads in orange (INFERRED_COLOR, the inferred-feature orange of the
+// style), a published or owner-measured value in the usual ink. The Data quality colours are retired.
 
 export const CONF_SDB = 7, CONF_OWNER = 8;
 export const WIDE_BAND_M = 3, WIDE_TOP_M = 3;       // as gisnav.depthconf: DRVAL2 - DRVAL1 >= 3 m and 0 <= DRVAL1 < 3 m
-export const COLOR = { high: '#0072B2', medium: '#56B4E9', low: '#E69F00' };
+export const INFERRED_COLOR = '#9a3d00';            // gisnav.sdb.style.INK day
 const ZOC = { 1: 'A1', 2: 'A2', 3: 'B', 4: 'C', 5: 'D', 6: 'U' };
 
 // routing cell value -> charted whole feet (values are ceil(ft x 3.048) dm)
@@ -60,36 +62,37 @@ export function isWide(band) {
 export function describe(v, code, band) {
   if (v == null || v === 255) return null;
   if (v === 0) return { depth: 'none: land, drying, or blocked by a hazard', source: 'chart', confidence: 'high',
-                        color: COLOR.high };
+                        inferred: false };
   const ft = v >= 251 ? null : vToFt(v);
   const d = ft == null ? 'more than 82 ft (25 m)' : `${ft} ft`;
   const bandTxt = band && band.d1 != null && band.d2 != null ? `chart band ${band.d1}-${band.d2} ft` : null;
   if (code === CONF_OWNER) {
     return { depth: d, source: `owner's observation${bandTxt ? `, held inside the ${bandTxt}` : ''}`,
-             confidence: 'high', color: COLOR.high };
+             confidence: 'high', inferred: false };
   }
   if (code === CONF_SDB) {
-    return { depth: d, source: `satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more)${bandTxt ? `, held inside the ${bandTxt}` : ''}`,
-             confidence: 'medium', color: COLOR.medium };
+    return { depth: d, source: `inferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more), no charted sounding or contour within 1 km${bandTxt ? `, held inside the ${bandTxt}` : ', no chart here'}`,
+             confidence: 'medium', inferred: true };
   }
   if (!band && (code === 4 || code === 5)) {
-    return { depth: d, source: 'satellite-derived (no chart here; Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more)',
-             confidence: code === 4 ? 'medium' : 'low', color: code === 4 ? COLOR.medium : COLOR.low };
+    return { depth: d, source: 'inferred: satellite-derived (no chart here; Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more)',
+             confidence: code === 4 ? 'medium' : 'low', inferred: true };
   }
   const zoc = ZOC[code] ? `survey zone ${ZOC[code]}` : 'survey quality not stated';
   if (isWide(band) && ft === band.d1) {
     return { depth: `${band.d1} to ${band.d2} ft (the router uses ${band.d1} ft)`,
-             source: `chart depth band only, ${zoc}: the depth inside is not known`, confidence: 'low', color: COLOR.low };
+             source: `chart depth band only, ${zoc}: the depth inside is not known`, confidence: 'low', inferred: false };
   }
   const conf = code === 1 || code === 2 ? 'high' : code === 3 ? 'medium' : 'low';
   return { depth: band && ft === band.d1 ? `${d} or more (${bandTxt})` : d, source: `chart, ${zoc}`, confidence: conf,
-           color: COLOR[conf] };
+           inferred: false };
 }
 
 // Popup HTML rows for describe()'s result (esc: the app's HTML escaper).
 export function html(info, esc) {
   if (!info) return '';
-  const dot = `<span class="conf-dot" style="background:${info.color}"></span>`;
-  return `<h3>Depth here</h3><table class="summary" data-summary="depth"><tr><td>Depth</td><td>${esc(info.depth)}</td></tr>` +
-    `<tr><td>Source</td><td>${esc(info.source)}</td></tr><tr><td>Confidence</td><td>${dot}${esc(info.confidence)}</td></tr></table>`;
+  const ink = info.inferred ? ` class="inferred" style="color:${INFERRED_COLOR};font-weight:600"` : '';
+  return `<h3>Depth here</h3><table class="summary" data-summary="depth"${info.inferred ? ' data-inferred="1"' : ''}>` +
+    `<tr><td>Depth</td><td${ink}>${esc(info.depth)}</td></tr>` +
+    `<tr><td>Source</td><td${ink}>${esc(info.source)}</td></tr><tr><td>Confidence</td><td>${esc(info.confidence)}</td></tr></table>`;
 }

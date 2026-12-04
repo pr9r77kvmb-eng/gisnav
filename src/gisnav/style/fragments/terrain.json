@@ -159,21 +159,52 @@
    "source": "lake-bathy",
    "source-layer": "depcnt",
    "paint": {
-    "line-color": "#5b7fa6",
+    "line-color": "#2f5680",
     "line-width": [
-     "case",
+     "interpolate",
      [
-      "get",
-      "index"
+      "linear"
      ],
-     1.0,
-     0.6
+     [
+      "zoom"
+     ],
+     8,
+     [
+      "case",
+      [
+       "get",
+       "index"
+      ],
+      1.0,
+      0.6
+     ],
+     14,
+     [
+      "case",
+      [
+       "get",
+       "index"
+      ],
+      1.8,
+      1.2
+     ],
+     17,
+     [
+      "case",
+      [
+       "get",
+       "index"
+      ],
+      2.2,
+      1.6
+     ]
     ]
    },
    "metadata": {
     "gisnav:order": 600,
     "gisnav:group": "Lake depths",
-    "gisnav:display": "base"
+    "gisnav:display": "base",
+    "gisnav:note": "published lake depths read better (decision 0049): darker and thicker"
    }
   },
   {
@@ -294,7 +325,7 @@
    "type": "symbol",
    "source": "lake-bathy",
    "source-layer": "depcnt",
-   "minzoom": 11,
+   "minzoom": 10,
    "layout": {
     "symbol-placement": "line",
     "text-field": [
@@ -309,15 +340,29 @@
      " ft"
     ],
     "text-font": [
-     "Open Sans Italic"
+     "Open Sans Semibold"
     ],
-    "text-size": 10,
-    "symbol-spacing": 300
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     11,
+     14,
+     12.5,
+     17,
+     14
+    ],
+    "symbol-spacing": 220
    },
    "paint": {
-    "text-color": "#2f5f8f",
-    "text-halo-color": "rgba(255,255,255,0.8)",
-    "text-halo-width": 1.2
+    "text-color": "#1b3d63",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.6
    },
    "metadata": {
     "gisnav:order": 1000,
@@ -360,7 +405,7 @@
    ]
   },
   "lake-depcnt": {
-   "line-color": "#33506e"
+   "line-color": "#6f93bd"
   },
   "contour-minor": {
    "line-color": "#5a4632",
@@ -375,8 +420,8 @@
    "text-halo-color": "rgba(16,20,24,0.8)"
   },
   "lake-depcnt-label": {
-   "text-color": "#6d8fb3",
-   "text-halo-color": "rgba(16,20,24,0.8)"
+   "text-color": "#9dbbdc",
+   "text-halo-color": "#101418"
   }
  }
 }

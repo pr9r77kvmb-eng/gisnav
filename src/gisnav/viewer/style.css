@@ -35,7 +35,7 @@ input, select, textarea { font-size: 16px !important; }
   border: 1px solid var(--panel-border); border-radius: 5px; }
 button { cursor: pointer; }
 .seg { display: flex; flex: 1; }
-.seg button, #panel .btns button, #layers button {
+.seg button, #panel .btns button {
   font: inherit; color: inherit; background: transparent; border: 1px solid var(--panel-border);
   min-height: 34px; padding: 0 10px;
 }
@@ -52,14 +52,13 @@ button { cursor: pointer; }
 .small { font-size: 12px; opacity: 0.8; }
 #posinfo { min-height: 1em; }
 #layers { list-style: none; margin: 0; padding: 0; }
-#layers li { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-top: 1px solid var(--panel-border); }
-#layers li label { flex: 1; display: flex; align-items: center; gap: 6px; min-height: 34px; }
-#layers li input { width: 20px; height: 20px; }
-#layers button { min-width: 34px; padding: 0; border-radius: 5px; }
-#layers li.dragging { opacity: 0.5; }
-#layers li { flex-wrap: wrap; }
-#layers ul.legend { list-style: none; margin: 0 0 4px 32px; padding: 0; width: 100%; font-size: 12px; }
-#layers ul.legend li { border: none; padding: 1px 0; gap: 6px; }
+#layers > li { padding: 4px 0; border-top: 1px solid var(--panel-border); }
+#layers .lg-name { font-weight: 600; font-size: 13px; }
+#layers ul.legend { list-style: none; margin: 2px 0 2px 8px; padding: 0; font-size: 12px; }
+#layers ul.legend li { display: flex; align-items: center; padding: 1px 0; gap: 6px; }
+label.switch { display: flex; align-items: center; gap: 8px; min-height: 34px; font-weight: 600; color: #9a3d00; }
+label.switch input { width: 22px; height: 22px; accent-color: #9a3d00; }
+#inferred-row[hidden], #inferred-row[hidden] + #inferred-note { display: none; }
 #layers .sw { display: inline-block; width: 14px; height: 10px; border: 1px solid rgba(0,0,0,.3); opacity: .75; flex: none; }
 .inspect table.summary td:first-child { font-weight: 600; }
 
@@ -73,8 +72,6 @@ button { cursor: pointer; }
 /* Inspect popup */
 .maplibregl-popup-content { max-height: 50vh; overflow: auto; padding: 8px 10px; font-size: 12px; }
 .inspect h3 { font-size: 12px; margin: 6px 0 2px; }
-.inspect .conf-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px;
-                     vertical-align: -1px; border: 1px solid rgba(0, 0, 0, 0.5); }
 .inspect h3:first-child { margin-top: 0; }
 .inspect table { border-collapse: collapse; }
 .inspect td { padding: 1px 6px 1px 0; vertical-align: top; word-break: break-word; }

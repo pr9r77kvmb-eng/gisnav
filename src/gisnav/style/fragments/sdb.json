@@ -22,7 +22,8 @@
    "metadata": {
     "gisnav:order": 100,
     "gisnav:group": "Satellite depths",
-    "gisnav:display": "base"
+    "gisnav:display": "base",
+    "gisnav:inferred": true
    },
    "paint": {
     "fill-color": [
@@ -65,17 +66,18 @@
    }
   },
   {
-   "id": "sdb-contour",
+   "id": "sdb-contour-halo",
    "type": "line",
    "source": "depth-sdb",
    "source-layer": "sdb_contour",
    "metadata": {
-    "gisnav:order": 799,
+    "gisnav:order": 798,
     "gisnav:group": "Satellite depths",
-    "gisnav:display": "base"
+    "gisnav:display": "base",
+    "gisnav:inferred": true
    },
    "paint": {
-    "line-color": "#1f6f78",
+    "line-color": "#ffffff",
     "line-opacity": 0.75,
     "line-width": [
      "interpolate",
@@ -86,11 +88,73 @@
       "zoom"
      ],
      11,
-     0.3,
+     2.0,
      14,
-     0.8,
+     3.3,
      17,
-     1.2
+     4.2
+    ]
+   },
+   "filter": [
+    "any",
+    [
+     ">=",
+     [
+      "zoom"
+     ],
+     12
+    ],
+    [
+     "in",
+     [
+      "get",
+      "depth_ft"
+     ],
+     [
+      "literal",
+      [
+       6,
+       12,
+       30
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "sdb-contour",
+   "type": "line",
+   "source": "depth-sdb",
+   "source-layer": "sdb_contour",
+   "metadata": {
+    "gisnav:order": 799,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true,
+    "gisnav:legend": [
+     {
+      "label": "Orange figures and lines: inferred depth (satellite, Sentinel-2), shown only where the chart has no sounding or contour within 1 km",
+      "color": "#9a3d00"
+     }
+    ]
+   },
+   "paint": {
+    "line-color": "#9a3d00",
+    "line-opacity": 0.9,
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.6,
+     14,
+     1.3,
+     17,
+     1.8
     ]
    },
    "filter": [
@@ -127,12 +191,13 @@
    "metadata": {
     "gisnav:order": 999,
     "gisnav:group": "Satellite depths",
-    "gisnav:display": "base"
+    "gisnav:display": "base",
+    "gisnav:inferred": true
    },
    "paint": {
-    "text-color": "#1f6f78",
+    "text-color": "#9a3d00",
     "text-halo-color": "#ffffff",
-    "text-halo-width": 1.2
+    "text-halo-width": 1.6
    },
    "layout": {
     "symbol-placement": "line",
@@ -144,38 +209,7 @@
      ]
     ],
     "text-font": [
-     "Open Sans Regular"
-    ],
-    "text-size": 10,
-    "symbol-spacing": 400
-   },
-   "minzoom": 13
-  },
-  {
-   "id": "sdb-spot",
-   "type": "symbol",
-   "source": "depth-sdb",
-   "source-layer": "sdb_spot",
-   "metadata": {
-    "gisnav:order": 879,
-    "gisnav:group": "Satellite depths",
-    "gisnav:display": "base"
-   },
-   "paint": {
-    "text-color": "#1f6f78",
-    "text-halo-color": "#ffffff",
-    "text-halo-width": 0.8
-   },
-   "layout": {
-    "text-field": [
-     "to-string",
-     [
-      "get",
-      "depth_ft"
-     ]
-    ],
-    "text-font": [
-     "Open Sans Italic"
+     "Open Sans Semibold"
     ],
     "text-size": [
      "interpolate",
@@ -186,9 +220,59 @@
       "zoom"
      ],
      10,
-     9,
+     11,
      14,
-     11
+     12.5,
+     17,
+     14
+    ],
+    "symbol-spacing": 220
+   },
+   "minzoom": 12
+  },
+  {
+   "id": "sdb-spot",
+   "type": "symbol",
+   "source": "depth-sdb",
+   "source-layer": "sdb_spot",
+   "metadata": {
+    "gisnav:order": 879,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true
+   },
+   "paint": {
+    "text-color": "#9a3d00",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.4
+   },
+   "layout": {
+    "text-field": [
+     "to-string",
+     [
+      "get",
+      "depth_ft"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Semibold"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     10.5,
+     12,
+     12,
+     14,
+     13.5,
+     17,
+     15
     ],
     "symbol-sort-key": [
      "get",
@@ -206,7 +290,8 @@
    "metadata": {
     "gisnav:order": 100,
     "gisnav:group": "Satellite depths",
-    "gisnav:display": "base"
+    "gisnav:display": "base",
+    "gisnav:inferred": true
    },
    "paint": {
     "fill-color": [
@@ -249,17 +334,18 @@
    }
   },
   {
-   "id": "sdb-hd-contour",
+   "id": "sdb-hd-contour-halo",
    "type": "line",
    "source": "depth-sdb-hd",
    "source-layer": "sdb_contour",
    "metadata": {
-    "gisnav:order": 799,
+    "gisnav:order": 798,
     "gisnav:group": "Satellite depths",
-    "gisnav:display": "base"
+    "gisnav:display": "base",
+    "gisnav:inferred": true
    },
    "paint": {
-    "line-color": "#1f6f78",
+    "line-color": "#ffffff",
     "line-opacity": [
      "case",
      [
@@ -293,11 +379,90 @@
       "zoom"
      ],
      11,
-     0.3,
+     2.0,
      14,
-     0.8,
+     3.3,
      17,
-     1.2
+     4.2
+    ]
+   },
+   "filter": [
+    "any",
+    [
+     ">=",
+     [
+      "zoom"
+     ],
+     12
+    ],
+    [
+     "in",
+     [
+      "get",
+      "depth_ft"
+     ],
+     [
+      "literal",
+      [
+       6,
+       12,
+       30
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "sdb-hd-contour",
+   "type": "line",
+   "source": "depth-sdb-hd",
+   "source-layer": "sdb_contour",
+   "metadata": {
+    "gisnav:order": 799,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true
+   },
+   "paint": {
+    "line-color": "#9a3d00",
+    "line-opacity": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "depth_ft"
+      ],
+      [
+       "literal",
+       [
+        3,
+        6,
+        9,
+        12,
+        18,
+        24,
+        30
+       ]
+      ]
+     ],
+     0.9,
+     0.5
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.6,
+     14,
+     1.3,
+     17,
+     1.8
     ]
    },
    "filter": [
@@ -334,12 +499,13 @@
    "metadata": {
     "gisnav:order": 999,
     "gisnav:group": "Satellite depths",
-    "gisnav:display": "base"
+    "gisnav:display": "base",
+    "gisnav:inferred": true
    },
    "paint": {
-    "text-color": "#1f6f78",
+    "text-color": "#9a3d00",
     "text-halo-color": "#ffffff",
-    "text-halo-width": 1.2
+    "text-halo-width": 1.6
    },
    "layout": {
     "symbol-placement": "line",
@@ -351,38 +517,7 @@
      ]
     ],
     "text-font": [
-     "Open Sans Regular"
-    ],
-    "text-size": 10,
-    "symbol-spacing": 400
-   },
-   "minzoom": 13
-  },
-  {
-   "id": "sdb-hd-spot",
-   "type": "symbol",
-   "source": "depth-sdb-hd",
-   "source-layer": "sdb_spot",
-   "metadata": {
-    "gisnav:order": 879,
-    "gisnav:group": "Satellite depths",
-    "gisnav:display": "base"
-   },
-   "paint": {
-    "text-color": "#1f6f78",
-    "text-halo-color": "#ffffff",
-    "text-halo-width": 0.8
-   },
-   "layout": {
-    "text-field": [
-     "to-string",
-     [
-      "get",
-      "depth_ft"
-     ]
-    ],
-    "text-font": [
-     "Open Sans Italic"
+     "Open Sans Semibold"
     ],
     "text-size": [
      "interpolate",
@@ -393,9 +528,59 @@
       "zoom"
      ],
      10,
-     9,
+     11,
      14,
-     11
+     12.5,
+     17,
+     14
+    ],
+    "symbol-spacing": 220
+   },
+   "minzoom": 12
+  },
+  {
+   "id": "sdb-hd-spot",
+   "type": "symbol",
+   "source": "depth-sdb-hd",
+   "source-layer": "sdb_spot",
+   "metadata": {
+    "gisnav:order": 879,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true
+   },
+   "paint": {
+    "text-color": "#9a3d00",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.4
+   },
+   "layout": {
+    "text-field": [
+     "to-string",
+     [
+      "get",
+      "depth_ft"
+     ]
+    ],
+    "text-font": [
+     "Open Sans Semibold"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     10.5,
+     12,
+     12,
+     14,
+     13.5,
+     17,
+     15
     ],
     "symbol-sort-key": [
      "get",
@@ -445,16 +630,19 @@
     ]
    ]
   },
+  "sdb-contour-halo": {
+   "line-color": "#101418"
+  },
   "sdb-contour": {
-   "line-color": "#5fa8b0"
+   "line-color": "#ffad5c"
   },
   "sdb-contour-label": {
-   "text-color": "#5fa8b0",
-   "text-halo-color": "#0c1014"
+   "text-color": "#ffad5c",
+   "text-halo-color": "#101418"
   },
   "sdb-spot": {
-   "text-color": "#5fa8b0",
-   "text-halo-color": "#0c1014"
+   "text-color": "#ffad5c",
+   "text-halo-color": "#101418"
   },
   "sdb-hd-area": {
    "fill-color": [
@@ -494,16 +682,19 @@
     ]
    ]
   },
+  "sdb-hd-contour-halo": {
+   "line-color": "#101418"
+  },
   "sdb-hd-contour": {
-   "line-color": "#5fa8b0"
+   "line-color": "#ffad5c"
   },
   "sdb-hd-contour-label": {
-   "text-color": "#5fa8b0",
-   "text-halo-color": "#0c1014"
+   "text-color": "#ffad5c",
+   "text-halo-color": "#101418"
   },
   "sdb-hd-spot": {
-   "text-color": "#5fa8b0",
-   "text-halo-color": "#0c1014"
+   "text-color": "#ffad5c",
+   "text-halo-color": "#101418"
   }
  }
 }

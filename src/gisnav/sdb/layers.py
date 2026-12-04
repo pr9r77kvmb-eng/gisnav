@@ -5,9 +5,10 @@ tiles/depth-sdb.pmtiles (vector, z10-13, overzoomed above), source-layers
   sdb_contour  depth contours: depth_ft, depth_m (CONTOURS_FT)
   sdb_spot     spot depths: the shoalest pixel of each lattice cell, depth_ft (whole feet, rounded down), depth_m;
                coarser lattices appear at lower zooms (SPOT_LATTICE)
-waterroute/depth-merged.pmtiles: the ENC routing raster (waterroute.py) with SDB depths written into every cell the
-  charts leave without coverage (255). Same format; SDB cells carry the tile's confidence code (4 or 5) in the
-  CATZOC plane, so the viewer marks routes over them amber like any survey zone C, D or U.
+waterroute/depth-merged.pmtiles: the ENC routing raster (waterroute.py) with SDB depths written into the cells the
+  charts leave without coverage (255) where published readings are missing (gisnav.inferred, below). Same format;
+  SDB cells carry CONF_SDB (7, "satellite-derived") in the plane-1 code, so the viewer reads them as inferred (orange
+  on tap) and draws the route's inferred casing over them. Rasters built before 0049 carry the tile's 4 or 5.
 
 Work is done per z9 block at z13 resolution (4096 px, about 17 m on the ground at 25 N; the rasters are 20 m). A block
 warps each MGRS depth tile that touches it (nearest neighbour) and takes the shoalest value where tiles overlap, then
@@ -16,8 +17,12 @@ Shoal-biased throughout: contours and bands are traced on a 3 x 3 minimum of the
 (SMOOTH_PX), so smoothing moves a line towards deeper water, never over a shoal; small polygons are dropped only in
 the bands from DROP_FROM_FT down; spots are the shoalest pixel of their cell; the routing raster takes the 3 x 3
 minimum of the routing band, which closes channels narrower than about 50 m as the chart raster closes them.
-Every layer stops at the edge of the ENC coverage the routing raster uses (band 3 and finer): there the chart
-stands alone.
+Where SDB is drawn and routed (decision 0049, owner direction 2026-12-03, question A default; gisnav.inferred): only
+where published readings are missing, i.e. no charted sounding, depth contour or dredged area within 1 km; inside ENC
+coverage (band 3 and finer) only in a charted depth area, every depth held within that area's DRVAL1-DRVAL2. The
+display layers are inferred features (sdb.style: gisnav:inferred, orange, shown under "Include inferred features");
+the routing merge uses the same mask whether or not the switch is on (question B default). Before 0049 every layer
+stopped at the edge of the ENC coverage.
 
 Depth values: feet below MLLW for display (the pack's depth unit); the routing raster codes whole feet rounded down,
 as ceil(ft x 3.048) dm like charted soundings, and never more than ROUTE_CAP_FT.
@@ -370,7 +375,43 @@ def _unpack(blob: bytes):
     return a[:65536].reshape(256, 256).copy(), a[65536:].reshape(256, 256).copy()
 
 
-def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print) -> dict:
+CONF_SDB = 7          # plane-1 code of a satellite-derived routing depth (gisnav.depthconf.CONF_SDB)
+
+
+class InferredRule:
+    """The 0049 rule on SDB grids (gisnav.inferred): published readings, charted depth areas and ENC coverage of the
+    region, loaded once."""
+
+    def __init__(self, region_id: str = REGION):
+        import geopandas as gpd
+        from .. import inferred as I
+        self.I = I
+        full = paths.work(region_id, "marine") / "marine-full.gpkg"
+        bbox = paths_bbox()
+        self.rd = I.Readings(region_id=region_id, bbox=bbox)
+        self.bands = I.depth_bands(full, bbox) if full.exists() else None
+        if self.bands is not None:
+            self.bands.sindex
+        enc = enc_cover()
+        self.cover = gpd.GeoSeries([enc], crs=4326).to_crs(3857).values[0] if enc is not None else None
+
+    def missing(self, b, n: int) -> np.ndarray:
+        return self.rd.missing(b, n)
+
+    def apply(self, d: np.ndarray, b, n: int) -> np.ndarray:
+        """Depths (cm, grid.NODATA none) of one block kept only where the rule allows, clamped to charted bands."""
+        import shapely
+        miss = self.missing(b, n)
+        lo, hi = self.I.band_limits(self.bands, b, n)
+        cov = np.zeros((n, n), bool)
+        if self.cover is not None:
+            part = shapely.clip_by_rect(self.cover, *b)
+            if not part.is_empty:
+                cov = self.I._burn([part], b, n, n)
+        return self.I.inferred_where(d, miss, cov, lo, hi, grid.NODATA)
+
+
+def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print, rule: InferredRule | None = None) -> dict:
     from pmtiles.reader import MmapSource, Reader, all_tiles
     from pmtiles.tile import Compression, TileType, zxy_to_tileid
     from pmtiles.writer import Writer
@@ -383,7 +424,8 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print) -> dict:
             header = Reader(src).header()
             encb = {k: bytes(v) for k, v in all_tiles(src)}
     blobs = {k: v for k, v in encb.items() if k[0] == zf}
-    st = {"enc_fine": len(blobs), "sdb_fine": 0, "sdb_cells": 0, "blocks": 0}
+    st = {"enc_fine": len(blobs), "sdb_fine": 0, "sdb_cells": 0, "blocks": 0, "rule": "0049 missing readings"}
+    rule = rule or InferredRule()
     k = zf - Z_BLOCK
     for bx, by in blocks:
         r = mos.read_route(bx, by)
@@ -393,6 +435,12 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print) -> dict:
         rd, c = r
         low = minimum_filter(np.where(rd == grid.NODATA, 32767, rd).astype(np.int16), size=3, mode="nearest")
         rd = np.where(rd == grid.NODATA, grid.NODATA, low).astype(np.int16)
+        # 0049: only where readings are missing; masked after the 3 x 3 minimum, as depthconf.SdbRoute does, so a
+        # shoal just outside the mask still holds the cells beside it down
+        rd[~rule.missing(block_bounds(bx, by), rd.shape[0])] = grid.NODATA
+        if not (rd != grid.NODATA).any():
+            continue
+        c = np.where(rd != grid.NODATA, CONF_SDB, 0).astype(np.uint8)          # plane 1: satellite-derived
         v = route_values(rd).repeat(2, axis=0).repeat(2, axis=1)       # z13 resolution -> z14 cells
         c2 = c.repeat(2, axis=0).repeat(2, axis=1)
         st["blocks"] += 1
@@ -439,8 +487,9 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print) -> dict:
                    {"name": "gisnav depth raster", "format": W.FORMAT, "planes": ["depth", "catzoc"],
                     "encoding": "uint8 256x256 x2, gzip; depth 0 land/blocked, 1-250 dm = ceil(ft x 3.048), "
                                 "251 > 25 m, 255 no coverage; catzoc 1-6",
-                    "sdb": f"cells without chart coverage filled from Sentinel-2 derived depths (decision 0032), "
-                           f"whole feet rounded down, at most {ROUTE_CAP_FT} ft; catzoc 4 or 5"})
+                    "sdb": f"cells without chart coverage filled from Sentinel-2 derived depths (decision 0032) where "
+                           f"no published sounding, contour or dredged area lies within 1 km (decision 0049), "
+                           f"whole feet rounded down, at most {ROUTE_CAP_FT} ft; plane-1 code {CONF_SDB}"})
     tmp.replace(out)
     st.update(fine_tiles=sum(1 for k_ in blobs if k_[0] == zf), coarse_tiles=len(coarse), file_bytes=out.stat().st_size,
               sdb_km2=round(st["sdb_cells"] * (2 * np.pi * R / (256 << zf) * np.cos(np.radians(24.3))) ** 2 / 1e6, 0))
@@ -543,26 +592,20 @@ _W: dict = {}
 
 
 def _job(arg):
-    """One block in a worker process: read the mosaic, trace the vectors, cut them at the ENC coverage."""
+    """One block in a worker process: read the mosaic, keep the depths the 0049 rule allows (readings missing;
+    inside chart coverage only in a charted depth area, held within its limits), trace the vectors."""
     name, x, y = arg
     prod = next(p for p in PRODUCTS if p.layer == name)
     if "mos" not in _W:
-        _W["mos"], _W["enc"] = Mosaic(), enc_cover()
+        _W["mos"], _W["rule"] = Mosaic(), InferredRule()
     r = _W["mos"].read(x, y, prod)
     if r is None:
         return {}
-    out = {}
-    for k, g in block_vectors(r[0], block_bounds(x, y, prod.z_block), prod).items():
-        enc = _W["enc"]
-        if enc is not None:                          # inside chart coverage the chart stands alone
-            hit = g.intersects(enc)
-            if hit.any():
-                g = g.copy()
-                g.loc[hit, "geometry"] = g.geometry[hit].difference(enc)
-                g = g[~g.geometry.is_empty].explode(index_parts=False)
-                g = g[g.geom_type.isin(["Polygon"] if k == "sdb_area" else ["LineString", "Point"])]
-        out[k] = g
-    return out
+    b = block_bounds(x, y, prod.z_block)
+    d = _W["rule"].apply(r[0], b, prod.n)
+    if not (d != grid.NODATA).any():
+        return {}
+    return dict(block_vectors(d, b, prod))
 
 
 def build(log=print, blocks=None, out_pm: Path | None = None, prod: Prod = BASE, workers: int = 6) -> dict:

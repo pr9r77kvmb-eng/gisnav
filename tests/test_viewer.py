@@ -185,14 +185,13 @@ def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
         assert "not for navigation" not in page.locator("body").inner_text().lower()
         by = rendered(page)
         assert by.get("fx-areas") and by.get("fx-points") and by.get("fx-lines") and by.get("fx-labels"), by
-        # Layer list from gisnav:group, toggles work.
-        groups = page.eval_on_selector_all("#layers li", "els => els.map(e => e.dataset.group)")
-        assert set(groups) == {"base", "areas", "lines", "points"}
+        # Groups from gisnav:group; no per-group checkboxes or order buttons (0049 owner direction item 6).
+        assert set(page.evaluate("window.gisnav.state.groups")) == {"base", "areas", "lines", "points"}
+        assert page.locator("#panel input[type=checkbox]:visible").count() == 0
+        assert page.locator("#layers button").count() == 0
+        assert page.locator("#inferred-row").is_hidden()          # the fixture has no inferred layer
         SCREENSHOT.parent.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(SCREENSHOT))
-        page.locator('#layers li[data-group="points"] input').uncheck()
-        page.wait_for_timeout(300)
-        assert "fx-points" not in rendered(page)
         # No Detail control (owner, 2026-12-03): every layer draws at full detail.
         assert page.locator("#level").count() == 0
         assert rendered(page).get("fx-lines")
@@ -200,8 +199,6 @@ def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
         assert page.locator("[data-palette]").count() == 0
         assert page.evaluate("window.gisnav.state.palette") == "day"
         # Tap-to-inspect lists attributes.
-        page.locator('#layers li[data-group="points"] input').check()
-        page.wait_for_timeout(300)
         xy = page.evaluate("(() => { const p = window.gisnav.map.project([-80.27, 25.53]); return [p.x, p.y]; })()")
         box = page.locator("#map").bounding_box()
         page.mouse.click(box["x"] + xy[0], box["y"] + xy[1])
@@ -807,8 +804,7 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
             assert ids[k:k + 3] == ["gisnav-track-casing", "gisnav-track-line", "gisnav-track-gap"], ids
             assert all(o < 900 for _, o in order[:k]) and all(o >= 900 for _, o in order[k + 3:]), order
         check_order()
-        page.locator('#layers li[data-group="lines"] input').uncheck()      # any layer-list change re-sorts
-        page.locator('#layers li[data-group="lines"] input').check()
+        page.select_option("#preset", "default")                            # a view change re-applies the layers
         check_order()
         page.evaluate("window.gisnav.loadStyle()")                           # a style reload re-adds them
         page.wait_for_function("!!window.gisnav.map.getLayer('gisnav-track-line')")
@@ -895,7 +891,8 @@ def test_tracking_logging_gaps_persistence_and_gpx(packs, browser, tmp_path):
 
 
 def _with_presets(route):
-    """Serve the fixture style with gisnav:presets and a gisnav:legend, as compose() writes them for real packs."""
+    """Serve the fixture style with gisnav:presets and gisnav:legend, as compose() writes them for real packs, and fx-lines
+    marked inferred (shipped hidden, with its own legend), as the satellite-depth layers are (0049)."""
     import json as _json
     st = route.fetch().json()
     st["metadata"]["gisnav:presets"] = [{"id": "chart", "name": "Chart", "groups": ["base", "areas", "points"]},
@@ -904,12 +901,17 @@ def _with_presets(route):
         if lyr["id"] == "fx-areas":
             lyr["metadata"]["gisnav:legend"] = [{"label": "Shoal", "color": "#a0c8f0"},
                                                 {"label": "Deep", "color": "#ffffff"}]
+        if lyr["id"] == "fx-lines":
+            lyr["metadata"]["gisnav:inferred"] = True
+            lyr["metadata"]["gisnav:legend"] = [{"label": "Inferred line", "color": "#9a3d00"}]
+            lyr.setdefault("layout", {})["visibility"] = "none"
     route.fulfill(body=_json.dumps(st), content_type="application/json")
 
 
-def test_presets_legend_and_ownership_summary(packs, browser):
-    """O4: presets from the style metadata switch groups, a manual toggle makes the view Custom, the choice persists;
-    O3: a group's legend shows under it while it is on; PAD-US codes read as words in the tap popup."""
+def test_presets_inferred_switch_legend_and_ownership_summary(packs, browser):
+    """O4 and 0049 item 6: the View menu is the presets and "Pack default" only (no Custom, no per-group toggles); the
+    choice persists. 0049 item 2: "Include inferred features" is off by default, shows the inferred layers of the
+    view's groups when on, is remembered. O3: the legends of the active view show; PAD-US codes read as words."""
     app = serve.create_app(packs_dir=packs)
     with Server(app) as srv:
         ctx = browser.new_context(viewport={"width": 1000, "height": 700})
@@ -919,27 +921,40 @@ def test_presets_legend_and_ownership_summary(packs, browser):
         page.goto(srv.url + "/?sw=0")
         wait_ready(page)
         opts = page.eval_on_selector_all("#preset option", "els => els.map(e => e.value)")
-        assert opts == ["custom", "default", "chart", "lines"], opts
+        assert opts == ["default", "chart", "lines"], opts
+        assert page.input_value("#preset") == "default"
+        assert page.locator("#inferred-row").is_visible() and not page.is_checked("#inferred")
+        page.wait_for_timeout(300)
+        by = rendered(page)
+        assert by.get("fx-areas") and by.get("fx-points") and not by.get("fx-lines"), by     # inferred: off by default
+        assert page.locator("#layers input, #layers button").count() == 0
         page.select_option("#preset", "lines")
         page.wait_for_timeout(400)
         by = rendered(page)
-        assert by.get("fx-lines") and not by.get("fx-areas") and not by.get("fx-points"), by
-        assert page.locator("#layers ul.legend").count() == 0                 # areas off: no legend
+        assert not by.get("fx-lines") and not by.get("fx-areas") and not by.get("fx-points"), by
+        assert page.locator("#layers ul.legend").count() == 0                 # areas off, switch off: no legend
+        page.check("#inferred")
+        page.wait_for_timeout(400)
+        assert rendered(page).get("fx-lines")
+        assert page.locator('#layers > li[data-group="inferred"] ul.legend').inner_text() == "Inferred line"
         page.select_option("#preset", "chart")
         page.wait_for_timeout(400)
         by = rendered(page)
-        assert by.get("fx-areas") and by.get("fx-points") and not by.get("fx-lines"), by
+        assert by.get("fx-areas") and by.get("fx-points") and not by.get("fx-lines"), by     # lines not in the view
         legend = page.locator('#layers > li[data-group="areas"] ul.legend')
-        assert legend.inner_text().split("\n") == ["Shoal", "Deep"]
-        # Persists across a reload; a manual toggle turns the view into Custom.
+        assert legend.inner_text().splitlines() == ["Shoal", "Deep"]
+        assert page.locator('#layers > li[data-group="inferred"]').count() == 0
+        # Both persist across a reload.
         page.reload()
         wait_ready(page)
-        assert page.input_value("#preset") == "chart"
-        page.locator('#layers > li[data-group="lines"] input').first.check()
-        assert page.input_value("#preset") == "custom"
+        assert page.input_value("#preset") == "chart" and page.is_checked("#inferred")
         page.select_option("#preset", "default")
         page.wait_for_timeout(400)
-        assert all(page.eval_on_selector_all("#layers > li > label input", "els => els.map(e => e.checked)"))
+        by = rendered(page)
+        assert by.get("fx-areas") and by.get("fx-points") and by.get("fx-lines"), by
+        page.uncheck("#inferred")
+        page.wait_for_timeout(400)
+        assert not rendered(page).get("fx-lines")
         # PAD-US codes in words (owner item O3).
         rows = page.evaluate("""async () => (await import('./padus.js')).summary('protected', {name: 'Grand Teton National Park',
             owner: 'NPS', own_type: 'FED', manager: 'NPS', mang_type: 'FED', designation: 'NP',

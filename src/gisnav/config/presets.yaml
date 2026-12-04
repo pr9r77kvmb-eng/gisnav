@@ -1,6 +1,11 @@
 # Layer presets (owner item O4). Written into every composed style as metadata "gisnav:presets" so the web viewer
 # and the iOS app read the same list (docs/pack-format.md section 3). A preset turns ON exactly the groups listed
-# (those the pack has) and turns every other group OFF; the user can still toggle groups afterwards.
+# (those the pack has) and turns every other group OFF. The viewer offers only the presets and one "Include inferred
+# features" switch (decision 0049, owner 2026-12-03: "get rid of individual layer filtering"), so every drawn group
+# must sit in at least one preset; tests/test_presets.py fails otherwise. Layers marked inferred (metadata
+# gisnav:inferred) follow the switch inside the presets that list their group. Retired groups (never drawn):
+# Bottom type (owner 2026-12-03, decision 0043) and Data quality (CATZOC) (0049 question D default); see
+# gisnav.style.RETIRED_GROUPS.
 # A preset is written only if the pack has at least one of its `requires` groups.
 # Group names are the gisnav:group values of the fragments (case matters).
 presets:
@@ -9,12 +14,12 @@ presets:
     requires: [Depths, Aids to navigation, Lake depths, Satellite depths]
     groups: [base, inland, Depths, Satellite depths, Lake depths, Topobathy relief, Chart land, Imagery, Regulated areas, Routes,
              Channels, Cables and pipelines, Bridges, Hazards, Lights, Aids to navigation, inland-hazards, inland-bridges,
-             inland-structures, inland-access, inland-gauges, labels, Chart labels, Overscale]
+             inland-structures, inland-access, inland-gauges, inland-zones, labels, Chart labels, Overscale]
   - id: hiking
     name: Hiking
     requires: [trails]
-    groups: [base, inland, land cover, Relief, Contours, boundaries, roads, trails, inland-hazards, inland-bridges,
-             labels, points of interest, campsites]
+    groups: [base, inland, land cover, Relief, Slope angle, Contours, boundaries, roads, trails, inland-hazards,
+             inland-bridges, labels, points of interest, campsites]
   - id: ownership
     name: Ownership
     requires: [ownership]

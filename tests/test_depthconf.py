@@ -175,6 +175,7 @@ window.cases = () => {
     none: DI.describe(255, 0, null),
     land: DI.describe(0, 5, band),
     html: DI.html(DI.describe(55, DI.CONF_OWNER, band), (s) => String(s)),
+    htmlSdb: DI.html(DI.describe(37, DI.CONF_SDB, band), (s) => String(s)),
   };
 };
 window.ready = true;
@@ -213,10 +214,13 @@ def test_tap_readout_says_depth_source_and_confidence():
     assert "no chart" in r["sdbOut"]["source"]
     assert r["surveyA"]["confidence"] == "high" and "A1" in r["surveyA"]["source"]
     assert r["none"] is None and r["land"]["depth"].startswith("none")
-    assert "Depth here" in r["html"] and "#0072B2" in r["html"]
-    # never red: the colours stay off the route's shallow red
-    assert all(c["color"].upper() in ("#0072B2", "#56B4E9", "#E69F00")
-               for c in (r["bandOnly"], r["owner"], r["sdbIn"], r["sdbOut"], r["surveyA"]))
+    assert "Depth here" in r["html"]
+    # 0049 owner direction: the readout names the source; inferred values (satellite) read in orange, published and
+    # the owner's own in the usual ink.
+    assert [c["inferred"] for c in (r["bandOnly"], r["owner"], r["sdbIn"], r["sdbOut"], r["surveyA"])] ==         [False, False, True, True, False]
+    assert r["sdbIn"]["source"].startswith("inferred") and r["sdbOut"]["source"].startswith("inferred")
+    assert "#9a3d00" not in r["html"] and 'data-inferred="1"' not in r["html"]
+    assert r["htmlSdb"].count("#9a3d00") == 2 and 'data-inferred="1"' in r["htmlSdb"]
 
 
 def test_filled_raster_is_skipped_when_an_input_is_newer(tmp_path, monkeypatch):

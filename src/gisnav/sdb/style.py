@@ -2,7 +2,12 @@
 
 Run: python -m gisnav.sdb.style   (output is committed). Band colours are the chart's (config/depth_bands.yaml).
 Draw order: band fills above the chart's depth areas and under dredged areas, land and imagery; contours and spot
-depths just under the chart's own, in a teal ink so an estimated depth is never mistaken for a charted one.
+depths just under the chart's own.
+
+Inferred features (decision 0049, owner direction 2026-12-03): every layer here carries metadata gisnav:inferred true,
+so the viewer draws it only while "Include inferred features" is on; its contours, contour labels and spot depths are
+orange (a dark orange with a white halo by day, for sun; a lighter orange at night), so a figure in orange is always an
+inference and a figure in the chart's ink is always published.
 
 Two sources with the same source-layers: depth-sdb (20 m rasters, z10-13) and depth-sdb-hd (10 m rasters of the
 priority tiles, z10-14; layer ids sdb-hd-*). HD draws above the base, which is cut away under it (sdb.layers). HD
@@ -19,18 +24,26 @@ FRAGMENT = Path(__file__).resolve().parents[1] / "style" / "fragments" / "sdb.js
 SRC, GROUP = "depth-sdb", "Satellite depths"
 SRC_HD = SRC + "-hd"
 BASE_CONTOURS_FT = [3, 6, 9, 12, 18, 24, 30]
-INK = {"day": "#1f6f78", "night": "#5fa8b0"}
+INK = {"day": "#9a3d00", "night": "#ffad5c"}        # inferred-feature orange (0049); halo white by day
+# Contrast (WCAG ratio, tests/test_presets.py): day ink on the shallowest day fills 2.1-3.0 and 5.1 on sand imagery,
+# 6.5 on its white halo; night ink 5.2-10 on every night fill.
+HALO = {"day": "#ffffff", "night": "#101418"}
+INFERRED = "gisnav:inferred"
+LEGEND = [{"label": "Orange figures and lines: inferred depth (satellite, Sentinel-2), shown only where the chart has "
+                    "no sounding or contour within 1 km", "color": INK["day"]}]
 ATTRIBUTION = ("Satellite depths: estimated from Copernicus Sentinel-2, calibrated with NASA ICESat-2 ATL24; "
                "MLLW from NOAA tide predictions.")
 
 
 def layers(palette: str) -> list[dict]:
-    p = M.DAY if palette == "day" else M.NIGHT
     ink = INK[palette]
 
     def lyr(id_, type_, sl, order, paint, layout=None, minzoom=None, filter_=None):
-        o = {"id": f"sdb-{pre}{id_}", "type": type_, "source": src, "source-layer": sl,
-             "metadata": M.meta(order, GROUP, "base"), "paint": paint}
+        md = {**M.meta(order, GROUP, "base"), INFERRED: True}
+        if id_ == "contour" and not pre:
+            md["gisnav:legend"] = LEGEND
+        o = {"id": f"sdb-{pre}{id_}", "type": type_, "source": src, "source-layer": sl, "metadata": md,
+             "paint": paint}
         if layout:
             o["layout"] = layout
         if minzoom is not None:
@@ -44,18 +57,23 @@ def layers(palette: str) -> list[dict]:
         main = ["in", ["get", "depth_ft"], ["literal", BASE_CONTOURS_FT]]
         out += [
             lyr("area", "fill", "sdb_area", 100, {"fill-color": M.depth_fill(palette), "fill-antialias": False}),
+            # a halo under each inferred contour so the dark orange reads on the darkest shallow fill and on imagery
+            lyr("contour-halo", "line", "sdb_contour", 798,
+                {"line-color": HALO[palette], "line-opacity": 0.75 if not pre else ["case", main, 0.75, 0.4],
+                 "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2.0, 14, 3.3, 17, 4.2]},
+                filter_=["any", [">=", ["zoom"], 12], ["in", ["get", "depth_ft"], ["literal", [6, 12, 30]]]]),
             lyr("contour", "line", "sdb_contour", 799,
-                {"line-color": ink, "line-opacity": 0.75 if not pre else ["case", main, 0.75, 0.4],
-                 "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.3, 14, 0.8, 17, 1.2]},
+                {"line-color": ink, "line-opacity": 0.9 if not pre else ["case", main, 0.9, 0.5],
+                 "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.6, 14, 1.3, 17, 1.8]},
                 filter_=["any", [">=", ["zoom"], 12], ["in", ["get", "depth_ft"], ["literal", [6, 12, 30]]]]),
             lyr("contour-label", "symbol", "sdb_contour", 999,
-                {"text-color": ink, "text-halo-color": p["halo"], "text-halo-width": 1.2},
-                {"symbol-placement": "line", "text-field": ["to-string", ["get", "depth_ft"]], "text-font": M.F_REG,
-                 "text-size": 10, "symbol-spacing": 400}, minzoom=13),
+                {"text-color": ink, "text-halo-color": HALO[palette], "text-halo-width": 1.6},
+                {"symbol-placement": "line", "text-field": ["to-string", ["get", "depth_ft"]], "text-font": M.F_SEMI,
+                 "text-size": M.CONTOUR_LABEL_SIZE, "symbol-spacing": M.CONTOUR_LABEL_SPACING}, minzoom=12),
             lyr("spot", "symbol", "sdb_spot", 879,   # under the trail band 880-899 (decision 0015) and the chart soundings
-                {"text-color": ink, "text-halo-color": p["halo"], "text-halo-width": 0.8},
-                {"text-field": ["to-string", ["get", "depth_ft"]], "text-font": M.F_IT,
-                 "text-size": ["interpolate", ["linear"], ["zoom"], 10, 9, 14, 11],
+                {"text-color": ink, "text-halo-color": HALO[palette], "text-halo-width": 1.4},
+                {"text-field": ["to-string", ["get", "depth_ft"]], "text-font": M.F_SEMI,
+                 "text-size": M.SOUNDING_SIZE,
                  "symbol-sort-key": ["get", "depth_m"], "text-padding": 2, "text-allow-overlap": False}),
         ]
     return out

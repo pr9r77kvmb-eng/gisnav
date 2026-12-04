@@ -4,7 +4,7 @@
     python -m gisnav.depthconf owner-check                              # out/depth-confidence/owner-check.json
     python -m gisnav.depthconf routing --region bahamas                 # data/work/<region>/waterroute/depth-filled.pmtiles
     python -m gisnav.depthconf cases [--raster R]                       # out/depth-confidence/cases.json (bench routes)
-    python -m gisnav.depthconf screenshots [--raster R]                 # docs/screenshots/depth-confidence/ (phone)
+    python -m gisnav.depthconf screenshots [--raster R]                 # docs/screenshots/inferred-features/ (phone)
 
 Why: the routing raster (waterroute.py) codes a depth area by its shoal limit DRVAL1, so ENC band US4FL2AL's
 DEPARE 0-5.4 m around Bimini reads 0 ft (value 1) everywhere, and the SDB merge (sdb.layers) only fills cells the
@@ -19,7 +19,9 @@ confidence, and inside a charted band stays within that band's limits):
   shoalest sounding in it and its 8 neighbours, hazard cap of the cell));
   candidates, best first: the owner's depth (curated/bahamas-owner-observations.geojson channels and coral-head
   areas with a minimum depth; caution channels and shifting shoals give none), then an accepted satellite-derived
-  routing depth (sdb rasters with verdict pass / near, their shoal-biased routing band).
+  routing depth (sdb rasters with verdict pass / near, their shoal-biased routing band) only where published
+  readings are missing (gisnav.inferred: no charted sounding, contour or dredged area within 1 km; owner direction
+  2026-12-03, questions A and B defaults: the router uses inferred depths exactly where the switch shows them).
   A fill never lowers a value, never leaves the band, never passes a charted sounding or hazard, and never touches a
   cell outside a wide band: every published figure keeps its value (tests/test_depthconf.py).
 Plane 1 of a filled cell carries the source of its depth instead of the band's CATZOC: CONF_SDB (7) or CONF_OWNER (8).
@@ -148,11 +150,12 @@ def owner_candidates(feats: list[dict] | None = None):
 
 # ---------------------------------------------------------------- one tile
 
-def tile_inputs(x: int, y: int, wide, owner, inp: dict, sdb=None, other=None):
+def tile_inputs(x: int, y: int, wide, owner, inp: dict, sdb=None, other=None, rule=None):
     """(lo, hi, cand, src, cap, excluded) arrays for z14 tile x, y (256 x 256), or None when no wide band touches it.
     wide: GeoDataFrame EPSG:3857 of the wide bands (lo, hi); owner: owner_candidates(); inp: waterroute.load_inputs;
     sdb: callable (x, y) -> (value uint8 256 x 256, 255 none) of the accepted satellite routing depth, or None;
-    other: the depth areas that are not wide (EPSG:3857). Conservative throughout: hi is the smallest DRVAL2 of every
+    other: the depth areas that are not wide (EPSG:3857); rule: gisnav.inferred.Readings, satellite candidates only
+    where its missing() mask holds (0049 owner direction; the owner's depths are not inferences and are not masked). Conservative throughout: hi is the smallest DRVAL2 of every
     wide band touching the cell; a cell touching any other depth area or a dredged area is excluded; the cap is the
     shoalest sounding in the cell and its 8 neighbours and the hazard cap (3 x 3, waterroute.hazard_caps)."""
     import shapely
@@ -180,6 +183,8 @@ def tile_inputs(x: int, y: int, wide, owner, inp: dict, sdb=None, other=None):
         if sv is not None:
             s = np.zeros((n, n), np.int16)
             s[P:P + W.TILE, P:P + W.TILE] = np.where((sv != W.NODATA) & (sv > W.LAND), sv, 0)
+            if rule is not None:
+                s[P:P + W.TILE, P:P + W.TILE][~rule.missing((x0, y0, x1, y1), W.TILE)] = 0
             m = s > 0
             cand[m], src[m] = s[m], CONF_SDB
     if owner is not None and len(owner):
@@ -263,6 +268,8 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
     if owner is not None:
         owner.sindex
     sdb = SdbRoute() if (use_sdb and region_id == "bahamas") else None
+    from .inferred import Readings
+    rule = Readings(region_id=region_id, bbox=bbox) if sdb is not None else None
     inp = W.load_inputs(full, bbox)
     with src.open("rb") as fh:
         rd = Reader(MmapSource(fh))
@@ -272,7 +279,7 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
           "km2_owner": 0.0, "km2_sdb": 0.0, "wide_km2": round(float(wb.loc[wb["wide"], "km2"].sum()), 1)}
     changed = set()
     for (z, x, y) in sorted(k for k in tiles if k[0] == W.Z_FINE):
-        ti = tile_inputs(x, y, wide, owner, inp, sdb, other)
+        ti = tile_inputs(x, y, wide, owner, inp, sdb, other, rule)
         if ti is None:
             continue
         st["tiles_checked"] += 1
@@ -551,15 +558,9 @@ def owner_check(log=print) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- phone screenshots (for the owner to choose a scheme)
+# ---------------------------------------------------------------- phone screenshots (0049 owner direction)
 
-SHOTS = paths.REPO / "docs" / "screenshots" / "depth-confidence"
-SCHEMES = {
-    # name: (high, medium, low, fill opacity of high)
-    "a-blue-orange": ("#0072B2", "#56B4E9", "#E69F00", 0.35),      # recommended (Okabe-Ito; colour-blind safe, no red)
-    "b-grey-density": ("#ffffff", "#9a9a9a", "#303030", 0.0),      # darker = less known; no hue at all
-    "c-red-green": ("#1a9850", "#fee08b", "#d73027", 0.35),        # the owner's first idea, for comparison
-}
+SHOTS = paths.REPO / "docs" / "screenshots" / "inferred-features"
 PLACES = {
     # name: (pack, zoom, (lon, lat) centre, (lon, lat) tapped)
     "bimini-entrance": ("bahamas", 14.6, (-79.3025, 25.7160), (-79.302466, 25.712741)),
@@ -567,62 +568,46 @@ PLACES = {
     "calabash-cay": ("bahamas", 13.6, (-77.9100, 24.9120), (-77.9122, 24.9181)),
     "sf-black-point-channel": ("south-florida", 14.2, (-80.3200, 25.5330), (-80.3217, 25.5325)),
 }
-CONF_LAYERS = ("marine-m-qual", "marine-m-qual-label", "marine-depare-wide", "marine-depare-wide-label")
 
 
-def scheme_style(st: dict, scheme: str) -> dict:
-    """A built pack style with the Data quality group as this branch draws it (marine fragment), switched on, in the
-    scheme's colours."""
-    from .marine import style as MS
-    hi, me, lo, op = SCHEMES[scheme]
-    frag = {x["id"]: json.loads(json.dumps(x)) for x in MS.fragment()["layers"] if x["id"] in CONF_LAYERS}
-    q = frag["marine-m-qual"]
-    q["paint"]["fill-color"] = ["match", ["get", "catzoc"], [1, 2], hi, 3, me, lo]
-    q["paint"]["fill-opacity"] = ["match", ["get", "catzoc"], [1, 2], op, 0.35]
-    frag["marine-depare-wide"]["paint"]["line-color"] = lo
-    for x in frag.values():
-        x.setdefault("layout", {})["visibility"] = "visible"
-    out = [x for x in st["layers"] if x["id"] not in CONF_LAYERS]
-    i = next((k for k, x in enumerate(out) if x["id"] == "marine-overscale"), len(out) - 1) + 1
-    st["layers"] = out[:i] + [frag[k] for k in CONF_LAYERS] + out[i:]
+def restyle(st: dict, palette: str = "day") -> dict:
+    """A built pack style drawn as this checkout's fragments draw it: every layer the fragments still define takes their
+    paint, layout, zooms and metadata (inferred layers hidden, as compose() ships them), retired groups are dropped and
+    the presets are recomputed. Sources, layer order and data stay the pack's own, so nothing under packs/ changes."""
+    from . import style as G
+    frag = {}
+    for f in G.load_fragments():
+        night = f.get("night", {})
+        for lyr in f["layers"]:
+            ly = json.loads(json.dumps(lyr))
+            if palette == "night" and ly["id"] in night:
+                ly.setdefault("paint", {}).update(night[ly["id"]])
+            if ly.get("metadata", {}).get(G.INFERRED):
+                ly.setdefault("layout", {})["visibility"] = "none"
+            frag[ly["id"]] = ly
+    out = []
+    for lyr in st["layers"]:
+        if lyr.get("metadata", {}).get("gisnav:group") in G.RETIRED_GROUPS:
+            continue
+        # split parts (decision 0017) keep their own id and source; match on the id without the part suffix
+        base = lyr["id"] if lyr["id"] in frag else next((k for k in frag if lyr["id"].startswith(k + "-")), None)
+        if base is not None and lyr.get("source"):
+            f = frag[base]
+            lyr = {**{k: v for k, v in lyr.items() if k not in ("paint", "layout", "minzoom", "maxzoom", "metadata")},
+                   **{k: json.loads(json.dumps(f[k])) for k in ("paint", "layout", "minzoom", "maxzoom", "metadata")
+                      if k in f}}
+        out.append(lyr)
+    st["layers"] = out
+    st.setdefault("metadata", {})["gisnav:presets"] = G.presets(
+        {x.get("metadata", {}).get("gisnav:group", "other") for x in out})
     return st
 
 
-def owner_overlay() -> dict:
-    """The owner's lines (Channels file) and coral-head area as one GeoJSON for a preview overlay."""
-    from . import channel_review as CR
-    feats = [{"type": "Feature", "geometry": f["geometry"],
-              "properties": {"kind": f["properties"]["kind"], "label": f["properties"]["name"]}}
-             for f in CR.load_owner()["features"]]
-    for f in load_observations():
-        if f["properties"].get("kind") == "coral-heads" and f.get("geometry"):
-            p = f["properties"]
-            feats.append({"type": "Feature", "geometry": f["geometry"],
-                          "properties": {"kind": "coral", "label": f"Coral heads {p['depth_ft_min']}-{p['depth_ft_max']} ft (owner)"}})
-    return {"type": "FeatureCollection", "features": feats}
-
-
-OVERLAY_JS = """(gj) => { const m = window.gisnav.map;
-  m.addSource('owner-preview', { type: 'geojson', data: gj });
-  m.addLayer({ id: 'owner-coral', type: 'line', source: 'owner-preview', filter: ['==', ['get', 'kind'], 'coral'],
-    paint: { 'line-color': '#0072B2', 'line-width': 2, 'line-dasharray': [1, 1] } });
-  m.addLayer({ id: 'owner-line', type: 'line', source: 'owner-preview', filter: ['==', ['get', 'kind'], 'owner-channel'],
-    paint: { 'line-color': '#0072B2', 'line-width': 4 } });
-  m.addLayer({ id: 'owner-caution', type: 'line', source: 'owner-preview', filter: ['==', ['get', 'kind'], 'owner-caution'],
-    paint: { 'line-color': '#000000', 'line-width': 3, 'line-dasharray': [2, 2] } });
-  m.addLayer({ id: 'owner-label', type: 'symbol', source: 'owner-preview',
-    layout: { 'text-field': ['get', 'label'], 'text-size': 12, 'symbol-placement': 'line', 'text-font': ['Open Sans Semibold'] },
-    filter: ['!=', ['get', 'kind'], 'coral'], paint: { 'text-color': '#0b2540', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } });
-  m.addLayer({ id: 'owner-coral-label', type: 'symbol', source: 'owner-preview', filter: ['==', ['get', 'kind'], 'coral'],
-    layout: { 'text-field': ['get', 'label'], 'text-size': 12, 'text-font': ['Open Sans Semibold'] },
-    paint: { 'text-color': '#0b2540', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } });
-}"""
-
-
-def screenshots(raster: Path | None = None, places=None, schemes=None, out: Path = SHOTS, log=print) -> list[Path]:
-    """Phone screenshots (390 x 844 CSS px, 2x) of each place in each scheme with the tap readout open: the app served
-    from this checkout with the built packs; the style's Data quality group, the Bahamas routing raster (`raster`,
-    e.g. the band-filled one) and the owner's lines are replaced or added in flight, so nothing under packs/ changes."""
+def screenshots(raster: Path | None = None, places=None, modes=None, out: Path = SHOTS, log=print) -> list[Path]:
+    """Phone screenshots (390 x 844 CSS px, 2x) of each place with "Include inferred features" off and on, Boating
+    view, the tap readout open: the app served from this checkout with the built packs, their styles restyled in
+    flight (restyle()) and, for the Bahamas, the routing raster `raster` if given; nothing under packs/ changes. The
+    satellite-depth data drawn is the pack's (its extent changes only when the jobs in 0049 run)."""
     import socket
     import threading
 
@@ -639,7 +624,6 @@ def screenshots(raster: Path | None = None, places=None, schemes=None, out: Path
     while not server.started:
         time.sleep(0.1)
     body = Path(raster).read_bytes() if raster else None
-    overlay = owner_overlay()
     out.mkdir(parents=True, exist_ok=True)
     done = []
     settle = "window.gisnav.map.loaded() && window.gisnav.map.areTilesLoaded()"
@@ -648,35 +632,30 @@ def screenshots(raster: Path | None = None, places=None, schemes=None, out: Path
         for place, (pack, z, (lon, lat), tap) in PLACES.items():
             if places and place not in places:
                 continue
-            for scheme in SCHEMES:
-                if schemes and scheme not in schemes:
+            for mode in ("off", "on"):
+                if modes and mode not in modes:
                     continue
                 ctx = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True,
                                      has_touch=True)
                 page = ctx.new_page()
                 errs = []
                 page.on("pageerror", lambda e, errs=errs: errs.append(str(e)))
-                # a one-argument handler: Playwright passes (route, request) to a two-argument one
-                page.route(f"**/packs/{pack}/styles/*.json", (lambda sc: lambda route: route.fulfill(
-                    status=200, body=json.dumps(scheme_style(route.fetch().json(), sc)),
-                    content_type="application/json"))(scheme))
+                page.route(f"**/packs/{pack}/styles/*.json", lambda route: route.fulfill(
+                    status=200, body=json.dumps(restyle(route.fetch().json())), content_type="application/json"))
                 if body is not None and pack == "bahamas":
                     page.route(f"**/packs/{pack}/routing/depth.pmtiles",
                                lambda route: _range_reply(route, body, "application/octet-stream"))
                 page.goto(f"http://127.0.0.1:{port}/?sw=0&pack={pack}#map={z}/{lat}/{lon}")
                 page.wait_for_selector("body[data-ready='1']", timeout=120_000)
-                page.evaluate("() => { const s = document.querySelector('#preset'); s.value = 'imagery'; "
-                              "s.dispatchEvent(new Event('change')); }")
-                page.evaluate("""() => { const li = [...document.querySelectorAll('#layers li')]
-                    .find((l) => l.textContent.includes('Data quality'));
-                    const cb = li && li.querySelector('input');
-                    if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event('change')); } }""")
+                # the menu is closed at phone width: drive the controls the way a tap would
+                page.evaluate("""(on) => { const s = document.querySelector('#preset'); s.value = 'boating';
+                    s.dispatchEvent(new Event('change'));
+                    const c = document.querySelector('#inferred'); if (c.checked !== on) { c.checked = on;
+                    c.dispatchEvent(new Event('change')); } }""", mode == "on")
                 if page.locator("#panel").is_visible():
                     page.click("#panel-toggle")
                 page.evaluate("() => document.querySelectorAll('.maplibregl-ctrl-attrib')"
                               ".forEach((a) => a.classList.remove('maplibregl-compact-show'))")
-                if pack == "bahamas":
-                    page.evaluate(OVERLAY_JS, overlay)
                 page.wait_for_function(settle, timeout=120_000)
                 xy = page.evaluate("([x, y]) => { const p = window.gisnav.map.project([x, y]); return [p.x, p.y]; }",
                                    list(tap))
@@ -684,13 +663,13 @@ def screenshots(raster: Path | None = None, places=None, schemes=None, out: Path
                 try:
                     page.wait_for_selector(".maplibregl-popup [data-summary='depth']", timeout=20_000)
                 except Exception:
-                    log(f"  {place} {scheme}: no depth readout at the tap")
+                    log(f"  {place} {mode}: no depth readout at the tap")
                 time.sleep(1.5)
-                f = out / f"{place}-{scheme}.jpg"
+                f = out / f"{place}-inferred-{mode}.jpg"
                 page.screenshot(path=str(f), type="jpeg", quality=72)
                 done.append(f)
                 if errs:
-                    log(f"  {place} {scheme}: page errors {errs}")
+                    log(f"  {place} {mode}: page errors {errs}")
                 ctx.close()
         br.close()
     server.should_exit = True
@@ -703,7 +682,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m gisnav.depthconf")
     ap.add_argument("cmd", choices=["measure", "owner-check", "routing", "cases", "screenshots"])
     ap.add_argument("--places", nargs="*")
-    ap.add_argument("--schemes", nargs="*")
+    ap.add_argument("--modes", nargs="*", choices=["off", "on"])
     ap.add_argument("--region", default="bahamas")
     ap.add_argument("--no-cases", action="store_true")
     ap.add_argument("--no-sdb", action="store_true")
@@ -716,7 +695,7 @@ def main(argv=None) -> int:
     elif a.cmd == "routing":
         routing_build(a.region, use_sdb=not a.no_sdb)
     elif a.cmd == "screenshots":
-        screenshots(a.raster, a.places, a.schemes)
+        screenshots(a.raster, a.places, a.modes)
     elif a.cmd == "cases":
         full = paths.work(a.region, "marine") / "marine-full.gpkg"
         from .regions import get
