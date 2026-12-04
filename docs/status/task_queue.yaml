@@ -669,7 +669,7 @@ tasks:
   - job:fetch:salish-boundary
   - job:fetch:salish-land-polygons
   blocked_by_owner: []
-  status: failed
+  status: done
   attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 180
@@ -678,9 +678,8 @@ tasks:
   session_id: f68a9008-e0aa-473d-966e-906cf8618dd1
   cost_usd: 9.1223
   permission_denials: []
-  last_result: session reported ...st]` (33.085 vs 32.904 + 0.1 km red). It fails the same way on main
-    04dc201 code against the current Bahamas pack (`depth.pmtiles` rebuilt 2026-12-03 17:31) and is unrelated
-    to this branch; fix or re-baseline that case, then merge `task/phase5-code`.
+  last_result: 'done (conductor): acceptance failed only on test_waterroute_channel_cases Cat Cay-Bimini
+    tolerance, fixed on main in a4ef41e; rebased, 530 passed, fast-forward merged 3f371a6'
 - id: phase5-pilot
   title: 'Phase 5 pilot: build the three salish-cascades sub-boxes, fix the pass criteria, screenshots'
   type: task
@@ -748,6 +747,64 @@ tasks:
       src/gisnav/sdb*; src/gisnav/style/fragments/; src/gisnav/viewer; curated/bahamas-owner-observations.geojson
     may_write: src/gisnav/, tests/, scripts/, docs/decisions/0049*, docs/screenshots/inferred-features/,
       data/work/, out/
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs: []
+  blocked_by_owner: []
+  status: done
+  attempts: 1
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 240
+  max_budget_usd: 30
+  branch: task/inferred-features-switch
+  session_id: adaf5e81-fdb9-4760-8c1b-a697a542db9b
+  cost_usd: 8.4593
+  permission_denials: []
+  last_result: 'done: success, 13 turns'
+- id: owner-depth-over-satellite
+  title: Routes use the satellite estimate the map shows (0050) and owner depths lift satellite-only cells
+    (east Andros inside the reef)
+  type: task
+  brief:
+    goal: 'FIRST implement decision 0050 (read it; owner: "what we learned is we can let the router use
+      satelite estimates"): satellite cells use two thresholds from the displayed estimate (sdb grid band
+      1; decision 0050 item 1, read it): open at draft D when estimate - 1.0 ft >= D; flagged (route may
+      use it, distinct thin-margin warning on the drawn route and a cost penalty) when estimate - 1.5
+      ft < D; shallow (red) below 1.0 ft margin. Owner: "The router should flag starting at 1.5ft from
+      sat estimates and route up to 1ft tolerance". Margins as named constants; no 10th-percentile model
+      and no 3 x 3 minimum on the routing path (gisnav.sdb.layers / grid, waterroute merge, viewer waterrouting.js
+      and the route drawing); shoalest of the two resolutions and the training-range / one-scene exclusions
+      stay; measure per tile the held-out false-open rate of the estimate at 1.0-3.0 m and put the table
+      in 0050; rerun the route benches (0039, 0044, 0047 cases) and list what changed. THEN: Owner, 2026-12-03
+      (screen recording; still docs/screenshots/owner/2026-12-03-east-andros-route-outside-reef.jpg):
+      Staniard Creek to Fresh Creek, east Andros, "There is a channel and navigable water for a motor
+      boat draught 3-4 feet clears this not sweat, inside the reef line. yet routing still goes outside
+      when depth is 3 or 4 feet limit". Measured by the conductor (commit 7ebb0cd): no ENC covers the
+      lagoon (ENC-only raster 255); every depth there is satellite (SDB, plane-1 code 4) in integer-foot
+      classes, reading 1-3 ft (values 4, 7, 10) across sand bands near Long Cay (about -77.785, 24.743)
+      and the Fresh Creek mouth, with scattered 255 specks; so on data/work/bahamas/waterroute/depth-channels.pmtiles,
+      with the owner''s reviewed line rt-andros-town-nicholls in the channel plane, routebench from (-77.880,
+      24.835) to (-77.778, 24.731) runs the outer strip at 3 ft (19.4 km) and 4 ft (25.4 km). The owner''s
+      statement is recorded as observation east-andros-inside-reef (kind channel, depth_ft_min 4, 18.35
+      km along the owner''s line) in curated/bahamas-owner-observations.geojson. Fix, pack-wide: an owner
+      depth (observation channels with depth_ft_min, and owner-channel lines whose review depth_ft is
+      set) also raises cells whose depth is inferred only (SDB or satellite fill, no ENC coverage, and
+      cells filled under 0049), inside the owner line''s corridor (depthconf.OWNER_BUF_M); it never lowers
+      a value, never touches a cell with any published figure (ENC depth area, sounding, contour, dredged
+      area, hazard cap), and isolated 255 specks inside the corridor become the owner value only where
+      both neighbours along the line are water. Plane-1 code 8 (owner). Fit it to what inferred-features-switch
+      (0049 owner direction) leaves in gisnav.depthconf and the router (read its merge first). Add the
+      case to gisnav.channel_cases (or depthconf cases): at 3 ft and 4 ft the route stays inside the reef
+      (west of the reef crest) along the owner line, no red; at 5 ft it may go outside or show red. Tests
+      prove no published value changes. Amend decisions 0050 and 0049 (status stays PROPOSED) with the
+      rule and the measurement. Do not rebuild, bundle or release packs; list the jobs (depthconf routing,
+      channels routing, assemble, bundle).'
+    inputs: curated/bahamas-owner-observations.geojson; curated/bahamas-channels-owner.geojson; src/gisnav/depthconf.py;
+      src/gisnav/channels.py; src/gisnav/channel_cases.py; src/gisnav/routebench.py; src/gisnav/waterroute.py;
+      src/gisnav/viewer/waterrouting.js; docs/decisions/0032*, 0047*, 0049*; docs/decisions/0050*; src/gisnav/sdb/
+    may_write: src/gisnav/, tests/, docs/decisions/0049*, docs/decisions/0050*, data/work/, out/
     must_not_read: packs/_dist
   model: opus
   effort: high
