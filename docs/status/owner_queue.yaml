@@ -16,8 +16,8 @@ items:
   default: 'Default: a screening task runs a coverage test like the one in 0030; if it shows a loss,
     the same fix (orient the polygons, BUFFER 0 for fills) goes in with packs rebuilt only on the
     owner''s release.'
-  status: null
-  state: open
+  status: 'Closed 2026-12-02: coverage check found no loss, no 0030 fix (26ebed0).'
+  state: closed
   blocks: []
   reversible: 'yes'
   options: [queue the check and fix, leave it]
@@ -49,8 +49,8 @@ items:
     bahamas-sdb (worktree .claude/worktrees/bahamas-sdb, decisions 0032-0036, its own handoff
     docs/handoff-bahamas-sdb.md), not on main; that worktree has uncommitted changes.'
   default: 'Default: the bahamas-sdb branch carries this; main is unchanged until the owner merges it.'
-  status: 'Status: owner rulings of 2026-12-02 are recorded on branch bahamas-sdb (0032, 0033, 0034, 0035, 0036).'
-  state: open
+  status: 'Closed: bahamas-sdb merged into main; Bahamas SDB shipped in 0.1.x packs.'
+  state: closed
   blocks: [merge of bahamas-sdb]
   reversible: 'yes'
   options: [finish on bahamas-sdb then merge, park the branch]
@@ -80,8 +80,8 @@ items:
     the canyon-country imagery area. Drop NHD lakes with ftype playa or intermittent?'
   default: 'Default: a screening task measures the km2 removed in canyon-country and checks that
     greater-yellowstone''s lake list is unchanged; imagery is rebuilt only if it saves more than 50 MB.'
-  status: null
-  state: open
+  status: 'Closed 2026-12-02: the filter saves 38 MB, under the 50 MB bar, so no filter (54ed4d2).'
+  state: closed
   blocks: []
   reversible: 'yes'
   options: [drop playa/intermittent lakes, keep them]
@@ -96,8 +96,8 @@ items:
     (chart-correct). Dissolve RESARE across cells?'
   default: 'Default: a screening task dissolves it; acceptance: st-z11-lake-tahoe-boat shows no seam
     lines and the SF and Bahamas marine tiles are unchanged.'
-  status: null
-  state: open
+  status: 'Closed 2026-12-02: RESARE dissolved across ENC cell edges (2a87d48).'
+  state: closed
   blocks: []
   reversible: 'yes'
   options: [dissolve across cells, leave the seams]
@@ -126,8 +126,8 @@ items:
     checked against the budget guard) and a vegetation fallback outside CONUS.'
   default: 'Default: Phase 5 starts after bahamas-sdb is merged, as an interactive session (it needs
     a PROPOSED decision and a pilot); downloads over the budget guard come back here first.'
-  status: null
-  state: open
+  status: 'Closed: Phase 5 started; decision 0040 PROPOSED, owner 2026-12-04 ''Accept all defaults''; pilot d39e725.'
+  state: closed
   blocks: [Phase 5]
   reversible: 'yes'
   options: [start after bahamas-sdb merges, start now on its own branch]
@@ -145,8 +145,8 @@ items:
     case, then merge `task/phase5-code`.. Branch task/phase5-code kept; resume: `claude --resume f68a9008-e0aa-473d-966e-906cf8618dd1`
     in ../OFFLINE GIS NAV.worktrees/phase5-code.'
   default: 'Default: the task stays failed and its dependents wait; nothing merged.'
-  status: null
-  state: open
+  status: 'Closed: task/phase5-code merged (f6f3e21).'
+  state: closed
   blocks:
   - phase5-code
   reversible: 'yes'
@@ -166,8 +166,8 @@ items:
     are in `out/verify-0117/report.md`.. Branch task/verify-bahamas-0117 kept; resume: `claude --resume
     835298e7-a18c-4227-815e-cd0692292ef4` in ../OFFLINE GIS NAV.worktrees/verify-bahamas-0117.'
   default: 'Default: the task stays failed and its dependents wait; nothing merged.'
-  status: null
-  state: open
+  status: 'Closed: superseded by Bahamas 0.1.18 / 0.1.19 and the Calabash bound (item 11).'
+  state: closed
   blocks:
   - verify-bahamas-0117
   reversible: 'yes'
@@ -198,4 +198,25 @@ items:
   confidence: null
   evidence:
   - task/rebaseline-bahamas-cases
+  card: null
+- id: 12
+  date: '2026-12-04'
+  text: 'Router and inferred depth (owner 2026-12-04: use inferred data where no other data is close by or the other
+    data looks prohibitively bad; where AIS data exists default to its route, improving it only with a deeper point
+    within 50 m). Questions: (a) MGRS tile 17RPJ (Bimini, all west of -79.03) failed the 0032 display check but passed
+    its routing gate (false-open <= 0.09 % at 1-3 ft): may it give routing-only depths (not drawn)? (b) where the
+    routable mask (band 3) is off but the displayed estimate exists, route on the estimate less 2.0 ft, always
+    flagged? (c) the Bimini - Chub Cay merge (3c7e28c, average of two lines): redo it as the AIS line moved only to
+    deeper points within 50 m?'
+  default: 'Default: (a) no until the owner says yes (it changes a pass/fail criterion); (b) yes, 2.0 ft, flagged;
+    (c) yes, the later message wins. Nothing is pushed until the router work is done (owner).'
+  status: null
+  state: open
+  blocks: [router inferred-depth and AIS work, Bahamas 0.1.20 release, push of 4f611f2 107ff6f 3c7e28c]
+  reversible: 'yes'
+  options: [as the defaults, use 17RPJ for routing too, keep the averaged Chub line]
+  latest_attempt: null
+  recommendation: defaults, plus yes to (a) for routing only, flagged as satellite
+  confidence: medium
+  evidence: [docs/handoffs/2026-12-04-router-inferred-and-ais.md, data/work/bahamas/sdb/fit-report.json]
   card: null
