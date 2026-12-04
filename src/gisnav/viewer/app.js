@@ -10,6 +10,7 @@ import * as search from './search.js';
 import * as plan from './plan.js';
 import * as tides from './tides.js';
 import * as review from './review.js';
+import * as depthinfo from './depthinfo.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -453,9 +454,21 @@ map.on('click', (e) => {
     parts.push(`<h3>${esc(f.sourceLayer || f.source)} <span class="small">(${esc(f.layer.id)})</span></h3><table>${rows}</table>`);
     if (parts.length >= 12) break;
   }
-  if (!parts.length) return;
-  new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(e.lngLat)
-    .setHTML(`<div class="inspect">${parts.join('')}</div>`).addTo(map);
+  // depth here, with its source and confidence (decision 0049), from the pack's routing raster
+  let dp = (feats.find((f) => f.sourceLayer === 'depare') || {}).properties;
+  if (!dp && map.getSource('marine')) {
+    dp = depthinfo.depareAt(map.querySourceFeatures('marine', { sourceLayer: 'depare' }), e.lngLat.lng, e.lngLat.lat);
+  }
+  const band = depthinfo.bandOf(dp);
+  const show = (head) => {
+    if (!parts.length && !head) return;
+    new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(e.lngLat)
+      .setHTML(`<div class="inspect">${head}${parts.join('')}</div>`).addTo(map);
+  };
+  if (!plan.hasWater()) { show(''); return; }
+  plan.depthAt(e.lngLat.lng, e.lngLat.lat)
+    .then((c) => show(c ? depthinfo.html(depthinfo.describe(c.v, c.code, band), esc) : ''))
+    .catch(() => show(''));
 });
 map.on('mousemove', (e) => {
   const p = e.point;

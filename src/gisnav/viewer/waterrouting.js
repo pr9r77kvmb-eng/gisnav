@@ -76,7 +76,8 @@ export class Depth {
     const t = this.ht, i = 4 * T * T + (gy & 255) * T + (gx & 255);
     return t && t.length > i ? t[i] : CH_FAR;
   }
-  // CATZOC code of a loaded fine cell (plane 1: 1-6 = A1, A2, B, C, D, U; 0 none or not loaded)
+  // Plane-1 code of a loaded fine cell: 1-6 = CATZOC A1, A2, B, C, D, U; 7 satellite depth inside a wide chart band,
+  // 8 the owner's depth (decision 0049); 0 none or not loaded
   zoc(gx, gy) {
     const t = this.c.get(this.key(ZF, gx >> 8, gy >> 8));
     return t && t.length > T * T ? t[T * T + (gy & 255) * T + (gx & 255)] : 0;

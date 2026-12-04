@@ -96,6 +96,37 @@ def merge(g):
     return gpd.GeoDataFrame({"bottom": [c for c, _ in out]}, geometry=[p for _, p in out], crs=g.crs)
 
 
+OWNER_KINDS = ("coral-heads",)                # owner observations that are hard bottom (decision 0049)
+
+
+def gpd_concat(a, b):
+    import geopandas as gpd
+    import pandas as pd
+    return gpd.GeoDataFrame(pd.concat([a, b], ignore_index=True), geometry="geometry", crs=a.crs)
+
+
+def owner_hard(atlas_hard, path=None):
+    """The owner's coral-head areas (curated/bahamas-owner-observations.geojson, kind coral-heads) as Coral/Algae
+    polygons with source owner, less what the atlas already draws as hard bottom there (the atlas's polygons stay as
+    they are; the owner fills where it has none). EPSG:4326, columns bottom, source."""
+    import geopandas as gpd
+    import shapely
+    from .depthconf import OBS
+    path = OBS if path is None else path
+    feats = json.loads(path.read_text(encoding="utf-8"))["features"] if path.exists() else []
+    geoms = [shapely.geometry.shape(f["geometry"]) for f in feats
+             if f.get("geometry") and f["properties"].get("kind") in OWNER_KINDS]
+    if not geoms:
+        return gpd.GeoDataFrame({"bottom": [], "source": []}, geometry=[], crs=4326)
+    out = []
+    for q in geoms:
+        near = atlas_hard.geometry.values[atlas_hard.sindex.query(q, predicate="intersects")] if len(atlas_hard) else []
+        rest = q.difference(shapely.union_all(near)) if len(near) else q
+        out += [p for p in shapely.get_parts(rest) if p.geom_type == "Polygon" and not p.is_empty]
+    return gpd.GeoDataFrame({"bottom": ["Coral/Algae"] * len(out), "source": ["owner"] * len(out)}, geometry=out,
+                            crs=4326)
+
+
 def simplify(g):
     """Simplify by SIMPLIFY_M in metres (Web Mercator, scaled to the ground at each polygon's latitude)."""
     import numpy as np
@@ -115,16 +146,25 @@ def source_entry() -> dict:
             "retrieved": "2026-12-02"}
 
 
+OWNER_SOURCE = {"id": "owner-observations", "name": "The owner's own observations (coral-head areas), decision 0049",
+                "url": "curated/bahamas-owner-observations.geojson", "licence": "the owner's own work",
+                "edition": "owner observations of 2026-12-03", "edition_date": "2026-12-03", "retrieved": "2026-12-03"}
+
+
 def layer_entry(rep: dict, bounds: list[float]) -> dict:
     km = rep["km2_by_class"]
+    own = rep.get("owner_polygons", 0)
     return {"id": LAYER, "file": f"tiles/{LAYER}.pmtiles", "kind": "vector", "encoding": "mvt", "minzoom": ZMIN,
-            "maxzoom": ZMAX, "bounds": bounds, "sources": [SOURCE_ID], "vector_layers": [SOURCE_LAYER],
+            "maxzoom": ZMAX, "bounds": bounds, "sources": [SOURCE_ID] + (["owner-observations"] if own else []),
+            "vector_layers": [SOURCE_LAYER],
             "description": "Hard bottom on the banks (Allen Coral Atlas benthic map): coral/algae, rock and rubble "
                            f"polygons, every one, simplified {SIMPLIFY_M:g} m, z{ZMIN}-{ZMAX}. Display only.",
             "notes": f"{rep['polygons']:,} polygons (touching atlas polygons of one class joined): Coral/Algae {km['Coral/Algae']:,.0f} km2, Rock {km['Rock']:,.0f} "
                      f"km2, Rubble {km['Rubble']:,.0f} km2. Classes from a 2018-2020 mosaic. Against the ENC of "
                      "Bimini and Cay Sal (0035): charted rocks lie next to atlas hard bottom 12 times more often than "
-                     "chance, but 85 % of charted rocks and obstructions have none within 100 m."}
+                     "chance, but 85 % of charted rocks and obstructions have none within 100 m."
+                     + (f" The owner's coral-head areas (source owner, {rep.get('owner_km2', 0):g} km2) fill where the "
+                        "atlas has no hard bottom (decision 0049)." if own else "")}
 
 
 def tile_cfg() -> dict:
@@ -169,8 +209,14 @@ def build(log=print) -> dict:
     n_atlas = len(g)
     g = merge(g)
     log(f"  {LAYER}: {n_atlas:,} atlas polygons merged into {len(g):,}, {time.time() - t0:.0f} s")
+    g["source"] = "atlas"
+    own = owner_hard(g)
+    if len(own):
+        g = gpd_concat(g, own)
+        log(f"  {LAYER}: {len(own)} owner coral-head polygons added (decision 0049)")
     km2 = g.to_crs(6933).area / 1e6                      # equal-area
-    rep = {"atlas_polygons": int(n_atlas), "polygons": int(len(g)),
+    rep = {"atlas_polygons": int(n_atlas), "polygons": int(len(g)), "owner_polygons": int(len(own)),
+           "owner_km2": round(float(km2[g["source"] == "owner"].sum()), 2),
            "km2_by_class": {c: round(float(km2[g["bottom"] == c].sum()), 1) for c in HARD}}
     g = simplify(g)
     gp = workdir() / "bottom-hard.gpkg"
@@ -179,7 +225,8 @@ def build(log=print) -> dict:
     out = write_tiles(gp, log)
     rep.update({"bytes": out.stat().st_size, "seconds": round(time.time() - t0, 1)})
     bounds = W.layer_bounds(get(REGION).box.bbox, mask)
-    part = {"layers": [layer_entry(rep, bounds)], "sources": [source_entry()]}
+    part = {"layers": [layer_entry(rep, bounds)],
+            "sources": [source_entry()] + ([OWNER_SOURCE] if rep["owner_polygons"] else [])}
     (workdir() / "manifest-part.json").write_text(json.dumps(part, indent=1), encoding="utf-8", newline="\n")
     (workdir() / "build-report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8", newline="\n")
     log(f"  {LAYER}: {json.dumps(rep)}")

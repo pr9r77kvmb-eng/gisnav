@@ -44,6 +44,10 @@ BOTTOM_NOTE = ("tiles with hard bottom carry a third plane (z14: cells to the ne
 CHANNEL_NOTE = ("tiles near a known channel carry plane 4 (z14: cells to the nearest channel cell, 0 in one, 64 = 64 "
                 "or more; z11: coarse cells to the nearest block holding one, 8 = 8 or more; tiles with it carry "
                 "planes 2-3 too); the router prefers channel cells (decision 0047, gisnav.channels)")
+FILL_NOTE = ("inside wide chart depth bands (DRVAL2 - DRVAL1 >= 3 m, DRVAL1 < 3 m) cells take the owner's depth or "
+             "an accepted satellite-derived depth, never shoaler than DRVAL1, never deeper than DRVAL2, a charted "
+             "sounding or a hazard; plane 1 codes 7 (satellite, inside a band) and 8 (owner) (decision 0049, "
+             "gisnav.depthconf)")
 FORMAT = "gisnav-depth-v1"
 # S-57 VERDAT / DSPM SDAT codes seen in NOAA cells (S-57 Appendix A attribute VERDAT)
 SDAT = {3: "MSL", 5: "MLW", 12: "MLLW", 13: "LW", 16: "MHW", 23: "LAT", 24: "local datum"}
@@ -176,7 +180,6 @@ def _burn(gdf, bounds, transform, shape, all_touched=True, ascending=False, valu
 def render_tile(inp: dict, x: int, y: int, z: int = Z_FINE) -> tuple[np.ndarray, np.ndarray] | None:
     """(depth, catzoc) uint8 256 x 256 for one tile; None when the tile has no ENC coverage at all."""
     from rasterio.transform import from_bounds
-    from scipy.ndimage import minimum_filter
     x0, y0, x1, y1 = tile_bounds_m(z, x, y)
     c = (x1 - x0) / TILE
     P = 1                                           # one-cell pad: hazard neighbours and edges match across tiles
@@ -203,6 +206,19 @@ def render_tile(inp: dict, x: int, y: int, z: int = Z_FINE) -> tuple[np.ndarray,
     if ld is not None:
         dep[ld > 0] = LAND
     _cap_points(dep, inp["soundg"], b, c, n, water_only=True)
+    hz = hazard_caps(inp, b, tr, c, n)
+    water = (dep != NODATA) & (dep != LAND)
+    dep[water] = np.minimum(dep[water], hz[water])
+    q = _burn(inp["mqual"], b, tr, (n, n), ascending=True)   # worst code last: wins on shared edges
+    zoc = np.zeros((n, n), dtype=np.int16) if q is None else np.where(q >= 0, q, 0)
+    sl = slice(P, P + TILE)
+    return dep[sl, sl].astype(np.uint8), zoc[sl, sl].astype(np.uint8)
+
+
+def hazard_caps(inp: dict, b, tr, c, n) -> np.ndarray:
+    """(n, n) int16 cap of each cell from the hazards (32767 = none): a hazard blocks (0) or caps (its VALSOU) its cell
+    and the 8 neighbours."""
+    from scipy.ndimage import minimum_filter
     hz = np.full((n, n), 32767, dtype=np.int16)
     pts = inp["hazards"][inp["hazards"].geometry.geom_type.isin(["Point", "MultiPoint"])]
     ext = inp["hazards"][~inp["hazards"].geometry.geom_type.isin(["Point", "MultiPoint"])]
@@ -211,13 +227,14 @@ def render_tile(inp: dict, x: int, y: int, z: int = Z_FINE) -> tuple[np.ndarray,
     if e is not None:
         m = e >= 0
         hz[m] = np.minimum(hz[m], e[m])
-    hz = minimum_filter(hz, size=3, mode="nearest")   # a hazard blocks / caps its cell and the 8 neighbours
-    water = (dep != NODATA) & (dep != LAND)
-    dep[water] = np.minimum(dep[water], hz[water])
-    q = _burn(inp["mqual"], b, tr, (n, n), ascending=True)   # worst code last: wins on shared edges
-    zoc = np.zeros((n, n), dtype=np.int16) if q is None else np.where(q >= 0, q, 0)
-    sl = slice(P, P + TILE)
-    return dep[sl, sl].astype(np.uint8), zoc[sl, sl].astype(np.uint8)
+    return minimum_filter(hz, size=3, mode="nearest")
+
+
+def sounding_caps(inp: dict, b, c, n) -> np.ndarray:
+    """(n, n) int16: the shoalest charted sounding in each cell (32767 = none)."""
+    s = np.full((n, n), 32767, dtype=np.int16)
+    _cap_points(s, inp["soundg"], b, c, n, water_only=False)
+    return s
 
 
 def _cap_points(arr: np.ndarray, gdf, b, c, n, water_only: bool) -> None:
@@ -361,15 +378,32 @@ def run_step(ctx) -> None:
     ctx.log(f"depth raster: {len(datums)} cells, sounding datum not MLLW: {other or 'none'}")
 
 
-def depth_source(region_id: str) -> tuple[Path, bool]:
+FILLED = "depth-filled.pmtiles"
+
+
+def fill_inputs(region_id: str) -> list[Path]:
+    """Files the band fill (decision 0049) reads besides its base raster: a newer one makes depth-filled stale."""
+    cur, w = paths.REPO / "curated", paths.DATA / "work" / region_id          # no mkdir (paths.work makes one)
+    return [w / "marine" / "marine-full.gpkg", cur / "bahamas-owner-observations.geojson",
+            cur / "bahamas-channels-owner.geojson", w / "sdb" / "depth" / "grid-report.json"]
+
+
+def depth_source(region_id: str, filled: bool = True) -> tuple[Path, bool]:
     """(raster, sdb): the depth raster that ships before hard bottom is added. Bahamas (decision 0032): cells the
     charts leave without coverage carry satellite-derived depths. The merged raster is built from the ENC raster by
-    sdb.layers; an ENC raster newer than it wins until the merge is redone."""
+    sdb.layers; an ENC raster newer than it wins until the merge is redone. filled (decision 0049): the band-filled
+    raster gisnav.depthconf writes from that one (owner and satellite depths inside wide chart bands) wins while it
+    is newer than it and than every fill input (fill_inputs); filled=False gives the raster the fill starts from."""
     raster = work_files(region_id)[0]
     merged = raster.with_name("depth-merged.pmtiles")
+    base, sdb = raster, False
     if merged.exists() and (not raster.exists() or merged.stat().st_mtime >= raster.stat().st_mtime):
-        return merged, True
-    return raster, False
+        base, sdb = merged, True
+    fl = raster.with_name(FILLED)
+    if filled and fl.exists() and base.exists() and fl.stat().st_mtime >= max(
+            [base.stat().st_mtime] + [f.stat().st_mtime for f in fill_inputs(region_id) if f.exists()]):
+        return fl, sdb
+    return base, sdb
 
 
 def ship(region_id: str, pack_dir: Path) -> dict | None:
@@ -382,6 +416,7 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
         dst.unlink(missing_ok=True)
         return None
     raster, sdb = depth_source(region_id)
+    filled = raster.name == FILLED
     # Hard bottom (decision 0044): gisnav.bottom routing adds a third plane to the raster that would ship; it wins
     # while it is newer than that raster (a rebuilt depth or SDB raster drops the plane until routing is rerun).
     with_bottom = raster.with_name("depth-bottom.pmtiles")
@@ -416,6 +451,7 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
             "cells_not_mllw": rep["non_mllw"],
             **({"sdb": "cells without chart coverage: satellite-derived depths below MLLW, whole feet rounded "
                        "down, CATZOC plane 4 or 5 (decision 0032)"} if sdb else {}),
+            **({"filled": FILL_NOTE} if filled else {}),
             **({"bottom": BOTTOM_NOTE} if bottom else {}),
             **({"channels": CHANNEL_NOTE} if chan else {})}
 

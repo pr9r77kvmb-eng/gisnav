@@ -3068,17 +3068,17 @@
       "catzoc"
      ],
      1,
-     "#2ca25f",
+     "#0072B2",
      2,
-     "#99d8c9",
+     "#0072B2",
      3,
-     "#fdd49e",
+     "#56B4E9",
      4,
-     "#fc8d59",
+     "#E69F00",
      5,
-     "#d7301f",
+     "#E69F00",
      6,
-     "#7a0177",
+     "#E69F00",
      "#888888"
     ],
     "fill-opacity": 0.35
@@ -3098,7 +3098,7 @@
     "visibility": "none",
     "text-field": [
      "concat",
-     "CATZOC ",
+     "Survey ",
      [
       "match",
       [
@@ -3106,17 +3106,17 @@
        "catzoc"
       ],
       1,
-      "A1",
+      "A1 high",
       2,
-      "A2",
+      "A2 high",
       3,
-      "B",
+      "B medium",
       4,
-      "C",
+      "C low",
       5,
-      "D",
+      "D low",
       6,
-      "U",
+      "U low",
       "?"
      ]
     ],
@@ -3124,6 +3124,166 @@
      "Open Sans Semibold"
     ],
     "text-size": 11
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-depare-wide",
+   "type": "line",
+   "source": "marine",
+   "source-layer": "depare",
+   "metadata": {
+    "gisnav:order": 1103,
+    "gisnav:group": "Data quality (CATZOC)",
+    "gisnav:display": "full"
+   },
+   "minzoom": 9,
+   "filter": [
+    "all",
+    [
+     ">=",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_m"
+      ],
+      -1
+     ],
+     0
+    ],
+    [
+     "<",
+     [
+      "get",
+      "drval1_m"
+     ],
+     3.0
+    ],
+    [
+     ">=",
+     [
+      "-",
+      [
+       "coalesce",
+       [
+        "get",
+        "drval2_m"
+       ],
+       0
+      ],
+      [
+       "get",
+       "drval1_m"
+      ]
+     ],
+     3.0
+    ]
+   ],
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "line-color": "#E69F00",
+    "line-width": 2,
+    "line-dasharray": [
+     3,
+     2
+    ],
+    "line-opacity": 0.9
+   }
+  },
+  {
+   "id": "marine-depare-wide-label",
+   "type": "symbol",
+   "source": "marine",
+   "source-layer": "depare",
+   "metadata": {
+    "gisnav:order": 1104,
+    "gisnav:group": "Data quality (CATZOC)",
+    "gisnav:display": "full"
+   },
+   "minzoom": 10,
+   "filter": [
+    "all",
+    [
+     ">=",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_m"
+      ],
+      -1
+     ],
+     0
+    ],
+    [
+     "<",
+     [
+      "get",
+      "drval1_m"
+     ],
+     3.0
+    ],
+    [
+     ">=",
+     [
+      "-",
+      [
+       "coalesce",
+       [
+        "get",
+        "drval2_m"
+       ],
+       0
+      ],
+      [
+       "get",
+       "drval1_m"
+      ]
+     ],
+     3.0
+    ]
+   ],
+   "layout": {
+    "visibility": "none",
+    "text-field": [
+     "concat",
+     "Chart band ",
+     [
+      "to-string",
+      [
+       "round",
+       [
+        "get",
+        "drval1_ft"
+       ]
+      ]
+     ],
+     "-",
+     [
+      "to-string",
+      [
+       "round",
+       [
+        "get",
+        "drval2_ft"
+       ]
+      ]
+     ],
+     " ft: depth inside not known"
+    ],
+    "text-font": [
+     "Open Sans Semibold"
+    ],
+    "text-size": 11,
+    "symbol-placement": "point",
+    "text-max-width": 9
    },
    "paint": {
     "text-color": "#1b2a3a",
@@ -3418,6 +3578,10 @@
    "fill-opacity": 0.25
   },
   "marine-m-qual-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-depare-wide-label": {
    "text-color": "#a9b4bf",
    "text-halo-color": "#0c1014"
   }

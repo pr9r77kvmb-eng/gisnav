@@ -1,0 +1,95 @@
+// Depth at a tapped point, with how it is known (decision 0049). Reads the routing raster's fine cell (plane 0 depth,
+// plane 1 source / survey code; waterrouting.js) and the chart's depth area under the tap (DEPARE drval1_ft /
+// drval2_ft), and says it in words: depth, source, confidence (high / medium / low).
+//   plane 1: 1-6 CATZOC of the charted value (A1, A2 high; B medium; C, D, U low); 7 satellite-derived depth inside a
+//   wide chart band (medium-low); 8 the owner's own depth (high, local knowledge). Satellite depths where the chart
+//   has no coverage carry 4 or 5 (0032) and no chart band.
+// Colours match the Data quality group (Okabe-Ito, never red): high #0072B2, medium #56B4E9, low #E69F00.
+
+export const CONF_SDB = 7, CONF_OWNER = 8;
+export const WIDE_BAND_M = 3, WIDE_TOP_M = 3;       // as gisnav.depthconf: DRVAL2 - DRVAL1 >= 3 m and 0 <= DRVAL1 < 3 m
+export const COLOR = { high: '#0072B2', medium: '#56B4E9', low: '#E69F00' };
+const ZOC = { 1: 'A1', 2: 'A2', 3: 'B', 4: 'C', 5: 'D', 6: 'U' };
+
+// routing cell value -> charted whole feet (values are ceil(ft x 3.048) dm)
+export const vToFt = (v) => Math.floor(v / 3.048 + 1e-6);
+
+// stored metres -> charted whole feet (waterroute.charted_ft: NOAA truncates feet-compiled values to 0.1 m)
+export function chartedFt(m) {
+  if (m == null || !Number.isFinite(+m)) return null;
+  m = +m;
+  const f = Math.ceil(m / 0.3048 - 1e-9);
+  return f * 0.3048 < m + 0.1 - 1e-9 ? f : Math.floor(m / 0.3048 + 1e-9);
+}
+
+// The chart's depth area at a point from its DEPARE properties (drval1_m, drval2_m), or null.
+export function bandOf(props) {
+  if (!props || props.drval1_m == null || props.drval2_m == null) return null;
+  return { m1: +props.drval1_m, m2: +props.drval2_m, d1: chartedFt(props.drval1_m), d2: chartedFt(props.drval2_m) };
+}
+
+function inRing(r, x, y) {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i], [xj, yj] = r[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+const inPoly = (rings, x, y) => inRing(rings[0], x, y) && !rings.slice(1).some((h) => inRing(h, x, y));
+
+// Properties of the first depth area (GeoJSON features, lon/lat) holding the point, or null: for a tap where no
+// depth-area layer is drawn (the Imagery preset), from map.querySourceFeatures('marine', {sourceLayer: 'depare'}).
+export function depareAt(features, lon, lat) {
+  for (const f of features || []) {
+    const g = f.geometry;
+    if (!g) continue;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    if (polys.some((p) => inPoly(p, lon, lat))) return f.properties;
+  }
+  return null;
+}
+
+export function isWide(band) {
+  if (!band || band.m1 == null || band.m2 == null) return false;
+  return band.m1 >= 0 && band.m1 < WIDE_TOP_M && band.m2 - band.m1 >= WIDE_BAND_M - 1e-9;
+}
+
+// v, code: the cell; band: bandOf(DEPARE properties at the point), or null.
+// Returns null where the raster has nothing, else {depth, source, confidence, color}.
+export function describe(v, code, band) {
+  if (v == null || v === 255) return null;
+  if (v === 0) return { depth: 'none: land, drying, or blocked by a hazard', source: 'chart', confidence: 'high',
+                        color: COLOR.high };
+  const ft = v >= 251 ? null : vToFt(v);
+  const d = ft == null ? 'more than 82 ft (25 m)' : `${ft} ft`;
+  const bandTxt = band && band.d1 != null && band.d2 != null ? `chart band ${band.d1}-${band.d2} ft` : null;
+  if (code === CONF_OWNER) {
+    return { depth: d, source: `owner's observation${bandTxt ? `, held inside the ${bandTxt}` : ''}`,
+             confidence: 'high', color: COLOR.high };
+  }
+  if (code === CONF_SDB) {
+    return { depth: d, source: `satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more)${bandTxt ? `, held inside the ${bandTxt}` : ''}`,
+             confidence: 'medium', color: COLOR.medium };
+  }
+  if (!band && (code === 4 || code === 5)) {
+    return { depth: d, source: 'satellite-derived (no chart here; Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more)',
+             confidence: code === 4 ? 'medium' : 'low', color: code === 4 ? COLOR.medium : COLOR.low };
+  }
+  const zoc = ZOC[code] ? `survey zone ${ZOC[code]}` : 'survey quality not stated';
+  if (isWide(band) && ft === band.d1) {
+    return { depth: `${band.d1} to ${band.d2} ft (the router uses ${band.d1} ft)`,
+             source: `chart depth band only, ${zoc}: the depth inside is not known`, confidence: 'low', color: COLOR.low };
+  }
+  const conf = code === 1 || code === 2 ? 'high' : code === 3 ? 'medium' : 'low';
+  return { depth: band && ft === band.d1 ? `${d} or more (${bandTxt})` : d, source: `chart, ${zoc}`, confidence: conf,
+           color: COLOR[conf] };
+}
+
+// Popup HTML rows for describe()'s result (esc: the app's HTML escaper).
+export function html(info, esc) {
+  if (!info) return '';
+  const dot = `<span class="conf-dot" style="background:${info.color}"></span>`;
+  return `<h3>Depth here</h3><table class="summary" data-summary="depth"><tr><td>Depth</td><td>${esc(info.depth)}</td></tr>` +
+    `<tr><td>Source</td><td>${esc(info.source)}</td></tr><tr><td>Confidence</td><td>${dot}${esc(info.confidence)}</td></tr></table>`;
+}

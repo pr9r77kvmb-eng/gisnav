@@ -5,6 +5,7 @@ phone, and the importer for the file the owner sends back.
         data/work/bahamas/channel-review/candidates.geojson + build-report.json, and the copy the viewer's review
         mode reads: src/gisnav/viewer/review/bahamas-channels.json
     python -m gisnav.channel_review screenshots [names]   # docs/screenshots/channel-review/ (phone viewport)
+    python -m gisnav.channel_review adopt-observations   # the owner's observation lines into that file (0049)
     python -m gisnav.channel_review import <export.geojson> [--out curated/bahamas-channels-owner.geojson]
         merges the owner's exported review into the committed owner file (source "owner", confidence "owner"), which
         gisnav.channels reads into the Channels layer and the router's channel plane.
@@ -904,6 +905,44 @@ def import_file(src: Path, out: Path = CURATED, today: str | None = None, log=pr
     return n
 
 
+def observation_items(today: str) -> list[dict]:
+    """The owner's observation lines (curated/bahamas-owner-observations.geojson) as accepted review items: channels
+    become owner-channel lines with their minimum depth, caution channels owner-caution lines (decision 0049). The
+    review id is the candidate's (obs-<id>), so the review page shows them as already accepted."""
+    if not OBSERVATIONS.exists():
+        return []
+    items = []
+    for f in json.loads(OBSERVATIONS.read_text(encoding="utf-8"))["features"]:
+        p, g = f["properties"], f.get("geometry")
+        if not g or g["type"] != "LineString" or p.get("kind") not in ("channel", "caution-channel"):
+            continue
+        caution = p["kind"] == "caution-channel"
+        sketch = "SKETCH" in (p.get("geometry_from") or "")
+        note = p.get("note") or ""
+        if p.get("advice"):
+            note += f" Advice: {p['advice']}."
+        if sketch:
+            note += " Sketch geometry (about 30 m): redraw it on the review page."
+        d = None if caution else p.get("depth_ft_min")
+        name = p["id"].replace("-", " ").capitalize() + (f" ({d:g} ft, owner)" if d is not None else " (owner caution)")
+        items.append({"review_id": f"obs-{p['id']}", "status": "accepted", "kind": "caution" if caution else "channel",
+                      "origin": "candidate", "geometry": {"type": "LineString", "coordinates": _check_coords(g)},
+                      "name": name, "note": note.strip()[:2000], "depth_ft": None if d is None else float(d),
+                      "edited": False, "candidate_source": "owner-observation", "updated": p.get("date") or today})
+    return items
+
+
+def adopt_observations(out: Path = CURATED, today: str | None = None, log=print) -> dict:
+    """Merge the owner's observation lines into the owner Channels file (same merge as an import)."""
+    today = today or time.strftime("%Y-%m-%d")
+    items = observation_items(today)
+    owner, n = merge(load_owner(out), items, {"exported": today}, OBSERVATIONS.name, today)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(owner, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    log(f"  adopted {len(items)} observation lines -> {out}: {json.dumps(n)}")
+    return n
+
+
 # ---------------------------------------------------------------- screenshots
 
 SHOTS = paths.REPO / "docs" / "screenshots" / "channel-review"
@@ -993,12 +1032,16 @@ def main(argv=None) -> int:
     i = sub.add_parser("import")
     i.add_argument("file", type=Path)
     i.add_argument("--out", type=Path, default=CURATED)
+    ob = sub.add_parser("adopt-observations", help="the owner's observation lines into the owner Channels file (0049)")
+    ob.add_argument("--out", type=Path, default=CURATED)
     a = ap.parse_args(argv)
     log = lambda *x: print(*x, flush=True)   # noqa: E731
     if a.step == "candidates":
         build_candidates(routes=not a.no_routes, ais=not a.no_ais, log=log)
     elif a.step == "screenshots":
         screenshots(a.names or None, log=log)
+    elif a.step == "adopt-observations":
+        adopt_observations(a.out, log=log)
     else:
         try:
             import_file(a.file, a.out, log=log)

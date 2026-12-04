@@ -50,3 +50,4 @@
 | 0046 | [Channels layer and a router preference for known channels; US official sources, Bahamas open sources only](0046-channels-layer-and-route-preference.md) | PROPOSED | 2026-12-03 |
 | 0047 | [Water routes prefer known channels; Channels layer in the Boating preset (builds 0046; amends 0027, 0039)](0047-water-routes-prefer-known-channels.md) | PROPOSED | 2026-12-03 |
 | 0048 | [Bahamas channels from the owner's own knowledge: candidates from free data, a review mode on the phone, an importer (builds 0046 Q6, 0047)](0048-bahamas-channel-review-by-the-owner.md) | PROPOSED | 2026-12-03 |
+| 0049 | [Depth you can read: owner and satellite depths inside wide chart bands, depth confidence on the map and on tap (amends 0027, 0032, 0044, 0047)](0049-depth-inside-wide-chart-bands-and-depth-confidence.md) | PROPOSED | 2026-12-03 |

@@ -21,8 +21,15 @@ DAY = {"land": "#efe4c4", "coast": "#4a4a3a", "contour": "#6f8fae", "unsurveyed"
 NIGHT = {"land": "#2b2a22", "coast": "#8f8a6a", "contour": "#3e5878", "unsurveyed": "#303030", "dredged": "#20354e",
          "magenta": "#9c3f86", "text": "#a9b4bf", "halo": "#0c1014", "cable": "#9c3f86", "slcons": "#7a7a6a",
          "bridge": "#8a8a8a", "sector_leg": "#9a9a9a", "route": "#8a8a8a"}
-CATZOC = {1: "#2ca25f", 2: "#99d8c9", 3: "#fdd49e", 4: "#fc8d59", 5: "#d7301f", 6: "#7a0177"}   # A1 A2 B C D U
-CATZOC_LABEL = {1: "A1", 2: "A2", 3: "B", 4: "C", 5: "D", 6: "U"}
+# Depth confidence (decision 0049): Okabe-Ito blue / sky blue / orange, readable with every common colour-vision
+# deficiency and in sun, and never red (red marks the shallow parts of a planned route). High = surveyed A1 / A2,
+# medium = B, low = C, D, U and the wide chart bands (depth somewhere between DRVAL1 and DRVAL2).
+CONF_HIGH, CONF_MED, CONF_LOW = "#0072B2", "#56B4E9", "#E69F00"
+CATZOC = {1: CONF_HIGH, 2: CONF_HIGH, 3: CONF_MED, 4: CONF_LOW, 5: CONF_LOW, 6: CONF_LOW}   # A1 A2 B C D U
+CATZOC_LABEL = {1: "A1 high", 2: "A2 high", 3: "B medium", 4: "C low", 5: "D low", 6: "U low"}
+WIDE_BAND_M, WIDE_TOP_M = 3.0, 3.0      # same rule as gisnav.depthconf: DRVAL2 - DRVAL1 >= 3 m, 0 <= DRVAL1 < 3 m
+WIDE = ["all", [">=", ["coalesce", ["get", "drval1_m"], -1], 0], ["<", ["get", "drval1_m"], WIDE_TOP_M],
+        [">=", ["-", ["coalesce", ["get", "drval2_m"], 0], ["get", "drval1_m"]], WIDE_BAND_M]]
 
 
 def depth_fill(palette: str) -> list:
@@ -195,10 +202,20 @@ def layers(p: dict, palette: str) -> list[dict]:
             {"fill-color": catzoc, "fill-opacity": 0.35 if palette == "day" else 0.25},
             {"visibility": "none"}),
         lyr("m-qual-label", "symbol", "m_qual", 1102, "Data quality (CATZOC)", "full", text_paint,
-            {"visibility": "none", "text-field": ["concat", "CATZOC ", ["match", ["get", "catzoc"],
+            {"visibility": "none", "text-field": ["concat", "Survey ", ["match", ["get", "catzoc"],
                                                                          *[x for k, v in CATZOC_LABEL.items()
                                                                            for x in (k, v)], "?"]],
              "text-font": F_SEMI, "text-size": 11}),
+        # wide chart bands: the depth is only known to lie in the band (the router reads its shoal limit)
+        lyr("depare-wide", "line", "depare", 1103, "Data quality (CATZOC)", "full",
+            {"line-color": CONF_LOW, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.9},
+            {"visibility": "none"}, filter_=WIDE, minzoom=9),
+        lyr("depare-wide-label", "symbol", "depare", 1104, "Data quality (CATZOC)", "full", text_paint,
+            {"visibility": "none", "text-field": ["concat", "Chart band ", ["to-string", ["round", ["get", "drval1_ft"]]], "-",
+                                                  ["to-string", ["round", ["get", "drval2_ft"]]],
+                                                  " ft: depth inside not known"],
+             "text-font": F_SEMI, "text-size": 11, "symbol-placement": "point", "text-max-width": 9},
+            filter_=WIDE, minzoom=10),
     ]
     return L
 

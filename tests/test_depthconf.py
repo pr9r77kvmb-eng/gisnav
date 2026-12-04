@@ -1,0 +1,239 @@
+"""Decision 0049: depth inside wide chart bands. The owner's hard rule (2026-12-03): published depths win; an
+inferred depth only fills a band whose figure is low confidence and stays inside the band's limits. Synthetic data."""
+import geopandas as gpd
+import numpy as np
+import pyogrio
+import pytest
+from shapely.geometry import Point, box
+
+from gisnav import depthconf as D
+from gisnav import waterroute as W
+
+
+def test_wide_band_rule():
+    assert D.is_wide(0, 5.4) and D.is_wide(2.0, 5.0) and D.is_wide(0.0, 9.1)
+    assert not D.is_wide(0, 1.8) and not D.is_wide(1.8, 3.6) and not D.is_wide(5.4, 9.1) and not D.is_wide(3.6, 9.1)
+    assert not D.is_wide(None, 5.4) and not D.is_wide(-0.8, 5.4)
+    # band 0-5.4 m: DRVAL1 reads 0 ft (value 1), DRVAL2 = 18 charted ft, never deeper
+    assert D.band_values(0, 5.4) == (1, W.enc_ft(18))
+    assert W.enc_ft(18) / 3.048 <= 18.1
+
+
+def test_owner_values():
+    assert D.owner_value({"kind": "channel", "depth_ft_min": 20}) == W.enc_ft(20)
+    assert D.owner_value({"kind": "coral-heads", "depth_ft_min": 8, "depth_ft_max": 16}) == W.enc_ft(8)
+    assert D.owner_value({"kind": "owner-channel", "depth_ft": 12.5}) == W.enc_ft(12)
+    # never from a caution channel, a shifting shoal, drying flats or an undepthed feature
+    assert D.owner_value({"kind": "caution-channel", "depth_ft_max_low_tide": 6}) is None
+    assert D.owner_value({"kind": "shoal", "depth_ft_typical": 3, "shifting": True}) is None
+    assert D.owner_value({"kind": "drying-flats"}) is None
+    assert D.owner_value({"kind": "channel"}) is None
+
+
+def test_fill_rule_property():
+    """Random tiles: the fill only raises cells still at their wide band's DRVAL1, never past DRVAL2, a sounding or
+    a hazard cap, never in a dredged area, never outside a band."""
+    rng = np.random.default_rng(49)
+    for _ in range(50):
+        lo = np.where(rng.random((256, 256)) < 0.6, 1, 0).astype(np.int16)
+        hi = np.where(lo > 0, W.enc_ft(18), 0).astype(np.int16)
+        cur = np.where(lo > 0, rng.choice([0, 1, 1, 1, 10], (256, 256)), rng.integers(0, 256, (256, 256))).astype(np.uint8)
+        zoc = rng.integers(0, 7, (256, 256)).astype(np.uint8)
+        cand = rng.choice([0, 25, 61, 80], (256, 256)).astype(np.int16)
+        src = np.where(rng.random((256, 256)) < 0.5, D.CONF_OWNER, D.CONF_SDB).astype(np.uint8)
+        cap = np.where(rng.random((256, 256)) < 0.1, rng.integers(0, 40, (256, 256)), 32767).astype(np.int16)
+        dredged = rng.random((256, 256)) < 0.05
+        nd, nz, up = D.fill(cur, zoc, lo, hi, cand, src, cap, dredged)
+        same = ~up
+        assert (nd[same] == cur[same]).all() and (nz[same] == zoc[same]).all()
+        assert (nd >= cur).all()                                   # never shoaler
+        assert not up[lo == 0].any()                               # outside a wide band: untouched
+        assert not up[cur != lo].any()                             # a sounding, hazard, land or dredged value: untouched
+        assert not up[dredged].any()
+        assert (nd[up] <= hi[up]).all() and (nd[up] <= cap[up]).all() and (nd[up] <= cand[up]).all()
+        assert set(np.unique(nz[up])) <= {D.CONF_SDB, D.CONF_OWNER}
+
+
+def _chart(tmp_path, lon0, lat0):
+    """A wide band 0-5.4 m (west) beside a narrow 1.8-3.6 m band (east); inside the wide band a sounding of 2.7 m
+    (9 ft), an obstruction of 1.2 m (4 ft), a wreck of unknown depth, a dredged area of 3.6 m and a drying patch."""
+    d = 0.02
+    p = tmp_path / "full.gpkg"
+    cov = box(lon0 - d, lat0 - d, lon0 + d, lat0 + d)
+    west, east = box(lon0 - d, lat0 - d, lon0, lat0 + d), box(lon0, lat0 - d, lon0 + d, lat0 + d)
+    dry = box(lon0 - 0.004, lat0 + 0.012, lon0 - 0.002, lat0 + 0.014)
+    lay = {
+        "m_covr": gpd.GeoDataFrame({"band": [4]}, geometry=[cov], crs=4326),
+        "depare": gpd.GeoDataFrame({"drval1_m": [0.0, 1.8, -0.8], "drval2_m": [5.4, 3.6, 0.0], "band": [4, 4, 4],
+                                    "cell": ["US4XX"] * 3},
+                                   geometry=[west.difference(dry), east, dry], crs=4326),
+        "drgare": gpd.GeoDataFrame({"drval1_m": [3.6]}, geometry=[box(lon0 - 0.012, lat0 - 0.012, lon0 - 0.008,
+                                                                      lat0 - 0.008)], crs=4326),
+        "wrecks": gpd.GeoDataFrame({"valsou_m": [None], "watlev": ["3"]},
+                                   geometry=[Point(lon0 - 0.01, lat0 + 0.005)], crs=4326),
+        "obstrn": gpd.GeoDataFrame({"valsou_m": [1.2], "watlev": ["3"]},
+                                   geometry=[Point(lon0 - 0.015, lat0 + 0.01)], crs=4326),
+        "soundg": gpd.GeoDataFrame({"depth_m": [2.7]}, geometry=[Point(lon0 - 0.005, lat0 - 0.015)], crs=4326),
+        "m_qual": gpd.GeoDataFrame({"catzoc": [5]}, geometry=[cov], crs=4326),
+    }
+    for k, g in lay.items():
+        pyogrio.write_dataframe(g, p, layer=k)
+    return p, cov
+
+
+def test_fill_keeps_every_published_figure(tmp_path):
+    lon0, lat0 = -79.3, 25.7
+    p, cov = _chart(tmp_path, lon0, lat0)
+    bbox = list(cov.bounds)
+    enc = tmp_path / "d.pmtiles"
+    W.build(p, bbox, enc, log=lambda *_: None)
+    wb = D.wide_bands(p, bbox)
+    assert wb["wide"].tolist() == [True, False, False]
+    wide = wb[wb["wide"]].to_crs(3857).reset_index(drop=True)
+    other = wb[~wb["wide"]].to_crs(3857).reset_index(drop=True)
+    # the owner says 20 ft over the whole patch (more than the band's 18 ft)
+    owner = gpd.GeoDataFrame({"v": [W.enc_ft(20)], "id": ["x"]}, geometry=[cov], crs=4326).to_crs(3857)
+    inp = W.load_inputs(p, bbox)
+    r = W.Raster(enc)
+    before, after = {}, {}
+    for x, y in W.tiles_for_bbox(W.Z_FINE, bbox):
+        t = r.tile(W.Z_FINE, x, y)
+        if t is None:
+            continue
+        dep, zoc = t[0].copy(), t[1].copy()
+        before[(x, y)] = dep
+        ti = D.tile_inputs(x, y, wide, owner, inp, None, other)
+        if ti is None:
+            after[(x, y)] = dep
+            continue
+        lo, hi, cand, src, cap, dredged = ti
+        after[(x, y)] = D.fill(dep, zoc, lo, hi, cand, src, cap, dredged)[0]
+    r.close()
+    assert before
+
+    def at(lon, lat, which):
+        gx, gy = W.global_cell(lon, lat, W.Z_FINE)
+        return int(which[(gx >> 8, gy >> 8)][gy & 255, gx & 255])
+
+    def nb(lon, lat, which):
+        gx, gy = W.global_cell(lon, lat, W.Z_FINE)
+        return [int(which[((gx + i) >> 8, (gy + j) >> 8)][(gy + j) & 255, (gx + i) & 255])
+                for i in (-1, 0, 1) for j in (-1, 0, 1)]
+
+    v18 = W.enc_ft(18)
+    # open water of the wide band: read 0 ft, now the owner's 20 ft held to the band's 18 ft
+    assert at(lon0 - 0.015, lat0 - 0.005, before) == 1 and at(lon0 - 0.015, lat0 - 0.005, after) == v18
+    # the narrow band (1.8-3.6 m) is a usable published figure: unchanged
+    assert at(lon0 + 0.01, lat0, after) == at(lon0 + 0.01, lat0, before) == W.enc_ft(6)
+    # the 9 ft sounding caps its cell and its 8 neighbours
+    assert max(nb(lon0 - 0.005, lat0 - 0.015, after)) == W.enc_ft(9)
+    # a cell on the edge with the narrow band touches it: excluded, keeps 0 ft
+    gx, gy = W.global_cell(lon0 - 1e-7, lat0 - 0.005, W.Z_FINE)
+    lo_e, la_e = W.cell_lonlat(gx + 0.5, gy + 0.5, W.Z_FINE)
+    assert at(lo_e, la_e, after) == at(lo_e, la_e, before)
+    # the wreck of unknown depth still blocks its cell and the 8 neighbours
+    assert nb(lon0 - 0.01, lat0 + 0.005, after) == [W.LAND] * 9
+    # the 4 ft obstruction still caps its neighbourhood
+    assert max(nb(lon0 - 0.015, lat0 + 0.01, after)) <= W.enc_ft(4)
+    # the dredged area keeps its charted 12 ft; the drying patch stays land
+    assert at(lon0 - 0.01, lat0 - 0.01, after) == at(lon0 - 0.01, lat0 - 0.01, before) == W.enc_ft(12)
+    assert at(lon0 - 0.003, lat0 + 0.013, after) == W.LAND
+    for k in before:
+        b, a = before[k].astype(int), after[k].astype(int)
+        assert (a >= b).all() and (a[a != b] <= v18).all()
+        assert ((a == b) | (b == 1)).all()                       # only cells at the band's DRVAL1 value moved
+
+
+def test_owner_coral_heads_are_hard_bottom_where_the_atlas_has_none(tmp_path):
+    import json
+    from gisnav import bottom as B
+    sq = box(-79.30, 25.70, -79.28, 25.72)
+    f = tmp_path / "obs.geojson"
+    f.write_text(json.dumps({"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": sq.__geo_interface__, "properties": {"kind": "coral-heads", "id": "c"}},
+        {"type": "Feature", "geometry": box(-79.2, 25.7, -79.19, 25.71).__geo_interface__,
+         "properties": {"kind": "shoal", "id": "s"}}]}), encoding="utf-8")
+    atlas = gpd.GeoDataFrame({"bottom": ["Rock"]}, geometry=[box(-79.30, 25.70, -79.29, 25.72)], crs=4326)
+    own = B.owner_hard(atlas, f)
+    assert set(own["bottom"]) == {"Coral/Algae"} and set(own["source"]) == {"owner"}
+    u = own.geometry.union_all()
+    assert abs(u.area - sq.area / 2) < 1e-9                 # the atlas's own polygon is left as it is
+    assert len(B.owner_hard(atlas.iloc[:0], tmp_path / "missing.geojson")) == 0
+
+
+JS = """<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module">
+import * as DI from './depthinfo.js';
+window.cases = () => {
+  const band = DI.bandOf({ drval1_m: 0, drval2_m: 5.4 }), narrow = DI.bandOf({ drval1_m: 1.8, drval2_m: 3.6 });
+  return {
+    band: [band.d1, band.d2, DI.isWide(band), DI.isWide(narrow), DI.chartedFt(3.6)],
+    bandOnly: DI.describe(1, 5, band),
+    owner: DI.describe(55, DI.CONF_OWNER, band),
+    sdbIn: DI.describe(37, DI.CONF_SDB, band),
+    sdbOut: DI.describe(37, 4, null),
+    surveyA: DI.describe(37, 1, narrow),
+    none: DI.describe(255, 0, null),
+    land: DI.describe(0, 5, band),
+    html: DI.html(DI.describe(55, DI.CONF_OWNER, band), (s) => String(s)),
+  };
+};
+window.ready = true;
+</script></body></html>"""
+
+
+def test_tap_readout_says_depth_source_and_confidence():
+    pw = pytest.importorskip("playwright.sync_api")
+    import mimetypes
+    from gisnav import paths
+    viewer = paths.REPO / "src" / "gisnav" / "viewer"
+    with pw.sync_playwright() as p:
+        br = p.chromium.launch()
+        pg = br.new_page()
+
+        def handler(route):
+            name = route.request.url.split("http://di.local/", 1)[1]
+            if name == "t.html":
+                return route.fulfill(status=200, body=JS, content_type="text/html")
+            f = viewer / name
+            return route.fulfill(status=200, body=f.read_bytes(), content_type=mimetypes.guess_type(f.name)[0]) \
+                if f.exists() else route.fulfill(status=404)
+        pg.route("http://di.local/**", handler)
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto("http://di.local/t.html")
+        pg.wait_for_function("window.ready === true", timeout=15000)
+        r = pg.evaluate("window.cases()")
+        br.close()
+    assert not errors
+    assert r["band"] == [0, 18, True, False, 12]
+    assert r["bandOnly"]["confidence"] == "low" and "0 to 18 ft" in r["bandOnly"]["depth"]
+    assert "not known" in r["bandOnly"]["source"]
+    assert r["owner"]["depth"] == "18 ft" and r["owner"]["confidence"] == "high" and "owner" in r["owner"]["source"]
+    assert r["sdbIn"]["depth"] == "12 ft" and r["sdbIn"]["confidence"] == "medium" and "0-18 ft" in r["sdbIn"]["source"]
+    assert "no chart" in r["sdbOut"]["source"]
+    assert r["surveyA"]["confidence"] == "high" and "A1" in r["surveyA"]["source"]
+    assert r["none"] is None and r["land"]["depth"].startswith("none")
+    assert "Depth here" in r["html"] and "#0072B2" in r["html"]
+    # never red: the colours stay off the route's shallow red
+    assert all(c["color"].upper() in ("#0072B2", "#56B4E9", "#E69F00")
+               for c in (r["bandOnly"], r["owner"], r["sdbIn"], r["sdbOut"], r["surveyA"]))
+
+
+def test_filled_raster_is_skipped_when_an_input_is_newer(tmp_path, monkeypatch):
+    import os
+    from gisnav import paths
+    monkeypatch.setattr(paths, "DATA", tmp_path / "data")
+    monkeypatch.setattr(paths, "REPO", tmp_path / "repo")
+    wr = paths.work("bahamas", "waterroute")
+    wr.mkdir(parents=True, exist_ok=True)
+    base, fl = wr / "depth.pmtiles", wr / W.FILLED
+    base.write_bytes(b"a")
+    fl.write_bytes(b"b")
+    os.utime(base, (1000, 1000))
+    os.utime(fl, (2000, 2000))
+    assert W.depth_source("bahamas")[0] == fl and W.depth_source("bahamas", filled=False)[0] == base
+    owner = paths.REPO / "curated" / "bahamas-channels-owner.geojson"
+    owner.parent.mkdir(parents=True)
+    owner.write_text("{}")
+    os.utime(owner, (3000, 3000))                     # the owner changed a line after the fill
+    assert W.depth_source("bahamas")[0] == base

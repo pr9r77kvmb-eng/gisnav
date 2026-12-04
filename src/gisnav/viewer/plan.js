@@ -14,6 +14,7 @@ const LAYERS = ['gisnav-plan-zoc', 'gisnav-plan-casing', 'gisnav-plan-line', 'gi
                 'gisnav-plan-pts', 'gisnav-plan-num'];
 const N_LINES = 5;                                   // LAYERS[0..4] draw below the hazard / label band, the rest on top
 const TINT = 'gisnav-plan-tint', ZOC_LOW = 4;        // CATZOC C (4), D (5), U (6): amber casing (0027 item 3)
+const ZOC_AMBER_MAX = 7;                             // and 7, satellite depth inside a chart band; 8 (owner) is not (0049)
 const M_PER_NM = 1852, DFT_MIN = 3, DFT_MAX = 16, DFT_DEFAULT = 4;
 const SNAP_PX = 30, SNAP_MIN_M = 60, SNAP_MAX_M = 2000;
 const M_PER_MI = 1609.344, M_PER_FT = 0.3048;
@@ -47,6 +48,15 @@ const ft = (m) => Math.round(m / M_PER_FT).toLocaleString('en-US');
 export function fmtNm(m) {
   const nm = m / M_PER_NM;
   return `${nm < 10 ? nm.toFixed(2) : nm.toFixed(1)} nm (${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km)`;
+}
+
+// Routing cell at a point for the tap readout (decision 0049): {v, code} or null when the pack has no depth raster.
+export async function depthAt(lon, lat) {
+  const dep = depthRaster();
+  if (!dep) return null;
+  const [gx, gy] = WR.globalCell(lon, lat, WR.ZF);
+  await dep.load(WR.ZF, [[gx >> 8, gy >> 8]]);
+  return { v: dep.v(WR.ZF, gx, gy), code: dep.zoc(gx, gy) };
 }
 
 // The pack's depth raster, opened once per pack; null when the pack has none.
@@ -94,7 +104,8 @@ async function waterLeg(a, b) {
     for (let i = 1; i < p.coords.length; i++) {
       const a0 = p.coords[i - 1], b0 = p.coords[i];
       const [gx, gy] = WR.globalCell((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, WR.ZF);
-      if (dep.zoc(gx, gy) >= ZOC_LOW) {
+      const zc = dep.zoc(gx, gy);
+      if (zc >= ZOC_LOW && zc <= ZOC_AMBER_MAX) {
         zoc.push([a0, b0]);
         zocM += routing.straight({ lon: a0[0], lat: a0[1] }, { lon: b0[0], lat: b0[1] }).dist_m;
       }

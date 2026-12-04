@@ -73,6 +73,8 @@ button { cursor: pointer; }
 /* Inspect popup */
 .maplibregl-popup-content { max-height: 50vh; overflow: auto; padding: 8px 10px; font-size: 12px; }
 .inspect h3 { font-size: 12px; margin: 6px 0 2px; }
+.inspect .conf-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px;
+                     vertical-align: -1px; border: 1px solid rgba(0, 0, 0, 0.5); }
 .inspect h3:first-child { margin-top: 0; }
 .inspect table { border-collapse: collapse; }
 .inspect td { padding: 1px 6px 1px 0; vertical-align: top; word-break: break-word; }

@@ -256,7 +256,8 @@ def test_trails_draw_above_every_non_label_layer():
     others = [(i, o, t) for i, o, t in every if i not in trails]
     assert not [x for x in others if 880 <= x[1] < 900], "another layer shares the trail band"
     above = [(i, o, t) for i, o, t in others if o >= 900]
-    assert all(t == "symbol" or i in ("marine-overscale", "marine-m-qual", "inland-hazards-line") for i, o, t in above), above
+    assert all(t == "symbol" or i in ("marine-overscale", "marine-m-qual", "marine-depare-wide",
+                                                 "inland-hazards-line") for i, o, t in above), above
     # The composed style (what both apps load, in order) puts trails after every lower-band layer.
     srcs = {s for f in frags for s in f["sources"]}
     st = gstyle.compose("t", "day", srcs)
