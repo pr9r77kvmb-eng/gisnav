@@ -300,8 +300,15 @@ GL_LIVE = """() => { const c = window.gisnav && window.gisnav.map && window.gisn
     const gl = c && (c.getContext('webgl2') || c.getContext('webgl')); return !!gl && !gl.isContextLost(); }"""
 
 
+# The same CI Macs (run 47353024378, both attempts, a CSS-only commit) log a blob URL refused "due to access control
+# checks" across the reloads of the app-update test: MapLibre loads its worker from a blob URL, and the viewer itself
+# makes none in that flow (its only createObjectURL is the track export). Only that exact shape is ignored; every
+# functional assertion still runs.
+BLOB_ACCESS = re.compile(r"/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} due to access control checks\.$")
+
+
 def teardown_noise(e):
-    return e.strip() == "WebGL: context lost."
+    return e.strip() == "WebGL: context lost." or bool(BLOB_ACCESS.search(e.strip()))
 
 
 def gl_live(page):
