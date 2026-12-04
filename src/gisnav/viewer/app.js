@@ -12,6 +12,7 @@ import * as tides from './tides.js';
 import * as review from './review.js';
 import * as depthinfo from './depthinfo.js';
 import * as compass from './compass.js';
+import * as velocity from './velocity.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -495,6 +496,10 @@ const own = (() => {
 })();
 const pos = { on: false, watch: null, listeners: new Set() };
 window.gisnav.pos = pos;
+// speed and course over ground (velocity.js); drawn by drawVelocity, placed above the rose further down
+const vel = { t: velocity.tracker(), el: document.createElement('div') };
+vel.el.id = 'velocity';
+vel.el.hidden = true;
 
 function metresPerPixel(lat) {
   return 40075016.686 * Math.cos(lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
@@ -548,6 +553,7 @@ export function stopGps() {
   if (tracks.tracking()) tracks.setTracking(false);   // no fixes, no logging
   if (pos.watch != null) navigator.geolocation.clearWatch(pos.watch);
   pos.watch = null; pos.on = false;
+  vel.t.reset(); drawVelocity();
   $('gps').setAttribute('aria-pressed', 'false');
   pref('gps', 'off');
   showFix(null);
@@ -1222,6 +1228,26 @@ $('compass').addEventListener('click', () => {
 map.addControl({ onAdd: () => { const w = document.createElement('div'); w.className = 'maplibregl-ctrl compass-ctrl';
   w.appendChild($('compass')); return w; }, onRemove: () => {} }, 'bottom-right');
 window.gisnav.compass = compass;
+
+// Speed and course over ground, above the rose (owner, 2026-12-04: "Add COG and the velocity feature"): shown while
+// the GPS has a recent fix, averaged (velocity.js); the course in degrees magnetic like the rose and the passages.
+map.addControl({ onAdd: () => { const w = document.createElement('div'); w.className = 'maplibregl-ctrl velocity-ctrl';
+  w.appendChild(vel.el); return w; }, onRemove: () => {} }, 'bottom-right');
+function drawVelocity() {
+  const v = pos.on ? vel.t.get() : null;
+  vel.el.hidden = !v;
+  if (!v) { vel.el.textContent = ''; return; }
+  const f = own.fix;
+  const d = f ? compass.declination(f.lat, f.lon) : null;
+  const cog = v.cog == null ? '---' : String(Math.round(d == null ? v.cog : ((v.cog - d) % 360 + 360) % 360) % 360)
+    .padStart(3, '0') + (d == null ? '°T' : '°M');
+  vel.el.innerHTML = `<b>${v.sog_kn.toFixed(1)} kn</b><span>COG ${cog}</span>`;
+  vel.el.title = `Speed and course over ground, ${v.src === 'gps' ? 'GPS speed' : 'from positions'}, averaged`;
+}
+pos.listeners.add((f) => { vel.t.add(f); drawVelocity(); });
+setInterval(drawVelocity, 5000);                 // hide a stale readout (no fix for 15 s)
+window.gisnav.velocity = velocity;
+window.gisnav.vel = vel;
 $('centre').addEventListener('click', () => {
   if (own.fix) map.easeTo({ center: [own.fix.lon, own.fix.lat], zoom: Math.max(map.getZoom(), 13) });
   else status(pos.on ? 'No position yet.' : 'Turn GPS on first.', 3000);

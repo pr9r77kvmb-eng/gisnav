@@ -134,6 +134,13 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #compass { transform-origin: bottom right; transition: transform .15s ease-out; -webkit-touch-callout: none; user-select: none;
   -webkit-user-select: none; touch-action: manipulation; }
 #compass.big { transform: scale(1.6); }
+/* speed and course over ground above the rose (velocity.js): clear, navy with a white halo like the heading */
+#velocity { display: flex; flex-direction: column; align-items: flex-end; color: #102038; font-weight: 700;
+  font-variant-numeric: tabular-nums; line-height: 1.15; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
+  pointer-events: none; }
+#velocity[hidden] { display: none; }
+#velocity b { font-size: 16px; }
+#velocity span { font-size: 12px; }
 .mapbtn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 @media (min-width: 601px) {
   #open-search, #route { left: auto; right: 10px; }

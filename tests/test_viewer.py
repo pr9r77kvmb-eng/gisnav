@@ -404,7 +404,7 @@ def offline_check(packs, ctx, engine="chromium"):
         # Up to date against the server.
         page.click("#open-storage")
         page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="update"]').click()
-        page.wait_for_function("document.querySelector('#st-packs .result').innerText.includes('Up to date')")
+        page.wait_for_function("(document.querySelector('#st-packs .result')?.innerText || '').includes('Up to date')")   # not there until the check answers
         page.click("#close-storage")
         url = page.url
         # A server probe that never answers (captive portal, one bar of signal) must not hold up the stored pack.
@@ -1411,3 +1411,91 @@ def test_compass_rose_north_up(packs, browser):
         assert page.locator("#compass .hdg").inner_text() == ""
         assert "big" not in (page.get_attribute("#compass", "class") or "")
         assert not errors, errors
+
+
+def test_velocity_tracker_rules(packs, browser):
+    """SOG/COG averaging (velocity.js): GPS speed first, mean heading across north, the positions fallback, GPS
+    jitter read as stopped, no course under 0.5 kn, nothing once the last fix is 15 s old."""
+    app = serve.create_app(packs_dir=packs)
+    with Server(app) as srv:
+        page = browser.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0")
+        wait_ready(page)
+        r = page.evaluate("""async () => {
+            const V = await import('./velocity.js');
+            const north = (m) => m / 111320, east = (m) => m / (111320 * Math.cos(25.53 * Math.PI / 180));
+            const run = (fixes, dtLast = 0) => { const t = V.tracker(); for (const f of fixes) t.add(f);
+                return t.get(fixes[fixes.length - 1].t + dtLast); };
+            const at = (s, n, e, extra) => ({ t: 1e6 + s * 1000, lat: 25.53 + north(n), lon: -80.27 + east(e), acc: 5,
+                spd: null, cog: null, ...extra });
+            const out = {};
+            // 3 m/s east for 12 s, then 1 m/s: the mean of the last 10 s of GPS speeds
+            out.gps = run([...Array(12)].map((_, i) => at(i, 0, 3 * i, { spd: 3, cog: 90 }))
+                .concat([at(12, 0, 37, { spd: 1, cog: 90 })]));
+            out.north = run([at(0, 0, 0, { spd: 2, cog: 350 }), at(1, 2, 0, { spd: 2, cog: 10 })]);
+            out.pos = run([...Array(11)].map((_, i) => at(i, 3 * i, 0)));          // no GPS speed: 30 m north in 10 s
+            out.jitter = run([...Array(11)].map((_, i) => at(i, i % 2 ? 3 : -3, i % 3 ? 2 : -2)));
+            out.slow = run([at(0, 0, 0, { spd: 0.1, cog: 200 }), at(1, 0, 0, { spd: 0.1, cog: 210 })]);
+            out.short = run([at(0, 0, 0), at(3, 30, 0)]);                         // under 5 s of positions
+            out.fresh = run([at(0, 0, 0, { spd: 3, cog: 90 })], 15000);
+            out.stale = run([at(0, 0, 0, { spd: 3, cog: 90 })], 15001);
+            return out; }""")
+        g = r["gps"]
+        # fixes 2..12 are in the last 10 s: ten at 3 m/s and one at 1 m/s
+        assert g["src"] == "gps" and abs(g["sog_kn"] - (10 * 3 + 1) / 11 * 1.943844) < 1e-6 and g["cog"] == 90, g
+        assert min(r["north"]["cog"], 360 - r["north"]["cog"]) < 1e-6, r["north"]
+        p = r["pos"]
+        assert p["src"] == "positions" and abs(p["sog_kn"] - 3 * 1.943844) < 0.01, p
+        assert min(p["cog"], 360 - p["cog"]) < 0.1, p
+        assert r["jitter"]["sog_kn"] == 0 and r["jitter"]["cog"] is None, r["jitter"]
+        assert r["slow"]["cog"] is None and r["slow"]["sog_kn"] < 0.5, r["slow"]
+        assert r["short"] is None
+        assert r["fresh"] is not None and r["stale"] is None
+        assert not errors, errors
+
+
+def test_velocity_readout(packs, browser):
+    """The readout above the rose: SOG in knots and COG in degrees magnetic while the GPS has recent fixes; hidden
+    with no GPS, on a stale fix and after GPS off."""
+    app = serve.create_app(packs_dir=packs)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700}, permissions=["geolocation"],
+                                  geolocation={"latitude": 25.53, "longitude": -80.27, "accuracy": 5})
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0")
+        wait_ready(page)
+        assert not page.is_visible("#velocity")                              # GPS off: nothing
+        page.click("#gps")
+        page.wait_for_function("!!window.gisnav.pos.on && window.gisnav.pos.watch != null")
+        page.wait_for_timeout(500)
+        page.evaluate("navigator.geolocation.clearWatch(window.gisnav.pos.watch)")   # only synthetic fixes now
+        page.evaluate("window.gisnav.vel.t.reset()")
+
+        def send(fixes):
+            page.evaluate("""(fixes) => { const now = Date.now();
+                for (const [ago, spd, cog] of fixes) { const f = { t: now - ago * 1000, lat: 25.53, lon: -80.27,
+                    acc: 5, spd, cog }; for (const fn of window.gisnav.pos.listeners) fn(f); } }""", fixes)
+
+        send([[2, 3, 90], [1, 3, 90], [0, 3, 90]])
+        assert page.is_visible("#velocity")
+        assert page.locator("#velocity b").inner_text() == "5.8 kn"
+        d = page.evaluate("window.gisnav.compass.declination(25.53, -80.27)")
+        cog = page.locator("#velocity span").inner_text()
+        assert cog == "COG %03d°M" % (round(90 - d) % 360), (cog, d)
+        v, c = page.locator("#velocity").bounding_box(), page.locator("#compass").bounding_box()
+        assert v["y"] + v["height"] <= c["y"] + 1 and v["x"] + v["width"] > c["x"], (v, c)   # above the rose
+        page.evaluate("window.gisnav.vel.t.reset()")
+        send([[0, 0.1, None]])                                               # drifting: a speed, no course
+        assert page.locator("#velocity b").inner_text() == "0.2 kn"
+        assert page.locator("#velocity span").inner_text() == "COG ---"
+        send([[20, 3, 90]])                                                  # an old fix (clock went back): stale
+        assert not page.is_visible("#velocity")
+        send([[0, 3, 90]])
+        assert page.is_visible("#velocity")
+        page.click("#gps")                                                   # GPS off: gone
+        assert page.get_attribute("#gps", "aria-pressed") == "false"
+        assert not page.is_visible("#velocity")
+        assert not errors, errors
+        ctx.close()

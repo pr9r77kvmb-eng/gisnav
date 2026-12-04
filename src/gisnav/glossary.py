@@ -161,6 +161,11 @@ def _entry(e: dict, layers: dict, icons: dict) -> list[dict]:
         return [o]
     if "text" in e:
         t = e["text"]
+        if "layer" not in t:                              # drawn by the viewer itself (the speed readout)
+            o = {"label": label, "kind": "text", "sample": str(t["sample"]), "color": t["color"]}
+            if t.get("halo"):
+                o["halo"] = t["halo"]
+            return [o]
         lyr = _layer(layers, t["layer"])
         o = {"label": label, "kind": "text", "sample": str(t["sample"]),
              "color": _pick(lyr, "text-color", t.get("color"), "colour")}
