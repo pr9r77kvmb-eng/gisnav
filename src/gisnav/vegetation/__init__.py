@@ -2,7 +2,8 @@
 
 Steps: vegetation.cover (Tree Canopy Cover + LANDFIRE EVC -> woodland, closed woodland, shrubland polygons),
 vegetation.wetlands (NWI -> marsh, wooded marsh, mangrove), vegetation.tiles (PMTiles, size stats, manifest part).
-Regions: those listed under `nwi_states` in config/vegetation.yaml (the US land packs). Schema:
+Regions: those listed under `nwi_states` in config/vegetation.yaml (the US land packs). Regions listed under
+`worldcover.tiles` take woodland from ESA WorldCover where the canopy raster has no data (Canada; 0040 D6). Schema:
 docs/vegetation-schema.md. Tiny-bbox runs write under data/work/<region>/vegetation/tiny/ and never touch packs/.
 """
 from __future__ import annotations
@@ -104,6 +105,13 @@ def sources(ctx: Ctx) -> list[dict]:
                     f"{st} {_edition('fws-nwi', n['url'].format(state=st))}" for st in sts),
                 "edition_date": max((_edition("fws-nwi", n["url"].format(state=st)) for st in sts), default=None),
                 "retrieved": min((d for d in dates if d), default=today)})
+    tiles = (build.cfg().get("worldcover", {}).get("tiles") or {}).get(ctx.region.id) or []
+    if tiles:                                   # TCC no-data fallback (decision 0040 D6)
+        wc = s["esa-worldcover"]
+        got = [_retrieved("esa-worldcover", wc["url"].format(tile=t)) for t in tiles]
+        out.append({"id": "esa-worldcover", "name": f"{wc['name']} (tiles {', '.join(tiles)})",
+                    "url": wc["url"].format(tile="<tile>"), "licence": wc["licence"], "edition": wc["edition"],
+                    "edition_date": wc["edition_date"], "retrieved": min((d for d in got if d), default=today)})
     return out
 
 

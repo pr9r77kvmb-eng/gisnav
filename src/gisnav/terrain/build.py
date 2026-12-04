@@ -42,12 +42,14 @@ def tiles_dir(ctx) -> Path:
 
 
 def land_clip(ctx, crs: int = 4326):
-    """Land rule for regions with a coastline (SF): the land_clip mask. None for all-land regions (GY)."""
-    if not ctx.region.is_like("south-florida"):
+    """Land rule for regions with a coastline (SF; rules.mask regions, decision 0040): the land_clip mask. None for
+    all-land regions (GY)."""
+    if not ctx.region.coastal_mask:
         return None
     g = masks.load(ctx.region.id, "land_clip", crs)
     if g is None:
-        raise RuntimeError("south-florida needs data/work/south-florida/mask/mask.gpkg (land_clip); masks not ready")
+        raise RuntimeError(f"{ctx.region.id} needs data/work/{ctx.region.id}/mask/mask.gpkg (land_clip); "
+                           "masks not ready")
     return g
 
 

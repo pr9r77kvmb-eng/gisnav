@@ -80,16 +80,24 @@ def region_extract(region_id: str) -> Path | None:
     return extract_pbf(rules) if "osm_extract" in rules else None
 
 
+def extract_names(region_id: str) -> list[str]:
+    """Geofabrik extract names of a region without rules.osm_extract (US states; BC for salish-cascades)."""
+    return list(cfg()["osm"]["states"][region_id])
+
+
+def extract_url(name: str) -> str:
+    """Dated Geofabrik URL of one extract: base_url (US states), or the per-extract base in base_urls (Canadian
+    provinces, decision 0040: canada/<name>/<name>-<edition>). The file resolves by name in the raw cache."""
+    o = cfg()["osm"]
+    base = (o.get("base_urls") or {}).get(name, o["base_url"])
+    return f"{base}/{name}/{name}-{o['edition']}.osm.pbf"
+
+
 def state_files(region_id: str) -> list[Path]:
     one = region_extract(region_id)
     if one is not None:
         return [one]
-    o = cfg()["osm"]
-    out = []
-    for st in o["states"][region_id]:
-        url = f"{o['base_url']}/{st}/{st}-{o['edition']}.osm.pbf"
-        out.append(fetch.fetch(url, o["raw_dir"], timeout=3600))
-    return out
+    return [fetch.fetch(extract_url(st), cfg()["osm"]["raw_dir"], timeout=3600) for st in extract_names(region_id)]
 
 
 def edition(region_id: str | None = None) -> str:

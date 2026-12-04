@@ -294,6 +294,9 @@ def build(ctx: Ctx) -> None:
     elif ctx.region.rules.get("mask") == "osm-coastline":
         from .coastmask import build_osm_coastline
         stats = build_osm_coastline(ctx)
+    elif ctx.region.rules.get("mask") == "osm-land-polygons":
+        from .landpolymask import build_osm_land_polygons
+        stats = build_osm_land_polygons(ctx)
     else:
         stats = build_box_only(ctx)
     ctx.log(json.dumps(stats.get("area_km2", {}), indent=None)[:400])
@@ -385,8 +388,15 @@ def _coast_step(ctx: Ctx) -> None:
     run(ctx)
 
 
+def coast_regions() -> set[str]:
+    """Regions whose mask is built from OSM (rules.mask): their coast base layer separates land from water, since
+    no ENC land is drawn (bahamas 0023; salish-cascades 0040)."""
+    from .regions import load
+    return {rid for rid, r in load().items() if r.rules.get("mask") in ("osm-coastline", "osm-land-polygons")}
+
+
 STEPS = [
     Step("mask.build", build),
     Step("mask.must_contain", _must_contain_step),
-    Step("mask.coast", _coast_step, regions={"bahamas"}, requires=["mask.build"]),
+    Step("mask.coast", _coast_step, regions=coast_regions(), requires=["mask.build"], exact=True),
 ]

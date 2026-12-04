@@ -335,7 +335,8 @@ def build(full_gpkg: Path, bbox, out: Path, log=print) -> dict:
 
 # ---------------------------------------------------------------- pipeline step and pack shipping (0027 step 2)
 
-REGIONS = {"south-florida", "bahamas"}   # Bahamas: Cay Sal / Bimini cells (0026); 0027 step 7, owner reviews its datum report
+REGIONS = {"south-florida", "bahamas", "salish-cascades"}   # Bahamas: Cay Sal / Bimini cells (0026); 0027 step 7, owner
+# reviews its datum report. salish-cascades: as SF (decision 0040 D4); Canadian water has no chart (255)
 
 
 def cell_datums(cell_recs: list[dict], names: set[str]) -> dict[str, dict]:

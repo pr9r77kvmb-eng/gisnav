@@ -23,7 +23,7 @@ from .. import waterroute as _wr
 from ..pipeline import Ctx, Step
 from . import bands, build, catalog, dissolve, osm, steps, tiles
 
-REGIONS = {"south-florida", "bahamas"}
+REGIONS = {"south-florida", "bahamas", "salish-cascades"}   # salish-cascades: decision 0040 D3-D4
 
 
 def _out(ctx: Ctx) -> dict:

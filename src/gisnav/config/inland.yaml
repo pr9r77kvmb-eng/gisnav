@@ -34,7 +34,7 @@ sources:
     url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer
     licence: US public domain (USGS)
     note: NHD is no longer maintained by USGS (frozen 2023); successor is 3DHP. Edition = FDATE range.
-    regions: [greater-yellowstone, canyon-country, sierra-tahoe]
+    regions: [greater-yellowstone, canyon-country, sierra-tahoe, salish-cascades]
     layers:
       waterbody: {id: 12, out: "PERMANENT_IDENTIFIER,FDATE,GNIS_ID,GNIS_NAME,AREASQKM,ELEVATION,FTYPE,FCODE", where: "FTYPE IN (390,436)"}
       area:      {id: 9,  out: "PERMANENT_IDENTIFIER,FDATE,GNIS_ID,GNIS_NAME,AREASQKM,FTYPE,FCODE", where: "FTYPE IN (460,431,336)"}
@@ -47,7 +47,7 @@ sources:
     url: https://waterservices.usgs.gov/nwis/site/
     fallback: https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items
     licence: US public domain (USGS)
-    regions: [greater-yellowstone, south-florida, canyon-country, sierra-tahoe]
+    regions: [greater-yellowstone, south-florida, canyon-country, sierra-tahoe, salish-cascades]
   wgfd-river-access:
     doc: wgfd-access
     name: Wyoming Game and Fish river access points (launch / egress)
@@ -67,7 +67,7 @@ sources:
     name: USFS Enterprise Data Warehouse recreation opportunities (boating activities)
     url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecreationOpportunities_01/MapServer
     licence: US public domain (USDA Forest Service)
-    regions: [greater-yellowstone, canyon-country, sierra-tahoe]
+    regions: [greater-yellowstone, canyon-country, sierra-tahoe, salish-cascades]
     layers: {recopps: {id: 0, out: "recareaname,forestname,recareaid,recareaurl,markeractivity,openstatus", where: "markeractivity LIKE 'Boating%'"}}
   idfg-access:
     doc: idfg-access
@@ -146,9 +146,9 @@ sources:
     name: OpenStreetMap via Geofabrik state extracts
     url: https://download.geofabrik.de/north-america/us.html
     licence: ODbL 1.0 (c) OpenStreetMap contributors
-    regions: [greater-yellowstone, south-florida, canyon-country, sierra-tahoe]
+    regions: [greater-yellowstone, south-florida, canyon-country, sierra-tahoe, salish-cascades]
     states: {greater-yellowstone: [wyoming, idaho, montana], south-florida: [florida], canyon-country: [utah, arizona],
-             sierra-tahoe: [california, nevada]}
+             sierra-tahoe: [california, nevada], salish-cascades: [washington, british-columbia]}
 
 # osmium tags-filter expressions applied to the bbox extract (geometry built by pyosmium).
 osm_filter:

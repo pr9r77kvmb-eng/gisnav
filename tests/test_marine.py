@@ -475,7 +475,7 @@ def _hazard_tile_points(z: int, tiles_needed: set, pm=PM) -> dict:
 
 @pytest.mark.slow
 @pytest.mark.skipif(not RAW_CELLS.exists(), reason="raw ENC cells not downloaded")
-@pytest.mark.parametrize("region", [REGION, "bahamas"])
+@pytest.mark.parametrize("region", [REGION, "bahamas", "salish-cascades"])   # salish: 0040 criterion 5
 @pytest.mark.parametrize("z", [4, 6, 8, 10, 12, 14])
 def test_hazards_from_raw_cells_present_at_zoom(z, region):
     """Owner rule: rocks, wrecks and obstructions visible at every zoom. Every hazard from the raw cells (finest

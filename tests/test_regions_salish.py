@@ -1,5 +1,5 @@
 """Phase 5 region entry (decision 0040 PROPOSED): salish-cascades loads, gates as a GY template with the marine
-group, and its GeoJSON matches regions.yaml. Region GeoJSON files in general must match their yaml boxes."""
+group plus the 0040 exact steps, and its GeoJSON matches regions.yaml. Region GeoJSON files in general must match their yaml boxes."""
 import json
 
 import pytest
@@ -16,12 +16,15 @@ def test_salish_cascades_entry():
     assert "Point Roberts" in r.must_contain and len(r.must_contain) == len(set(r.must_contain))
 
 
-def test_salish_cascades_gating_before_phase5_code():
-    """Template steps plus marine; tides and water routing stay off until 0040's code adds the id (exact steps)."""
+def test_salish_cascades_gating_with_phase5_code():
+    """Template steps plus marine, and the 0040 exact steps: tides, water routing, the coast layer and vegetation.
+    Shallow coastal imagery and topobathy stay off (0040 D5, D7: the pilot decides)."""
     r = regions.get("salish-cascades")
     run = {s.name for s in pipeline.load_steps(pipeline.GROUPS) if s.applies(r)}
     assert {"terrain.dem", "terrain.contours", "imagery.water", "marine.cells", "marine.tiles"} <= run
-    assert not {"marine.depth", "marine.tides", "imagery.shallow", "terrain.topobathy"} & run
+    assert {"marine.depth", "marine.tides", "mask.coast", "vegetation.cover", "vegetation.wetlands",
+            "vegetation.tiles"} <= run
+    assert not {"imagery.shallow", "terrain.topobathy", "marine.osm"} & run
 
 
 @pytest.mark.parametrize("path", sorted(paths.REGIONS_YAML.parent.glob("*.geojson")), ids=lambda p: p.stem)

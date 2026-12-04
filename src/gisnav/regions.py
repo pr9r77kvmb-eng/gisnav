@@ -46,6 +46,13 @@ class Region:
     def in_set(self, ids) -> bool:
         return self.id in ids or self.recipe in ids
 
+    @property
+    def coastal_mask(self) -> bool:
+        """True when land layers and terrain clip to the mask's land_clip: south-florida (ENC mask) and its template
+        users, and every region with rules.mask (OSM masks: bahamas 0023, salish-cascades 0040). False for land-only
+        regions (box mask)."""
+        return self.is_like("south-florida") or bool(self.rules.get("mask"))
+
 
 def load() -> dict[str, Region]:
     data = yaml.safe_load(REGIONS_YAML.read_text(encoding="utf-8"))["regions"]

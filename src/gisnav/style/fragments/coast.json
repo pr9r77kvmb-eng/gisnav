@@ -35,6 +35,44 @@
    }
   },
   {
+   "id": "coast-nochart",
+   "type": "fill",
+   "source": "coast",
+   "source-layer": "nochart",
+   "metadata": {
+    "gisnav:order": 101,
+    "gisnav:group": "base",
+    "gisnav:display": "base",
+    "gisnav:only-with-source-layer": true,
+    "gisnav:legend": [
+     {
+      "label": "Canadian water: no chart data (hatched). Blank is not deep.",
+      "color": "#e3edf6"
+     }
+    ]
+   },
+   "paint": {
+    "fill-color": "#e3edf6",
+    "fill-antialias": false
+   }
+  },
+  {
+   "id": "coast-nochart-hatch",
+   "type": "fill",
+   "source": "coast",
+   "source-layer": "nochart",
+   "metadata": {
+    "gisnav:order": 102,
+    "gisnav:group": "base",
+    "gisnav:display": "base",
+    "gisnav:only-with-source-layer": true
+   },
+   "paint": {
+    "fill-pattern": "inland-hatch",
+    "fill-opacity": 0.45
+   }
+  },
+  {
    "id": "coast-land",
    "type": "fill",
    "source": "coast",
@@ -96,6 +134,12 @@
   },
   "coast-shoreline": {
    "line-color": "#6b6656"
+  },
+  "coast-nochart": {
+   "fill-color": "#1e3550"
+  },
+  "coast-nochart-hatch": {
+   "fill-pattern": "inland-hatch-night"
   }
  }
 }

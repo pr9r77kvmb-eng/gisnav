@@ -151,7 +151,7 @@ def test_step_and_ship_write_a_valid_manifest_entry(tmp_path, monkeypatch):
 
 
 # Checks on the built rasters (0027 steps 2 and 7); skipped when a raster or its inputs are absent.
-MIN_BLOCKING = {"south-florida": 100, "bahamas": 1}
+MIN_BLOCKING = {"south-florida": 100, "bahamas": 1, "salish-cascades": 1}
 
 
 def _built(region):

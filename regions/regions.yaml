@@ -77,9 +77,8 @@ regions:
       yosemite-valley: {west: -119.70, south: 37.68, east: -119.50, north: 37.78}
 
   # Phase 5 (owner 2026-11-30, docs/phase3-options.md option 3; decision 0040 PROPOSED). First land + marine mountain
-  # pack. Template greater-yellowstone plus the marine group. Keys that need Phase 5 code are listed in 0040 and are
-  # NOT set here yet (mask, marine_clip, tides, water routing, vegetation outside CONUS): a build before that code
-  # lands gives a land-only box mask, so do not release a pack built from this entry alone.
+  # pack. Template greater-yellowstone plus the marine group. Mask, border cut, nochart water, tides, water routing
+  # and the vegetation fallback are the 0040 code (gisnav.landpolymask, coast, vegetation; tides / waterroute REGIONS).
   salish-cascades:
     name: Salish Sea and Cascades (Puget Sound, San Juan Islands, Olympic, North Cascades, Mount Rainier, Mount Baker)
     template: greater-yellowstone
@@ -90,7 +89,26 @@ regions:
     rules:
       contours: 40 ft interval, 200 ft index (template)
       enable_groups: [marine]        # NOAA ENC by bbox (218 cells, 35 MB, catalog 2026-11-28); depth and tides are exact steps (0040)
-      marine_layers: "NOAA ENC, bands 1-5 by bbox; Canadian waters per decision 0040"
+      marine_layers: "NOAA ENC, bands 1-5 by bbox, cut at the US-Canada boundary (decision 0040)"
+      # mask (0040 D2): OSM land polygons (both countries) minus OSM inland water from the WA + BC extracts; marine =
+      # the US side of the NOAA US-Canada line minus land; Canadian salt water = mask layer `nochart`
+      mask: osm-land-polygons
+      metric_crs: "+proj=aea +lat_1=47 +lat_2=48.7 +lat_0=47.85 +lon_0=-122.7 +datum=WGS84 +units=m +no_defs"
+      border:
+        source: noaa-maritime-boundaries
+        feat_types: [Maritime Boundary, Land Boundary]   # international lines only (not the TS / CZ / EEZ limits)
+        us_points:                   # the US side is the face of the box cut by the line that holds these
+          Friday Harbor: [-123.013, 48.535]
+          Point Roberts: [-123.060, 48.980]
+          Boundary Bay: [-122.900, 48.985]     # US part of the bay, south of 49 N between Point Roberts and Blaine
+        not_us_points:
+          Sidney: [-123.399, 48.650]
+      marine_clip: mask              # marine + 200 m, stopping at the line: no chart feature in Canadian water
+      marine_tile_exclude: [LNDARE, COALNE]   # the coast layer draws the shore once, for both countries
+      attribution:                   # map footer per style source
+        coast: "(c) OpenStreetMap contributors (ODbL); land polygons osmdata.openstreetmap.de; US-Canada boundary: NOAA Office of Coast Survey"
+        marine: "Chart data: NOAA Office of Coast Survey ENC (copies are not official NOAA ENC); US-Canada boundary: NOAA Office of Coast Survey"
+        vegetation: "Woodland: USDA Forest Service NLCD Tree Canopy Cover v2025-6; dense brush: LANDFIRE 2025 EVC; wetlands: USFWS National Wetlands Inventory; Woodland in Canada: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium"
     must_contain: [Seattle, Tacoma, Olympia, Port Angeles, Port Townsend, Friday Harbor, Anacortes, Bellingham, Forks,
                    Neah Bay, Marblemount, Stehekin, Ashford, Leavenworth, Point Roberts]
     sub_boxes:

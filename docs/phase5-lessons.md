@@ -21,8 +21,8 @@ Status column:
 | Free only; no accounts or keys | CLAUDE.md | every source is free and keyless. CHS ENC is sold, so out. NONNA is held (licence) | done |
 | No disclaimers; keep attribution | 0013 | NONNA rejected because its licence demands a navigation notice; new attributions for WorldCover, the boundary and MRDEM | O1 |
 | Budget guard: 20 GB a file, 150 GB free disk, 100 GB in total (CLAUDE.md scopes the total to Phase 0; the runner applies it per task) | CLAUDE.md; runner rules | 3.2 GB of long jobs; <= 69 GB including build reads; 420 GB free | done |
-| Template regions; `exact` steps need the id listed | 0028 | template GY + enable_groups [marine]; salish-cascades must be added to marine, tides, waterroute REGIONS and nwi_states | C |
-| "A new US region is config only" holds for land-only regions | 0028 | false for a coast: mask dispatch, terrain land_clip and land MASK_REGIONS are id-bound | C |
+| Template regions; `exact` steps need the id listed | 0028 | template GY + enable_groups [marine]; salish-cascades in marine, tides, waterroute REGIONS and nwi_states (mask.coast by rules.mask) | done |
+| "A new US region is config only" holds for land-only regions | 0028 | false for a coast: mask dispatch, terrain land_clip and land clip now follow rules.mask (Region.coastal_mask) | done |
 | Builds are long jobs released by a session or the owner | 0037 | download jobs released; no build job until the code and the pilot exist | done |
 | Sizes and sources cited; unverified items marked | root CLAUDE.md | docs/sources/esa-worldcover.md, noaa-maritime-boundaries.md, nrcan-mrdem.md, chs-nonna.md | done |
 
@@ -41,37 +41,37 @@ Status column:
 
 | Rule | Source | salish-cascades | St |
 | --- | --- | --- | --- |
-| Mask first; land layers clip to land_clip, marine to marine_clip, 200 m seam | 0008; masks.md | OSM land polygons; marine = US side of the NOAA line; Canadian salt water is a `nochart` layer (0040 D2) | C |
-| A template region without `rules.mask` silently gets the box-only mask | mask.py:276-284 | set `rules.mask: osm-land-polygons` (new branch; mask.py:279 already dispatches on rules.mask); the yaml entry warns not to release a box-masked build | C |
+| Mask first; land layers clip to land_clip, marine to marine_clip, 200 m seam | 0008; masks.md | OSM land polygons; marine = US side of the NOAA line; Canadian salt water is a `nochart` layer (0040 D2; gisnav.landpolymask) | done |
+| A template region without `rules.mask` silently gets the box-only mask | mask.py:276-284 | `rules.mask: osm-land-polygons` set; mask.py dispatches to gisnav.landpolymask | done |
 | Tiny-bbox (pilot) runs read the full-region mask.gpkg | mask.py:114; terrain/masks.py:14; marine/__init__.py:61 | pilot step 0 builds the full mask and asserts its method | P |
-| Without ENC land in the tiles nothing separates land from water: the base fill is paper; Bahamas needed the coast layer | coast.py:1-9; style/__init__.py:92-99 | mask.coast for rules.mask regions, water classes `marine` and `nochart` | C |
-| Terrain clip exists only for south-florida | terrain/build.py:44-52 | generalise to rules.mask; criterion 4 checks no contours or hillshade on water | C |
+| Without ENC land in the tiles nothing separates land from water: the base fill is paper; Bahamas needed the coast layer | coast.py:1-9; style/__init__.py:92-99 | mask.coast for rules.mask regions; water classes `marine`, `inland`; `nochart` its own source-layer (0040 Implementation) | done |
+| Terrain clip exists only for south-florida | terrain/build.py:44-52 | follows rules.mask; criterion 4 checks no contours or hillshade on water | done / P |
 | OSM coastline rings work only where every coast closes inside the extract (Bahamas islands); open chains are dropped, so a mainland would become sea. Check land against a published figure; OSM runs about 14 % high where swamp counts as land | 0023; coastline.py:3-5 | land polygons (osmcoastline-closed) instead; criterion 1: every must_contain point in land, San Juan, Kitsap and Whatcom land against TIGER | P |
-| Keep a neighbour's data out with a polygon cut | 0023; 0026 | NOAA maritime boundary split of the box; US side fixed by named points; checked against the IBC line (criterion 3) | C |
+| Keep a neighbour's data out with a polygon cut | 0023; 0026 | NOAA maritime boundary split of the box; US side fixed by named points (tested on the file); IBC line in the pilot (criterion 3) | done / P |
 | ENC land left out of the tiles where OSM draws the shore | 0026; 0028 | marine_tile_exclude [LNDARE, COALNE]; criterion 2 measures the shore mismatch | P |
 | must_contain geocodes with countrycodes=us | mask.py:305 | 15 US places only, including Point Roberts | done |
-| Local equal-area CRS for buffers | 0023 | Albers lat 47 / 48.7, lon_0 -122.7 | C |
+| Local equal-area CRS for buffers | 0023 | Albers lat 47 / 48.7, lon_0 -122.7 (rules.metric_crs) | done |
 
 ## Marine (NOAA ENC)
 
 | Rule | Source | salish-cascades | St |
 | --- | --- | --- | --- |
 | Best band per zoom (band 1 z0-6 ... band 5 z12-14), disjoint by M_COVR | 0003 | bbox selection: 218 cells, 35.4 MB | T |
-| Hazards from the finest band at every zoom; slow test 100 % at z4-14 | 0003 | parametrize tests/test_marine.py for salish-cascades (criterion 5) | C |
+| Hazards from the finest band at every zoom; slow test 100 % at z4-14 | 0003 | tests/test_marine.py parametrized for salish-cascades (criterion 5, slow) | done / P |
 | Overscale hatch on water only | 0030 owner ruling | already cut by ENC land in marine/build.py:246-247 whatever tile_exclude says | T |
 | CATZOC overlay; shoal-first soundings; feet with metres kept | 0003; 0027 | as is; feet-snap bug left as in other packs | O5 |
 | RESARE seams across cell edges (Tahoe) | handoff-phase3; STATE item 6 | many RESAREs in Puget Sound; check screenshots; the dissolve fix stays an owner item | P |
-| Per-region attribution and survey note | 0026 | rules.attribution land/marine + boundary line | C |
+| Per-region attribution and survey note | 0026 | rules.attribution coast / marine / vegetation, boundary line credited | done |
 | OSM hazards (marine.osm) only where ENC is absent | 0038 | not needed: ENC covers US waters | done |
 
 ## Tides and water routing
 
 | Rule | Source | salish-cascades | St |
 | --- | --- | --- | --- |
-| CO-OPS stations in box within 2 km of marine_clip; MLLW; to 2031-12-31; 1-2 year requests | 0027 item 4; noaa-coops.md | as SF; add to tides.REGIONS | C |
+| CO-OPS stations in box within 2 km of marine_clip; MLLW; to 2031-12-31; 1-2 year requests | 0027 item 4; noaa-coops.md | as SF; in tides.REGIONS | done |
 | Harmonic stations hourly + Catmull-Rom; subordinate hi/lo + half-cosine | 0027 rulings 2026-12-01 | as SF; criterion 8 at Seattle and Friday Harbor (larger range than SF) | P |
 | Currents: no rule exists | (none) | not in v1 | O3 |
-| Routing: minimum charted depth, no tide added, band 3+, hazards block cell + 8 neighbours | 0027 | as SF; add to waterroute.REGIONS; dashed no-chart legs may cross Canadian land | C |
+| Routing: minimum charted depth, no tide added, band 3+, hazards block cell + 8 neighbours | 0027 | as SF; in waterroute.REGIONS; dashed no-chart legs may cross Canadian land | done |
 | Red least-shallow fallback; dashed leg without chart coverage | 0027 am. 1 | Canadian water is 255, so dashed legs there | T |
 | depth.pmtiles < 10 MB; 95 % of legs < 3 s; independent 3,000-point check | 0027; water-routing-pilot.md | criterion 9; check that narrow passes (Deception, Pole, Mosquito) stay open at the default 4 ft | P |
 | Sounding datum per cell in the manifest | 0027 step 7 | US Pacific cells are MLLW; listed anyway | T |
@@ -102,23 +102,23 @@ Status column:
 
 | Rule | Source | salish-cascades | St |
 | --- | --- | --- | --- |
-| OSM Geofabrik + US agency layers; z4-13 overzoom; thinning rules | land-schema.md | land.yaml states [washington, british-columbia] plus the BC URL pattern; agencies through the template | C |
+| OSM Geofabrik + US agency layers; z4-13 overzoom; thinning rules | land-schema.md | land.yaml states [washington, british-columbia], BC URL in `base_urls`; agencies through the template | done |
 | Tiling loss in the GDAL MVT writer (clockwise rings, default buffer): coverage check on every fill layer | 0030 verifier; STATE item 1 | run on salish land before the build; apply the fix if it loses parts (criterion 7) | P |
 | Point dedupe 100 m; peaks 300 m; protected labels 8 km | 0016 | template config | T |
 | Trails own z-order 880-899; US Topo colours | 0015 | template | T |
 | Presets Boating and Hiking | presets.yaml | both groups present | T |
-| Inland recipe is is_like(GY) or SF | inland/build.py:673-690 | GY recipe (NHD REST + OSM); add salish to inland.yaml lists | C |
+| Inland recipe is is_like(GY) or SF | inland/build.py:673-690 | GY recipe (NHD REST + OSM); salish in inland.yaml lists | done |
 | State agency access points are a follow-up | 0028 | WDFW / State Parks deferred | done |
-| Routing network: trails, tracks, roads near trails; costs; 2 m simplification | 0018 | template; add salish to test_routing; ferries not in the network | C |
+| Routing network: trails, tracks, roads near trails; costs; 2 m simplification | 0018 | template; salish in test_routing (pack test); ferries not in the network | done |
 
 ## Vegetation
 
 | Rule | Source | salish-cascades | St |
 | --- | --- | --- | --- |
-| TCC >= 10 % woodland, >= 50 % closed, LANDFIRE shrub >= 40 %, NWI wetlands | 0030 + rulings | `nwi_states: salish-cascades: [WA]` (516.6 MB) | C |
+| TCC >= 10 % woodland, >= 50 % closed, LANDFIRE shrub >= 40 %, NWI wetlands | 0030 + rulings | `nwi_states: salish-cascades: [WA]` (516.6 MB) | done |
 | Blur sigma 1 px, 0.5 contour, 1-acre sieve, 4 m simplify, inland water cut, runs after inland | 0030 | as is | T |
-| Sources stop at the border; the OSM forest override is pack-wide | handoff-phase5; TCC read 2026-12-03 | WorldCover class 10 (30 m share >= 0.5, class 50 excluded) where TCC has no data; San Juans calibration F1 >= 0.80, area +-15 %, else SCANFI (0040 D6) | C |
-| E2FO/E2SS would draw as mangrove | handoff-phase5 | wooded_marsh outside south-florida; criterion 6: 0 mangrove | C |
+| Sources stop at the border; the OSM forest override is pack-wide | handoff-phase5; TCC read 2026-12-03 | WorldCover class 10 (30 m share >= 0.5; built-up share >= 0.2 excluded) where TCC has no data; preview F1 0.957, area -5.9 %; the pilot's calibration counts (0040 D6) | done / P |
+| E2FO/E2SS would draw as mangrove | handoff-phase5 | wooded_marsh outside south-florida (`mangrove_regions`); criterion 6: 0 mangrove | done |
 | Quad check: recall >= 0.70, precision >= 0.75 on line quads | 0030 crit 1 | one Olympic (hoh-pilot) and one North Cascades (cascade-pass-pilot) HTMC quad | P |
 | vegetation.pmtiles <= 80 MB, hard cap 100 MB | 0030 crit 4 | criterion 6 | P |
 | 10 % fitted to 1988-2004 quads outside the rainforest | 0030 weak points | the pilot quads test it; a threshold change is one config line | P |

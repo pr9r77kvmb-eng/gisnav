@@ -148,7 +148,7 @@ def test_file_is_json_serialisable(graph, tmp_path):
 
 
 @pytest.mark.pack
-@pytest.mark.parametrize("region", ["greater-yellowstone", "south-florida"])
+@pytest.mark.parametrize("region", ["greater-yellowstone", "south-florida", "salish-cascades"])   # salish: 0040
 def test_pack_graph_connectivity(region):
     """Built packs: the routing file is listed in the manifest and most of the network is one piece."""
     pk = paths.pack(region)

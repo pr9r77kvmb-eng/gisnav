@@ -50,7 +50,7 @@ PAD = dt.timedelta(days=1)
 NEAR_MARINE_M = 2000
 FORMAT = "gisnav-tides-v1"
 PACK_PATH = "routing/tides.json"
-REGIONS = {"south-florida", "bahamas"}
+REGIONS = {"south-florida", "bahamas", "salish-cascades"}   # salish-cascades: as SF (decision 0040 D4)
 EPOCH = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
 
 

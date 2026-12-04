@@ -191,15 +191,67 @@ def read_rasters(bbox: list[float], region: str | None = None, evc: Path | None 
     return ev, cc, transform
 
 
+# ------------------------------------------------------------------ WorldCover fallback (decision 0040 D6)
+def worldcover_tiles(region: str | None) -> list[Path]:
+    """The region's WorldCover tiles (cached downloads); [] for regions without the fallback."""
+    names = (cfg().get("worldcover", {}).get("tiles") or {}).get(region) or []
+    url = cfg()["sources"]["esa-worldcover"]["url"]
+    return [fetch.fetch(url.format(tile=t), "esa-worldcover", region=region, timeout=3600) for t in names]
+
+
+def worldcover_shares(tiles: list, transform, shape: tuple[int, int], rows: slice | None = None,
+                      classes: tuple[int, ...] = (10, 50)) -> dict[int, np.ndarray]:
+    """Share (0-1, float32) of the 10 m WorldCover pixels of each class in each 30 m cell of the vegetation grid
+    (transform, shape), for the grid rows `rows`. Each tile is warped (nearest) onto the grid at a third of its
+    pixel size, then counted 3 x 3. Cells outside every tile read 0 for every class."""
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.vrt import WarpedVRT
+    r0, r1 = (rows.start or 0, rows.stop if rows.stop is not None else shape[0]) if rows else (0, shape[0])
+    h, w = r1 - r0, shape[1]
+    from affine import Affine
+    t10 = transform @ Affine.translation(0, r0) @ Affine.scale(1 / 3)
+    lab = np.zeros((3 * h, 3 * w), np.uint8)
+    for tif in tiles:
+        with rasterio.open(tif) as src:
+            with WarpedVRT(src, crs=f"EPSG:{CRS}", transform=t10, width=3 * w, height=3 * h,
+                           resampling=Resampling.nearest, src_nodata=src.nodata if src.nodata is not None else 0,
+                           nodata=0) as vrt:
+                a = vrt.read(1)
+        lab = np.where(lab == 0, a, lab)
+    blocks = lab.reshape(h, 3, w, 3)
+    return {k: (blocks == k).sum(axis=(1, 3), dtype=np.uint8).astype(np.float32) / 9 for k in classes}
+
+
+def worldcover_wood(tiles: list, transform, shape: tuple[int, int], where: np.ndarray | None = None,
+                    chunk: int = 512) -> np.ndarray:
+    """Boolean woodland on the vegetation grid from WorldCover: tree share >= min_share and built-up share below
+    builtup_max_share. Computed in row chunks, only for chunks where `where` (TCC no data) has any cell."""
+    c = cfg()["worldcover"]
+    out = np.zeros(shape, bool)
+    for r0 in range(0, shape[0], chunk):
+        rs = slice(r0, min(r0 + chunk, shape[0]))
+        if where is not None and not where[rs].any():
+            continue
+        sh = worldcover_shares(tiles, transform, shape, rs, (c["tree_class"], c["builtup_class"]))
+        out[rs] = (sh[c["tree_class"]] >= c["min_share"]) & (sh[c["builtup_class"]] < c["builtup_max_share"])
+    return out if where is None else out & where
+
+
 # ------------------------------------------------------------------ classes
-def cover_masks(evc: np.ndarray, cc: np.ndarray, c: dict | None = None) -> dict[str, np.ndarray]:
+def cover_masks(evc: np.ndarray, cc: np.ndarray, c: dict | None = None,
+                fallback_wood: np.ndarray | None = None) -> dict[str, np.ndarray]:
     """0/1 masks: woodland, woodland_closed (inside woodland) and shrubland (dense brush outside woodland).
     LANDFIRE EVC codes: 2xx = shrub lifeform with xx % cover; 11 open water; 12 snow/ice; 13-15 and 22-24
-    developed (trees in built-up areas are left out, as on the quads). EVC no-data blocks shrubland only."""
+    developed (trees in built-up areas are left out, as on the quads). EVC no-data blocks shrubland only.
+    fallback_wood (decision 0040 D6): woodland from another source (WorldCover), used only where the canopy raster
+    has no data (255); it never adds closed woodland or brush."""
     c = c or cfg()["classify"]
     water = np.isin(evc, c["no_veg_evc"])
     wood = ~water & ~np.isin(evc, c["no_woodland_evc"]) & (cc != 255) & (cc >= c["woodland_min_tcc"])
-    closed = wood & (cc >= c["closed_min_tcc"])
+    if fallback_wood is not None:
+        wood = wood | (~water & (cc == 255) & fallback_wood)
+    closed = wood & (cc != 255) & (cc >= c["closed_min_tcc"])     # no closed tone from the fallback (0040 D6)
     shrub = ~wood & (evc >= 200 + c["shrub_min_cover"]) & (evc < 300)
     return {"shrubland": shrub, "woodland": wood, "woodland_closed": closed}
 
@@ -208,10 +260,12 @@ _NWI = re.compile(r"^(?P<sys>[PELRM])(?P<sub>\d?)(?P<cls>[A-Z]{2})")
 _MIXED = re.compile(r"^\d*/(?P<cls>[A-Z]{2})")
 
 
-def nwi_class(code: str, c: dict | None = None) -> tuple[str | None, int]:
+def nwi_class(code: str, c: dict | None = None, region: str | None = None) -> tuple[str | None, int]:
     """Cowardin code (NWI ATTRIBUTE) -> (symbol class or None, submerged 0/1). A mixed code takes its first
-    vegetated class (PSS1/EM1C -> wooded marsh; PUB/EM1F -> marsh)."""
+    vegetated class (PSS1/EM1C -> wooded marsh; PUB/EM1F -> marsh). Estuarine woody (E2FO, E2SS) is mangrove only
+    in the regions listed under mangrove_regions (south-florida), else estuarine_woody (decision 0040 D6)."""
     c = c or cfg()["classify"]["nwi"]
+    estuarine = "mangrove" if region in c.get("mangrove_regions", []) else c["estuarine_woody"]
     m = _NWI.match(code or "")
     if not m:
         return None, 0
@@ -222,7 +276,7 @@ def nwi_class(code: str, c: dict | None = None) -> tuple[str | None, int]:
         if cls in ("EM", "ML"):
             out = c["emergent"]
         elif cls in ("FO", "SS"):
-            out = c["forested"] if sys_ in ("P", "L", "R") else c["estuarine_woody"]
+            out = c["forested"] if sys_ in ("P", "L", "R") else estuarine
         if out:
             break
     if out is None:
@@ -374,9 +428,18 @@ def sieve(geoms: gpd.GeoSeries, mmu_m2: float, simplify_m: float) -> gpd.GeoSeri
 
 
 
-def cover(bbox: list[float], workdir: Path, region: str | None = None, log=print, rasters=None) -> gpd.GeoDataFrame:
+def cover(bbox: list[float], workdir: Path, region: str | None = None, log=print, rasters=None,
+          worldcover: list | None = None) -> gpd.GeoDataFrame:
+    """worldcover: WorldCover tiles (paths) for the TCC no-data fallback; default the region's configured tiles."""
     evc, cc, transform = rasters or read_rasters(bbox, region)
-    masks = cover_masks(evc, cc)
+    fb = None
+    tiles = worldcover if worldcover is not None else worldcover_tiles(region)
+    if tiles:
+        t0 = time.time()
+        fb = worldcover_wood(tiles, transform, cc.shape, cc == 255)
+        log(f"  WorldCover woodland where TCC has no data: {int(fb.sum()) * RES * RES / 1e6:.0f} km2 "
+            f"in {time.time() - t0:.0f}s")
+    masks = cover_masks(evc, cc, fallback_wood=fb)
     water = water_polygons(region, bbox)
     mmu = cfg()["smooth"]["mmu_m2"]
     frames = []
@@ -415,7 +478,7 @@ def wetlands(bbox: list[float], states: list[str], region: str | None = None, lo
     if not parts:
         return gpd.GeoDataFrame({"class": [], "submerged": []}, geometry=[], crs=4326)
     g = pd.concat(parts, ignore_index=True)
-    cs = g["ATTRIBUTE"].map(nwi_class)
+    cs = g["ATTRIBUTE"].map(lambda a: nwi_class(a, region=region))
     g["class"], g["submerged"] = cs.str[0], cs.str[1]
     g = g[g["class"].notna()]
     g["geometry"] = g.geometry.make_valid()

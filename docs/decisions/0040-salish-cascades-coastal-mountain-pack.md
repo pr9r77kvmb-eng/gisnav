@@ -209,6 +209,35 @@ What forces a choice:
   - The long jobs are in docs/status/long_jobs.yaml, released (`held` not set). There is no build job until the code
     and the pilot exist.
 
+## Implementation (2026-12-03, task phase5-code; the owner's defaults taken)
+The D2-D8 code and the regions.yaml keys are in. Nothing was built; the pilot builds.
+
+| Item | Where | Note |
+| --- | --- | --- |
+| Mask `osm-land-polygons` | gisnav/landpolymask.py; mask.py dispatch | land read from a frame 0.02 deg past the box, so the box edge is never a shore; stats `mask: osm-land-polygons` (pilot step 0 asserts it) |
+| Border | landpolymask.us_side; rules.border | the box cut by the boundary lines (FEAT_TYPE Maritime Boundary and Land Boundary) into faces; US side = the faces holding the named US points; fails if Sidney is on it |
+| `nochart` | mask layer; coast.py chart mode; coast.json | its own coast source-layer `nochart` (not a `water` class as D2 says): style layers marked `gisnav:only-with-source-layer` are left out of packs without it, so the other packs' styles do not change. Fill #e3edf6 plus the inland hatch at 0.45, legend "Canadian water: no chart data (hatched). Blank is not deep." Water classes are `marine` and `inland` |
+| Clips by rules | Region.coastal_mask; terrain land_clip; land merge | SF and every rules.mask region |
+| BC extract | land.yaml `base_urls`; land/osm.extract_url | canada/british-columbia/british-columbia-261127.osm.pbf; inland.yaml lists both extracts |
+| Marine, tides, routing | marine/tides/waterroute REGIONS; rules marine_clip, marine_tile_exclude | ENC cells by bbox (no marine_cells) |
+| Vegetation | vegetation.yaml `nwi_states`, `worldcover`, `mangrove_regions`; vegetation/build.py | WorldCover only where TCC reads 255; never the closed tone; built-up: a cell with a class-50 share >= 0.2 is never woodland (NLCD developed starts at 20 % impervious; unverified as an analogue). E2FO/E2SS are mangrove in south-florida only |
+| Attribution | rules.attribution coast, marine, vegetation | |
+
+Checked against the downloaded files (2026-12-03, read only):
+- NOAA line: 3 lines in the box, 3 faces (US, Canada, a 49th-parallel sliver); Friday Harbor, Point Roberts,
+  Boundary Bay US; Sidney, Victoria, Saturna and the north half of Juan de Fuca not. Foreign part 8,964 km2 of
+  80,379 km2.
+- Land polygons on haro-pilot: 776 km2 of land; Friday Harbor and Sidney on land, Haro Strait water; read in 5 s.
+- WorldCover vs TCC >= 10 % on the San Juans (-123.25, 48.42, -122.75, 48.78), no EVC or water cut: F1 0.957,
+  precision 0.987, recall 0.929, WorldCover area -5.9 %. A preview only; the pilot's calibration (D6) counts.
+- Gating and composed day styles of the five other packs are identical to main (04dc201); test fixture
+  tests/fixtures/phase5-gating-pinned.json. No built wetlands layer outside south-florida holds mangrove.
+
+Open for the pilot:
+- The coast layer draws land tan (#efe4c4), as in Bahamas, over the whole box, under the land and terrain layers.
+  The other mountain packs show paper. Look at it in the screenshots.
+- The 3DEP Canada check (D5), the IBC line check (D2), criterion 2.
+
 ## Pass criteria (provisional; fixed after the pilot, before the run that counts)
 Pilot first: the three sub-boxes with `--bbox`. Each bar below is a candidate. The pilot report states what is
 achievable, then the bars are fixed in an amendment here before the full build.

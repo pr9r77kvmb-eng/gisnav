@@ -27,11 +27,20 @@ VEG_REGIONS = ["greater-yellowstone", "canyon-country", "sierra-tahoe", "south-f
     ("PEM1K", ("marsh", 0)), ("PUB/EM1F", ("marsh", 1)), ("PAB/SS1C", ("wooded_marsh", 0)), ("PFO1/4F", ("wooded_marsh", 1)),
     ("PSS1/EM1C", ("wooded_marsh", 0)), ("PFO1A", ("wooded_marsh", 0)), ("PSS1F", ("wooded_marsh", 1)),
     ("PFO2/3Fh", ("wooded_marsh", 1)),
-    ("E2FO3P", ("mangrove", 0)), ("E2SS3N", ("mangrove", 0)), ("E2SS3L", ("mangrove", 1)),
+    ("E2FO3P", ("wooded_marsh", 0)), ("E2SS3N", ("wooded_marsh", 0)), ("E2SS3L", ("wooded_marsh", 1)),
     ("PUBH", (None, 0)), ("PABF", (None, 0)), ("R4SBC", (None, 0)), ("L1UBH", (None, 0)), ("", (None, 0)),
 ])
 def test_nwi_class(code, expected):
     assert build.nwi_class(code) == expected
+    assert build.nwi_class(code, region="salish-cascades") == expected
+
+
+@pytest.mark.parametrize("code,expected", [("E2FO3P", ("mangrove", 0)), ("E2SS3N", ("mangrove", 0)),
+                                           ("E2SS3L", ("mangrove", 1)), ("PSS1F", ("wooded_marsh", 1))])
+def test_estuarine_woody_is_mangrove_in_south_florida_only(code, expected):
+    """Decision 0040 D6: E2FO / E2SS are mangrove only where the region is listed (south-florida keeps its output)."""
+    assert build.cfg()["classify"]["nwi"]["mangrove_regions"] == ["south-florida"]
+    assert build.nwi_class(code, region="south-florida") == expected
 
 
 def test_cover_masks_rules():

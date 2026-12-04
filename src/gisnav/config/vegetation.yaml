@@ -20,6 +20,12 @@ sources:
     url: https://documentst.ecosphere.fws.gov/wetlands/data/State-Downloads/{state}_geodatabase_wetlands.zip
     layer: "{state}_Wetlands"
     licence: US public domain (USFWS)
+  esa-worldcover:
+    name: ESA WorldCover 2021 v200, 10 m land cover (tree cover class)
+    url: https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{tile}_Map.tif
+    licence: "CC BY 4.0: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium"
+    edition: WorldCover 2021 v200
+    edition_date: "2021-12-31"   # end of the map year 2021 (the v200 release date was not read; unverified)
 
 # NWI state files per region (two-letter codes). A new region adds its own line (template regions do not inherit).
 nwi_states:
@@ -27,6 +33,21 @@ nwi_states:
   canyon-country: [UT, AZ]
   sierra-tahoe: [CA, NV]
   south-florida: [FL]
+  salish-cascades: [WA]      # 516.6 MB, Last-Modified 2026-10-01 (decision 0040 D6)
+
+# Woodland where the TCC raster has no data (outside CONUS; decision 0040 D6, option V1). Only the regions listed here
+# read it, so the other packs are unchanged. The share of 10 m tree-cover pixels (class 10) in each 30 m cell of the
+# vegetation grid; a cell is woodland where that share >= min_share. Built-up (class 50) stands in for the LANDFIRE EVC
+# developed exclusion (EVC is CONUS only): a cell with a built-up share >= builtup_max_share is never woodland
+# (NLCD developed classes start at 20 % impervious; LANDFIRE EVC developed follows NLCD). No closed-woodland tone and
+# no dense brush outside CONUS. Tiles: the two that carry the Canadian land in the box (N45 tiles are US only).
+worldcover:
+  tiles:
+    salish-cascades: [N48W126, N48W123]
+  tree_class: 10
+  min_share: 0.5
+  builtup_class: 50
+  builtup_max_share: 0.2
 
 classify:
   woodland_min_tcc: 10       # quad green, not the US Topo 20 %: on four HTMC line quads F1 0.78-0.89 at 10 % vs
@@ -42,7 +63,9 @@ classify:
   nwi:
     emergent: marsh          # PEM, L2EM, R2EM, E2EM, PML (moss-lichen)
     forested: wooded_marsh   # PFO, PSS
-    estuarine_woody: mangrove  # E2FO, E2SS (and M2/E1 woody, none expected)
+    estuarine_woody: wooded_marsh   # E2FO, E2SS (and M2/E1 woody, none expected) outside mangrove_regions
+    mangrove_regions: [south-florida]   # the only region whose estuarine woody wetlands are mangrove (decision
+                             # 0040 D6: Puget Sound E2SS is willow / alder scrub, not mangrove)
     submerged: [F, G, H, L, M, T, V]   # semi-/permanently flooded, intermittently exposed, subtidal and
                              # irregularly exposed tidal; not K (artificially flooded) or N (regularly flooded)
 

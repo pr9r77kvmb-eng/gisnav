@@ -6,11 +6,14 @@ osm:
   raw_dir: osm-geofabrik         # data/raw/<raw_dir>/ (shared download cache)
   edition: "261127"            # Geofabrik dated extract (YYMMDD); bump to refresh
   base_url: https://download.geofabrik.de/north-america/us
+  base_urls:                     # extracts outside the US base (decision 0040)
+    british-columbia: https://download.geofabrik.de/north-america/canada
   states:
     greater-yellowstone: [wyoming, idaho, montana]
     south-florida: [florida]
     canyon-country: [utah, arizona]
     sierra-tahoe: [california, nevada]
+    salish-cascades: [washington, british-columbia]
 
 # ArcGIS REST layers, queried server-side with the region (or tiny) bbox. out_fields: only what the style,
 # inspect panel or dedupe uses. where: optional server-side filter.

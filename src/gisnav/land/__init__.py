@@ -16,7 +16,8 @@ from . import agency, merge, osm, tiles
 from .common import LAYER_ID, SOURCE_LAYERS, cfg
 
 MASK_LAYER = "land_clip"
-MASK_REGIONS = {"south-florida", "bahamas"}   # land layers clip to land_clip; GY is land-only (box clip)
+MASK_REGIONS = {"south-florida", "bahamas"}   # land layers clip to land_clip; GY is land-only (box clip); any
+                                              # region with rules.mask clips too (Region.coastal_mask, 0040)
 AGENCY_REGIONS = {"south-florida", "greater-yellowstone"}   # US agency services; other regions are OSM only
 
 
@@ -62,7 +63,7 @@ def _merge(ctx: Ctx) -> None:
     w = wdir(ctx)
     metas = json.loads((w / "agency-metas.json").read_text(encoding="utf-8"))
     rows = agency.normalise(metas)
-    mask = load_mask(ctx.region.id) if ctx.region.in_set(MASK_REGIONS) else None
+    mask = load_mask(ctx.region.id) if ctx.region.in_set(MASK_REGIONS) or ctx.region.coastal_mask else None
     layers, st = merge.merge(w / "osm.gpkg", rows, ctx.bbox, mask, ctx.log)
     merge.write_full(layers, w / "land-full.gpkg")
     feat = out_dir(ctx) / "features" / "land.gpkg"
@@ -83,7 +84,9 @@ def sources(ctx: Ctx) -> list[dict]:
     ext = ctx.region.rules.get("osm_extract")
     out = [{"id": o["source_id"],
             "name": f"OpenStreetMap via Geofabrik ({ext or ', '.join(o['states'][ctx.region.id])})",
-            "url": f"https://download.geofabrik.de/{ext}" if ext else o["base_url"],
+            "url": f"https://download.geofabrik.de/{ext}" if ext else (
+                "https://download.geofabrik.de/north-america.html"    # US and Canadian extracts (0040)
+                if set(o.get("base_urls") or {}) & set(o["states"][ctx.region.id]) else o["base_url"]),
             "licence": "ODbL 1.0 (c) OpenStreetMap contributors",
             "edition": osm.edition(ctx.region.id), "edition_date": osm.edition_date(ctx.region.id), "retrieved": today}]
     srcs = dict(cfg()["agency"])

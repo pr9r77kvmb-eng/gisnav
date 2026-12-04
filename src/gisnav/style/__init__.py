@@ -87,6 +87,14 @@ def _missing_source_layer(lyr: dict, available_sources) -> bool:
     return vl is not None and lyr["source-layer"] not in vl
 
 
+def _has_source_layer(lyr: dict, available_sources) -> bool:
+    """True only when the manifest lists the source's vector_layers and this layer's source-layer is among them."""
+    if not isinstance(available_sources, dict):
+        return False
+    vl = (available_sources.get(lyr.get("source")) or {}).get("vector_layers")
+    return vl is not None and lyr.get("source-layer") in vl
+
+
 def compose(name: str, palette: str, available_sources, groups: list[str] | None = None,
             center: list[float] | None = None, zoom: float = 8) -> dict:
     """Merge fragments; keep only layers whose source is in available_sources; apply night overrides.
@@ -118,6 +126,11 @@ def compose(name: str, palette: str, available_sources, groups: list[str] | None
         night = frag.get("night", {})
         for lyr in frag.get("layers", []):
             if lyr.get("source") and lyr["source"] not in style["sources"]:
+                continue
+            # A layer marked gisnav:only-with-source-layer draws only where the tiles carry its source-layer (coast
+            # `nochart`, decision 0040): packs without it compose exactly as before.
+            if lyr.get("metadata", {}).get("gisnav:only-with-source-layer") and not _has_source_layer(
+                    lyr, available_sources):
                 continue
             lyr = copy.deepcopy(lyr)
             if palette == "night" and lyr["id"] in night:
