@@ -496,10 +496,13 @@ const own = (() => {
 })();
 const pos = { on: false, watch: null, listeners: new Set() };
 window.gisnav.pos = pos;
-// speed and course over ground (velocity.js); drawn by drawVelocity, placed above the rose further down
-const vel = { t: velocity.tracker(), el: document.createElement('div') };
+// speed and course over ground (velocity.js); drawn by drawVelocity as plain text at the top right, on the Menu
+// button's row; the SOG/COG switch in the Menu shows or hides it (kept across visits, on by default)
+const vel = { t: velocity.tracker(), el: document.createElement('div'), show: pref('velocity') !== 'off' };
 vel.el.id = 'velocity';
 vel.el.hidden = true;
+vel.el.setAttribute('aria-live', 'off');
+document.body.appendChild(vel.el);
 
 function metresPerPixel(lat) {
   return 40075016.686 * Math.cos(lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
@@ -1229,22 +1232,24 @@ map.addControl({ onAdd: () => { const w = document.createElement('div'); w.class
   w.appendChild($('compass')); return w; }, onRemove: () => {} }, 'bottom-right');
 window.gisnav.compass = compass;
 
-// Speed and course over ground, above the rose (owner, 2026-12-04: "Add COG and the velocity feature"): shown while
-// the GPS has a recent fix, averaged (velocity.js); the course in degrees magnetic like the rose and the passages.
-map.addControl({ onAdd: () => { const w = document.createElement('div'); w.className = 'maplibregl-ctrl velocity-ctrl';
-  w.appendChild(vel.el); return w; }, onRemove: () => {} }, 'bottom-right');
+// Speed and course over ground (owner, 2026-12-04: "Add COG and the velocity feature"; "plain text in top right of
+// screen in line with menu button", with a switch beside Imagery and inferred features): shown while the switch is on
+// and the GPS has a recent fix, averaged (velocity.js); the course in degrees magnetic like the rose and the passages.
 function drawVelocity() {
-  const v = pos.on ? vel.t.get() : null;
+  const v = pos.on && vel.show ? vel.t.get() : null;
   vel.el.hidden = !v;
   if (!v) { vel.el.textContent = ''; return; }
   const f = own.fix;
   const d = f ? compass.declination(f.lat, f.lon) : null;
   const cog = v.cog == null ? '---' : String(Math.round(d == null ? v.cog : ((v.cog - d) % 360 + 360) % 360) % 360)
     .padStart(3, '0') + (d == null ? '°T' : '°M');
-  vel.el.innerHTML = `<b>${v.sog_kn.toFixed(1)} kn</b><span>COG ${cog}</span>`;
+  vel.el.textContent = `${v.sog_kn.toFixed(1)} kn · COG ${cog}`;
   vel.el.title = `Speed and course over ground, ${v.src === 'gps' ? 'GPS speed' : 'from positions'}, averaged`;
 }
 pos.listeners.add((f) => { vel.t.add(f); drawVelocity(); });
+$('show-velocity').checked = vel.show;
+$('show-velocity').addEventListener('change', (e) => { vel.show = e.target.checked; pref('velocity', vel.show ? 'on' : 'off');
+  drawVelocity(); });
 setInterval(drawVelocity, 5000);                 // hide a stale readout (no fix for 15 s)
 window.gisnav.velocity = velocity;
 window.gisnav.vel = vel;
