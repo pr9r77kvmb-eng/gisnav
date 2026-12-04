@@ -669,11 +669,18 @@ tasks:
   - job:fetch:salish-boundary
   - job:fetch:salish-land-polygons
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: failed
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 180
   max_budget_usd: 25
+  branch: task/phase5-code
+  session_id: f68a9008-e0aa-473d-966e-906cf8618dd1
+  cost_usd: 9.1223
+  permission_denials: []
+  last_result: session reported ...st]` (33.085 vs 32.904 + 0.1 km red). It fails the same way on main
+    04dc201 code against the current Bahamas pack (`depth.pmtiles` rebuilt 2026-12-03 17:31) and is unrelated
+    to this branch; fix or re-baseline that case, then merge `task/phase5-code`.
 - id: phase5-pilot
   title: 'Phase 5 pilot: build the three salish-cascades sub-boxes, fix the pass criteria, screenshots'
   type: task
@@ -696,6 +703,56 @@ tasks:
   grade: screening
   needs:
   - phase5-code
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 240
+  max_budget_usd: 30
+- id: inferred-features-switch
+  title: Presets plus one "Include inferred features" switch (no per-group layer toggles); readable published
+    depths; inferred depths in orange (0049 owner direction)
+  type: task
+  brief:
+    goal: 'Implement the "Owner direction (2026-12-03)" section of docs/decisions/0049 (read it first;
+      it supersedes that decision''s confidence wash and colour schemes). Owner words: "increasing visibility
+      of depth contours and readings... only in places where depth readings are missing, not just sparse,
+      we should give our best inference contours and measures and that text should be in orange and they
+      should only appear when toggled so it is clear that those are inferred... we can call it include
+      inferred features, this may apply to inferences we make on land packs too." (1) Published depths
+      read better in every marine pack and lake depths (marine.json marine-depcnt*, marine-soundg*, terrain.json
+      lake-depcnt*): darker, thicker contours, labels from a lower zoom and closer, larger soundings;
+      day and night; nothing published hidden or changed. (2) One viewer switch "Include inferred features",
+      off by default, remembered like other layer settings, driving every layer with style metadata gisnav:inferred
+      true (marine or land; generic). Mark the satellite-depth layers (sdb.json) and any 0049 inferred
+      layers inferred; their lines, labels and spots in orange (dark orange with white halo by day, lighter
+      orange at night); check contrast on the sky-blue shallow fill and sand imagery on phone screenshots.
+      (3) Inferred depth figures only where published readings are missing: owner question A in 0049,
+      default "no published sounding or depth contour within 1 km"; report the km2 for the Bahamas and
+      South Florida under that rule and under the current extent (no band 3+ chart). Inside a charted
+      band they stay within its limits. (4) Router: owner question B, default: inferred depths used exactly
+      where the switch would show them (same mask), with the route''s casing over those legs; reuse gisnav.depthconf
+      where it fits and retire what the revised plan drops. (5) Tap readout names the source and shows
+      inferred values in orange. (6) Owner observations stay always visible in Channels (question C default).
+      HARD RULE (CLAUDE.md): published depths win; tests prove no published value changes. Phone screenshots
+      (Bimini entrance, Bimini coral heads, Calabash Cay, a South Florida channel) with the switch off
+      and on, into docs/screenshots/inferred-features/. Update 0049 with what was built and measured (status
+      stays PROPOSED). Restamp sw.js (scripts/stamp_sw.py). (7) Layer menu (0049 owner direction item
+      6, owner: "get rid of individual layer filtering. Just the presets and enhanced/inferred features"):
+      remove the per-group checkboxes and order buttons; keep the presets and the inferred switch; legends
+      show for the active preset. Groups in no preset follow owner question D (default: Bottom type and
+      inland-zones join Boating, Slope angle joins Hiking, Data quality (CATZOC) leaves the menu); edit
+      src/gisnav/config/presets.yaml; a test fails if any style group is in no preset and not marked inferred
+      or retired. Do not rebuild, bundle or release packs; list the jobs.'
+    inputs: docs/decisions/0049*, 0032*, 0027*, 0047*; src/gisnav/depthconf.py; src/gisnav/waterroute.py;
+      src/gisnav/sdb*; src/gisnav/style/fragments/; src/gisnav/viewer; curated/bahamas-owner-observations.geojson
+    may_write: src/gisnav/, tests/, scripts/, docs/decisions/0049*, docs/screenshots/inferred-features/,
+      data/work/, out/
+    must_not_read: packs/_dist
+  model: opus
+  effort: high
+  grade: screening
+  needs: []
   blocked_by_owner: []
   status: pending
   attempts: 0

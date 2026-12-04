@@ -136,3 +136,24 @@ items:
   confidence: null
   evidence: [docs/archive/handoffs/handoff-phase5.md]
   card: null
+- id: 9
+  date: '2026-12-03'
+  text: 'runner: task phase5-code (Phase 5: implement decision 0040 for salish-cascades (mask, Canada
+    cut, nochart water, vegetation fallback)) failed after 1 attempt(s): session reported ...st]` (33.085
+    vs 32.904 + 0.1 km red). It fails the same way on main 04dc201 code against the current Bahamas pack
+    (`depth.pmtiles` rebuilt 2026-12-03 17:31) and is unrelated to this branch; fix or re-baseline that
+    case, then merge `task/phase5-code`.. Branch task/phase5-code kept; resume: `claude --resume f68a9008-e0aa-473d-966e-906cf8618dd1`
+    in ../OFFLINE GIS NAV.worktrees/phase5-code.'
+  default: 'Default: the task stays failed and its dependents wait; nothing merged.'
+  status: null
+  state: open
+  blocks:
+  - phase5-code
+  reversible: 'yes'
+  options: []
+  latest_attempt: null
+  recommendation: read the branch and session, fix the cause or the brief, then set the task back to pending.
+  confidence: null
+  evidence:
+  - task/phase5-code
+  card: null
