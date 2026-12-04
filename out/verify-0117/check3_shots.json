@@ -1,0 +1,87 @@
+{
+ "cat_cay_planes": {
+  "tiles": 153,
+  "planes_built": {
+   "2": 71,
+   "5": 78,
+   "3": 4
+  },
+  "planes_eval": {
+   "2": 71,
+   "5": 78,
+   "3": 4
+  },
+  "plane2_cells_differ": 64213,
+  "plane3_cells_differ": 0,
+  "hard_cells_built": 67674,
+  "hard_cells_eval": 10077
+ },
+ "bh-andros-nicholls-4ft": {
+  "stats": "30.7 nm (56.9 km) \u00b7 2 points \u00b7 shoalest 1 ft",
+  "note": "0.67 nm (1.25 km) charted shallower than 4 ft (red). 0.37 nm (0.68 km) with under 1.5 ft below a 4 ft keel by the satellite estimate (yellow dashes; routed up to 1 ft). 30.1 nm (55.7 km) over inferred satellite depths (orange; no charted reading within 1 km). 13.7 nm (25.4 km) over coral or rock charted 17 ft or less (Allen Coral Atlas).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Satellite depths (orange casing) are used with at least 1 ft below the keel by the estimate; yellow dashes: under 1.5 ft. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+  "legs": [
+   {
+    "dist_m": 56943.69096835688,
+    "shallow_m": 1247.3392534271275,
+    "hard_m": 25443.20763462647,
+    "ms": 2563
+   }
+  ],
+  "errors": []
+ },
+ "bh-cat-cay-bimini-east-4ft": {
+  "stats": "22.3 nm (41.3 km) \u00b7 4 points \u00b7 shoalest 0 ft",
+  "note": "17.4 nm (32.2 km) charted shallower than 4 ft (red). 21.2 nm (39.3 km) over survey zone C, D or U (amber). 1.11 nm (2.05 km) over coral or rock charted 17 ft or less (Allen Coral Atlas).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Satellite depths (orange casing) are used with at least 1 ft below the keel by the estimate; yellow dashes: under 1.5 ft. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+  "legs": [
+   {
+    "dist_m": 16046.166404722322,
+    "shallow_m": 16038.906432652866,
+    "hard_m": 0,
+    "ms": 136
+   },
+   {
+    "dist_m": 9990.61792587442,
+    "shallow_m": 9985.674416329332,
+    "hard_m": 0,
+    "ms": 161
+   },
+   {
+    "dist_m": 15310.710983780087,
+    "shallow_m": 6166.7096053789155,
+    "hard_m": 2050.7734087518943,
+    "ms": 102
+   }
+  ],
+  "errors": []
+ },
+ "bh-east-andros-inside-reef-4ft": {
+  "stats": "9.71 nm (18.0 km) \u00b7 2 points \u00b7 shoalest 3 ft",
+  "note": "0.41 nm (0.77 km) charted shallower than 4 ft (red). 0.23 nm (0.43 km) with under 1.5 ft below a 4 ft keel by the satellite estimate (yellow dashes; routed up to 1 ft). 9.03 nm (16.7 km) over inferred satellite depths (orange; no charted reading within 1 km). 3.26 nm (6.04 km) over coral or rock charted 17 ft or less (Allen Coral Atlas).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Satellite depths (orange casing) are used with at least 1 ft below the keel by the estimate; yellow dashes: under 1.5 ft. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+  "legs": [
+   {
+    "dist_m": 17981.60947552597,
+    "shallow_m": 765.8433005820036,
+    "hard_m": 6040.662511898917,
+    "ms": 198
+   }
+  ],
+  "errors": []
+ },
+ "bh-east-andros-inside-reef-line-5ft": {
+  "stats": "10.4 nm (19.2 km) \u00b7 2 points \u00b7 shoalest 3 ft",
+  "note": "0.28 nm (0.51 km) charted shallower than 5 ft (red). 0.43 nm (0.80 km) with under 1.5 ft below a 5 ft keel by the satellite estimate (yellow dashes; routed up to 1 ft). 10.4 nm (19.2 km) over inferred satellite depths (orange; no charted reading within 1 km). 1.60 nm (2.97 km) over coral or rock charted 18 ft or less (Allen Coral Atlas).",
+  "help": "Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage. Satellite depths (orange casing) are used with at least 1 ft below the keel by the estimate; yellow dashes: under 1.5 ft. Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes what counts as deep enough.",
+  "legs": [
+   {
+    "dist_m": 19239.188623802766,
+    "shallow_m": 511.46306588979695,
+    "hard_m": 2968.5812967800616,
+    "ms": 240
+   }
+  ],
+  "errors": []
+ }
+}

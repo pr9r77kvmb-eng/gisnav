@@ -1,0 +1,138 @@
+{
+ "errors": [],
+ "pack": "bahamas",
+ "version": "0.1.17",
+ "presets": [
+  [
+   "default",
+   "Pack default"
+  ],
+  [
+   "boating",
+   "Boating"
+  ],
+  [
+   "hiking",
+   "Hiking"
+  ],
+  [
+   "imagery",
+   "Imagery"
+  ]
+ ],
+ "preset_default": "default",
+ "group_controls": 0,
+ "panel_checkboxes_visible": 0,
+ "inferred_layers": [
+  "sdb-area",
+  "sdb-hd-area",
+  "sdb-contour-halo",
+  "sdb-hd-contour-halo",
+  "sdb-contour",
+  "sdb-hd-contour",
+  "sdb-spot",
+  "sdb-hd-spot",
+  "sdb-contour-label",
+  "sdb-hd-contour-label"
+ ],
+ "inferred_row_visible": true,
+ "inferred_default": false,
+ "inferred_paint": [
+  [
+   "sdb-area",
+   "fill",
+   "[\"case\",[\"<\",[\"coalesce\",[\"get\",\"drval1_ft\"],0],0],\"#a8c49a\",[\"step\",[\"coalesce\",[\"get\",\"drval1_ft\"],0],\"#5d8fc9\",3,\"#87aedb\",6,\"#b2cde9\",12,\"#d6e6f5\",30,\"#f4f8fc\"]]"
+  ],
+  [
+   "sdb-hd-area",
+   "fill",
+   "[\"case\",[\"<\",[\"coalesce\",[\"get\",\"drval1_ft\"],0],0],\"#a8c49a\",[\"step\",[\"coalesce\",[\"get\",\"drval1_ft\"],0],\"#5d8fc9\",3,\"#87aedb\",6,\"#b2cde9\",12,\"#d6e6f5\",30,\"#f4f8fc\"]]"
+  ],
+  [
+   "sdb-contour-halo",
+   "line",
+   "\"#ffffff\""
+  ],
+  [
+   "sdb-hd-contour-halo",
+   "line",
+   "\"#ffffff\""
+  ],
+  [
+   "sdb-contour",
+   "line",
+   "\"#9a3d00\""
+  ],
+  [
+   "sdb-hd-contour",
+   "line",
+   "\"#9a3d00\""
+  ],
+  [
+   "sdb-spot",
+   "symbol",
+   "\"#9a3d00\""
+  ],
+  [
+   "sdb-hd-spot",
+   "symbol",
+   "\"#9a3d00\""
+  ],
+  [
+   "sdb-contour-label",
+   "symbol",
+   "\"#9a3d00\""
+  ],
+  [
+   "sdb-hd-contour-label",
+   "symbol",
+   "\"#9a3d00\""
+  ]
+ ],
+ "by_preset": {
+  "default": {
+   "layers_drawn": 10,
+   "inferred_drawn_off": {},
+   "inferred_drawn_on": {
+    "sdb-area": 29,
+    "sdb-hd-area": 186,
+    "sdb-hd-contour-halo": 167,
+    "sdb-hd-contour": 167,
+    "sdb-hd-spot": 23,
+    "sdb-hd-contour-label": 14
+   },
+   "inferred_drawn_off_again": {}
+  },
+  "boating": {
+   "layers_drawn": 5,
+   "inferred_drawn_off": {},
+   "inferred_drawn_on": {
+    "sdb-area": 29,
+    "sdb-hd-area": 186,
+    "sdb-hd-contour-halo": 167,
+    "sdb-hd-contour": 167,
+    "sdb-hd-spot": 23,
+    "sdb-hd-contour-label": 14
+   },
+   "inferred_drawn_off_again": {}
+  },
+  "hiking": {
+   "layers_drawn": 9,
+   "inferred_drawn_off": {},
+   "inferred_drawn_on": {},
+   "inferred_drawn_off_again": {}
+  },
+  "imagery": {
+   "layers_drawn": 7,
+   "inferred_drawn_off": {},
+   "inferred_drawn_on": {},
+   "inferred_drawn_off_again": {}
+  }
+ },
+ "taps": {
+  "east-andros": "Depth here\nDepth\tabout 6 ft by the satellite estimate (the router counts 5 ft)\nSource\tinferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more), no charted sounding or contour within 1 km, no chart here\nConfidence\tmedium\nwater (coast-water)\nclass\tshallow\n\u00d7",
+  "bimini-band": "Depth here\nDepth\t0 to 18 ft (the router uses 0 ft)\nSource\tchart depth band only, survey zone D: the depth inside is not known\nConfidence\tlow\nm_covr (marine-overscale)\nsrc\tnoaa-enc\nsrc_date\t2026-09-22\ncell\tUS4FL2AL\nband\t4\ncscale\t90000\nlnam\t02264CD7FC202FD1\ncatcov\t1\novz\t12\ndepare (marine-depare)\nsrc\tnoaa-enc\nsrc_date\t2026-09-22\ncell\tUS4FL2AL\nband\t4\ncscale\t90000\nlnam\t02263277757E10D1\ndrval1_m\t0\ndrval2_m\t5.4\ndrval1_ft\t0\ndrval2_ft\t18\nwater (coast-water)\nclass\tshallow\n\u00d7",
+  "nassau": "Depth here\nDepth\tabout 4 ft by the satellite estimate (the router counts 3 ft)\nSource\tinferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more), no charted sounding or contour within 1 km, no chart here\nConfidence\tmedium\nwater (coast-water)\nclass\tshallow\n\u00d7",
+  "east-andros-inferred-on": "Depth here\nDepth\tabout 6 ft by the satellite estimate (the router counts 5 ft)\nSource\tinferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more), no charted sounding or contour within 1 km, no chart here\nConfidence\tmedium\nsdb_contour (sdb-hd-contour)\ndepth_ft\t8\ndepth_m\t2.4\nsdb_contour (sdb-hd-contour)\ndepth_ft\t7\ndepth_m\t2.1\nsdb_area (sdb-hd-area)\ndrval1_ft\t6\ndrval2_ft\t12\nwater (coast-water)\nclass\tshallow\n\u00d7"
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "coarse_tiles": 618,
+ "tiles_mismatch": 0,
+ "cells_coarse_deeper": 0,
+ "cells_coarse_shoaler": 0,
+ "coarse_tiles_without_fine": 0,
+ "fine_without_coarse": 0,
+ "examples": []
+}

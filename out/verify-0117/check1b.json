@@ -1,0 +1,11 @@
+{
+ "stride": 4,
+ "tol_m": 50.0,
+ "sampled_code7_cells": 62532715,
+ "sampled_charted": 10171840,
+ "near_charted": 0,
+ "near_uncharted": 0,
+ "near_by_100m": {},
+ "tiles_with_near": 0,
+ "worst": []
+}

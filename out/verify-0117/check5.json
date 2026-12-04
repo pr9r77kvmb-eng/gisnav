@@ -1,0 +1,191 @@
+{
+ "pack_version": "0.1.17",
+ "format_version": "0.2.2",
+ "created": "2026-12-04T05:50:27+00:00",
+ "generator": {
+  "name": "gisnav",
+  "version": "0.1.0",
+  "git_commit": "a61b5b6"
+ },
+ "schema": "valid",
+ "files_listed": 792,
+ "files_not_in_manifest": [
+  "features/land.gpkg",
+  "features/marine.gpkg"
+ ],
+ "file_problems": [],
+ "sum_listed_bytes": 1514103651,
+ "total_bytes": 1514103651,
+ "disk_bytes": 1541029237,
+ "layers": [
+  {
+   "id": "bottom-hard",
+   "mb": 28.9,
+   "ok": true,
+   "sources": [
+    "allen-coral-atlas-benthic",
+    "owner-observations"
+   ]
+  },
+  {
+   "id": "channels",
+   "mb": 0.4,
+   "ok": true,
+   "sources": [
+    "nga-pub147",
+    "noaa-enc",
+    "osm-seamarks",
+    "owner"
+   ]
+  },
+  {
+   "id": "imagery-composite",
+   "mb": 297.9,
+   "ok": true,
+   "sources": [
+    "sentinel-2",
+    "noaa-ngs-dorian-2019",
+    "usgs-orbview3",
+    "aca-planet-mosaic-2020"
+   ]
+  },
+  {
+   "id": "imagery-s2",
+   "mb": 121.5,
+   "ok": true,
+   "sources": [
+    "sentinel-2",
+    "gebco",
+    "geofabrik-osm"
+   ]
+  },
+  {
+   "id": "imagery-noaa",
+   "mb": 125.2,
+   "ok": true,
+   "sources": [
+    "noaa-ngs-dorian-2019",
+    "gebco",
+    "geofabrik-osm"
+   ]
+  },
+  {
+   "id": "imagery-noaa-detail",
+   "mb": 426.8,
+   "ok": true,
+   "sources": [
+    "noaa-ngs-dorian-2019",
+    "gebco",
+    "geofabrik-osm"
+   ]
+  },
+  {
+   "id": "land",
+   "mb": 3.5,
+   "ok": true,
+   "sources": [
+    "geofabrik-osm"
+   ]
+  },
+  {
+   "id": "marine",
+   "mb": 7.2,
+   "ok": true,
+   "sources": [
+    "noaa-enc"
+   ]
+  },
+  {
+   "id": "marine-osm",
+   "mb": 0.6,
+   "ok": true,
+   "sources": [
+    "osm-seamarks"
+   ]
+  },
+  {
+   "id": "coast",
+   "mb": 7.2,
+   "ok": true,
+   "sources": [
+    "geofabrik-osm",
+    "gebco"
+   ]
+  },
+  {
+   "id": "imagery-orbview3",
+   "mb": 171.3,
+   "ok": true,
+   "sources": [
+    "usgs-orbview3",
+    "sentinel-2"
+   ]
+  },
+  {
+   "id": "depth-sdb",
+   "mb": 38.3,
+   "ok": true,
+   "sources": [
+    "sentinel-2",
+    "icesat2-atl24"
+   ]
+  },
+  {
+   "id": "depth-sdb-hd",
+   "mb": 137.7,
+   "ok": true,
+   "sources": [
+    "sentinel-2",
+    "icesat2-atl24"
+   ]
+  }
+ ],
+ "sources_named_but_missing": [],
+ "sources_without_licence": [],
+ "source_ids": [
+  "aca-planet-mosaic-2020",
+  "allen-coral-atlas-benthic",
+  "gebco",
+  "geofabrik-osm",
+  "icesat2-atl24",
+  "nga-pub147",
+  "noaa-enc",
+  "noaa-ngs-dorian-2019",
+  "openmaptiles-fonts",
+  "osm-seamarks",
+  "owner",
+  "owner-observations",
+  "sentinel-2",
+  "usgs-orbview3"
+ ],
+ "routing_depth": {
+  "file": "routing/depth.pmtiles",
+  "format": "gisnav-depth-v1",
+  "size_ok": true,
+  "sha_ok": null,
+  "keys": [
+   "bottom",
+   "cells_not_mllw",
+   "channels",
+   "coarse_zoom",
+   "depth_unit",
+   "file",
+   "filled",
+   "fine_zoom",
+   "format",
+   "min_band",
+   "sdb",
+   "sounding_datum"
+  ]
+ },
+ "routing_keys": [
+  "depth",
+  "tides"
+ ],
+ "vs_0115_released": {
+  "bytes_0115": 1421242701,
+  "bytes_0117": 1514103651,
+  "delta_mb": 92.9
+ },
+ "budget_2gb_ok": true
+}

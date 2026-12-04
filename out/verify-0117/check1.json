@@ -1,0 +1,32 @@
+{
+ "enc": "C:\\Users\\Pierre\\Desktop\\Claude\\OFFLINE GIS NAV\\data\\work\\bahamas\\waterroute\\depth.pmtiles",
+ "built": "C:\\Users\\Pierre\\Desktop\\Claude\\OFFLINE GIS NAV\\packs\\bahamas\\routing\\depth.pmtiles",
+ "enc_tiles": {
+  "z11": 218,
+  "z14": 11423
+ },
+ "built_tiles": {
+  "z11": 618,
+  "z14": 26944
+ },
+ "enc_tiles_missing_in_built": 0,
+ "stats": {
+  "z11_charted_cells": 11284135,
+  "z11_changed_cells": 2565380,
+  "z11_lowered_cells": 0,
+  "z14_charted_cells": 721488992,
+  "z14_land0_changed": 0,
+  "z14_zoc_changed_same_depth": 0,
+  "z14_changed_cells": 162820728,
+  "changed_code7": 162764169,
+  "changed_code8": 56559
+ },
+ "violations": {},
+ "examples": [],
+ "vs_eval_0050": {
+  "tiles_only_in_built": 0,
+  "tiles_differ": 0,
+  "cells_differ": 0,
+  "eval_fine_tiles": 26944
+ }
+}
