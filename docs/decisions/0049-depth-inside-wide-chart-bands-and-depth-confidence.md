@@ -308,3 +308,6 @@ the SDB 3 x 3 minimum stops at z9 block edges, as in the 0032 merge.
 7. Satellite depths on the shallowest flats (red-team item 3): fill as proposed with the amber casing (default), or
    fill only where the satellite routing depth is 6 ft or more (the flats under 6 ft keep 0 ft)? Recommended: the
    default if you route at 5 ft or more; the 6 ft floor if you often run 3-4 ft over the bank.
+
+## Owner answers (2026-12-04, chat): "Accept all defaults"
+Questions A-E (and 2, 3, 6, 7 above) take their stated defaults. Status stays PROPOSED until the owner sets it.

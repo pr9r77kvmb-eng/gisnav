@@ -193,3 +193,11 @@ Jobs (not run; packs not rebuilt), in order, then the owner's release (0014):
    deep). Default: routed like the others, flagged by the 1.5 ft warning. Or: a larger margin there, or unrouted.
 4. East Andros from Staniard Creek: the 1.2 km from (-77.880, 24.835) to your line reads 3.6-4 ft (estimate less
    1 ft). Default: unchanged (red at 4 ft). Or extend your line to the creek on the review page with its depth.
+
+## Owner answers (2026-12-04, chat): "Accept all defaults"
+Questions 2 (channels carry no coral cost), 3 (the four worse tiles routed with the 1.5 ft warning), 4 (Staniard
+Creek stretch unchanged) and the conductor's reading of the thresholds (open at estimate - 1.0 ft, flagged under
+estimate - 1.5 ft) take their defaults. The verify report's defaults too: rt-calabash-cay gets an owner depth
+(4 ft, inferred from the owner's 0044 Calabash case routed at 4 ft; owner to correct on the review page), the
+0.1.17 chain reruns from depthconf, and the three Bahamas channel cases are re-baselined on the rebuilt numbers
+with the same tolerances (out/verify-0117/report.md).

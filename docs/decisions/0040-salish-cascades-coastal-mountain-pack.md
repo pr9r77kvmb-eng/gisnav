@@ -359,3 +359,6 @@ A red-team subagent read this record, the code and the jobs.
 - **New sources:** noaa-maritime-boundaries, esa-worldcover, nrcan-mrdem (conditional); chs-nonna (not used).
 - **Phase 6:** the multi-extract and border-cut code serves Phase 6 (arrowhead-quetico, Ontario) directly.
 - **Release:** the pack joins the next release (0031) after the owner's review.
+
+## Owner answers (2026-12-04, chat): "Accept all defaults"
+Every open question here takes its stated default (including question 6).

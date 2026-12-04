@@ -4268,16 +4268,17 @@
     "id": "rt-calabash-cay",
     "kind": "owner-channel",
     "name": "Calabash Cay, north-east (0044 case)",
-    "note": null,
-    "depth_ft": null,
-    "depth_m": null,
+    "note": "Depth 4 ft set by the conductor 2026-12-04 from the owner's 0044 Calabash case (routed over this sand flat at 4 ft); owner accepted the default ('Accept all defaults'); correct on the review page.",
+    "depth_ft": 4,
+    "depth_m": 1.219,
     "source": "owner",
     "confidence": "owner",
     "from_candidate": "rt-calabash-cay",
     "candidate_source": "router",
     "edited": false,
     "updated": "2026-12-04T00:29:44.126Z",
-    "imported": "2026-12-03"
+    "imported": "2026-12-03",
+    "depth_source": "conductor-inferred-from-owner-case"
    }
   },
   {
