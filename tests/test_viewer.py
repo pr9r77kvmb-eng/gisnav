@@ -1104,12 +1104,30 @@ def test_route_planner_follows_trails_and_matches_scipy(packs, browser, tmp_path
         page.wait_for_function("window.gisnav.plan._state.pts.length === 2")
         again = page.evaluate("window.gisnav.plan.totals()")
         assert abs(again["dist_m"] - got["dist_m"]) < 0.01
-        # the route line draws below hazards, aids and labels (0003); only the numbered points sit on top
-        order = page.evaluate("""() => window.gisnav.map.getStyle().layers.map((l) => [l.id,
-            Number((l.metadata || {})['gisnav:order'] ?? 0)])""")
-        ids = [i for i, _ in order]
-        band = min(i for i, (lid, o) in enumerate(order) if o >= 900 and not lid.startswith("gisnav-"))
-        assert ids.index("gisnav-plan-line") < band < ids.index("gisnav-plan-pts"), order
+        # the route line draws above every fill, line and the imagery of the pack and below hazards, aids and labels
+        # (0003); only the numbered points sit on top. Owner, 2026-12-04 (east Andros): with Imagery on, a covering
+        # fill of order 1100 (marine-overscale) sits under the photo, and the route went under the imagery with it.
+        for imagery in (True, False):
+            page.evaluate(f"window.gisnav.setImagery && window.gisnav.setImagery({str(imagery).lower()})")
+            order = page.evaluate("""() => window.gisnav.map.getStyle().layers.map((l) => [l.id,
+                (l.metadata || {})['gisnav:order'] ?? null, l.type])""")
+            ids = [i for i, _, _ in order]
+            pack = [(i, o, ty) for i, (lid, o, ty) in enumerate(order) if o is not None and not lid.startswith("gisnav-")]
+            below = [i for i, o, ty in pack if o < 900 or ty == "raster"]
+            band = [i for i, o, ty in pack if o >= 900 and i > max(below)]
+            line = ids.index("gisnav-plan-line")
+            assert max(below) < line < min(band) < ids.index("gisnav-plan-pts"), (imagery, order)
+            assert max(below) < ids.index("gisnav-track-line") < min(band), (imagery, order)
+        # the Bahamas stack with Imagery on (test packs carry no photo): covering fills, overscale (1100) among them,
+        # the photo, the pack's lines, then labels; routes and tracks go under the first label above the lines
+        got_band = page.evaluate("""async () => {
+            const t = await import('./tracks.js');
+            const L = [['background', 0, 'background'], ['marine-depare', 100, 'fill'], ['marine-overscale', 1100, 'fill'],
+                       ['imagery', 200, 'raster'], ['channels-owner', 850, 'line'], ['gisnav-plan-line', null, 'line'],
+                       ['marine-soundg', 1000, 'symbol'], ['land-place', 1200, 'symbol']]
+              .map(([id, o, type]) => ({ id, type, metadata: o === null ? {} : { 'gisnav:order': o } }));
+            return t.labelBand({ getStyle: () => ({ layers: L }) })?.id; }""")
+        assert got_band == "marine-soundg", got_band
         page.screenshot(path=str(paths.DATA / "work" / "viewer-check-route.png"))
         assert not errors, errors
         ctx.close()

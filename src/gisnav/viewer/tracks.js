@@ -270,13 +270,24 @@ function draw() {
   src.setData({ type: 'FeatureCollection', features: pastFeatures.concat(active) });
 }
 
+// The first pack layer of the symbol band (gisnav:order 900 and up) above the last pack layer below it. The viewer does
+// not keep the pack's layers sorted by order (with Imagery on, covering fills such as marine-overscale, 1100, go under
+// the photo: app.js sortedLayers), so the first layer of order 900 or more can sit low in the stack; routes and tracks
+// put there were hidden under the imagery (owner, 2026-12-04, east Andros: "the route did not populate").
+export function labelBand(map) {
+  const ord = (l) => Number((l.metadata || {})['gisnav:order']);
+  const pack = map.getStyle().layers.filter((l) => Number.isFinite(ord(l)) && !l.id.startsWith('gisnav-'));
+  let last = -1;
+  pack.forEach((l, i) => { if (ord(l) < 900) last = i; });
+  return pack.slice(last + 1).find((l) => ord(l) >= 900);
+}
+
 // Tracks draw above every fill and line of the pack (trails included) and below its point symbols and labels
 // (gisnav:order 900 and up: hazards, aids, soundings, labels), so a track never hides a hazard (0003).
 export function raise() {
   const map = ctx && ctx.map;
   if (!map || !map.getLayer(LAYERS[0])) return;
-  const ids = new Set(LAYERS);
-  const before = map.getStyle().layers.find((l) => !ids.has(l.id) && Number((l.metadata || {})['gisnav:order'] ?? 0) >= 900);
+  const before = labelBand(map);
   for (const id of LAYERS) map.moveLayer(id, before ? before.id : undefined);
 }
 

@@ -8,6 +8,7 @@
 // dashed connector (the route starts at the nearest suitable water, up to about 500 m away).
 import * as routing from './routing.js';
 import * as WR from './waterrouting.js';
+import { labelBand } from './tracks.js';
 
 const SRC = 'gisnav-plan';
 const LAYERS = ['gisnav-plan-zoc', 'gisnav-plan-casing', 'gisnav-plan-line', 'gisnav-plan-thin', 'gisnav-plan-shoal',
@@ -292,8 +293,7 @@ function features() {
 export function raise() {
   const map = ctx && ctx.map;
   if (!map || !map.getLayer(LAYERS[0])) return;
-  const ids = new Set(LAYERS);
-  const before = map.getStyle().layers.find((l) => !ids.has(l.id) && Number((l.metadata || {})['gisnav:order'] ?? 0) >= 900);
+  const before = labelBand(map);
   for (const id of LAYERS.slice(0, N_LINES)) map.moveLayer(id, before ? before.id : undefined);
   for (const id of LAYERS.slice(N_LINES)) map.moveLayer(id);     // waypoints above everything, like a marker
 }
