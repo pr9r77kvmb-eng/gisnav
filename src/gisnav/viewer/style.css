@@ -106,11 +106,9 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #compass { top: calc(var(--top) + 154px); width: 56px; min-width: 56px; padding: 3px; display: flex; flex-direction: column;
   align-items: center; gap: 0; }
 #compass svg { width: 42px; height: 42px; display: block; }
-.rose .rim { fill: none; stroke: #c62828; stroke-width: 2.5; }
-.rose .chev { fill: none; stroke: #c62828; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.rose .rim { fill: none; stroke: #c62828; stroke-width: 2.5; stroke-linejoin: miter; stroke-miterlimit: 10; }
 .rose .needle .tip { fill: #c62828; stroke: #7f1010; stroke-width: .8; stroke-linejoin: round; }
 .rose .needle .tail { fill: #fff; stroke: #263238; stroke-width: .8; stroke-linejoin: round; }
-.rose .needle .pin { fill: #263238; }
 .gl-s .rose { width: 40px; height: 40px; }
 #compass[aria-pressed="false"] .needle { opacity: .45; }
 #compass .hdg { font-size: 11px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }

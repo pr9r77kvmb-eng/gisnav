@@ -56,15 +56,15 @@ export function smoother(k = 0.25) {
   };
 }
 
-// The rose drawing, shared by the map button and the Symbols page: a clear rose, red circle, a red chevron at 0/360
-// (the chart's north), and the needle (red tip north, white tip south) turned by `rotate` degrees.
+// The rose drawing, shared by the map button and the Symbols page (owner, 2026-12-04): clear; one red outline, the
+// circle's arc breaking at 0/360 into a chevron (the chart's north); the needle turned by `rotate` degrees: a red dart
+// (north) and a white dart (south), each with a V carved into its base, touching only at their two side corners, so
+// the map shows through the two V's.
 export function roseSvg(rotate = null) {
   const r = rotate == null ? '' : ` transform="rotate(${rotate})"`;
   return '<svg class="rose" viewBox="-35 -36 70 70" aria-hidden="true">' +
-    '<circle r="26" class="rim"/>' +
-    '<path d="M-6-28.5L0-34.5L6-28.5" class="chev"/>' +
-    `<g class="needle"${r}><path d="M0-22L5.5 0H-5.5Z" class="tip"/><path d="M0 22L5.5 0H-5.5Z" class="tail"/>` +
-    '<circle r="1.8" class="pin"/></g>' +
+    '<path d="M5.85 -25.33A26 26 0 1 1 -5.85 -25.33L0 -33.5Z" class="rim"/>' +
+    `<g class="needle"${r}><path d="M0-22L6 0L0-7L-6 0Z" class="tip"/><path d="M0 22L6 0L0 7L-6 0Z" class="tail"/></g>` +
     '</svg>';
 }
 
