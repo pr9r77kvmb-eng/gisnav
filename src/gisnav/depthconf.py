@@ -943,7 +943,7 @@ def restyle(st: dict, palette: str = "day") -> dict:
 
 
 def screenshots(raster: Path | None = None, places=None, modes=None, out: Path = SHOTS, log=print) -> list[Path]:
-    """Phone screenshots (390 x 844 CSS px, 2x) of each place with "Include inferred features" off and on, Boating
+    """Phone screenshots (390 x 844 CSS px, 2x) of each place with "Inferred features" off and on, Boating
     view, the tap readout open: the app served from this checkout with the built packs, their styles restyled in
     flight (restyle()) and, for the Bahamas, the routing raster `raster` if given; nothing under packs/ changes. The
     satellite-depth data drawn is the pack's (its extent changes only when the jobs in 0049 run)."""

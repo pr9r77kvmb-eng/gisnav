@@ -12,7 +12,7 @@ FRAGMENTS = Path(__file__).parent / "fragments"
 RETIRED_GROUPS = {"Bottom type", "Data quality (CATZOC)"}
 UNDRAWN_GROUPS = RETIRED_GROUPS
 # A layer whose metadata has gisnav:inferred true is an inference, not a published figure (decision 0049): the viewer
-# draws it only while "Include inferred features" is on. compose() ships it hidden (visibility none) so a reader that
+# draws it only while "Inferred features" is on. compose() ships it hidden (visibility none) so a reader that
 # knows nothing of the switch shows published data only.
 INFERRED = "gisnav:inferred"
 PRESETS = Path(__file__).resolve().parents[1] / "config" / "presets.yaml"

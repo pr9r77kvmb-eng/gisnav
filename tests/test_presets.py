@@ -1,4 +1,4 @@
-"""Decision 0049 owner direction (2026-12-03): the layer menu is the presets plus one "Include inferred features"
+"""Decision 0049 owner direction (2026-12-03): the layer menu is the presets plus one "Inferred features"
 switch. Every drawn style group must be reachable from a preset; inferred layers are marked and orange; published
 depths read better and are never inferred, hidden or filtered."""
 import yaml

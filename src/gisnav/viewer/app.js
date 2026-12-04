@@ -35,7 +35,7 @@ const state = {
   presets: [],         // style metadata gisnav:presets [{id, name, groups}]; only boating and hiking are read
   imagery: false,      // "Imagery" switch (owner, 2026-12-04): off by default, remembered per pack
   review: false,       // the channel review (?review=channels) sets its own groups until the next pack load
-  inferred: false,     // "Include inferred features" (0049): off by default, remembered per pack
+  inferred: false,     // "Inferred features" (0049): off by default, remembered per pack
   legendInferred: [],  // labels of the inferred layers' gisnav:legend: the callout under the switches
   serverHere: false,   // this page is served by a gisnav pack server (GET ./packs works)
   searchIndex: null,   // search.makeIndex() of the open pack's search/names.json, loaded on first use

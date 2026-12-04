@@ -917,7 +917,7 @@ def _with_presets(route):
 
 def test_one_view_two_switches_legend_and_ownership_summary(packs, browser):
     """Owner, 2026-12-04: one view, the Boating and Hiking presets together; no view menu, no pack default, no channel
-    review button; the only switches are Imagery and "Include inferred features" (0049 item 2), both off by default and
+    review button; the only switches are Imagery and "Inferred features" (0049 item 2), both off by default and
     remembered. With Imagery on, layers that would cover the photo (fills above it) are hidden. No legend in the menu
     (owner, 2026-12-04): one callout for the inferred features while that switch is on, from the pack's own legend, and
     a Symbols page, full screen, the same for every pack. PAD-US codes read as words (O3)."""
@@ -1504,10 +1504,11 @@ def test_velocity_readout(packs, browser):
                 page.click("#panel-toggle")
             page.evaluate("document.getElementById('imagery-row').hidden = false; "
                           "document.getElementById('inferred-row').hidden = false")
-            ys = page.evaluate("""() => ['imagery-row', 'inferred-row', 'velocity-row'].map((id) =>
-                Math.round(document.getElementById(id).getBoundingClientRect().top))""")
+            boxes = page.evaluate("""() => ['imagery-row', 'inferred-row', 'velocity-row'].map((id) => {
+                const r = document.getElementById(id).getBoundingClientRect();
+                return [Math.round(r.top), Math.round(r.width)]; })""")
             if width < 601:                                                  # the 290 px desktop panel wraps them
-                assert len(set(ys)) == 1, ys
+                assert len({t for t, _ in boxes}) == 1, (boxes, page.evaluate("innerWidth"))
             assert page.is_checked("#show-velocity")                         # on by default
             page.click("#show-velocity")
             assert not page.is_visible("#velocity")

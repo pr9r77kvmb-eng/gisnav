@@ -11,7 +11,7 @@ appears.
 
 One mask serves every consumer (owner question B default, "the router uses inferred depths exactly where the switch
 would show them"):
-  sdb.layers      the satellite-depth vector layers (drawn under "Include inferred features") and the routing merge
+  sdb.layers      the satellite-depth vector layers (drawn under "Inferred features") and the routing merge
                   of satellite depths into cells the charts leave uncovered;
   depthconf       the 0049 fill of wide chart bands with satellite depths (the owner's own depths are not inferences
                   and are not masked: owner question C default).

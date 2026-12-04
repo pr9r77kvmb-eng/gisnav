@@ -31,7 +31,7 @@ only rasters (grid.ROUTE_ONLY, sdb/depth-route) feed read_route like any routabl
 Where SDB is drawn and routed (decision 0049, owner direction 2026-12-03, question A default; gisnav.inferred): only
 where published readings are missing, i.e. no charted sounding, depth contour or dredged area within 250 m; inside ENC
 coverage (band 3 and finer) only in a charted depth area, every depth held within that area's DRVAL1-DRVAL2. The
-display layers are inferred features (sdb.style: gisnav:inferred, orange, shown under "Include inferred features");
+display layers are inferred features (sdb.style: gisnav:inferred, orange, shown under "Inferred features");
 the routing merge uses the same mask whether or not the switch is on (question B default). Before 0049 every layer
 stopped at the edge of the ENC coverage.
 

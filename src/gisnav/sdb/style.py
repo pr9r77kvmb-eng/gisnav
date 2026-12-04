@@ -5,7 +5,7 @@ Draw order: band fills above the chart's depth areas and under dredged areas, la
 depths just under the chart's own.
 
 Inferred features (decision 0049, owner direction 2026-12-03): every layer here carries metadata gisnav:inferred true,
-so the viewer draws it only while "Include inferred features" is on; its contours, contour labels and spot depths are
+so the viewer draws it only while "Inferred features" is on; its contours, contour labels and spot depths are
 orange (a dark orange with a white halo by day, for sun; a lighter orange at night), so a figure in orange is always an
 inference and a figure in the chart's ink is always published.
 
