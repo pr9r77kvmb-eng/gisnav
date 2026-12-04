@@ -604,11 +604,16 @@ tasks:
   needs:
   - bahamas-osm-hazards
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 90
   max_budget_usd: 8
+  branch: task/item6-resare-dissolve
+  session_id: bc6f4874-f3f2-4422-863d-14ec40dfed81
+  cost_usd: 0.8805
+  permission_denials: []
+  last_result: 'done: success, 30 turns'
 - id: item5-playa
   title: 'Owner item 5: measure what dropping playa/intermittent lakes saves'
   type: task
