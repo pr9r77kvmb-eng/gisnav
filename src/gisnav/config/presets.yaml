@@ -19,7 +19,8 @@ presets:
   - id: hiking
     name: Hiking
     requires: [trails]
-    groups: [base, inland, land cover, Relief, Slope angle, Contours, boundaries, roads, trails, inland-hazards,
+    # ownership: public-land shading (owner, 2026-12-04: "Land ownership matters, especially out west in public lands")
+    groups: [base, inland, land cover, ownership, Relief, Slope angle, Contours, boundaries, roads, trails, inland-hazards,
              inland-bridges, labels, points of interest, campsites]
   - id: ownership
     name: Ownership

@@ -332,7 +332,7 @@ function readLayers(style) {
 const ONE_VIEW = ['boating', 'hiking'];
 // The same union from src/gisnav/config/presets.yaml (tests/test_presets.py keeps it equal), so packs built with older
 // preset lists draw the full view too.
-const ONE_VIEW_GROUPS = new Set(["base", "inland", "Depths", "Satellite depths", "Lake depths", "Topobathy relief", "Chart land", "Regulated areas", "Routes", "Channels", "Cables and pipelines", "Bridges", "Hazards", "Lights", "Aids to navigation", "inland-hazards", "inland-bridges", "inland-structures", "inland-access", "inland-gauges", "inland-zones", "labels", "Chart labels", "Overscale", "land cover", "Relief", "Slope angle", "Contours", "boundaries", "roads", "trails", "points of interest", "campsites"]);
+const ONE_VIEW_GROUPS = new Set(["base", "inland", "Depths", "Satellite depths", "Lake depths", "Topobathy relief", "Chart land", "Regulated areas", "Routes", "Channels", "Cables and pipelines", "Bridges", "Hazards", "Lights", "Aids to navigation", "inland-hazards", "inland-bridges", "inland-structures", "inland-access", "inland-gauges", "inland-zones", "labels", "Chart labels", "Overscale", "land cover", "ownership", "Relief", "Slope angle", "Contours", "boundaries", "roads", "trails", "points of interest", "campsites"]);
 const IMAGERY = 'Imagery';
 const COVERS = new Set(['fill', 'raster', 'hillshade', 'color-relief', 'fill-extrusion', 'background']);
 function renderSwitches() {
