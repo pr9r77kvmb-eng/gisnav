@@ -56,20 +56,29 @@ export function smoother(k = 0.25) {
   };
 }
 
-// The rose drawing, shared by the map button and the Symbols page (owner, 2026-12-04): clear; one red outline, the
-// circle's arc breaking at 0/360 into a chevron (the chart's north); the needle turned by `rotate` degrees: a red dart
-// (north) and a white dart (south), each with a V carved into its base, touching only at their two side corners, so
-// the map shows through the two V's.
+// The rose drawing, shared by the map button and the Symbols page. Owner, 2026-12-04, second pass: "matches the current
+// app logo but is transparent with a thin circle border ... The navy background should swap with the white circle". So
+// the logo's shapes (icon-512.png, measured: ring radius 134 px, darts 120 px long, 46 px half-wide, notched 17 px, so
+// in rose units 23.3, 8.9 and 3.3) on a clear ground, the circle a thin navy line breaking at 0/360 into the chevron (the
+// chart's north). Red dart north, white dart south (owner, same day); the two touch only at their side corners, and the
+// map shows through the notched gap. The needle turns by `rotate` degrees.
 export function roseSvg(rotate = null) {
   const r = rotate == null ? '' : ` transform="rotate(${rotate})"`;
   return '<svg class="rose" viewBox="-35 -36 70 70" aria-hidden="true">' +
     '<path d="M5.85 -25.33A26 26 0 1 1 -5.85 -25.33L0 -33.5Z" class="rim"/>' +
-    `<g class="needle"${r}><path d="M0-22L6 0L0-7L-6 0Z" class="tip"/><path d="M0 22L6 0L0 7L-6 0Z" class="tail"/></g>` +
+    `<g class="needle"${r}><path d="M0-23.3L8.9 0L0-3.3L-8.9 0Z" class="tip"/>` +
+    '<path d="M0 23.3L8.9 0L0 3.3L-8.9 0Z" class="tail"/></g>' +
     '</svg>';
 }
 
 // The rose: a map button. Off: the needle at rest on the chevron, faded. On: the needle's red tip at north as the
-// phone sees it (turned by minus the true heading), and the phone's magnetic heading as a number. where() gives {lat, lon} for the variation (the GPS fix, else the map centre).
+// phone sees it (turned by minus the true heading), and the phone's magnetic heading as a number. Taps (owner,
+// 2026-12-04: "tappable such that it changes from small unobtrusive element to an oversized version for easy reading"):
+// the first tap turns it on, later taps switch small / large (BIG; owner, same day: 25-35 % bigger, then "even bigger": 60 %), a long press (HOLD_MS) turns it off.
+// where() gives {lat, lon} for the variation (the GPS fix, else the map centre).
+export const BIG = 1.6;
+export const HOLD_MS = 600;
+
 export function attach(btn, where) {
   btn.innerHTML = roseSvg() + '<span class="hdg"></span>';
   const needle = btn.querySelector('.needle'), hdg = btn.querySelector('.hdg');
@@ -98,6 +107,7 @@ export function attach(btn, where) {
     window.removeEventListener(evName, onEvent);
     on = false; last = null; smooth = smoother();
     btn.setAttribute('aria-pressed', 'false');
+    btn.classList.remove('big');
     needle.removeAttribute('transform');
     hdg.textContent = '';
   }
@@ -115,5 +125,22 @@ export function attach(btn, where) {
     hdg.textContent = '…';
     return null;
   }
-  return { toggle: () => (on ? (stop(), Promise.resolve(null)) : start()), on: () => on, stop };
+  // tap(): off -> on (small); on -> small / large. Returns a message for the status line, or null.
+  function tap() {
+    if (!on) return start();
+    btn.classList.toggle('big');
+    return Promise.resolve(null);
+  }
+  // A long press turns the rose off; the click that ends it is swallowed.
+  let timer = 0, held = false;
+  const cancel = () => { clearTimeout(timer); timer = 0; };
+  btn.addEventListener('pointerdown', () => {
+    held = false; cancel();
+    if (on) timer = setTimeout(() => { held = true; stop(); }, HOLD_MS);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => btn.addEventListener(t, cancel));
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  const takeHeld = () => { const h = held; held = false; return h; };
+  return { tap, toggle: () => (on ? (stop(), Promise.resolve(null)) : start()), on: () => on, big: () => btn.classList.contains('big'),
+           stop, takeHeld };
 }

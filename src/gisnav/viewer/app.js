@@ -1232,7 +1232,10 @@ for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEv
 $('gps').addEventListener('click', () => (pos.on ? stopGps() : startGps()));
 // Compass rose (owner, 2026-12-04): phone heading on a north-up rose; the variation at the GPS fix, else the map centre.
 const rose = compass.attach($('compass'), () => own.fix || { lat: map.getCenter().lat, lon: map.getCenter().lng });
-$('compass').addEventListener('click', () => rose.toggle().then((msg) => { if (msg) status(msg, 6000); }));
+$('compass').addEventListener('click', () => {
+  if (rose.takeHeld()) return;                 // the end of a long press that turned it off
+  rose.tap().then((msg) => { if (msg) status(msg, 6000); });
+});
 window.gisnav.compass = compass;
 $('centre').addEventListener('click', () => {
   if (own.fix) map.easeTo({ center: [own.fix.lon, own.fix.lat], zoom: Math.max(map.getZoom(), 13) });

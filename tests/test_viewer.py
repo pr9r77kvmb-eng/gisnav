@@ -1386,7 +1386,26 @@ def test_compass_rose_north_up(packs, browser):
         assert page.evaluate(hf, [{"webkitCompassHeading": 350}, 90]) == 80     # landscape: the screen's top
         assert page.evaluate(hf, [{"alpha": 10}, 0]) is None                     # relative alpha: no heading
         assert page.evaluate("window.gisnav.compass.declination(40, -100)") is None
+        # owner, 2026-12-04: a tap switches the rose between small and large (60 % bigger: "even bigger"); a long press turns it off
+        small, b0 = page.locator("#compass svg").bounding_box(), page.locator("#compass").bounding_box()
         page.click("#compass")
-        assert page.get_attribute("#compass", "aria-pressed") == "false"
+        page.wait_for_timeout(300)                                              # the .15 s grow
+        big, b1 = page.locator("#compass svg").bounding_box(), page.locator("#compass").bounding_box()
+        assert page.evaluate("window.gisnav.compass.BIG") == 1.6
+        assert 1.55 <= big["width"] / small["width"] <= 1.65, (small, big)
+        assert abs(b1["x"] - b0["x"]) < 1 and abs(b1["y"] - b0["y"]) < 1            # grows away from the left edge
+        assert page.get_attribute("#compass", "aria-pressed") == "true"
+        page.click("#compass")
+        page.wait_for_timeout(300)
+        assert abs(page.locator("#compass svg").bounding_box()["width"] - small["width"]) < 0.5
+        assert page.get_attribute("#compass", "aria-pressed") == "true"
+        b = page.locator("#compass").bounding_box()
+        page.mouse.move(b["x"] + b["width"] / 2, b["y"] + 20)
+        page.mouse.down()
+        page.wait_for_timeout(800)
+        page.mouse.up()
+        page.wait_for_timeout(100)
+        assert page.get_attribute("#compass", "aria-pressed") == "false"         # held: off, and the click swallowed
         assert page.locator("#compass .hdg").inner_text() == ""
+        assert "big" not in (page.get_attribute("#compass", "class") or "")
         assert not errors, errors

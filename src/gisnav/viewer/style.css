@@ -106,23 +106,29 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #compass { top: calc(var(--top) + 154px); width: 56px; min-width: 56px; padding: 3px; display: flex; flex-direction: column;
   align-items: center; gap: 0; }
 #compass svg { width: 42px; height: 42px; display: block; }
-.rose .rim { fill: none; stroke: #c62828; stroke-width: 2.5; stroke-linejoin: miter; stroke-miterlimit: 10; }
-.rose .needle .tip { fill: #c62828; stroke: #7f1010; stroke-width: .8; stroke-linejoin: round; }
-.rose .needle .tail { fill: #fff; stroke: #263238; stroke-width: .8; stroke-linejoin: round; }
+/* the app logo's colours, ground and ring swapped (owner, 2026-12-04): clear inside, a thin navy circle and chevron */
+.rose .rim { fill: none; stroke: #102038; stroke-width: 2; stroke-linejoin: miter; stroke-miterlimit: 10; }
+.rose .needle .tip { fill: #b3121b; stroke: #6d0a10; stroke-width: .6; stroke-linejoin: round; }
+.rose .needle .tail { fill: #e6e6e6; stroke: #102038; stroke-width: .6; stroke-linejoin: round; }
 .gl-s .rose { width: 40px; height: 40px; }
 #compass[aria-pressed="false"] .needle { opacity: .45; }
 #compass .hdg { font-size: 11px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 #compass .hdg:empty { display: none; }
-#compass, #compass[aria-pressed="true"] { background: transparent; border-color: transparent; color: #263238; box-shadow: none; }
-/* clear button (owner, 2026-12-04): the rose sits on the map; a white halo keeps it readable on any chart */
-#compass .rose { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
+#compass, #compass[aria-pressed="true"] { background: transparent; border-color: transparent; color: #102038; box-shadow: none; }
+/* clear button: the rose sits on the map; a thin white halo keeps the navy line readable on dark imagery */
+#compass .rose { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 #compass .hdg { text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
+/* tap to enlarge for easy reading (owner: "25-35% bigger", then "even bigger"; compass.BIG = 1.6); grows away from the
+   screen edge */
+#compass { transform-origin: top left; transition: transform .15s ease-out; -webkit-touch-callout: none; user-select: none;
+  -webkit-user-select: none; touch-action: manipulation; }
+#compass.big { transform: scale(1.6); }
 .mapbtn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 @media (min-width: 601px) {
   #open-search, #route { left: auto; right: 10px; }
   #open-search { top: calc(var(--top) + 10px); }
   #route { top: calc(var(--top) + 58px); }
-  #compass { left: auto; right: 10px; top: calc(var(--top) + 106px); }
+  #compass { left: auto; right: 10px; top: calc(var(--top) + 106px); transform-origin: top right; }
 }
 
 /* Storage sheet and pack messages */
