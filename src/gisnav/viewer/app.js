@@ -338,7 +338,7 @@ const COVERS = new Set(['fill', 'raster', 'hillshade', 'color-relief', 'fill-ext
 function renderSwitches() {
   $('imagery-row').hidden = !state.groups.includes(IMAGERY);
   $('imagery').checked = state.imagery;
-  $('inferred-row').hidden = !state.layers.some((l) => l.inferred);
+  $('inferred-row').hidden = $('inferred-note').hidden = !state.layers.some((l) => l.inferred);
   $('inferred').checked = state.inferred;
 }
 function setGroups() {

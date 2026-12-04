@@ -34,13 +34,11 @@
     <label for="pack">Pack</label>
     <select id="pack"></select>
   </div>
-  <div class="row" id="imagery-row" hidden>
-    <label class="switch"><input id="imagery" type="checkbox"> Imagery</label>
+  <div class="row switches">
+    <label class="switch" id="imagery-row" hidden><input id="imagery" type="checkbox"> Imagery</label>
+    <label class="switch" id="inferred-row" hidden><input id="inferred" type="checkbox"> Include inferred features</label>
   </div>
-  <div class="row" id="inferred-row" hidden>
-    <label class="switch"><input id="inferred" type="checkbox"> Include inferred features</label>
-  </div>
-  <p class="small" id="inferred-note">Inferred depths draw in orange; a figure in the chart's own colour is published.</p>
+  <p class="small" id="inferred-note" hidden>Inferred depths draw in orange; a figure in the chart's own colour is published.</p>
   <div class="row btns">
     <button id="open-storage" type="button">Storage</button>
   </div>
