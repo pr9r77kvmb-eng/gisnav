@@ -352,3 +352,70 @@ def test_protected_label_points_one_per_unit():
     pts = label_points(g)
     assert list(pts["name"]) == ["Cutler Wetlands", "Cutler Wetlands"]      # big part + the far part; no sliver
     assert all(g.geometry.iloc[0].buffer(1e-9).union(g.geometry.iloc[1]).contains(p) for p in pts.geometry)
+
+
+# ------------------------------------------------------------------- tiling coverage (owner item 1, decision 0030)
+def _coverage(out, geom, n=1500, seed=5):
+    """Share of random points inside `geom` covered by the decoded z13 tiles of `out` (layer landcover)."""
+    import sys
+    from pmtiles.reader import MmapSource, Reader
+    sys.path.insert(0, str(REPO / "scripts"))
+    import land_coverage_check as lcc
+    rng = np.random.default_rng(seed)
+    pts = []
+    while len(pts) < n:
+        p = Point(rng.uniform(geom.bounds[0], geom.bounds[2]), rng.uniform(geom.bounds[1], geom.bounds[3]))
+        if geom.contains(p):
+            pts.append(p)
+    cache, hit = {}, 0
+    with open(out, "rb") as f:
+        get = Reader(MmapSource(f)).get
+        for p in pts:
+            fx, fy = lcc.lonlat_to_tile(p.x, p.y)
+            k = (int(fx), int(fy))
+            if k not in cache:
+                lyr = lcc.decode_tile(get, 13, *k).get("landcover")
+                cache[k] = shapely.STRtree([shapely.geometry.shape(x["geometry"]) for x in lyr["features"]]) if lyr else None
+            t = cache[k]
+            hit += t is not None and len(t.query(Point((fx - k[0]) * 4096, (fy - k[1]) * 4096), predicate="intersects")) > 0
+    return hit / n
+
+
+@pytest.mark.parametrize("clockwise", [True, False])
+def test_land_tiles_cover_large_holed_polygon(tmp_path, clockwise):
+    """Owner item 1: the land writer (default buffer, unoriented input) keeps every part of a polygon that spans
+    many z13 tiles, whichever way its exterior ring runs. Measured on 4 built packs: no loss (out/land-check)."""
+    import shutil
+    if shutil.which("ogr2ogr") is None:
+        pytest.skip("ogr2ogr not on PATH")
+    a = np.linspace(0, 2 * np.pi, 400, endpoint=False)
+    ext = [(-110.54 + (0.06 + 0.006 * np.sin(9 * t)) * np.cos(t), 43.74 + (0.04 + 0.004 * np.cos(7 * t)) * np.sin(t))
+           for t in a]
+    holes = [Point(-110.54 + dx, 43.74 + dy).buffer(0.006).exterior.coords[:] for dx, dy in
+             [(0.02, 0), (-0.025, 0.01), (0, -0.015)]]
+    poly = shapely.geometry.polygon.orient(shapely.Polygon(ext, holes), 1.0)
+    assert poly.is_valid
+    if clockwise:
+        poly = shapely.geometry.polygon.orient(poly, -1.0)
+    g = gpd.GeoDataFrame({"id": ["a"], "class": ["forest"], "mz": [7]}, geometry=[poly], crs=4326)
+    conf = tiles.write_tile_input({"landcover": g}, tmp_path / "in.gpkg", 4, 13)
+    out = tmp_path / "land.pmtiles"
+    tiles.gdal_pmtiles(tmp_path / "in.gpkg", out, conf, "t", log=lambda *_: None)
+    assert _coverage(out, poly) >= 0.998
+
+
+@pytest.mark.pack
+@pytest.mark.parametrize("region", REGIONS)
+def test_built_land_tiles_lose_no_polygon_parts(region):
+    """Built-pack form of the check (scripts/land_coverage_check.py, 600 points per layer, area-weighted): points
+    inside the built polygons fall inside the z13 tile polygons, to within 2 m (quantisation)."""
+    import sys
+    from pmtiles.reader import MmapSource, Reader
+    p, t = _built(region)
+    sys.path.insert(0, str(REPO / "scripts"))
+    import land_coverage_check as lcc
+    with open(t, "rb") as f:
+        get = Reader(MmapSource(f)).get
+        for lyr in lcc.LAYERS:
+            r = lcc.check_layer(get, gpd.read_file(p, layer=lyr), lyr, 600, np.random.default_rng(1), "area")
+            assert r["covered_within_2m_pct"] >= 99.5, (region, lyr, r)
