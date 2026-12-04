@@ -23,6 +23,11 @@ slider D a satellite cell is open exactly when estimate - 1.0 ft >= D (rounded t
 viewer flags open satellite cells with estimate - SAT_FLAG_MARGIN_FT < D (thin margin, drawn and costed: viewer
 waterrouting.js). Grid band 3 (the 10th-percentile model) is kept only as the routable mask: pixels outside the
 model's training range, seen by one scene, or in a tile that failed the 0032 routing gate stay unrouted.
+Decision 0051 (owner, 2026-12-04, "use inferred data when no other data is available close by or if the other data
+looks prohibitively bad"): (1) where a tile that passed its routing gate has the displayed estimate but band 3 is off
+(features outside the model's training range, one scene), the router takes the estimate less SAT_LOOSE_MARGIN_FT,
+plane-1 code CONF_SDB_LOOSE (9), always flagged in the viewer; tiles whose routing gate failed give none; (2) routing-
+only rasters (grid.ROUTE_ONLY, sdb/depth-route) feed read_route like any routable tile and are never drawn.
 Where SDB is drawn and routed (decision 0049, owner direction 2026-12-03, question A default; gisnav.inferred): only
 where published readings are missing, i.e. no charted sounding, depth contour or dredged area within 250 m; inside ENC
 coverage (band 3 and finer) only in a charted depth area, every depth held within that area's DRVAL1-DRVAL2. The
@@ -70,6 +75,7 @@ DROP_FROM_FT = 12.0                                        # small polygons are 
 ROUTE_CAP_FT = 45
 SAT_OPEN_MARGIN_FT = 1.0      # 0050: a satellite cell is open at draft D when estimate - this >= D
 SAT_FLAG_MARGIN_FT = 1.5      # 0050: an open satellite cell with estimate - this < D is flagged (viewer FLAG_FT)
+SAT_LOOSE_MARGIN_FT = 2.0     # 0051: outside the routable mask, open at D when estimate - this >= D; always flagged
 MIN_AREA_PX = 12                                           # polygons under this many pixels are dropped
 TILE_CFG = {"minzoom": 10, "maxzoom": 13, "extent": 4096, "simplification": 4, "simplification_maxzoom": 2,
             "max_size": 5000000, "buffer": 8}
@@ -152,13 +158,22 @@ class Mosaic:
         import shapely
         from rasterio.warp import transform_bounds
         self.tiles = {}
-        for res in (20, 10):
+        dirs = {20: grid.workdir(20), 10: grid.workdir(10), "route": grid.route_only_path("x").parent}
+        for res, d in dirs.items():
             self.tiles[res] = []
-            for p in sorted(grid.workdir(res).glob("*.tif"), reverse=True):
-                if p.stem.endswith(".tmp"):
+            for p in sorted(d.glob("*.tif"), reverse=True):
+                if p.stem.endswith(".tmp") or (res == "route" and p.stem not in grid.ROUTE_ONLY):
                     continue
                 with rasterio.open(p) as ds:
                     self.tiles[res].append((p, shapely.box(*transform_bounds(ds.crs, 3857, *ds.bounds, densify_pts=21))))
+        # tiles through the 0032 routing gate (0051: only these give loose, band-1-only routing depths)
+        self.gate = set()
+        from . import model
+        for res in (20, 10):
+            f = model.run_file("fit-report.json", res)
+            if f.exists():
+                self.gate |= {(res, c) for c, r in json.loads(f.read_text(encoding="utf-8"))["tiles"].items()
+                              if r.get("routing")}
         sh = pyogrio.read_dataframe(paths.mask_gpkg(REGION), layer="shallow")
         self.mask = gpd.GeoSeries(sh.geometry, crs=4326).explode(index_parts=False).to_crs(3857).reset_index(drop=True)
         self.mask.sindex
@@ -170,7 +185,7 @@ class Mosaic:
         from pyproj import Transformer
         tr = Transformer.from_crs(3857, 4326, always_xy=True)
         out = set()
-        for _, b in (self.tiles[20] + self.tiles[10] if every else self.tiles[prod.res]):
+        for _, b in (self.tiles[20] + self.tiles[10] + self.tiles["route"] if every else self.tiles[prod.res]):
             w, s, e, n = tr.transform_bounds(*b.bounds)
             for t in mercantile.tiles(w, s, e, n, zooms=prod.z_block):
                 bb = shapely.box(*block_bounds(t.x, t.y, prod.z_block))
@@ -200,7 +215,7 @@ class Mosaic:
         import shapely
         b = block_bounds(x, y, prod.z_block)
         bb = shapely.box(*b)
-        src = {res: [p for p, e in self.tiles[res] if e.intersects(bb)] for res in (20, 10)}
+        src = {res: [p for p, e in self.tiles[res] if e.intersects(bb)] for res in (20, 10, "route")}
         return b, src, self.mask.sindex.query(bb, predicate="intersects")
 
     def read(self, x: int, y: int, prod: Prod = BASE):
@@ -240,22 +255,25 @@ class Mosaic:
         return d, np.where(d > 0, c, 0).astype(np.uint8)
 
     def read_route(self, x: int, y: int):
-        """(routing depth cm int16, conf uint8) on the BASE grid (decision 0050): the shoalest displayed estimate
-        (band 1) of every tile of either resolution, kept only where that tile's band 3 has a routing value (the
-        routable mask: in the model's training range, two scenes or more, tile through the 0032 routing gate); 10 m
-        rasters are min-resampled (a nearest-neighbour pick would skip shoal pixels)."""
+        """(routing depth cm int16, plane-1 code uint8) on the BASE grid (decision 0050, 0051): the shoalest of every
+        tile of either resolution and of the routing-only tiles; per tile route_pixels() (band 3 the routable mask,
+        code CONF_SDB; with the tile through its routing gate, band-1-only water less the extra margin, code
+        CONF_SDB_LOOSE). 10 m rasters are min-resampled (a nearest-neighbour pick would skip shoal pixels)."""
         b, src, idx = self._touch(x, y, BASE)
         n = BASE.n
-        if not (src[20] or src[10]) or not len(idx):
+        if not (src[20] or src[10] or src["route"]) or not len(idx):
             return None
         r = np.full((n, n), grid.NODATA, np.int16)
-        c = np.zeros((n, n), np.int16)
-        for res, alg, calg in ((20, "near", "near"), (10, "min", "max")):
+        c = np.zeros((n, n), np.uint8)
+        for res, alg in ((20, "near"), (10, "min"), ("route", "near")):
             for f in src[res]:
                 ds = self._warp(f, b, n, alg)
-                shoalest(r, routable(ds.GetRasterBand(1).ReadAsArray(), ds.GetRasterBand(3).ReadAsArray()))
-                c = np.maximum(c, np.maximum(self._band(f, b, n, 2, calg), 0))
-        r[~self._mask(b, n, idx)] = grid.NODATA
+                a, ac = route_pixels(ds.GetRasterBand(1).ReadAsArray(), ds.GetRasterBand(3).ReadAsArray(),
+                                     loose=(res, f.stem) in self.gate)
+                take = (a != grid.NODATA) & ((r == grid.NODATA) | (a < r))
+                r[take], c[take] = a[take], ac[take]
+        m = ~self._mask(b, n, idx)
+        r[m], c[m] = grid.NODATA, 0
         if not (r != grid.NODATA).any():
             return None
         return r, np.where(r > 0, c, 0).astype(np.uint8)
@@ -380,6 +398,25 @@ def routable(est: np.ndarray, route: np.ndarray) -> np.ndarray:
     return np.where(route == grid.NODATA, grid.NODATA, est).astype(np.int16)
 
 
+CONF_SDB_LOOSE = 9    # 0051: band-1-only satellite depth (estimate less SAT_LOOSE_MARGIN_FT), always flagged
+
+
+def route_pixels(est: np.ndarray, route: np.ndarray, loose: bool) -> tuple[np.ndarray, np.ndarray]:
+    """One tile's routing depth (cm, grid.NODATA none) and plane-1 code (decision 0051): the estimate where band 3 holds
+    a value (code CONF_SDB; 0 = not water); if loose (the tile passed its routing gate), where band 3 is off over water
+    the estimate shows (band 1 > 0) the estimate less SAT_LOOSE_MARGIN_FT - SAT_OPEN_MARGIN_FT, at least 1 cm, so
+    route_values() leaves it SAT_LOOSE_MARGIN_FT under the estimate (code CONF_SDB_LOOSE)."""
+    d = routable(est, route)
+    c = np.where(d != grid.NODATA, CONF_SDB, 0).astype(np.uint8)
+    if loose:
+        lz = (route == grid.NODATA) & (est != grid.NODATA) & (est > 0)
+        extra = (SAT_LOOSE_MARGIN_FT - SAT_OPEN_MARGIN_FT) * 30.48
+        d = d.copy()
+        d[lz] = np.maximum(np.floor(est[lz].astype(np.float64) - extra), 1).astype(np.int16)
+        c[lz] = CONF_SDB_LOOSE
+    return d.astype(np.int16), c
+
+
 def route_values(d: np.ndarray, margin_ft: float = SAT_OPEN_MARGIN_FT) -> np.ndarray:
     """Estimate cm -> routing cell values (waterroute format, decision 0050): 0 not water, 255 no data, else the dm
     of (estimate - margin_ft) rounded down, at least 1 and at most ROUTE_CAP_FT. Safe side: at slider D a cell is
@@ -456,7 +493,7 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print, rule: In
         rd[~rule.missing(block_bounds(bx, by), rd.shape[0])] = grid.NODATA
         if not (rd != grid.NODATA).any():
             continue
-        c = np.where(rd != grid.NODATA, CONF_SDB, 0).astype(np.uint8)          # plane 1: satellite-derived
+        c = np.where(rd != grid.NODATA, np.where(c == CONF_SDB_LOOSE, CONF_SDB_LOOSE, CONF_SDB), 0).astype(np.uint8)
         v = route_values(rd).repeat(2, axis=0).repeat(2, axis=1)       # z13 resolution -> z14 cells
         c2 = c.repeat(2, axis=0).repeat(2, axis=1)
         st["blocks"] += 1
@@ -508,7 +545,9 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print, rule: In
                            f"no published sounding, contour or dredged area lies within 250 m (decision 0049), "
                            f"the displayed estimate less {SAT_OPEN_MARGIN_FT:g} ft in dm rounded down (decision 0050; flagged in "
                            f"the viewer under {SAT_FLAG_MARGIN_FT:g} ft below the keel), at most {ROUTE_CAP_FT} ft; "
-                           f"plane-1 code {CONF_SDB}"})
+                           f"plane-1 code {CONF_SDB}; outside the routable mask (decision 0051) the estimate less "
+                           f"{SAT_LOOSE_MARGIN_FT:g} ft, code {CONF_SDB_LOOSE}, always flagged; routing-only tiles "
+                           f"{', '.join(grid.ROUTE_ONLY)} (0051)"})
     tmp.replace(out)
     st.update(fine_tiles=sum(1 for k_ in blobs if k_[0] == zf), coarse_tiles=len(coarse), file_bytes=out.stat().st_size,
               sdb_km2=round(st["sdb_cells"] * (2 * np.pi * R / (256 << zf) * np.cos(np.radians(24.3))) ** 2 / 1e6, 0))

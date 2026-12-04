@@ -53,6 +53,10 @@ NODATA = -32768
 ZOC = {"pass": 4, "near": 5}
 Z0_DEFAULT_M = 0.40
 MIN_SCENES = 2                      # a pixel seen clear by one scene has no median behind it
+# Routing-only rasters (decision 0051, owner 2026-12-04): a tile that failed the display check but passed its routing
+# gate gives the router depths that are never drawn (sdb/depth-route/<code>.tif, 20 m, same bands; band 2 = 5). Owner:
+# "Yes, routing only" for the Bimini tile; 17RQL (Little Bahama Bank N) passes the gate too and waits for the owner.
+ROUTE_ONLY = ("17RPJ",)
 
 
 RANK = {"pass": 0, "near": 1, "fail": 2, "no-data": 3}
@@ -66,6 +70,12 @@ def workdir(res: int = 20) -> Path:
 
 def tile_path(code: str, res: int = 20) -> Path:
     return workdir(res) / f"{code}.tif"
+
+
+def route_only_path(code: str) -> Path:
+    p = paths.work(REGION, "sdb") / "depth-route"
+    p.mkdir(parents=True, exist_ok=True)
+    return p / f"{code}.tif"
 
 
 def use_hd(v10: str, v20: str | None) -> bool:
@@ -103,7 +113,7 @@ def unique_features(B, G, R, N) -> tuple[np.ndarray, np.ndarray]:
 
 
 def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, pooled: dict | None = None,
-                 res: int = 20) -> dict:
+                 res: int = 20, out_path: Path | None = None) -> dict:
     import geopandas as gpd
     import pyogrio
     import rasterio
@@ -155,12 +165,13 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, poole
         ok = route > 0
         route[ok] = np.minimum(route[ok], out[ok])
     prof.update(count=3, dtype="int16", nodata=NODATA, compress="deflate", predictor=2, sparse_ok=True)
-    tmp = tile_path(code, res).with_suffix(".tmp.tif")
+    dst = out_path or tile_path(code, res)
+    tmp = dst.with_suffix(".tmp.tif")
     with rasterio.open(tmp, "w", **prof) as o:
         o.write(out, 1)
         o.write(conf, 2)
         o.write(route, 3)
-    tmp.replace(tile_path(code, res))
+    tmp.replace(dst)
     w = out[wat]
     rw = route[wat]
     return {"code": code, "res_m": res, "water_km2": round(float(wat.sum()) * km2, 1),
@@ -193,6 +204,14 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int 
     for code, row in sorted(rep["tiles"].items()):
         if tiles and code not in tiles:
             continue
+        if (res == 20 and code in ROUTE_ONLY and row["verdict"] not in ZOC and row["model"] == "local"
+                and (row.get("route_gate") or {}).get("ok")):
+            with rasterio.open(refl.tile_path(code, res)) as ds:
+                bb = transform_bounds(ds.crs, 4326, *ds.bounds)
+            r = predict_tile(code, models[code], ZOC["near"], z0_at((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, st),
+                             True, guard, res, route_only_path(code))
+            log(f"  {code}: {row['verdict']}, routing only (0051): routing {r['routing_km2']:,.0f} km2, "
+                f"{r['seconds']:.0f}s")
         if row["verdict"] not in ZOC or (res != 20 and not use_hd(row["verdict"], v20.get(code))):
             tile_path(code, res).unlink(missing_ok=True)
             log(f"  {code}: {row['verdict']}" + (f" (20 m: {v20.get(code)})" if res != 20 else "") + ", no depth raster")

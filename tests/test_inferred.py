@@ -106,7 +106,8 @@ def test_depthconf_masks_satellite_candidates_near_a_sounding(monkeypatch):
     assert not m.all() and not m[118:138, 118:138].any()  # a tile is about 2.2 km: its central 170 m are within 250 m
     sv = np.full((256, 256), 60, np.uint8)
     import geopandas as gpd
-    wide = gpd.GeoDataFrame({"lo": [1], "hi": [55]}, geometry=[box(x0 - 50, y0 - 50, x1 + 50, y1 + 50)], crs=3857)
+    # a band charted from 3 ft (lo 10): 0049 holds; from 0 ft (lo 1) the band is no figure and 0051 lifts the rule
+    wide = gpd.GeoDataFrame({"lo": [10], "hi": [55]}, geometry=[box(x0 - 50, y0 - 50, x1 + 50, y1 + 50)], crs=3857)
     empty = gpd.GeoDataFrame(geometry=[], crs=3857)
     monkeypatch.setattr(W, "sounding_caps", lambda inp, b, c, n: np.full((n, n), 32767, np.int16))
     monkeypatch.setattr(W, "hazard_caps", lambda inp, b, tr, c, n: np.full((n, n), 32767, np.int16))
@@ -115,6 +116,9 @@ def test_depthconf_masks_satellite_candidates_near_a_sounding(monkeypatch):
     assert (cand[~m] == 0).all() and (cand[m] == 60).all() and (src[m] == D.CONF_SDB).all()
     _, _, cand0, _, _, _ = D.tile_inputs(x, y, wide, None, inp, sdb=lambda *_: sv, other=empty)
     assert (cand0 == 60).all()                            # no rule: unchanged behaviour
+    floor0 = wide.assign(lo=[1])
+    _, _, cand1, src1, _, _ = D.tile_inputs(x, y, floor0, None, inp, sdb=lambda *_: sv, other=empty, rule=rd)
+    assert (cand1 == 60).all() and (src1 == D.CONF_SDB).all()   # 0051: charted 0 ft is no figure
 
 
 def test_clamp_never_wraps_on_deep_bands():

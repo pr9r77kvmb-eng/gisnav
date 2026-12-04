@@ -415,3 +415,36 @@ def test_owner_warnings_are_never_lifted(tmp_path):
                           {"geometry": {"type": "Point", "coordinates": [-77.8, 24.7]},
                            "properties": {"kind": "channel"}}])
     assert len(w) == 1 and w.geometry.iloc[0].area > 0
+
+
+def test_loose_satellite_pixels_0051():
+    """0051: band 3 on, the estimate (code 7); band 3 off over water in a gated tile, the estimate less the extra 1 ft
+    (code 9, so 2 ft under the estimate once route_values takes its 1 ft); not water stays 0; an ungated tile gives
+    nothing outside band 3."""
+    from gisnav.sdb import grid as G, layers as L
+    N = G.NODATA
+    est = np.array([[300, 300, 0, N]], np.int16)
+    route = np.array([[250, N, 0, N]], np.int16)
+    d, c = L.route_pixels(est, route, loose=True)
+    assert d.tolist() == [[300, 269, 0, N]] and c.tolist() == [[7, 9, 7, 0]]       # 300 - 30.48, floored
+    v = L.route_values(d)
+    assert v[0, 1] == int(np.floor((300 - 2 * 30.48) / 10 + 1e-9))       # estimate less 2 ft, dm rounded down
+    d2, c2 = L.route_pixels(est, route, loose=False)
+    assert d2.tolist() == [[300, N, 0, N]] and c2.tolist() == [[7, 0, 7, 0]]
+    shallow = L.route_pixels(np.array([[20]], np.int16), np.array([[N]], np.int16), loose=True)[0]
+    assert shallow[0, 0] == 1                                              # never below 1 cm: water, not land
+
+
+def test_bad_band_floor_lifts_the_readings_rule_0051():
+    """0051: a satellite candidate stays where readings are missing, or where the cell's only figure is a wide band
+    charted from 0 ft (lo == 1); a band from 3 ft (lo 10) near a reading keeps the 0049 rule."""
+    s = np.array([[40, 40, 40, 40]], np.int16)
+    missing = np.array([[True, False, False, False]])
+    lo = np.array([[1, 1, 10, 0]], np.int16)
+    assert D.sat_candidates(s, missing, lo).tolist() == [[40, 40, 0, 0]]
+    # and the fill still respects the sounding cap and DRVAL2 (published figures win)
+    cur = np.array([[1, 1]], np.uint8)
+    zoc = np.zeros_like(cur)
+    out, oz, up = D.fill(cur, zoc, np.array([[1, 1]]), np.array([[18, 18]]), np.array([[40, 40]], np.int16),
+                         np.array([[9, 7]], np.uint8), np.array([[32767, 12]], np.int16))
+    assert out.tolist() == [[18, 12]] and oz.tolist() == [[9, 7]]

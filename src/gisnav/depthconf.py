@@ -25,7 +25,12 @@ confidence, and inside a charted band stays within that band's limits):
   2026-12-03, questions A and B defaults: the router uses inferred depths exactly where the switch shows them).
   A fill never lowers a value, never leaves the band, never passes a charted sounding or hazard, and never touches a
   cell outside a wide band: every published figure keeps its value (tests/test_depthconf.py).
-Plane 1 of a filled cell carries the source of its depth instead of the band's CATZOC: CONF_SDB (7) or CONF_OWNER (8).
+Decision 0051 (owner, 2026-12-04: "use inferred data when no other data is available close by or if the other data
+looks prohibitively bad"): a wide band whose shoal limit is charted 0 ft (routing value 1: "somewhere between 0 ft and
+DRVAL2", which closes every slider) counts as no figure, so the 250 m readings rule does not hold the satellite
+candidate back there; the 3 x 3 sounding cap, the hazard cap and DRVAL2 still do (published figures win).
+Plane 1 of a filled cell carries the source of its depth instead of the band's CATZOC: CONF_SDB (7), CONF_SDB_LOOSE (9,
+0051: the estimate less 2 ft outside the model's routable mask, always flagged) or CONF_OWNER (8).
 The viewer marks routes over 4-7 amber (C, D, U, satellite inside a band) and reads 8 as the owner's.
 
 Owner depths over satellite-only water (task owner-depth-over-satellite, decisions 0049 / 0050; owner 2026-12-03, east
@@ -60,9 +65,10 @@ OWNER_BUF_M = 15.0      # an owner channel line counts this far either side (tra
 # raster): the satellite routing mask (pixels outside the model's training range) leaves runs of 1-17 cells over
 # water the estimate reads 4-7 m deep near Long Cay; 24 cells is about 210 m.
 SPECK_RUN = 24
-CONF_SDB, CONF_OWNER = 7, 8
+CONF_SDB, CONF_OWNER, CONF_SDB_LOOSE = 7, 8, 9
 CONF_NAMES = {1: "A1", 2: "A2", 3: "B", 4: "C", 5: "D", 6: "U", CONF_SDB: "satellite inside a chart band",
-              CONF_OWNER: "owner"}
+              CONF_OWNER: "owner", CONF_SDB_LOOSE: "satellite estimate outside the routable mask (less 2 ft, flagged)"}
+BAD_FLOOR = 1           # 0051: a wide band whose shoal limit codes 1 (charted 0 ft) is no figure: readings rule off
 OBS = paths.REPO / "curated" / "bahamas-owner-observations.geojson"
 OUT = paths.REPO / "out" / "depth-confidence"
 FT = 0.3048
@@ -251,6 +257,12 @@ def owner_candidates(feats: list[dict] | None = None):
 
 # ---------------------------------------------------------------- one tile
 
+def sat_candidates(s: np.ndarray, missing: np.ndarray, lo: np.ndarray) -> np.ndarray:
+    """Satellite candidates (routing values, 0 none) kept where published readings are missing (0049) or where the
+    cell's only figure is a wide band charted from 0 ft (lo == BAD_FLOOR, decision 0051)."""
+    return np.where(missing | (lo == BAD_FLOOR), s, 0).astype(s.dtype)
+
+
 def tile_inputs(x: int, y: int, wide, owner, inp: dict, sdb=None, other=None, rule=None):
     """(lo, hi, cand, src, cap, excluded) arrays for z14 tile x, y (256 x 256), or None when no wide band touches it.
     wide: GeoDataFrame EPSG:3857 of the wide bands (lo, hi); owner: owner_candidates(); inp: waterroute.load_inputs;
@@ -285,9 +297,15 @@ def tile_inputs(x: int, y: int, wide, owner, inp: dict, sdb=None, other=None, ru
             s = np.zeros((n, n), np.int16)
             s[P:P + W.TILE, P:P + W.TILE] = np.where((sv != W.NODATA) & (sv > W.LAND), sv, 0)
             if rule is not None:
-                s[P:P + W.TILE, P:P + W.TILE][~rule.missing((x0, y0, x1, y1), W.TILE)] = 0
+                s[P:P + W.TILE, P:P + W.TILE] = sat_candidates(s[P:P + W.TILE, P:P + W.TILE],
+                                                               rule.missing((x0, y0, x1, y1), W.TILE),
+                                                               lo[P:P + W.TILE, P:P + W.TILE])
             m = s > 0
-            cand[m], src[m] = s[m], CONF_SDB
+            sc = np.zeros((n, n), np.uint8)
+            codes = sdb.code(x, y) if hasattr(sdb, "code") else None
+            sc[P:P + W.TILE, P:P + W.TILE] = CONF_SDB if codes is None else np.where(codes == CONF_SDB_LOOSE,
+                                                                                     CONF_SDB_LOOSE, CONF_SDB)
+            cand[m], src[m] = s[m], sc[m]
     if owner is not None and len(owner):
         ov = W._burn(owner, b, tr, (n, n), all_touched=False, ascending=False, value_col="v")
         if ov is not None:
@@ -426,18 +444,24 @@ class SdbRoute:
         self.mos = L.Mosaic()
         self.cache: dict = {}
 
-    def __call__(self, x: int, y: int):
+    def _block(self, x: int, y: int):
         L = self.L
         k = 14 - L.Z_BLOCK
         bx, by = x >> k, y >> k
         if (bx, by) not in self.cache:
             r = self.mos.read_route(bx, by)
-            self.cache[(bx, by)] = None if r is None else L.route_values(r[0]).repeat(2, axis=0).repeat(2, axis=1)
-        v = self.cache[(bx, by)]
-        if v is None:
-            return None
-        tx, ty = x - (bx << k), y - (by << k)
-        return v[ty * 256:(ty + 1) * 256, tx * 256:(tx + 1) * 256]
+            self.cache[(bx, by)] = None if r is None else tuple(a.repeat(2, axis=0).repeat(2, axis=1)
+                                                                for a in (L.route_values(r[0]), r[1]))
+        return self.cache[(bx, by)], x - (bx << k), y - (by << k)
+
+    def __call__(self, x: int, y: int):
+        v, tx, ty = self._block(x, y)
+        return None if v is None else v[0][ty * 256:(ty + 1) * 256, tx * 256:(tx + 1) * 256]
+
+    def code(self, x: int, y: int):
+        """Plane-1 codes of z14 tile x, y: CONF_SDB or CONF_SDB_LOOSE (decision 0051), 0 none."""
+        v, tx, ty = self._block(x, y)
+        return None if v is None else v[1][ty * 256:(ty + 1) * 256, tx * 256:(tx + 1) * 256]
 
 
 # ---------------------------------------------------------------- routing pass

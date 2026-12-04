@@ -32,10 +32,14 @@
 // 1.5 ft < d) is flagged: its fine cost carries + COST.f (a clearer path wins when one is close) and the leg returns
 // the flagged stretches (thin, thin_km) for the thin-margin warning on the drawn route. What may be routed does not
 // change.
+// Satellite estimates outside the model's routable mask (decision 0051, owner 2026-12-04): plane-1 code 9 cells hold
+// the estimate less 2.0 ft (gisnav.sdb.layers SAT_LOOSE_MARGIN_FT); every open code-9 cell is flagged, whatever the
+// slider.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
 // 0050: satellite cells (plane-1 code CONF_SDB) hold estimate - SAT_OPEN_FT; flagged while estimate - SAT_FLAG_FT < d
+export const CONF_SDB_LOOSE = 9;
 export const CONF_SDB = 7, SAT_OPEN_FT = 1.0, SAT_FLAG_FT = 1.5, FLAG_FT = SAT_FLAG_FT - SAT_OPEN_FT;
 export const flagMax = (dft) => (dft + FLAG_FT) * 3.048;     // an open code-7 cell with v < flagMax(d) is flagged
 const SQ2 = Math.SQRT2;
@@ -536,7 +540,12 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
   const chC = C ? (x, y) => 1 + C * chw(depth.ch(ZC, x, y), CRC) : () => 1;
   // thin margin on satellite depths (0050): open, code 7, estimate - 1.5 ft < d
   const fMax = flagMax(dft), FP = cm && opt.flag !== false ? (cm.f ?? 0) : 0;
-  const flagged = (x, y) => { const v = vF(x, y); return v !== NODATA && v >= nd && v < fMax && depth.zoc(x, y) === CONF_SDB; };
+  const flagged = (x, y) => {
+    const v = vF(x, y);
+    if (v === NODATA || v < nd) return false;
+    const z = depth.zoc(x, y);
+    return z === CONF_SDB_LOOSE || (z === CONF_SDB && v < fMax);
+  };
   const fF = FP ? (x, y) => (flagged(x, y) ? FP : 0) : () => 0;
   const model = (okv) => {
     if (!cm) return { costC: null, costF: null };

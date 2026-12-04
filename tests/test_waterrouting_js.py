@@ -177,6 +177,24 @@ def test_flag_constants_match_the_pipeline(page):
     assert f"SAT_OPEN_FT = {L.SAT_OPEN_MARGIN_FT}," in js and f"SAT_FLAG_FT = {L.SAT_FLAG_MARGIN_FT}," in js
     from gisnav import depthconf as D
     assert f"CONF_SDB = {D.CONF_SDB}" in js
+    assert f"CONF_SDB_LOOSE = {D.CONF_SDB_LOOSE}" in js and D.CONF_SDB_LOOSE == L.CONF_SDB_LOOSE
+
+
+def test_loose_satellite_cells_are_always_flagged(page):
+    """0051: a channel of code-9 cells (estimate less 2 ft) open at the slider is routed and flagged at every depth it
+    opens at, not only within 0.5 ft of the margin."""
+    d = np.zeros((W.TILE, W.TILE), dtype=np.uint8)
+    z = np.zeros_like(d)
+    d[100:161, 20:101] = 100
+    d[100:161, 160:241] = 100
+    z[d > 0] = 3
+    d[108:112, 101:160] = 40                       # 13 ft counted: open at 3 ft with a wide margin
+    z[108:112, 101:160] = 9
+    c = W.coarse_from_fine({(TX, TY): d}, TX >> 3, TY >> 3)
+    enc = lambda a, b: base64.b64encode(a.tobytes() + b.tobytes()).decode()
+    t = {f"14/{TX}/{TY}": enc(d, z), f"11/{TX >> 3}/{TY >> 3}": enc(c, np.zeros_like(c))}
+    r = _run(page, _ll(110, 50), _ll(110, 210), 3, tiles=t)
+    assert r["found"] and r["thin_km"] > 0 and r["shallow_km"] == 0
 
 
 def _coral_tiles():

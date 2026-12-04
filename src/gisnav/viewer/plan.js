@@ -114,7 +114,7 @@ async function waterLeg(a, b) {
       if (zc >= ZOC_LOW && zc <= ZOC_AMBER_MAX) {
         zoc.push([a0, b0]);
         zocM += routing.straight({ lon: a0[0], lat: a0[1] }, { lon: b0[0], lat: b0[1] }).dist_m;
-      } else if (zc === CONF_SDB) {
+      } else if (zc === CONF_SDB || zc === WR.CONF_SDB_LOOSE) {
         inf.push([a0, b0]);
         infM += routing.straight({ lon: a0[0], lat: a0[1] }, { lon: b0[0], lat: b0[1] }).dist_m;
       }
