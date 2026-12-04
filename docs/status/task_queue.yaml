@@ -871,3 +871,36 @@ tasks:
   last_result: 'session reported ...cases_unchanged`). Decide on Calabash (default: add a depth to `rt-calabash-cay`
     and rebuild from depthconf0117) and whether to re-baseline the three cases on the 0.1.17 numbers (default:
     yes, same limits); details are in `out/verify-0117/report.md`.'
+- id: rebaseline-bahamas-cases
+  title: Re-baseline the Bahamas route cases on the rebuilt 0.1.18 rasters (owner accepted the verify-0117
+    defaults)
+  type: task
+  brief:
+    goal: 'Owner, 2026-12-04: "Accept all defaults" (recorded in docs/decisions/0050, commit dcfe323).
+      Read out/verify-0117/report.md (section "Per-commit test set fails on the rebuilt rasters" and item
+      6). The job chain depthconf0118 .. bundle0118 rebuilt data/work/bahamas/waterroute/ with rt-calabash-cay
+      at 4 ft (owner lift). (1) tests/test_waterroute_channel_cases.py::test_owner_bahamas_cases_unchanged:
+      replace "before = main''s router at e847255 on depth-bottom.pmtiles" with stored numbers measured
+      now on the rebuilt rasters (km, red km, hard km per case at 4 ft), with the SAME tolerances as today;
+      state in the docstring when and from what they were measured. (2) Run tests/test_waterroute_bottom_cases.py::test_calabash_cay_routes_over_the_sand_flat
+      on the rebuilt raster: it must pass with its existing bounds (at most 2.64 km, no Coral/Algae polygon).
+      Do NOT loosen it; if it still fails, report the numbers and leave it failing. (3) Run the full fast
+      set (python -m pytest -q -m "not slow") and report. (4) Add a short note to out/verify-0117/report.md:
+      the 0.1.18 rebuild result for Calabash and the three cases, and a one-line release recommendation
+      for Bahamas 0.1.18.'
+    inputs: out/verify-0117/report.md; tests/test_waterroute_channel_cases.py; tests/test_waterroute_bottom_cases.py;
+      src/gisnav/channel_cases.py; docs/decisions/0050*
+    may_write: tests/test_waterroute_channel_cases.py, src/gisnav/channel_cases.py, out/verify-0117/report.md,
+      out/
+    must_not_read: packs/_dist
+  model: sonnet
+  effort: high
+  grade: screening
+  needs:
+  - job:bundle0118:bahamas
+  blocked_by_owner: []
+  status: pending
+  attempts: 0
+  acceptance: python -m pytest -q -m "not slow"
+  max_minutes: 90
+  max_budget_usd: 8
