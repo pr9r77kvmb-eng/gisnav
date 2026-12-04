@@ -268,9 +268,7 @@ def test_shell_list_covers_viewer_code():
 
 def store_pack_from_server(page, server_url):
     page.click("#open-storage")
-    page.fill("#st-server", server_url)
-    page.click("#st-list")
-    page.locator("#st-remote button").first.click()
+    page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", server_url)   # the Storage box is gone (owner)
     page.wait_for_function("document.querySelector('#st-log').innerText.includes('every file checked')",
                            timeout=30000)
     page.click("#close-storage")
@@ -553,9 +551,7 @@ def test_cross_origin_download_and_partial_update_keeps_old_version(browser, tmp
         # v0.0.2 with a broken file: the download fails verification for that file.
         _bump_fixture(pack_dir, "0.0.2", style_sha="0" * 64)
         page.click("#open-storage")
-        page.fill("#st-server", b.url)
-        page.click("#st-list")
-        page.locator("#st-remote button").first.click()
+        page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", b.url)
         page.wait_for_function("document.querySelector('#st-log').innerText.includes('the map keeps using v0.0.1')",
                                timeout=20000)
         page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"] [data-pending]', timeout=10000)

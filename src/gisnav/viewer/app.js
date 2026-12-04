@@ -166,7 +166,7 @@ async function start() {
     pick = state.packs.find((p) => p.id === want) || state.packs.find((p) => p.where === 'device') || state.packs[0];
   }
   if (!pick) {
-    showPackMessage(null, 'No packs on this device yet. Download one from a pack server or import its files.' +
+    showPackMessage(null, 'No packs on this device yet. Download one under Get packs online in Storage, or import its files.' +
       (IOS_TAB ? ' ' + TAB_NOTE : ''));
     return;
   }
@@ -733,7 +733,6 @@ async function renderQuota(request) {
 async function renderStorage() {
   const shell = (await caches.keys().catch(() => [])).filter((k) => k.startsWith('gisnav-shell-')).join(', ');
   $('st-version').textContent = `Viewer: ${shell || 'not stored offline yet'}. Packs and tracks are stored only on this device.`;
-  $('st-server').value = $('st-server').value || pref('server') || (state.serverHere ? location.origin : '');
   $('st-tabnote').hidden = !IOS_TAB;
   $('st-tabnote').textContent = TAB_NOTE;
   renderAppUpdateMsg();
@@ -874,31 +873,14 @@ async function downloadRelease(id, idx = null) {
   }
 }
 
-async function listRemote() {
-  const ul = $('st-remote');
-  ul.innerHTML = '<li class="small">Listing ...</li>';
-  try {
-    const { base, packs } = await packio.listServer($('st-server').value);
-    pref('server', base);
-    $('st-server').value = base;
-    const local = new Map((await store.listPacks()).map((p) => [p.id, p]));
-    ul.innerHTML = packs.length ? '' : '<li class="small">The server has no packs.</li>';
-    for (const p of packs) {
-      const li = document.createElement('li');
-      const have = local.get(p.id);
-      const note = !have ? '' : have.manifest_sha256 === p.manifest_sha256 && !(have.missing || []).length
-        ? ' · on this device, up to date' : ' · on this device, update available';
-      li.innerHTML = `<b>${esc(p.name)}</b> <span class="small">v${esc(p.pack_version)} · ${mb(p.total_bytes)}${note}</span>
-        <button type="button">${have ? 'Download changes' : 'Download'}</button>`;
-      li.querySelector('button').addEventListener('click', () => downloadPack(`${base}/packs/${encodeURIComponent(p.id)}`));
-      ul.appendChild(li);
-    }
-  } catch (e) {
-    ul.innerHTML = '';
-    log(`Cannot list ${$('st-server').value}: ${e.message}. Is the laptop server running, on the same network, ` +
-      'and is its certificate trusted on this device?');
-  }
+// Download a pack from a pack server's /packs index (the first pack listed). The Storage box for this is gone (owner,
+// 2026-12-04: "no longer relevant given hosting on GitHub"); the viewer tests still use it against their test server.
+async function downloadFromServer(url) {
+  const { base, packs } = await packio.listServer(url);
+  if (!packs.length) throw new Error('the server has no packs');
+  return downloadPack(`${base}/packs/${encodeURIComponent(packs[0].id)}`);
 }
+window.gisnav.downloadFromServer = downloadFromServer;
 
 async function finishInstall(res, verb) {
   const p = res.pack;
@@ -1169,7 +1151,6 @@ $('st-import').addEventListener('change', async (e) => {
     e.target.value = '';
   }
 });
-$('st-list').addEventListener('click', listRemote);
 $('st-app-check').addEventListener('click', () => checkAppUpdate(true));
 $('st-packs-update').addEventListener('click', () => updateAllPacks().catch((e) => { $('st-packs-msg').textContent = e.message; }));
 $('open-storage').addEventListener('click', openStorage);

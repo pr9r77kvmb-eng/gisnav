@@ -99,10 +99,9 @@ Without this step the profile is installed but Safari still warns, and the Pages
 3. Tap **Menu** > **Storage**. Check "Persisted": iOS may answer **no** at first; it may change to yes after the app
    has been used for a while. Tap **Ask again** after a pack is stored.
 4. Get a pack, one of:
-   - **From the laptop** (same Wi-Fi, server running as in B): in "Download from a pack server" type
-     `https://192.168.1.154:8443` (the address the server prints; on the iPhone hotspot it is `https://172.20.10.10:8443`)
-     > **List packs** > **Download** next to South Florida. Keep the app open and the screen on until the log says
-     "every file checked against the manifest". If it stops, tap Download again: it resumes.
+   - **Online** (GitHub release): under **Get packs online** tap **Download** next to the pack. Keep the app open and
+     the screen on until the log says "every file checked against the manifest". If it stops, tap Download again: it
+     resumes.
    - **From Files** (no laptop; a friend's copy or files from a release): put the pack's `.tar` files in Files,
      then **Import from Files** > select all the `.tar` files of the pack at once > Open. The log names any file
      still missing.
@@ -184,9 +183,9 @@ Headless result on the laptop (2026-11-29): tests/test_viewer.py::test_tracking_
 
 ## Troubleshooting
 
-- **List packs fails** from the Pages app: is the server running (B), on the same network? Open
-  `https://<laptop-ip>:8443/packs` in Safari: it should show JSON with no certificate warning (if it warns, redo E).
-  Unverified: iOS may ask once to allow local network access for Safari; allow it.
+- **The laptop server's own page** (`https://<laptop-ip>:8443`, B) lists its packs as "from server" in the Pack list;
+  if it does not load, is the server running, on the same network? `https://<laptop-ip>:8443/packs` should show JSON
+  with no certificate warning (if it warns, redo E).
 - Server log says `refused client`: the request came from a non-private address (for example a VPN). Turn the VPN off.
 - **"Pack ... is incomplete or unreadable"**: iOS removed some stored files, or an import missed a volume. Tap
   Download again (from the laptop) or Import files.

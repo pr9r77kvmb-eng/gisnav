@@ -162,8 +162,6 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #storage button, #glossary button, #packmsg button { font: inherit; color: inherit; background: transparent; min-height: 36px; padding: 0 10px;
   border: 1px solid var(--panel-border); border-radius: 5px; }
 #storage .row { flex-wrap: wrap; }
-#st-server { flex: 1; min-width: 0; min-height: 36px; font: inherit; color: inherit; background: transparent;
-  border: 1px solid var(--panel-border); border-radius: 5px; padding: 0 8px; }
 #st-bar { width: 100%; height: 14px; }
 #st-log div { padding: 2px 0; }
 #packmsg {
