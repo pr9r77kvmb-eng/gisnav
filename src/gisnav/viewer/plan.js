@@ -410,7 +410,7 @@ function renderModes() {
 
 function renderWater(t, n) {
   const $ = ctx.$;
-  const shoal = Number.isFinite(t.shoalest_ft) ? ` · shoalest ${t.shoalest_ft > 82 ? '> 82' : t.shoalest_ft} ft` : '';
+  const shoal = Number.isFinite(t.shoalest_ft) ? ` · shallowest ${t.shoalest_ft > 82 ? '> 82' : t.shoalest_ft} ft` : '';
   $('pl-stats').textContent = P.busy ? 'Routing ...'
     : n < 2 ? (n ? '1 point. Tap the next one.' : 'Tap the water to add the first point.')
       : `${fmtNm(t.dist_m)} · ${n} points${shoal}`;
