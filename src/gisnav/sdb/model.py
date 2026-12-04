@@ -296,3 +296,60 @@ def fit(log=print, res: int = 20) -> dict:
         + f"; routing in {sum(r['routing'] for r in report['tiles'].values())} tiles; monotone violations "
         + str(report["monotone_violations"]))
     return report
+
+
+# ---------------------------------------------------------------- decision 0050: the estimate as the routing depth
+
+EST_RANGE_M = (1.0, 3.0)        # 0050 item 3: estimate depths the false-open rate is measured on
+FT_M = 0.3048
+
+
+def estimate_false_open(res: int = 20, open_ft: float = 1.0, flag_ft: float = 1.5) -> dict:
+    """Per tile, on the held-out samples (heldout.csv.gz: leave-one-track-out for tile models, leave-one-tile-out for
+    the pooled one), the false-open rate of the displayed estimate (the median model) as the router uses it since
+    decision 0050: among samples whose estimate lies in EST_RANGE_M, the share whose true depth is more than open_ft
+    shoaler than the estimate (the open margin fails) and more than flag_ft shoaler (even the flag margin fails).
+    Also the 0032 gate's form on the estimate less open_ft (for each ROUTE_D_M threshold d, samples with estimate -
+    open_ft >= d, share truly under d - ROUTE_TOL_M; the largest), beside the gate's own routing-model value.
+    Held-out estimates are the tile's (or pool's) model alone: the shipped raster takes the shoaler of the tile and
+    the national pool and a 3 x 3 median despeckle, so these rates lean to the unsafe side."""
+    import pandas as pd
+    rep = json.loads(run_file("fit-report.json", res).read_text(encoding="utf-8"))["tiles"]
+    h = pd.read_csv(run_file("heldout.csv.gz", res), usecols=["tile", "track", "y", "pred"])
+    h = h[np.isfinite(h["pred"])]
+    lo, hi = EST_RANGE_M
+    a, b = open_ft * FT_M, flag_ft * FT_M
+    rows = {}
+    for code, g in h.groupby("tile"):
+        r = rep.get(code, {})
+        m = (g["pred"] >= lo) & (g["pred"] <= hi)
+        y, p = g["y"].to_numpy(), g["pred"].to_numpy()
+        gate = []
+        for d in ROUTE_D_M:
+            op = p - a >= d
+            if op.sum() >= 100:
+                gate.append(float(np.mean(y[op] < d - ROUTE_TOL_M)))
+        fo = r.get("route_gate", {}).get("false_open", {})
+        rows[code] = {"verdict": r.get("verdict"), "routing": bool(r.get("routing")), "model": r.get("model"),
+                      "n": int(m.sum()), "tracks": int(g.loc[m, "track"].nunique()),
+                      "false_open_1ft": round(float(np.mean(y[m] < p[m] - a)), 4) if m.sum() >= 100 else None,
+                      "false_open_1_5ft": round(float(np.mean(y[m] < p[m] - b)), 4) if m.sum() >= 100 else None,
+                      "gate_form_max": round(max(gate), 4) if gate else None,
+                      "routing_model_gate_max": max([v for v in fo.values() if v is not None], default=None)}
+    used = [r for r in rows.values() if r["routing"] and r["false_open_1ft"] is not None]
+    med = float(np.median([r["false_open_1ft"] for r in used])) if used else None
+    for r in rows.values():
+        r["far_worse"] = bool(med is not None and r["routing"] and r["false_open_1ft"] is not None
+                              and r["false_open_1ft"] >= max(2 * med, med + 0.05))
+    allm = h[(h["pred"] >= lo) & (h["pred"] <= hi) & h["tile"].isin([c for c, r in rows.items() if r["routing"]])]
+    out = {"res_m": res, "range_m": list(EST_RANGE_M), "open_ft": open_ft, "flag_ft": flag_ft,
+           "routing_tiles": len(used), "median_tile_false_open_1ft": med,
+           "all_routing_samples": {"n": int(len(allm)),
+                                   "false_open_1ft": round(float(np.mean(allm.y < allm.pred - a)), 4) if len(allm) else None,
+                                   "false_open_1_5ft": round(float(np.mean(allm.y < allm.pred - b)), 4) if len(allm) else None},
+           "tiles": rows}
+    o = paths.REPO / "out" / "sdb"
+    o.mkdir(parents=True, exist_ok=True)
+    (o / f"estimate-false-open-{res}m.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
+    return out
+

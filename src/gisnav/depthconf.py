@@ -5,6 +5,7 @@
     python -m gisnav.depthconf routing --region bahamas                 # data/work/<region>/waterroute/depth-filled.pmtiles
     python -m gisnav.depthconf cases [--raster R]                       # out/depth-confidence/cases.json (bench routes)
     python -m gisnav.depthconf screenshots [--raster R]                 # docs/screenshots/inferred-features/ (phone)
+    python -m gisnav.depthconf evaluate [--no-merge]                    # data/work/<region>/depthconf/*-0050-eval
 
 Why: the routing raster (waterroute.py) codes a depth area by its shoal limit DRVAL1, so ENC band US4FL2AL's
 DEPARE 0-5.4 m around Bimini reads 0 ft (value 1) everywhere, and the SDB merge (sdb.layers) only fills cells the
@@ -19,13 +20,24 @@ confidence, and inside a charted band stays within that band's limits):
   shoalest sounding in it and its 8 neighbours, hazard cap of the cell));
   candidates, best first: the owner's depth (curated/bahamas-owner-observations.geojson channels and coral-head
   areas with a minimum depth; caution channels and shifting shoals give none), then an accepted satellite-derived
-  routing depth (sdb rasters with verdict pass / near, their shoal-biased routing band) only where published
-  readings are missing (gisnav.inferred: no charted sounding, contour or dredged area within 1 km; owner direction
+  routing depth (sdb rasters with verdict pass / near: the displayed estimate less 1.0 ft, decision 0050) only
+  where published readings are missing (gisnav.inferred: no charted sounding, contour or dredged area within 1 km; owner direction
   2026-12-03, questions A and B defaults: the router uses inferred depths exactly where the switch shows them).
   A fill never lowers a value, never leaves the band, never passes a charted sounding or hazard, and never touches a
   cell outside a wide band: every published figure keeps its value (tests/test_depthconf.py).
 Plane 1 of a filled cell carries the source of its depth instead of the band's CATZOC: CONF_SDB (7) or CONF_OWNER (8).
 The viewer marks routes over 4-7 amber (C, D, U, satellite inside a band) and reads 8 as the owner's.
+
+Owner depths over satellite-only water (task owner-depth-over-satellite, decisions 0049 / 0050; owner 2026-12-03, east
+Andros: "There is a channel and navigable water for a motor boat draught 3-4 feet ... inside the reef line"): along an
+owner line with a depth (observation channels with depth_ft_min, owner-channel lines whose review depth_ft is set;
+owner_lines), inside its corridor (OWNER_BUF_M either side, cell centres), a cell whose depth is inferred only takes
+the owner's value where that is deeper (lift): inferred only = the ENC-only raster has no coverage there (255) and no
+published figure touches the cell (band 3+ depth area, dredged area, land or unsurveyed area, depth contour, a
+sounding in it or its 8 neighbours, a hazard cap). It never lowers a value and never touches land (0) or a published
+cell; a no-data (255) cell takes the owner value only where the run of no-data cells it lies in along the line is at
+most SPECK_RUN cells, both ends are water and the cell is not land in the pack's land mask (OSM land, which the
+satellite rasters leave as no data). Plane 1 becomes CONF_OWNER.
 """
 from __future__ import annotations
 
@@ -43,6 +55,11 @@ from . import paths
 WIDE_M = 3.0            # a band at least this wide ...
 WIDE_TOP_M = 3.0        # ... whose shoal limit is shallower than this (slider depths 1-10 ft fall inside it)
 OWNER_BUF_M = 15.0      # an owner channel line counts this far either side (traced to 0.2-3.4 m; width unknown)
+# owner lift: a run of no-data cells along an owner line at most this long (cells, about 8.7 m), water at both ends,
+# takes the owner value. Measured on east Andros (east-andros-inside-reef, 10 m samples of the 0050 evaluation
+# raster): the satellite routing mask (pixels outside the model's training range) leaves runs of 1-17 cells over
+# water the estimate reads 4-7 m deep near Long Cay; 24 cells is about 210 m.
+SPECK_RUN = 24
 CONF_SDB, CONF_OWNER = 7, 8
 CONF_NAMES = {1: "A1", 2: "A2", 3: "B", 4: "C", 5: "D", 6: "U", CONF_SDB: "satellite inside a chart band",
               CONF_OWNER: "owner"}
@@ -99,6 +116,45 @@ def owner_value(props: dict) -> int | None:
     return enc_ft(float(math.floor(float(d))))
 
 
+def lift(cur: np.ndarray, zoc: np.ndarray, enc: np.ndarray, corr: np.ndarray, published: np.ndarray,
+         speck_ok: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The owner lift on one tile. cur, zoc: routing value and plane-1 code; enc: the ENC-only raster's value (255 =
+    no chart coverage); corr: the owner value inside an owner corridor (0 outside); published: cells a published
+    figure touches; speck_ok: no-data cells whose run along the line is an isolated speck with water at both ends.
+    Returns (new cur, new zoc, changed mask)."""
+    from .waterroute import NODATA
+    c16 = cur.astype(np.int16)
+    inferred = (enc == NODATA) & ~published & (corr > 0)
+    up = inferred & (cur != NODATA) & (c16 >= 1) & (c16 < corr)
+    up |= inferred & (cur == NODATA) & speck_ok
+    out, oz = cur.copy(), zoc.copy()
+    out[up] = corr[up].astype(np.uint8)
+    oz[up] = CONF_OWNER
+    return out, oz, up
+
+
+def speck_mask(vals: np.ndarray, cand: np.ndarray, dirs: np.ndarray, run: int = SPECK_RUN) -> np.ndarray:
+    """Cells of cand (bool) whose no-data run along the unit direction dirs[..., (dcol, drow)] is at most run cells,
+    with a water cell (1-251) at both ends; vals: the routing values around (255 no data, 0 land)."""
+    from .waterroute import DEEP, NODATA
+    ok = np.zeros(cand.shape, bool)
+    h, w = vals.shape
+    for r, c in zip(*np.nonzero(cand)):
+        dc, dr = dirs[r, c]
+        ends = []
+        for sgn in (1, -1):
+            for k in range(1, run + 1):
+                rr, cc = int(round(r + sgn * k * dr)), int(round(c + sgn * k * dc))
+                if not (0 <= rr < h and 0 <= cc < w):
+                    break
+                v = int(vals[rr, cc])
+                if v != NODATA:
+                    ends.append((k, 1 <= v <= DEEP))
+                    break
+        ok[r, c] = len(ends) == 2 and ends[0][1] and ends[1][1] and ends[0][0] + ends[1][0] - 1 <= run
+    return ok
+
+
 # ---------------------------------------------------------------- inputs
 
 def wide_bands(full_gpkg: Path, bbox=None):
@@ -123,21 +179,66 @@ def load_observations(path: Path = OBS) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))["features"]
 
 
-def owner_candidates(feats: list[dict] | None = None):
-    """GeoDataFrame EPSG:3857 (v, geometry) of the owner's depth candidates: observation channels buffered
-    OWNER_BUF_M, coral-head polygons; and the owner-channel lines of the Channels file that carry a depth."""
-    import geopandas as gpd
+def _owner_rows(feats: list[dict] | None = None, owner: dict | None = None) -> list[dict]:
+    """(v, id, geometry EPSG:4326) of every owner feature with a depth candidate (owner_value): the observations and
+    the owner-channel lines of the Channels file (owner: that file's content, default channel_review.load_owner())."""
     import shapely
     feats = load_observations() if feats is None else feats
+    if owner is None:
+        from . import channel_review as CR
+        owner = CR.load_owner()
     rows = []
-    from . import channel_review as CR
-    for f in list(feats) + [x for x in CR.load_owner()["features"] if x["properties"].get("kind") == "owner-channel"]:
+    for f in list(feats) + [x for x in owner["features"] if x["properties"].get("kind") == "owner-channel"]:
         g, p = f.get("geometry"), f["properties"]
         v = owner_value(p)
         if not g or v is None:
             continue
-        geom = shapely.geometry.shape(g)
-        rows.append({"v": v, "id": p.get("id"), "geometry": geom})
+        rows.append({"v": v, "id": p.get("id"), "geometry": shapely.geometry.shape(g)})
+    return rows
+
+
+def owner_lines(feats: list[dict] | None = None, owner: dict | None = None):
+    """GeoDataFrame EPSG:3857 (v, id, line, geometry = corridor OWNER_BUF_M ground metres either side) of the owner
+    lines with a depth, for the lift over satellite-only water."""
+    import geopandas as gpd
+    rows = [r for r in _owner_rows(feats, owner) if r["geometry"].geom_type in ("LineString", "MultiLineString")]
+    if not rows:
+        return gpd.GeoDataFrame({"v": [], "id": [], "line": []}, geometry=[], crs=3857)
+    d = gpd.GeoDataFrame(rows, crs=4326)
+    lat = d.geometry.representative_point().y.to_numpy()
+    d = d.to_crs(3857)
+    d["line"] = d.geometry.values
+    d["geometry"] = [q.buffer(OWNER_BUF_M / np.cos(np.radians(la))) for q, la in zip(d["line"].values, lat)]
+    return d.reset_index(drop=True)
+
+
+WARN_KINDS = ("shoal", "drying-flats", "caution-channel", "coral-heads")   # the owner's own warnings
+
+
+def owner_warnings(feats: list[dict] | None = None):
+    """GeoDataFrame EPSG:3857 of the owner's warning observations (WARN_KINDS: polygons as drawn, lines and points
+    buffered OWNER_BUF_M): the owner lift treats them as published, so an owner channel depth never raises a shoal,
+    drying flat, caution channel or coral-head patch the owner flagged."""
+    import geopandas as gpd
+    import shapely
+    feats = load_observations() if feats is None else feats
+    gs = [shapely.geometry.shape(f["geometry"]) for f in feats
+          if f.get("geometry") and f["properties"].get("kind") in WARN_KINDS]
+    if not gs:
+        return gpd.GeoDataFrame(geometry=[], crs=3857)
+    d = gpd.GeoDataFrame(geometry=gs, crs=4326)
+    lat = d.geometry.representative_point().y.to_numpy()
+    d = d.to_crs(3857)
+    d["geometry"] = [q if q.geom_type in ("Polygon", "MultiPolygon") else q.buffer(OWNER_BUF_M / np.cos(np.radians(la)))
+                     for q, la in zip(d.geometry.values, lat)]
+    return d.reset_index(drop=True)
+
+
+def owner_candidates(feats: list[dict] | None = None):
+    """GeoDataFrame EPSG:3857 (v, geometry) of the owner's depth candidates: observation channels buffered
+    OWNER_BUF_M, coral-head polygons; and the owner-channel lines of the Channels file that carry a depth."""
+    import geopandas as gpd
+    rows = _owner_rows(feats)
     if not rows:
         return gpd.GeoDataFrame({"v": [], "id": []}, geometry=[], crs=3857)
     d = gpd.GeoDataFrame(rows, crs=4326).to_crs(3857)
@@ -205,6 +306,107 @@ def tile_inputs(x: int, y: int, wide, owner, inp: dict, sdb=None, other=None, ru
     return lo[s_, s_], hi[s_, s_], cand[s_, s_], src[s_, s_], cap[s_, s_], dredged[s_, s_]
 
 
+def _padded(get, x: int, y: int, P: int) -> np.ndarray:
+    """Plane 0 of z14 tile x, y with P cells of its neighbours around it; get(x, y) -> 256 x 256 or None (all 255)."""
+    from .waterroute import NODATA, TILE
+    big = np.full((3 * TILE, 3 * TILE), NODATA, np.uint8)
+    for j in (-1, 0, 1):
+        for i in (-1, 0, 1):
+            t = get(x + i, y + j)
+            if t is not None:
+                big[(j + 1) * TILE:(j + 2) * TILE, (i + 1) * TILE:(i + 2) * TILE] = t
+    return big[TILE - P:2 * TILE + P, TILE - P:2 * TILE + P].copy()
+
+
+def _line_dirs(lines, b, c: float, cells: np.ndarray) -> np.ndarray:
+    """Unit direction (dcol, drow) of the nearest owner line at each cell of `cells` (bool, grid of bounds b, cell c)."""
+    import shapely
+    dirs = np.zeros(cells.shape + (2,), np.float64)
+    rows, cols = np.nonzero(cells)
+    if not len(rows):
+        return dirs
+    pts = shapely.points(b[0] + (cols + 0.5) * c, b[3] - (rows + 0.5) * c)
+    geoms = lines["line"].values
+    near = shapely.STRtree(geoms).query_nearest(pts, all_matches=False)
+    for k, gi in zip(near[0], near[1]):
+        ln = geoms[gi]
+        d = ln.project(pts[k])
+        p1, p2 = ln.interpolate(max(d - 5.0, 0.0)), ln.interpolate(min(d + 5.0, ln.length))
+        vx, vy = p2.x - p1.x, p2.y - p1.y
+        nrm = math.hypot(vx, vy)
+        if nrm > 0:
+            dirs[rows[k], cols[k]] = (vx / nrm, -vy / nrm)
+    return dirs
+
+
+def owner_tile(x: int, y: int, lines, inp: dict, vals_get, enc_get):
+    """(corr, published, speck_ok, enc) arrays for z14 tile x, y (256 x 256), or None when no owner corridor holds a
+    cell centre there. lines: owner_lines(); inp: waterroute.load_inputs (plus "depcnt", depth contours, EPSG:3857);
+    vals_get / enc_get: (x, y) -> plane 0 of that tile of the raster being filled / of the ENC-only raster, None when
+    absent (all 255). Where corridors overlap the shoaler owner value wins."""
+    from rasterio.transform import from_bounds
+    from scipy.ndimage import minimum_filter
+    from . import waterroute as W
+    P = SPECK_RUN + 1
+    x0, y0, x1, y1 = W.tile_bounds_m(W.Z_FINE, x, y)
+    c = (x1 - x0) / W.TILE
+    b = (x0 - P * c, y0 - P * c, x1 + P * c, y1 + P * c)
+    n = W.TILE + 2 * P
+    tr = from_bounds(*b, n, n)
+    corr = W._burn(lines, b, tr, (n, n), all_touched=False, ascending=False, value_col="v")
+    s_ = slice(P, P + W.TILE)
+    if corr is None or not (corr[s_, s_] > 0).any():
+        return None
+    corr = np.where(corr > 0, corr, 0).astype(np.int16)
+    pub = np.zeros((n, n), bool)
+    for key in ("areas", "drgare", "land", "depcnt", "osm_land", "owner_warn"):
+        g = inp.get(key)
+        if g is not None and len(g):
+            m = W._burn(g, b, tr, (n, n), value_col=None, all_touched=True)
+            if m is not None:
+                pub |= m > 0
+    pub |= minimum_filter(W.sounding_caps(inp, b, c, n), size=3, mode="nearest") < 32767
+    pub |= W.hazard_caps(inp, b, tr, c, n) < 32767
+    vals, enc = _padded(vals_get, x, y, P), _padded(enc_get, x, y, P)
+    cand = np.zeros((n, n), bool)
+    cand[s_, s_] = ((vals == W.NODATA) & (enc == W.NODATA) & ~pub & (corr > 0))[s_, s_]
+    speck = speck_mask(vals, cand, _line_dirs(lines, b, c, cand)) if cand.any() else cand
+    return corr[s_, s_], pub[s_, s_], speck[s_, s_], enc[s_, s_]
+
+
+def load_contours(full_gpkg: Path, bbox):
+    """DEPCNT (band 3 and finer) in EPSG:3857, for the owner lift's published mask."""
+    import geopandas as gpd
+    import pyogrio
+    from .waterroute import MIN_BAND
+    if "depcnt" not in set(pyogrio.list_layers(full_gpkg)[:, 0]):
+        return gpd.GeoDataFrame(geometry=[], crs=3857)
+    pad = 0.01
+    g = pyogrio.read_dataframe(full_gpkg, layer="depcnt", columns=["band"],
+                               bbox=(bbox[0] - pad, bbox[1] - pad, bbox[2] + pad, bbox[3] + pad))
+    g = g[g.geometry.notna() & ~g.geometry.is_empty & (g["band"].fillna(0) >= MIN_BAND)]
+    out = g[["geometry"]].to_crs(3857).reset_index(drop=True)
+    out.sindex
+    return out
+
+
+def load_mask_land(region_id: str, bbox):
+    """The pack's land mask (mask GeoPackage layer "land", OSM land) in EPSG:3857, or None when the region has none:
+    the satellite rasters leave it as no data, so the lift's speck rule must never read it as a gap in the water."""
+    import geopandas as gpd
+    import pyogrio
+    try:
+        f = paths.mask_gpkg(region_id)
+    except Exception:                                          # a region without a mask
+        return None
+    if not f.exists() or "land" not in set(pyogrio.list_layers(f)[:, 0]):
+        return None
+    g = pyogrio.read_dataframe(f, layer="land", bbox=tuple(bbox))
+    g = gpd.GeoDataFrame(geometry=g.geometry.values, crs=g.crs or 4326).to_crs(3857).reset_index(drop=True)
+    g.sindex
+    return g
+
+
 def _unpack(blob: bytes) -> tuple[np.ndarray, np.ndarray, bytes]:
     raw = gzip.decompress(blob)
     return (np.frombuffer(raw[:65536], np.uint8).reshape(256, 256).copy(),
@@ -214,7 +416,9 @@ def _unpack(blob: bytes) -> tuple[np.ndarray, np.ndarray, bytes]:
 # ---------------------------------------------------------------- satellite candidates
 
 class SdbRoute:
-    """Accepted satellite routing depths on the z14 grid, per z14 tile (from sdb.layers.Mosaic, z9 blocks cached)."""
+    """Accepted satellite routing depths on the z14 grid, per z14 tile (from sdb.layers.Mosaic, z9 blocks cached):
+    the displayed estimate less sdb.layers.SAT_OPEN_MARGIN_FT where it is routable (decision 0050; no 3 x 3 minimum),
+    the same values the uncovered-cell merge writes."""
 
     def __init__(self):
         from .sdb import layers as L
@@ -223,20 +427,12 @@ class SdbRoute:
         self.cache: dict = {}
 
     def __call__(self, x: int, y: int):
-        from .sdb import grid
         L = self.L
         k = 14 - L.Z_BLOCK
         bx, by = x >> k, y >> k
         if (bx, by) not in self.cache:
             r = self.mos.read_route(bx, by)
-            if r is None:
-                self.cache[(bx, by)] = None
-            else:
-                from scipy.ndimage import minimum_filter
-                rd = r[0]
-                low = minimum_filter(np.where(rd == grid.NODATA, 32767, rd).astype(np.int16), size=3, mode="nearest")
-                rd = np.where(rd == grid.NODATA, grid.NODATA, low).astype(np.int16)
-                self.cache[(bx, by)] = L.route_values(rd).repeat(2, axis=0).repeat(2, axis=1)
+            self.cache[(bx, by)] = None if r is None else L.route_values(r[0]).repeat(2, axis=0).repeat(2, axis=1)
         v = self.cache[(bx, by)]
         if v is None:
             return None
@@ -246,19 +442,25 @@ class SdbRoute:
 
 # ---------------------------------------------------------------- routing pass
 
-def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | None = None) -> dict:
-    """data/work/<region>/waterroute/depth-filled.pmtiles: waterroute.depth_source(filled=False) with the fill rule
-    applied in every z14 tile a wide band touches; z11 tiles above a changed tile are derived again."""
+def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | None = None, src: Path | None = None,
+                  enc: Path | None = None, lines=None, full: Path | None = None, bbox=None, warn=None) -> dict:
+    """data/work/<region>/waterroute/depth-filled.pmtiles: waterroute.depth_source(filled=False) (or src) with the
+    fill rule applied in every z14 tile a wide band touches, then the owner lift (owner_tile, lift) along every owner
+    line with a depth, against the ENC-only raster enc (default waterroute.work_files()[0]; the lift is skipped
+    without it) and outside the owner's warnings (warn, default owner_warnings() in the Bahamas); z11 tiles above a
+    changed tile are derived again."""
     from pmtiles.reader import MmapSource, Reader, all_tiles
     from pmtiles.tile import zxy_to_tileid
     from pmtiles.writer import Writer
     from . import waterroute as W
     from .regions import get
     t0 = time.time()
-    src, _ = W.depth_source(region_id, filled=False)
+    if src is None:
+        src, _ = W.depth_source(region_id, filled=False)
     out = out or src.with_name(W.FILLED)
-    bbox = get(region_id).box.bbox
-    full = paths.work(region_id, "marine") / "marine-full.gpkg"
+    enc = enc or W.work_files(region_id)[0]
+    bbox = get(region_id).box.bbox if bbox is None else bbox
+    full = full or paths.work(region_id, "marine") / "marine-full.gpkg"
     wb = wide_bands(full, bbox)
     wide = wb[wb["wide"]].to_crs(3857).reset_index(drop=True)
     wide.sindex
@@ -299,6 +501,50 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
         tiles[(z, x, y)] = gzip.compress(nd.tobytes() + nz.tobytes() + rest, compresslevel=9, mtime=0)
         changed.add((x, y))
         st["tiles_changed"] += 1
+    # owner depths over satellite-only water (owner_tile, lift)
+    lines = (owner_lines() if region_id == "bahamas" else None) if lines is None else lines
+    st.update(lift_tiles=0, cells_lift=0, cells_lift_speck=0, km2_lift=0.0)
+    if lines is not None and len(lines) and enc.exists():
+        inp["depcnt"] = load_contours(full, bbox)
+        inp["osm_land"] = load_mask_land(region_id, bbox)
+        inp["owner_warn"] = (owner_warnings() if region_id == "bahamas" else None) if warn is None else warn
+        er = W.Raster(enc)
+        base = dict(tiles)                       # specks are judged on the values before the lift
+
+        def vget(tx, ty):
+            bl = base.get((W.Z_FINE, tx, ty))
+            return None if bl is None else _unpack(bl)[0]
+
+        def eget(tx, ty):
+            t = er.tile(W.Z_FINE, tx, ty)
+            return None if t is None else t[0]
+        keys = set()
+        for g in lines.to_crs(4326).geometry.values:
+            keys |= set(W.tiles_for_bbox(W.Z_FINE, g.bounds))
+        for x, y in sorted(keys):
+            k3 = (W.Z_FINE, x, y)
+            if k3 not in tiles:
+                continue
+            oi = owner_tile(x, y, lines, inp, vget, eget)
+            if oi is None:
+                continue
+            corr, pub, speck, encv = oi
+            dep, zoc, rest = _unpack(tiles[k3])
+            nd, nz, up = lift(dep, zoc, encv, corr, pub, speck)
+            if not up.any():
+                continue
+            lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + 0.5) / 2 ** W.Z_FINE))))
+            cell_km2 = (W.WORLD / 2 ** W.Z_FINE / W.TILE * math.cos(math.radians(lat))) ** 2 / 1e6
+            st["lift_tiles"] += 1
+            st["cells_lift"] += int(up.sum())
+            st["cells_lift_speck"] += int((up & (dep == W.NODATA)).sum())
+            st["km2_lift"] += int(up.sum()) * cell_km2
+            tiles[k3] = gzip.compress(nd.tobytes() + nz.tobytes() + rest, compresslevel=9, mtime=0)
+            changed.add((x, y))
+        er.close()
+        st["km2_lift"] = round(st["km2_lift"], 3)
+    elif lines is not None and len(lines):
+        log(f"  owner lift skipped: no ENC-only raster {enc}")
     f = 2 ** (W.Z_FINE - W.Z_COARSE)
     for cx, cy in {(x // f, y // f) for x, y in changed}:
         fine = {}
@@ -325,6 +571,65 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
     out.with_name("depth-filled-report.json").write_text(json.dumps(st, indent=1), encoding="utf-8", newline="\n")
     log(f"  depth fill: {json.dumps(st)}")
     return st
+
+
+# ---------------------------------------------------------------- evaluation chain (decision 0050, owner lift)
+
+EVAL = "depthconf"        # data/work/<region>/depthconf/: evaluation rasters, never shipped
+
+
+def graft_planes(depth: Path, planes: Path, out: Path) -> dict:
+    """out = depth's planes 0-1 with planes 2 and up (0044 hard bottom, 0047 channels) of the same tile of `planes`:
+    those planes do not depend on the depth values, so an evaluation raster routes like the shipping chain would."""
+    from pmtiles.reader import MmapSource, Reader, all_tiles
+    from pmtiles.tile import zxy_to_tileid
+    from pmtiles.writer import Writer
+    with depth.open("rb") as fh:
+        rd = Reader(MmapSource(fh))
+        header, meta = rd.header(), dict(rd.metadata())
+        tiles = {k: bytes(v) for k, v in all_tiles(MmapSource(fh))}
+    with planes.open("rb") as fh:
+        pm = dict(Reader(MmapSource(fh)).metadata())
+        extra = {k: bytes(v) for k, v in all_tiles(MmapSource(fh)) if k in tiles}
+    n = 2 * 65536
+    k_ = 0
+    for key, bl in extra.items():
+        e = gzip.decompress(bl)
+        if len(e) > n:
+            tiles[key] = gzip.compress(gzip.decompress(tiles[key])[:n] + e[n:], compresslevel=6, mtime=0)
+            k_ += 1
+    for m in ("bottom", "channels"):
+        if m in pm:
+            meta[m] = pm[m]
+    tmp = out.with_suffix(".tmp")
+    with tmp.open("wb") as fh:
+        w = Writer(fh)
+        for (z, x, y), data in sorted(tiles.items(), key=lambda kv: zxy_to_tileid(*kv[0])):
+            w.write_tile(zxy_to_tileid(z, x, y), data)
+        w.finalize(header, meta)
+    tmp.replace(out)
+    return {"tiles": len(tiles), "grafted": k_}
+
+
+def evaluate(region_id: str = "bahamas", log=print, merge: bool = True) -> dict:
+    """The 0050 merge (estimate less 1 ft) and this module's fill and owner lift on the region's data, written under
+    data/work/<region>/depthconf/ (depth-merged-0050-eval, depth-filled-0050-eval, depth-channels-0050-eval with the
+    shipping raster's hard-bottom and channel planes). Nothing that ships is touched."""
+    from . import waterroute as W
+    from .channels import ROUTING_RASTER
+    d = paths.work(region_id, EVAL)
+    enc = W.work_files(region_id)[0]
+    merged, filled, chan = (d / f"depth-{k}-0050-eval.pmtiles" for k in ("merged", "filled", "channels"))
+    rep = {}
+    if merge or not merged.exists():
+        from .sdb import layers as L
+        mos = L.Mosaic()
+        rep["merge"] = L.merge_routing(mos, mos.blocks(L.BASE, every=True), enc, merged, log)
+    rep["fill"] = routing_build(region_id, log, out=filled, src=merged, enc=enc)
+    rep["graft"] = graft_planes(filled, enc.with_name(ROUTING_RASTER), chan)
+    (d / "eval-0050-report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8", newline="\n")
+    log(f"  eval: {json.dumps(rep)[:800]}")
+    return rep
 
 
 # ---------------------------------------------------------------- measurement
@@ -424,6 +729,7 @@ def route_cases(region_id: str, wide4326, raster: Path | None = None, log=print)
                 wk += ln.intersection(u).length * k / 1000
         out[name] = {"raster": ras.name, "found": all(r["found"] for r in res),
                      "km": round(sum(r["km"] for r in res), 2), "shallow_km": round(sum(r["shallow_km"] for r in res), 2),
+                     "thin_km": round(sum(r.get("thin_km") or 0 for r in res), 2),
                      "wide_band_km": round(wk, 2)}
         log(f"  {name}: {out[name]}")
     return out
@@ -680,7 +986,8 @@ def screenshots(raster: Path | None = None, places=None, modes=None, out: Path =
 def main(argv=None) -> int:
     import argparse
     ap = argparse.ArgumentParser(prog="python -m gisnav.depthconf")
-    ap.add_argument("cmd", choices=["measure", "owner-check", "routing", "cases", "screenshots"])
+    ap.add_argument("cmd", choices=["measure", "owner-check", "routing", "cases", "screenshots", "evaluate"])
+    ap.add_argument("--no-merge", action="store_true")
     ap.add_argument("--places", nargs="*")
     ap.add_argument("--modes", nargs="*", choices=["off", "on"])
     ap.add_argument("--region", default="bahamas")
@@ -694,6 +1001,8 @@ def main(argv=None) -> int:
         owner_check()
     elif a.cmd == "routing":
         routing_build(a.region, use_sdb=not a.no_sdb)
+    elif a.cmd == "evaluate":
+        evaluate(a.region, merge=not a.no_merge)
     elif a.cmd == "screenshots":
         screenshots(a.raster, a.places, a.modes)
     elif a.cmd == "cases":

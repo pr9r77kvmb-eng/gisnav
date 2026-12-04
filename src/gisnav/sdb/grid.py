@@ -9,6 +9,8 @@ Band 2  confidence code on water pixels: the CATZOC-style code the routing raste
 Band 3  routing depth in cm below MLLW from the quantile model (model.Q_ROUTE: a depth the water exceeds about 9
         times in 10), same coding; -32768 where the tile failed the routing gate, where the pixel's features lie
         outside the range the model was trained on, or where it has fewer than MIN_SCENES scenes. 0 = not water.
+        Since decision 0050 the router reads band 1 (the estimate the map shows, less a margin: sdb.layers) and
+        band 3 serves only as the routable mask (its -32768 pixels stay unrouted).
 A tile whose verdict is fail or no-data is not written.
 
 Datum: the model predicts depth below the mean sea surface (ICESat-2 sea surface, EGM2008). MLLW = that minus Z0,

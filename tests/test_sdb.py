@@ -76,18 +76,32 @@ def test_reflectance_median_clear_scenes_then_fallback():
     assert out[:, 0, 2].tolist() == [0] * 4 and n[0, 2] == 0    # no data
 
 
-def test_route_values_match_the_chart_coding():
-    d = np.array([grid.NODATA, 0, 10, 30, 31, 100, 305, 1500], np.int16)   # cm
+def test_route_values_are_the_estimate_less_the_open_margin():
+    """Decision 0050: routing value = dm of (estimate - SAT_OPEN_MARGIN_FT) rounded down; a cell opens at slider D only
+    if estimate - 1.0 ft >= D, and opens once the estimate clears that by 1 dm (the safe-side rounding)."""
+    assert layers.SAT_OPEN_MARGIN_FT == 1.0 and layers.SAT_FLAG_MARGIN_FT == 1.5
+    d = np.array([grid.NODATA, 0, 10, 31, 100, 1500], np.int16)   # cm
     v = layers.route_values(d)
     assert v[0] == 255 and v[1] == 0                         # no data, not water (blocked)
-    assert v[2] == 1 and v[3] == 1                           # under 1 ft: water that never passes, as charted 0 ft
-    assert v[4] == waterroute.enc_ft(1.0)                    # 31 cm = 1.02 ft -> 1 ft
-    assert v[5] == waterroute.enc_ft(3.0)                    # 100 cm = 3.28 ft -> 3 ft (rounded down)
-    assert v[6] == waterroute.enc_ft(10.0)
-    assert v[7] == waterroute.enc_ft(float(layers.ROUTE_CAP_FT))
-    for ft in range(1, layers.ROUTE_CAP_FT + 1):             # a slider value opens exactly the cells that deep
-        assert layers.route_values(np.array([int(ft * 30.48) + 1], np.int16))[0] >= waterroute.need(ft)
-        assert layers.route_values(np.array([int(ft * 30.48) - 1], np.int16))[0] < waterroute.need(ft)
+    assert v[2] == 1 and v[3] == 1                           # under the margin: water that never passes
+    assert v[4] == 6                                         # 100 cm = 3.28 ft, less 1 ft = 2.28 ft = 6.95 dm -> 6
+    assert v[5] == waterroute.enc_ft(float(layers.ROUTE_CAP_FT))
+    est = np.arange(1, grid.CAP_CM + 1, dtype=np.int16)
+    rv = layers.route_values(est).astype(int)
+    for ft in range(1, 17):                                  # every slider value
+        op = rv >= waterroute.need(ft)
+        assert (est[op] / 30.48 - layers.SAT_OPEN_MARGIN_FT >= ft - 1e-9).all()          # never opens too deep
+        assert op[est >= (ft + layers.SAT_OPEN_MARGIN_FT) * 30.48 + 10].all()             # opens 1 dm past it
+    # no whole-feet rounding: one more cm can open a cell the old coding held a whole foot down
+    assert layers.route_values(np.array([int((4 + 1) * 30.48) + 10], np.int16))[0] >= waterroute.need(4)
+
+
+def test_routing_reads_the_estimate_where_band_3_is_routable():
+    """Decision 0050: the estimate (band 1) is routed only where band 3 (the 10th-percentile model) has a value:
+    outside the training range, one scene and failed-gate tiles stay unrouted."""
+    est = np.array([300, 300, 0, grid.NODATA], np.int16)
+    q = np.array([200, grid.NODATA, 0, grid.NODATA], np.int16)
+    assert layers.routable(est, q).tolist() == [300, grid.NODATA, 0, grid.NODATA]
 
 
 def test_spots_take_the_shoalest_pixel_and_coarse_lattices_win():

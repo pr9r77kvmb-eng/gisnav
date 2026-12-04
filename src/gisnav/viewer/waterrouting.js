@@ -22,9 +22,22 @@
 // of a channel cell but not in one costs (1 + C) x its 0039 / 0044 cost, fading to x 1 at 2 CR cells; the coarse
 // level does the same by its blocks' distance to a block holding a channel cell. Every cost stays >= 1, so the
 // heuristic is unchanged; channel cells are never opened or closed by it. A pack without the plane routes as before.
+// Inside a channel cell (fine plane 0; coarse: a block holding one) the 0044 hard-bottom term is off (task
+// owner-depth-over-satellite, decision 0050 amendment): every channel cell (charted, NCF, OSM, AIS track or owner line) is where boats go, and the
+// coral atlas under it (east Andros: 5.8 km of the owner's 18 km line inside the reef) sent routes outside the reef.
+// Coral and rock beside the channel still cost. opt.channels === false turns both off.
+// Satellite depths (decision 0050, owner 2026-12-03: "The router should flag starting at 1.5ft from sat estimates and
+// route up to 1ft tolerance"): a plane-1 code-7 cell holds the displayed estimate less 1.0 ft (gisnav.sdb.layers
+// SAT_OPEN_MARGIN_FT), so it opens as any cell does; an open code-7 cell with v < (d + FLAG_FT) x 3.048 (estimate -
+// 1.5 ft < d) is flagged: its fine cost carries + COST.f (a clearer path wins when one is close) and the leg returns
+// the flagged stretches (thin, thin_km) for the thin-margin warning on the drawn route. What may be routed does not
+// change.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
+// 0050: satellite cells (plane-1 code CONF_SDB) hold estimate - SAT_OPEN_FT; flagged while estimate - SAT_FLAG_FT < d
+export const CONF_SDB = 7, SAT_OPEN_FT = 1.0, SAT_FLAG_FT = 1.5, FLAG_FT = SAT_FLAG_FT - SAT_OPEN_FT;
+export const flagMax = (dft) => (dft + FLAG_FT) * 3.048;     // an open code-7 cell with v < flagMax(d) is flagged
 const SQ2 = Math.SQRT2;
 
 export function globalCell(lon, lat, z) {
@@ -42,14 +55,14 @@ export function cellLonLat(gx, gy, z) {
 export const HARD_NONE = 7;                        // fine bottom code of a cell with no hard bottom within 7 cells
 export const CH_FAR = 255;                         // channel plane value of a tile without plane 4 (decision 0047)
 export class Depth {
-  constructor(getTile) { this.get = getTile; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; }
+  constructor(getTile) { this.get = getTile; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
   async load(z, tiles) {
     await Promise.all(tiles.map(async ([x, y]) => {
       const k = this.key(z, x, y);
       if (!this.c.has(k)) this.c.set(k, await this.get(z, x, y));
     }));
-    this.lk = -1; this.bk = -1; this.hk = -1;
+    this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1;
   }
   // value at global cell (gx, gy) of zoom z; NODATA when the tile is absent or not loaded. The last tile read is kept
   // (most reads fall in the tile of the previous one).
@@ -80,7 +93,9 @@ export class Depth {
   // a wide chart band or where no chart covers (rasters merged before 0049 carry 4 or 5 there); 8 the owner's depth
   // (decision 0049); 0 none or not loaded
   zoc(gx, gy) {
-    const t = this.c.get(this.key(ZF, gx >> 8, gy >> 8));
+    const tx = gx >> 8, ty = gy >> 8, k = tx * 16384 + ty;
+    if (k !== this.zk) { this.zk = k; this.zt = this.c.get(this.key(ZF, tx, ty)) ?? null; }
+    const t = this.zt;
     return t && t.length > T * T ? t[T * T + (gy & 255) * T + (gx & 255)] : 0;
   }
 }
@@ -315,7 +330,10 @@ export const HARD = { h: K_SHALLOW, hr: 4, m: 3, full: 20, fade: 40 };
 // clearance term B fading over R cells, corridor repairs, widening steps.
 // Channels (decision 0047 pilot): penalty c in the CHANNEL.cr fine cells around a channel (fading out at 2 cr).
 export const CHANNEL = { c: 1, cr: 32 };
-export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD, ...CHANNEL };
+// Thin margin on satellite depths (decision 0050): + f on the fine cost of a flagged cell (about 1.2 -> 1.7 x its
+// length), so a path through clearer water wins when it is up to about 40 % longer.
+export const FLAG = { f: 0.5 };
+export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD, ...CHANNEL, ...FLAG };
 export const REPAIRS = 4, REPAIRS_SHALLOW = 4, WIDEN_STEPS = [3, 9, 27];
 // Expansion caps: fine search per corridor (0039); coarse search (decision 0047): COARSE_EXP on legs up to COARSE_KM
 // straight-line km (Miami - Florida Bay needs about 600 k), COARSE_EXP_LONG beyond, so a hopeless long bank crossing
@@ -442,12 +460,44 @@ export function hardKm(ps, at) {
   return km;
 }
 
+// Flagged stretches of the drawn route (decision 0050): for each segment of the deep pieces, the runs of cells it
+// touches where at(x, y) holds, as sub-segments [[lon, lat], [lon, lat]] (each cell covers its share of the segment),
+// and their length in km.
+export function thinRuns(ps, at) {
+  const segs = [];
+  let km = 0;
+  const ll = (p) => cellLonLat(p[0] + 0.5, p[1] + 0.5, ZF);
+  for (const p of ps) {
+    if (p.shallow) continue;
+    for (let i = 1; i < p.cells.length; i++) {
+      const a = p.cells[i - 1], b = p.cells[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+      const h = L2 ? 0.5 / Math.sqrt(L2) : 0.5;
+      let run = null;
+      const flush = () => {
+        if (!run) return;
+        const t0 = Math.max(0, run[0] - h), t1 = Math.min(1, run[1] + h);
+        const s = [ll([a[0] + dx * t0, a[1] + dy * t0]), ll([a[0] + dx * t1, a[1] + dy * t1])];
+        segs.push(s); km += lineKm(s); run = null;
+      };
+      walk((x, y) => {
+        const t = L2 ? Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)) : 0;
+        if (at(x, y)) run = run ? [Math.min(run[0], t), Math.max(run[1], t)] : [t, t];
+        else flush();
+        return true;
+      }, a, b);
+      flush();
+    }
+  }
+  return { segs, km };
+}
+
 const hav = (a, b) => { const r = Math.PI / 180, s = Math.sin((b[1] - a[1]) * r / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin((b[0] - a[0]) * r / 2) ** 2; return 2 * 6371008.8 * Math.asin(Math.sqrt(s)); };
 export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0) / 1000;
 
-// One leg a -> b ([lon, lat]) at slider dft. Returns {coords | null, pieces: [{shallow, coords}], shallow_km, reason,
-// stats}. opt.fallback === false skips the least-shallow route (option A only). opt.cost = {a, band, b, r} overrides
-// COST (null: length only); opt.legacy = true is the 0027 search.
+// One leg a -> b ([lon, lat]) at slider dft. Returns {coords | null, pieces: [{shallow, coords}], shallow_km, thin,
+// thin_km (0050 flagged stretches), reason, stats}. opt.fallback === false skips the least-shallow route (option A
+// only). opt.cost = {a, band, b, r, ...} overrides COST (null: length only); opt.flag === false drops the 0050 thin-
+// margin cost; opt.legacy = true is the 0027 search.
 export async function routeLeg(depth, a, b, dft, opt = {}) {
   if (opt.legacy) opt = { ...LEGACY, ...opt };
   const nd = need(dft), K = opt.k ?? K_SHALLOW, cm = opt.cost === undefined ? COST : opt.cost;
@@ -467,26 +517,34 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
   const H = cm && opt.hard !== false ? (cm.h ?? 0) : 0, HR = H ? (cm.hr ?? 0) : 0, M = cm?.m ?? 0;
   const hFull = cm?.full ?? HARD.full, hFade = Math.max(hFull + 1, cm?.fade ?? HARD.fade);
   const hw = (v) => (v < nd ? 1 : Math.min(1, Math.max(0, (nd + hFade - v) / (hFade - hFull))));
+  const C = cm && opt.channels !== false ? (cm.c ?? 0) : 0, CR = Math.max(1, cm?.cr ?? CHANNEL.cr), CRC = Math.max(1, CR / F);
   const hF = (x, y, v) => {
     const c = depth.b(ZF, x, y); if (c === HARD_NONE) return 0;
+    if (C && depth.ch(ZF, x, y) === 0) return 0;      // in a known channel (0050 amendment)
     const d = c & 7; let h = d === 0 ? H : d <= M ? H * (M + 1 - d) / (M + 1) : 0;
     if (c & 8) h = Math.max(h, HR);
     return h ? h * hw(v) : 0;
   };
   const hardAt = (x, y) => (depth.b(ZF, x, y) & 7) === 0 && vF(x, y) < nd + hFade;   // where the term applies
-  const hC = (x, y, v) => { const n = depth.b(ZC, x, y, 2), r = depth.b(ZC, x, y, 3); return n || r ? (H * n + HR * r) / 64 * hw(v) : 0; };
+  const hC = (x, y, v) => {
+    if (C && depth.ch(ZC, x, y) === 0) return 0;      // a block holding a channel cell (0050 amendment)
+    const n = depth.b(ZC, x, y, 2), r = depth.b(ZC, x, y, 3); return n || r ? (H * n + HR * r) / 64 * hw(v) : 0;
+  };
   // channels (0047): factor 1 + C x w, w = 1 within CR cells of a channel (0 in one), fading to 0 at 2 CR
-  const C = cm && opt.channels !== false ? (cm.c ?? 0) : 0, CR = Math.max(1, cm?.cr ?? CHANNEL.cr), CRC = Math.max(1, CR / F);
   const chw = (d, r) => (d === 0 ? 0 : Math.min(1, Math.max(0, (2 * r - d) / r)));
   const chF = C ? (x, y) => 1 + C * chw(depth.ch(ZF, x, y), CR) : () => 1;
   const chC = C ? (x, y) => 1 + C * chw(depth.ch(ZC, x, y), CRC) : () => 1;
+  // thin margin on satellite depths (0050): open, code 7, estimate - 1.5 ft < d
+  const fMax = flagMax(dft), FP = cm && opt.flag !== false ? (cm.f ?? 0) : 0;
+  const flagged = (x, y) => { const v = vF(x, y); return v !== NODATA && v >= nd && v < fMax && depth.zoc(x, y) === CONF_SDB; };
+  const fF = FP ? (x, y) => (flagged(x, y) ? FP : 0) : () => 0;
   const model = (okv) => {
     if (!cm) return { costC: null, costF: null };
     const clr = cm.b > 0 ? new Clearance(depth, okv, cm.r) : null, R = clr ? clr.r : 1;
     if (!H) return { costC: (x, y) => dterm(vC(x, y)) * chC(x, y),
-                     costF: (x, y) => (dterm(vF(x, y)) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y) };
+                     costF: (x, y) => (dterm(vF(x, y)) + fF(x, y) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y) };
     return { costC: (x, y) => { const v = vC(x, y); return (dterm(v) + hC(x, y, v)) * chC(x, y); },
-             costF: (x, y) => { const v = vF(x, y); return (dterm(v) + hF(x, y, v) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y); } };
+             costF: (x, y) => { const v = vF(x, y); return (dterm(v) + hF(x, y, v) + fF(x, y) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y); } };
   };
   let costF = null;
   const done = (path, shallowMode) => {
@@ -499,7 +557,9 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
     for (const p of out) for (const c of p.coords) { const l = coords[coords.length - 1]; if (!l || l[0] !== c[0] || l[1] !== c[1]) coords.push(c); }
     st.vertices = coords.length; st.total_ms = performance.now() - t0;
     const shallow_km = out.filter((p) => p.shallow).reduce((s, p) => s + lineKm(p.coords), 0);
-    return { coords, pieces: out, shallow_km, hard_km: hardKm(ps, hardAt), hard_max_dm: nd + hFade - 1, raw: path, stats: st };
+    const th = thinRuns(ps, flagged);
+    return { coords, pieces: out, shallow_km, hard_km: hardKm(ps, hardAt), hard_max_dm: nd + hFade - 1,
+             thin: th.segs, thin_km: th.km, raw: path, stats: st };
   };
   // A: water at least d all the way
   const fa = snap(deepF, fa0, SN), fb = snap(deepF, fb0, SN);

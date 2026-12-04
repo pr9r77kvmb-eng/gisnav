@@ -101,10 +101,13 @@ def test_owner_bahamas_cases_unchanged(bh_cases, name):
     """The routes stay those of 0044: same length within 2 %, red and hard-bottom length within 0.1 km. Exception:
     Cat Cay - Bimini east now runs along the owner's accepted lines (review import 2026-12-04, decision 0048), which
     cross the 0-18 ft chart band read as 0 ft until decision 0049's fill is built: red may grow by up to 0.5 km
-    (33.09 against 32.90 km measured)."""
+    (33.09 against 32.90 km measured). Since decision 0050 item 3 (task owner-depth-over-satellite) a channel cell
+    carries no coral cost, so Andros - Nicholls follows the owner's reviewed line inside the reef over more mapped
+    coral (6.9 -> 10.8 km on the shipping raster): its coral length is reported, not bounded; length and red are."""
     b, a = bh_cases[name]["before"], bh_cases[name]["after"]
     assert b["found"] and a["found"]
     assert a["km"] <= 1.02 * b["km"]
     assert a["shallow_km"] <= b["shallow_km"] + (0.5 if name == "bh-cat-cay-bimini-east" else 0.1)
-    assert a["hard_km"] <= b["hard_km"] + 0.1
+    if name != "bh-andros-nicholls":
+        assert a["hard_km"] <= b["hard_km"] + 0.1
     assert max(a["ms"]) < 3000

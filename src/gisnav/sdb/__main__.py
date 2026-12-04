@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m gisnav.sdb")
-    ap.add_argument("step", choices=["size", "refl", "atl24", "fit", "grid", "check", "layers", "retile"])
+    ap.add_argument("step", choices=["size", "refl", "atl24", "fit", "grid", "check", "layers", "retile",
+                                       "estimate-gate", "routing"])
     ap.add_argument("--tiles", nargs="*", help="MGRS tile codes (default: all planned tiles; at 10 m refl.P10M)")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--res", type=int, default=20, choices=[20, 10],
@@ -37,6 +39,13 @@ def main(argv=None) -> int:
     elif a.step == "layers":
         from . import layers
         layers.build_all(log, workers=a.workers)
+    elif a.step == "routing":                # decision 0050: depth-merged.pmtiles only (vector layers unchanged)
+        from . import layers
+        layers.routing_only(log)
+    elif a.step == "estimate-gate":          # decision 0050: held-out false-open rate of the estimate per tile
+        from . import model
+        r = model.estimate_false_open(a.res)
+        log(json.dumps({k: v for k, v in r.items() if k != "tiles"}))
     elif a.step == "retile":                 # PMTiles only, from the layers run's GeoPackages (compaction, 0041)
         from . import layers
         layers.retile(log)

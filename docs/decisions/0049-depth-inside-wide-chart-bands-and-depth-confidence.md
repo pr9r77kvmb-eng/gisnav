@@ -113,6 +113,40 @@ Jobs (not run; packs not rebuilt), in order, then the owner's release (0014):
    South Florida first
 4. bundle and release, the owner's steps.
 
+### Amendment (2026-12-03, task owner-depth-over-satellite): owner depths lift satellite-only water
+Owner, 2026-12-03 (docs/screenshots/owner/2026-12-03-east-andros-route-outside-reef.jpg), Staniard Creek to Fresh
+Creek, east Andros: "There is a channel and navigable water for a motor boat draught 3-4 feet clears this not sweat,
+inside the reef line. yet routing still goes outside when depth is 3 or 4 feet limit". No ENC covers that lagoon, so
+the fill rule above (wide chart bands only) never reached it; recorded as observation east-andros-inside-reef (4 ft).
+Rule (gisnav.depthconf lift / owner_tile, run by `depthconf routing` after the band fill, pack-wide): along every
+owner line with a depth (observation channels with depth_ft_min; owner-channel lines whose review depth_ft is set),
+inside its corridor (OWNER_BUF_M = 15 m either side, by cell centre; where corridors overlap the shoaler owner value),
+a cell whose depth is inferred only takes the owner's value where that is deeper. Inferred only: the ENC-only raster
+(depth.pmtiles) has no coverage there (255), and no published figure touches the cell: band 3+ depth area or dredged
+area, land or unsurveyed area, depth contour (all touched), a sounding in the cell or its 8 neighbours, a hazard cap,
+or one of the owner's own warnings (observations of kind shoal, drying-flats, caution-channel, coral-heads;
+depthconf.WARN_KINDS, lines and points buffered 15 m): an owner channel depth never raises what the owner flagged.
+Cells filled inside wide bands keep the band rule above (owner candidates already win there, held to DRVAL2).
+Never lowers a value, never touches land (0). A no-data cell (255) inside the corridor takes the owner value only if
+the run of no-data cells along the line through it is at most SPECK_RUN = 24 cells (about 210 m) with water at both
+ends, and it is not OSM land (the pack's land mask, which the satellite rasters leave as no data). Plane 1: 8 (owner).
+SPECK_RUN was measured, not chosen first: with 3 cells the east Andros line stayed closed by runs of 1-17 cells
+(up to about 150 m) near Long Cay, water the estimate reads 4-7 m deep that the satellite routing mask drops as outside
+the model's training range.
+Measured (evaluation build, `python -m gisnav.depthconf evaluate`, data/work/bahamas/depthconf/; decision 0050 item
+4 for the table): the lift raises 550 cells (0.041 km2) in 5 z14 tiles, 129 of them no-data cells. What it overrode: 421 cells the satellite read at 3.3-4.9 ft (route value 7-12 dm,
+estimate less 1 ft) and 129 no-data specks whose 10 m and 20 m estimates read 9.4 ft or more (median about 15 ft), so
+no speck hid a shoal the estimate saw. (The 1696 + 949 code-8 cells near Bimini with value 1 before are the band rule
+above, inside ENC coverage, not the lift.) Along the owner's
+18.35 km line the length closed at 4 ft goes from 1.44 km (0050 merge) to 0; at 5 ft it stays 2.99 km (the owner
+vouches 4 ft). Only east-andros-inside-reef qualifies today: the owner-channel lines carry no review depth yet, and the
+Bimini observations lie inside ENC coverage (the band rule). Tests (tests/test_depthconf.py): a property test of the
+rule on random tiles, and a synthetic chart with an uncovered satellite area along an owner line holding a speck, a
+30-cell no-data run, ENC land, a sounding, an obstruction, a contour, deeper water and drying ground: every cell the
+ENC covers and every published figure keeps its value, only uncovered cells in the corridor move, to the owner value.
+On its own the lift did not bring the east Andros route inside the reef: the 0044 coral cost along the line sent it
+over the outer reef flat. Decision 0050 item 3 (known channels carry no coral cost) completes it. Jobs: decision 0050.
+
 ## Context
 Owner, 2026-12-03 (docs/screenshots/owner/2026-12-03-bimini-entrance-channel.jpg; curated/bahamas-owner-observations.geojson):
 "feed back to be applied pack wide so you can better read and infer depth", and "you need to display more depth

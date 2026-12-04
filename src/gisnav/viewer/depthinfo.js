@@ -2,8 +2,8 @@
 // plane 1 source / survey code; waterrouting.js) and the chart's depth area under the tap (DEPARE drval1_ft /
 // drval2_ft), and says it in words: depth, source, confidence (high / medium / low).
 //   plane 1: 1-6 CATZOC of the charted value (A1, A2 high; B medium; C, D, U low); 7 satellite-derived depth inside a
-//   wide chart band (medium-low); 8 the owner's own depth (high, local knowledge). Satellite depths where the chart
-//   has no coverage carry 4 or 5 (0032) and no chart band.
+//   wide chart band or where no chart covers (0049; since 0050 the estimate less 1 ft); 8 the owner's own depth
+//   (high, local knowledge). Rasters merged before 0049 carry 4 or 5 on satellite depths and no chart band.
 // Owner direction (2026-12-03): the readout names the source; an inferred value (a satellite-derived depth, codes 7,
 // or 4 / 5 where no chart band lies under the tap) reads in orange (INFERRED_COLOR, the inferred-feature orange of the
 // style), a published or owner-measured value in the usual ink. The Data quality colours are retired.
@@ -71,7 +71,10 @@ export function describe(v, code, band) {
              confidence: 'high', inferred: false };
   }
   if (code === CONF_SDB) {
-    return { depth: d, source: `inferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more), no charted sounding or contour within 1 km${bandTxt ? `, held inside the ${bandTxt}` : ', no chart here'}`,
+    // 0050: the cell holds the satellite estimate less 1 ft (the router's margin); inside a chart band it may be
+    // held at the band's limit, so only the routed value is shown there
+    const dd = bandTxt || ft == null ? d : `about ${ft + 1} ft by the satellite estimate (the router counts ${ft} ft)`;
+    return { depth: dd, source: `inferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more), no charted sounding or contour within 1 km${bandTxt ? `, held inside the ${bandTxt}` : ', no chart here'}`,
              confidence: 'medium', inferred: true };
   }
   if (!band && (code === 4 || code === 5)) {

@@ -15,8 +15,14 @@ warps each MGRS depth tile that touches it (nearest neighbour) and takes the sho
 keeps the pixels inside the imagery water mask (`shallow`, GEBCO at most 18 m: the water the picture shows).
 Shoal-biased throughout: contours and bands are traced on a 3 x 3 minimum of the raster, Gaussian-smoothed
 (SMOOTH_PX), so smoothing moves a line towards deeper water, never over a shoal; small polygons are dropped only in
-the bands from DROP_FROM_FT down; spots are the shoalest pixel of their cell; the routing raster takes the 3 x 3
-minimum of the routing band, which closes channels narrower than about 50 m as the chart raster closes them.
+the bands from DROP_FROM_FT down; spots are the shoalest pixel of their cell.
+Routing (decision 0050, owner 2026-12-03: "The router should flag starting at 1.5ft from sat estimates and route up to
+1ft tolerance"): the routing raster takes the displayed estimate (grid band 1, the median model) less
+SAT_OPEN_MARGIN_FT, in dm rounded down (no whole-feet rounding, no 3 x 3 minimum, no 10th-percentile model), so at
+slider D a satellite cell is open exactly when estimate - 1.0 ft >= D (rounded to the safe side by under 0.1 ft); the
+viewer flags open satellite cells with estimate - SAT_FLAG_MARGIN_FT < D (thin margin, drawn and costed: viewer
+waterrouting.js). Grid band 3 (the 10th-percentile model) is kept only as the routable mask: pixels outside the
+model's training range, seen by one scene, or in a tile that failed the 0032 routing gate stay unrouted.
 Where SDB is drawn and routed (decision 0049, owner direction 2026-12-03, question A default; gisnav.inferred): only
 where published readings are missing, i.e. no charted sounding, depth contour or dredged area within 1 km; inside ENC
 coverage (band 3 and finer) only in a charted depth area, every depth held within that area's DRVAL1-DRVAL2. The
@@ -24,8 +30,9 @@ display layers are inferred features (sdb.style: gisnav:inferred, orange, shown 
 the routing merge uses the same mask whether or not the switch is on (question B default). Before 0049 every layer
 stopped at the edge of the ENC coverage.
 
-Depth values: feet below MLLW for display (the pack's depth unit); the routing raster codes whole feet rounded down,
-as ceil(ft x 3.048) dm like charted soundings, and never more than ROUTE_CAP_FT.
+Depth values: feet below MLLW for display (the pack's depth unit); the routing raster codes the estimate less
+SAT_OPEN_MARGIN_FT in dm rounded down (route_values), never more than ROUTE_CAP_FT; before 0050 it coded whole feet
+of the 10th-percentile model rounded down, after a 3 x 3 minimum.
 
 Two products (owner request of 2026-12-01 for finer depths around Andros, Bimini, the Berry Islands, Grand Bahama and
 the Abacos):
@@ -34,7 +41,7 @@ the Abacos):
         8.7 m), same source-layers, a contour every foot to 12 ft (the extra ones from z14) and one more spot lattice
 Where a 10 m raster has data, BASE is cut away (it keeps a RIM_PX rim under HD so no gap shows) and HD draws that
 tile's 10 m depths; where a 20 m tile of another MGRS code overlaps, HD takes the shoaler of the two. The routing
-raster takes the shoalest routing depth of every raster of either resolution that has one for the cell (10 m
+raster takes the shoalest routable estimate of every raster of either resolution that has one for the cell (10 m
 rasters are min-resampled onto its grid): a cell the 20 m raster gives a depth is never deeper with the 10 m raster
 in, and a cell only the 10 m raster covers takes the 10 m value (independent check of 2026-12-02 against the
 0.1.9 raster: 0 cells deeper, 0 blocked cells opened, 66.5 km2 newly filled, 18,637 km2 shoaler by a median 0.3 m).
@@ -43,6 +50,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import math
 import time
 from pathlib import Path
 from typing import NamedTuple
@@ -60,6 +68,8 @@ CONTOURS_FT = [3, 6, 9, 12, 18, 24, 30]
 SPOT_LATTICE = [(256, 10), (128, 11), (64, 12), (32, 13)]     # (cell px at z13 resolution, minzoom); divide N
 DROP_FROM_FT = 12.0                                        # small polygons are dropped in this band and deeper only
 ROUTE_CAP_FT = 45
+SAT_OPEN_MARGIN_FT = 1.0      # 0050: a satellite cell is open at draft D when estimate - this >= D
+SAT_FLAG_MARGIN_FT = 1.5      # 0050: an open satellite cell with estimate - this < D is flagged (viewer FLAG_FT)
 MIN_AREA_PX = 12                                           # polygons under this many pixels are dropped
 TILE_CFG = {"minzoom": 10, "maxzoom": 13, "extent": 4096, "simplification": 4, "simplification_maxzoom": 2,
             "max_size": 5000000, "buffer": 8}
@@ -230,8 +240,10 @@ class Mosaic:
         return d, np.where(d > 0, c, 0).astype(np.uint8)
 
     def read_route(self, x: int, y: int):
-        """(routing depth cm int16, conf uint8) on the BASE grid: the shoalest routing depth (band 3) of every tile of
-        either resolution; 10 m rasters are min-resampled (a nearest-neighbour pick would skip shoal pixels)."""
+        """(routing depth cm int16, conf uint8) on the BASE grid (decision 0050): the shoalest displayed estimate
+        (band 1) of every tile of either resolution, kept only where that tile's band 3 has a routing value (the
+        routable mask: in the model's training range, two scenes or more, tile through the 0032 routing gate); 10 m
+        rasters are min-resampled (a nearest-neighbour pick would skip shoal pixels)."""
         b, src, idx = self._touch(x, y, BASE)
         n = BASE.n
         if not (src[20] or src[10]) or not len(idx):
@@ -240,7 +252,8 @@ class Mosaic:
         c = np.zeros((n, n), np.int16)
         for res, alg, calg in ((20, "near", "near"), (10, "min", "max")):
             for f in src[res]:
-                shoalest(r, self._band(f, b, n, 3, alg))
+                ds = self._warp(f, b, n, alg)
+                shoalest(r, routable(ds.GetRasterBand(1).ReadAsArray(), ds.GetRasterBand(3).ReadAsArray()))
                 c = np.maximum(c, np.maximum(self._band(f, b, n, 2, calg), 0))
         r[~self._mask(b, n, idx)] = grid.NODATA
         if not (r != grid.NODATA).any():
@@ -361,12 +374,19 @@ def block_vectors(d: np.ndarray, b, prod: Prod = BASE) -> dict:
 
 # ---------------------------------------------------------------- routing raster
 
-def route_values(d: np.ndarray) -> np.ndarray:
-    """Depth cm -> routing cell values (waterroute format): 0 not water, 255 no data, else ceil(whole ft x 3.048) dm
-    with the feet rounded down, at least 1 and at most ROUTE_CAP_FT."""
-    ft = np.minimum(np.floor(np.maximum(d, 0) / 30.48), ROUTE_CAP_FT)
-    v = np.ceil(np.round(ft * 3.048, 6)).astype(np.int16)
-    v = np.where(d > 0, np.maximum(v, 1), 0)
+def routable(est: np.ndarray, route: np.ndarray) -> np.ndarray:
+    """The estimate (grid band 1, cm) where the routing band (band 3) holds a value, grid.NODATA elsewhere (decision
+    0050: band 3 is the routable mask only)."""
+    return np.where(route == grid.NODATA, grid.NODATA, est).astype(np.int16)
+
+
+def route_values(d: np.ndarray, margin_ft: float = SAT_OPEN_MARGIN_FT) -> np.ndarray:
+    """Estimate cm -> routing cell values (waterroute format, decision 0050): 0 not water, 255 no data, else the dm
+    of (estimate - margin_ft) rounded down, at least 1 and at most ROUTE_CAP_FT. Safe side: at slider D a cell is
+    open (v >= need(D) = ceil(3.048 D)) only if estimate - margin_ft >= D."""
+    dm = np.floor((d.astype(np.float64) - margin_ft * 30.48) / 10.0 + 1e-9)
+    v = np.clip(dm, 1, math.ceil(round(ROUTE_CAP_FT * 3.048, 6))).astype(np.int16)
+    v = np.where(d > 0, v, 0)
     return np.where(d == grid.NODATA, 255, v).astype(np.uint8)
 
 
@@ -431,12 +451,8 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print, rule: In
         r = mos.read_route(bx, by)
         if r is None:
             continue
-        from scipy.ndimage import minimum_filter
         rd, c = r
-        low = minimum_filter(np.where(rd == grid.NODATA, 32767, rd).astype(np.int16), size=3, mode="nearest")
-        rd = np.where(rd == grid.NODATA, grid.NODATA, low).astype(np.int16)
-        # 0049: only where readings are missing; masked after the 3 x 3 minimum, as depthconf.SdbRoute does, so a
-        # shoal just outside the mask still holds the cells beside it down
+        # 0049: only where readings are missing; 0050: the estimate itself, no 3 x 3 minimum
         rd[~rule.missing(block_bounds(bx, by), rd.shape[0])] = grid.NODATA
         if not (rd != grid.NODATA).any():
             continue
@@ -487,9 +503,12 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print, rule: In
                    {"name": "gisnav depth raster", "format": W.FORMAT, "planes": ["depth", "catzoc"],
                     "encoding": "uint8 256x256 x2, gzip; depth 0 land/blocked, 1-250 dm = ceil(ft x 3.048), "
                                 "251 > 25 m, 255 no coverage; catzoc 1-6",
+                    "routing_rule": f"0050: estimate - {SAT_OPEN_MARGIN_FT:g} ft",
                     "sdb": f"cells without chart coverage filled from Sentinel-2 derived depths (decision 0032) where "
                            f"no published sounding, contour or dredged area lies within 1 km (decision 0049), "
-                           f"whole feet rounded down, at most {ROUTE_CAP_FT} ft; plane-1 code {CONF_SDB}"})
+                           f"the displayed estimate less {SAT_OPEN_MARGIN_FT:g} ft in dm rounded down (decision 0050; flagged in "
+                           f"the viewer under {SAT_FLAG_MARGIN_FT:g} ft below the keel), at most {ROUTE_CAP_FT} ft; "
+                           f"plane-1 code {CONF_SDB}"})
     tmp.replace(out)
     st.update(fine_tiles=sum(1 for k_ in blobs if k_[0] == zf), coarse_tiles=len(coarse), file_bytes=out.stat().st_size,
               sdb_km2=round(st["sdb_cells"] * (2 * np.pi * R / (256 << zf) * np.cos(np.radians(24.3))) ** 2 / 1e6, 0))
@@ -577,8 +596,9 @@ def manifest_part(outs: dict) -> dict:
                      f"{v['mae'][len(v['mae']) // 2]:.2f} m), 90th percentile error {v['p90'][0]:.2f}-{v['p90'][-1]:.2f} m. "
                      f"Lower-confidence tiles (near miss): {v['near'] or 'none'}; "
                      + ("" if hd else f"tiles without depths: {v['left'] or 'none'}. ")
-                     + f"Routing depths (10th-percentile model, held-out false-open rate at most "
-                     f"{model.ROUTE_FALSE_OPEN:.0%} at 1-3 m) from {len(v['routed'])} tiles. Overzoom above z{prod.z_res}."})
+                     + f"Routing depths (decision 0050: the estimate less {SAT_OPEN_MARGIN_FT:g} ft, flagged under "
+                     f"{SAT_FLAG_MARGIN_FT:g} ft below the keel) from {len(v['routed'])} tiles that passed the 0032 "
+                     f"routing gate. Overzoom above z{prod.z_res}."})
     part = {"layers": layers, "sources": src}
     (workdir() / "manifest-part.json").write_text(json.dumps(part, indent=1), encoding="utf-8", newline="\n")
     return part
@@ -691,3 +711,17 @@ def build_all(log=print, routing: bool = True, workers: int = 6) -> dict:
     (workdir() / "layers-report.json").write_text(json.dumps(res, indent=1), encoding="utf-8", newline="\n")
     log(f"sdb layers: {json.dumps(res)[:600]}")
     return res
+
+
+def routing_only(log=print) -> dict:
+    """The merged routing raster alone (decision 0050 job: the vector layers do not change) and the manifest part
+    (its routing note) from the products already built."""
+    from .. import waterroute as W
+    mos = Mosaic()
+    enc, _ = W.work_files(REGION)
+    st = merge_routing(mos, mos.blocks(BASE, every=True), enc, paths.work(REGION, "waterroute") / "depth-merged.pmtiles",
+                       log)
+    outs = {prod: paths.pack(REGION) / "tiles" / f"{prod.layer}.pmtiles" for prod in PRODUCTS}
+    manifest_part({k: v for k, v in outs.items() if v.exists()})
+    return st
+

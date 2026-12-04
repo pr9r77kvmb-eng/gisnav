@@ -47,7 +47,8 @@ CHANNEL_NOTE = ("tiles near a known channel carry plane 4 (z14: cells to the nea
 FILL_NOTE = ("inside wide chart depth bands (DRVAL2 - DRVAL1 >= 3 m, DRVAL1 < 3 m) cells take the owner's depth or "
              "an accepted satellite-derived depth, never shoaler than DRVAL1, never deeper than DRVAL2, a charted "
              "sounding or a hazard; plane 1 codes 7 (satellite, inside a band) and 8 (owner) (decision 0049, "
-             "gisnav.depthconf)")
+             "gisnav.depthconf); along owner lines with a depth, cells with no chart coverage and no published "
+             "figure take the owner's depth where it is deeper, code 8 (decisions 0049 / 0050)")
 FORMAT = "gisnav-depth-v1"
 # S-57 VERDAT / DSPM SDAT codes seen in NOAA cells (S-57 Appendix A attribute VERDAT)
 SDAT = {3: "MSL", 5: "MLW", 12: "MLLW", 13: "LW", 16: "MHW", 23: "LAT", 24: "local datum"}
@@ -383,10 +384,17 @@ FILLED = "depth-filled.pmtiles"
 
 
 def fill_inputs(region_id: str) -> list[Path]:
-    """Files the band fill (decision 0049) reads besides its base raster: a newer one makes depth-filled stale."""
+    """Files the band fill and owner lift (decision 0049) read besides their base raster: a newer one makes
+    depth-filled stale. The pack's land mask (the lift's OSM land) is included where the region has one."""
     cur, w = paths.REPO / "curated", paths.DATA / "work" / region_id          # no mkdir (paths.work makes one)
-    return [w / "marine" / "marine-full.gpkg", cur / "bahamas-owner-observations.geojson",
-            cur / "bahamas-channels-owner.geojson", w / "sdb" / "depth" / "grid-report.json"]
+    out = [w / "marine" / "marine-full.gpkg", cur / "bahamas-owner-observations.geojson",
+           cur / "bahamas-channels-owner.geojson", w / "sdb" / "depth" / "grid-report.json",
+           w / "sdb" / "depth10" / "grid-report.json"]
+    try:
+        out.append(paths.mask_gpkg(region_id))
+    except Exception:                                                       # a region without a mask
+        pass
+    return out
 
 
 def depth_source(region_id: str, filled: bool = True) -> tuple[Path, bool]:
@@ -451,8 +459,9 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
             "sounding_datum": {k: len(v) for k, v in datums.items()},
             "cells_not_mllw": rep["non_mllw"],
             **({"sdb": "cells without chart coverage where no published reading lies within 1 km: satellite-derived "
-                       "depths below MLLW, whole feet rounded down, plane-1 code 7 (decisions 0032, 0049; rasters "
-                       "merged before 0049: 4 or 5)"} if sdb else {}),
+                       "depths below MLLW, the displayed estimate less 1 ft in dm rounded down, plane-1 code 7 "
+                       "(decisions 0032, 0049, 0050; rasters merged before 0050: whole feet of the 10th-percentile "
+                       "model rounded down; before 0049: code 4 or 5)"} if sdb else {}),
             **({"filled": FILL_NOTE} if filled else {}),
             **({"bottom": BOTTOM_NOTE} if bottom else {}),
             **({"channels": CHANNEL_NOTE} if chan else {})}

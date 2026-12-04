@@ -10,9 +10,12 @@ import * as routing from './routing.js';
 import * as WR from './waterrouting.js';
 
 const SRC = 'gisnav-plan';
-const LAYERS = ['gisnav-plan-zoc', 'gisnav-plan-casing', 'gisnav-plan-line', 'gisnav-plan-shoal', 'gisnav-plan-off',
-                'gisnav-plan-pts', 'gisnav-plan-num'];
-const N_LINES = 5;                                   // LAYERS[0..4] draw below the hazard / label band, the rest on top
+const LAYERS = ['gisnav-plan-zoc', 'gisnav-plan-casing', 'gisnav-plan-line', 'gisnav-plan-thin', 'gisnav-plan-shoal',
+                'gisnav-plan-off', 'gisnav-plan-pts', 'gisnav-plan-num'];
+const N_LINES = 6;                                   // LAYERS[0..5] draw below the hazard / label band, the rest on top
+// Thin margin (decision 0050): stretches over satellite depths with under 1.5 ft below the keel by the estimate draw
+// yellow dashes over the route line, distinct from red (shallower than the slider) and the orange inferred casing.
+const THIN_COLOR = '#ffd600';
 const TINT = 'gisnav-plan-tint', ZOC_LOW = 4;        // CATZOC C (4), D (5), U (6): amber casing (0027 item 3)
 const ZOC_AMBER_MAX = 6;                             // 8 (owner) is not (0049)
 const CONF_SDB = 7;     // satellite-derived (inferred) depth: the route's orange inferred casing (0049 question B default)
@@ -118,7 +121,8 @@ async function waterLeg(a, b) {
   }
   return { coords, dist_m: dist, up_m: 0, down_m: 0, edges: [], water: true, pieces, shallow_m: r.shallow_km * 1000,
            shoalest_ft: vToFt(shoalest), zoc, zoc_m: zocM, inf, inf_m: infM, fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
-           hard_m: (r.hard_km || 0) * 1000, hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null };
+           hard_m: (r.hard_km || 0) * 1000, hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null,
+           thin: r.thin || [], thin_m: (r.thin_km || 0) * 1000 };
 }
 
 async function graph() {
@@ -194,16 +198,16 @@ export function clear() {
 }
 
 export function totals() {
-  let d = 0, up = 0, down = 0, off = 0, shallow = 0, shoalest = Infinity, zoc = 0, inf = 0, hard = 0, hardFt = 0;
+  let d = 0, up = 0, down = 0, off = 0, shallow = 0, shoalest = Infinity, zoc = 0, inf = 0, hard = 0, hardFt = 0, thin = 0;
   for (const l of P.legs) {
     d += l.dist_m; up += l.up_m; down += l.down_m; if (l.offTrail) off += l.dist_m;
     if (l.water) {
-      shallow += l.shallow_m; zoc += l.zoc_m || 0; inf += l.inf_m || 0; hard += l.hard_m || 0; hardFt = Math.max(hardFt, l.hard_max_ft || 0);
+      shallow += l.shallow_m; zoc += l.zoc_m || 0; inf += l.inf_m || 0; thin += l.thin_m || 0; hard += l.hard_m || 0; hardFt = Math.max(hardFt, l.hard_max_ft || 0);
       if (l.shoalest_ft != null) shoalest = Math.min(shoalest, l.shoalest_ft);
     }
   }
   return { dist_m: d, up_m: up, down_m: down, off_m: off, shallow_m: shallow, shoalest_ft: shoalest, zoc_m: zoc, inf_m: inf,
-           hard_m: hard, hard_max_ft: hardFt };
+           thin_m: thin, hard_m: hard, hard_max_ft: hardFt };
 }
 
 // Re-route every leg from the same taps (mode or slider changed). A newer call supersedes an older one.
@@ -267,6 +271,10 @@ function features() {
         f.push({ type: 'Feature', properties: { off: false, shoal: false, zoc: true, inferred: true },
                  geometry: { type: 'LineString', coordinates: [[a[0], a[1]], [b[0], b[1]]] } });
       }
+      for (const [a, b] of (l.thin || [])) {
+        f.push({ type: 'Feature', properties: { off: false, shoal: false, thin: true },
+                 geometry: { type: 'LineString', coordinates: [[a[0], a[1]], [b[0], b[1]]] } });
+      }
       for (const p of l.pieces) {
         f.push({ type: 'Feature', properties: { off: p.kind === 'off', shoal: p.kind === 'shoal' },
                  geometry: { type: 'LineString', coordinates: p.coords.map((c) => [c[0], c[1]]) } });
@@ -297,7 +305,8 @@ function ensureLayers() {
   } catch (e) { return; }
   const meta = { 'gisnav:group': 'route' };
   const add = (l) => { if (!map.getLayer(l.id)) map.addLayer({ ...l, source: SRC, metadata: meta }); };
-  const line = ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['coalesce', ['get', 'zoc'], false]]];
+  const line = ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['coalesce', ['get', 'zoc'], false]],
+                ['!', ['coalesce', ['get', 'thin'], false]]];
   add({ id: 'gisnav-plan-zoc', type: 'line', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['get', 'zoc']],
         layout: { 'line-join': 'round' },                // survey zone C, D or U: amber dashed casing (0027 item 3)
         paint: { 'line-color': ['case', ['coalesce', ['get', 'inferred'], false], INFERRED_COLOR, '#ff8f00'],
@@ -309,6 +318,11 @@ function ensureLayers() {
   add({ id: 'gisnav-plan-line', type: 'line', filter: ['all', line, ['!', ['get', 'off']], ['!', ['get', 'shoal']]],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': '#6a1b9a', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.5, 16, 5] } });
+  add({ id: 'gisnav-plan-thin', type: 'line', filter: ['all', ['==', ['geometry-type'], 'LineString'],
+                                                     ['coalesce', ['get', 'thin'], false]],
+        layout: { 'line-join': 'round' },                // 0050: under 1.5 ft below the keel by the satellite estimate
+        paint: { 'line-color': THIN_COLOR, 'line-dasharray': [1, 1],
+                 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.5, 16, 5] } });
   add({ id: 'gisnav-plan-shoal', type: 'line', filter: ['all', line, ['get', 'shoal']],      // charted below the slider
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': '#d50000', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.5, 16, 5] } });
@@ -385,6 +399,8 @@ function renderModes() {
   $('pl-help').textContent = water
     ? 'Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no '
       + 'tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.'
+      + ' Satellite depths (orange casing) are used with at least 1 ft below the keel by the estimate; yellow dashes:'
+      + ' under 1.5 ft.'
       + (hasBottom() ? ' Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes'
                        + ' what counts as deep enough.' : '')
     : 'Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way; grey points '
@@ -400,6 +416,10 @@ function renderWater(t, n) {
   const notes = [];
   if (t.shallow_m > 0) notes.push(`${fmtNm(t.shallow_m)} charted shallower than ${P.dft} ft (red).`);
   if (t.zoc_m > 0) notes.push(`${fmtNm(t.zoc_m)} over survey zone C, D or U (amber).`);
+  if (t.thin_m > 0) {
+    notes.push(`${fmtNm(t.thin_m)} with under 1.5 ft below a ${P.dft} ft keel by the satellite estimate (yellow dashes; `
+               + 'routed up to 1 ft).');
+  }
   if (t.inf_m > 0) notes.push(`${fmtNm(t.inf_m)} over inferred satellite depths (orange; no charted reading within 1 km).`);
   if (t.hard_m >= M_PER_NM / 100) notes.push(`${fmtNm(t.hard_m)} over coral or rock charted ${t.hard_max_ft} ft or less (Allen Coral Atlas).`);
   const bad = P.legs.filter((l) => l.noRoute);

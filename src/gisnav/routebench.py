@@ -34,7 +34,8 @@ window.runLegs = async (legs, d, opt) => {
     out.push({ found: !!r.coords, reason: r.reason ?? null, coords: r.coords,
                pieces: r.pieces.map((p) => ({ shallow: p.shallow, coords: p.coords })),
                km: r.coords ? WR.lineKm(r.coords) : 0, shallow_km: r.shallow_km, shoalest: shoal,
-               hard_km: r.hard_km ?? null, hard_max_dm: r.hard_max_dm ?? null, stats: r.stats });
+               hard_km: r.hard_km ?? null, hard_max_dm: r.hard_max_dm ?? null, thin_km: r.thin_km ?? null,
+               stats: r.stats });
   }
   return out;
 };

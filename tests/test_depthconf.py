@@ -241,3 +241,177 @@ def test_filled_raster_is_skipped_when_an_input_is_newer(tmp_path, monkeypatch):
     owner.write_text("{}")
     os.utime(owner, (3000, 3000))                     # the owner changed a line after the fill
     assert W.depth_source("bahamas")[0] == base
+
+
+# ---------------------------------------------------------------- owner depths over satellite-only water
+
+def test_lift_rule_property():
+    """Random tiles: the lift only raises cells with no chart coverage and no published figure, inside a corridor,
+    to the owner value; never lowers, never touches land; a no-data cell moves only where speck_ok holds."""
+    rng = np.random.default_rng(50)
+    for _ in range(50):
+        cur = rng.choice([0, 1, 4, 7, 10, 13, 30, 255], (256, 256)).astype(np.uint8)
+        zoc = rng.integers(0, 8, (256, 256)).astype(np.uint8)
+        enc = np.where(rng.random((256, 256)) < 0.5, 255, cur).astype(np.uint8)
+        corr = np.where(rng.random((256, 256)) < 0.4, W.enc_ft(4), 0).astype(np.int16)
+        pub = rng.random((256, 256)) < 0.2
+        speck = rng.random((256, 256)) < 0.3
+        nd, nz, up = D.lift(cur, zoc, enc, corr, pub, speck)
+        assert (nd[~up] == cur[~up]).all() and (nz[~up] == zoc[~up]).all()
+        assert not up[(enc != 255) | pub | (corr == 0) | (cur == 0)].any()
+        assert not up[(cur == 255) & ~speck].any()
+        lifted = up & (cur != 255)
+        assert (nd[lifted] > cur[lifted]).all()                    # never lowers
+        assert (nd[up] == corr[up]).all() and (nz[up] == D.CONF_OWNER).all()
+
+
+def test_speck_needs_water_at_both_ends_and_a_short_run():
+    v = np.full((9, 12), 7, np.uint8)
+    v[4, 3] = 255                                   # one-cell speck on the line (row 4, west-east)
+    v[4, 6:10] = 255                                # a four-cell run: longer than SPECK_RUN
+    v[2, 3] = 255
+    v[2, 4] = 0                                     # speck against land on one side
+    cand = v == 255
+    dirs = np.zeros(v.shape + (2,))
+    dirs[..., 0] = 1.0                              # the line runs along the rows
+    ok = D.speck_mask(v, cand, dirs, run=3)
+    assert ok[4, 3] and not ok[4, 6:10].any() and not ok[2, 3]
+
+
+def _lift_fixture(tmp_path):
+    """West: charted (band 4, DEPARE 1.8-3.6 m). East: no chart coverage, satellite depth 2 ft (value 7, code 7)
+    everywhere, with along the owner's 4 ft line (west-east at one cell row): a one-cell no-data speck, a 30-cell
+    no-data run (longer than SPECK_RUN), a land polygon over satellite water, a sounding, an obstruction, a depth
+    contour, a cell deeper than the owner (30), a not-water cell (0) and a 12-cell no-data gap, 40 cells apart."""
+    from pmtiles.reader import MmapSource, Reader, all_tiles
+    from pmtiles.tile import zxy_to_tileid
+    from pmtiles.writer import Writer
+    from shapely.geometry import LineString
+    lon0, lat0 = -77.80, 24.74
+    gx0, gy0 = W.global_cell(lon0, lat0, W.Z_FINE)
+    lat_l = W.cell_lonlat(gx0, gy0 + 0.5, W.Z_FINE)[1]
+    ll = lambda gx: W.cell_lonlat(gx + 0.5, gy0 + 0.5, W.Z_FINE)          # noqa: E731
+    g = {k: gx0 + 40 * (i + 1) for i, k in enumerate(["speck", "run", "land", "sound", "obst", "cnt", "deep", "dry",
+                                                      "gap"])}
+    p = tmp_path / "full.gpkg"
+    west = box(lon0 - 0.02, lat0 - 0.01, lon0 - 0.0005, lat0 + 0.01)
+    lx0, lx1 = W.cell_lonlat(g["land"] + 0.2, gy0, W.Z_FINE)[0], W.cell_lonlat(g["land"] + 2.8, gy0, W.Z_FINE)[0]
+    lay = {
+        "m_covr": gpd.GeoDataFrame({"band": [4]}, geometry=[west], crs=4326),
+        "depare": gpd.GeoDataFrame({"drval1_m": [1.8], "drval2_m": [3.6], "band": [4], "cell": ["US4XX"]},
+                                   geometry=[west], crs=4326),
+        "m_qual": gpd.GeoDataFrame({"catzoc": [4], "band": [4]}, geometry=[west], crs=4326),
+        "lndare": gpd.GeoDataFrame({"band": [4]}, geometry=[box(lx0, lat_l - 0.0003, lx1, lat_l + 0.0003)], crs=4326),
+        "soundg": gpd.GeoDataFrame({"depth_m": [0.6], "band": [4]}, geometry=[Point(*ll(g["sound"]))], crs=4326),
+        "obstrn": gpd.GeoDataFrame({"valsou_m": [3.0], "watlev": ["3"], "band": [4]},
+                                   geometry=[Point(*ll(g["obst"]))], crs=4326),
+        "depcnt": gpd.GeoDataFrame({"band": [4]}, geometry=[LineString([(ll(g["cnt"])[0], lat_l - 0.0002),
+                                                                         (ll(g["cnt"])[0], lat_l + 0.0002)])], crs=4326),
+    }
+    for k, gg in lay.items():
+        pyogrio.write_dataframe(gg, p, layer=k)
+    bbox = [lon0 - 0.02, lat0 - 0.01, lon0 + 0.045, lat0 + 0.01]
+    enc = tmp_path / "enc.pmtiles"
+    W.build(p, bbox, enc, log=lambda *_: None)
+    with enc.open("rb") as fh:
+        rd = Reader(MmapSource(fh))
+        header, meta = rd.header(), rd.metadata()
+        tiles = {k: bytes(v) for k, v in all_tiles(MmapSource(fh))}
+    import gzip
+    for x, y in W.tiles_for_bbox(W.Z_FINE, bbox):
+        bl = tiles.get((W.Z_FINE, x, y))
+        if bl is None:
+            dep, zoc = np.full((256, 256), 255, np.uint8), np.zeros((256, 256), np.uint8)
+        else:
+            raw = gzip.decompress(bl)
+            dep = np.frombuffer(raw[:65536], np.uint8).reshape(256, 256).copy()
+            zoc = np.frombuffer(raw[65536:131072], np.uint8).reshape(256, 256).copy()
+        east = dep == 255                                    # every cell the chart leaves uncovered
+        dep[east], zoc[east] = 7, 7
+        for (gx, gy, v) in [(g["speck"], gy0, 255), (g["deep"], gy0, 30), (g["dry"], gy0, 0)] + \
+                [(g["run"] + i, gy0 + j, 255) for i in range(30) for j in (-2, -1, 0, 1, 2)] +                 [(g["gap"] + i, gy0 + j, 255) for i in range(12) for j in (-2, -1, 0, 1, 2)]:
+            if gx >> 8 == x and gy >> 8 == y:
+                dep[gy & 255, gx & 255] = v
+                zoc[gy & 255, gx & 255] = 7 if v not in (0, 255) else 0
+        tiles[(W.Z_FINE, x, y)] = W.pack_tile(dep, zoc)
+    merged = tmp_path / "merged.pmtiles"
+    with merged.open("wb") as fh:
+        w = Writer(fh)
+        for (z, x, y), data in sorted(tiles.items(), key=lambda kv: zxy_to_tileid(*kv[0])):
+            w.write_tile(zxy_to_tileid(z, x, y), data)
+        w.finalize(header, meta)
+    line = LineString([(lon0 - 0.01, lat_l), (lon0 + 0.042, lat_l)])
+    feats = [{"type": "Feature", "geometry": line.__geo_interface__,
+              "properties": {"id": "x", "kind": "channel", "depth_ft_min": 4}}]
+    lines = D.owner_lines(feats, owner={"features": []})
+    return p, bbox, enc, merged, lines, g, gy0
+
+
+def test_owner_lift_keeps_every_published_figure(tmp_path):
+    p, bbox, enc, merged, lines, g, gy0 = _lift_fixture(tmp_path)
+    o0, o1 = tmp_path / "base.pmtiles", tmp_path / "lift.pmtiles"
+    D.routing_build("test", log=lambda *_: None, use_sdb=False, out=o0, src=merged, enc=enc, lines=lines[:0],
+                    full=p, bbox=bbox)
+    st = D.routing_build("test", log=lambda *_: None, use_sdb=False, out=o1, src=merged, enc=enc, lines=lines,
+                         full=p, bbox=bbox)
+    assert st["cells_lift"] > 0 and st["cells_lift_speck"] == 1 + 12 * 3     # the speck, the gap's corridor rows
+    r0, r1, re = W.Raster(o0), W.Raster(o1), W.Raster(enc)
+    v13 = W.enc_ft(4)
+
+    def at(r, gx, gy):
+        t = r.tile(W.Z_FINE, gx >> 8, gy >> 8)
+        return (255, 0) if t is None else (int(t[0][gy & 255, gx & 255]), int(t[1][gy & 255, gx & 255]))
+    gxw = W.global_cell(bbox[0] + 0.012, 0, W.Z_FINE)[0]
+    moved = 0
+    for x, y in W.tiles_for_bbox(W.Z_FINE, bbox):
+        a, b, e = r0.tile(W.Z_FINE, x, y), r1.tile(W.Z_FINE, x, y), re.tile(W.Z_FINE, x, y)
+        if a is None:
+            assert b is None
+            continue
+        ev = e[0] if e is not None else np.full((256, 256), 255, np.uint8)
+        ch = (a[0] != b[0]) | (a[1] != b[1])
+        assert not ch[ev != 255].any()                       # charted water and land: never touched
+        assert (b[0][ch] == v13).all() and (b[1][ch] == D.CONF_OWNER).all()
+        wet = a[0] != 255
+        assert (b[0][wet].astype(int) >= a[0][wet].astype(int)).all()   # never lowers a value
+        moved += int(ch.sum())
+    assert moved == st["cells_lift"]
+    # satellite water along the line: lifted to 4 ft; the speck too; the long no-data run stays
+    assert at(r1, g["speck"] - 5, gy0) == (v13, D.CONF_OWNER) and at(r1, g["speck"], gy0) == (v13, D.CONF_OWNER)
+    assert at(r1, g["run"] + 2, gy0)[0] == 255 and at(r1, g["run"] + 15, gy0)[0] == 255
+    assert all(at(r1, g["gap"] + i, gy0) == (v13, D.CONF_OWNER) for i in range(12))
+    # published figures: land, a sounding (its cell and 8 neighbours), a hazard cap, a contour; not water; deeper
+    assert at(r1, g["land"] + 1, gy0) == at(r0, g["land"] + 1, gy0)
+    assert all(at(r1, g["sound"] + i, gy0 + j) == (7, 7) for i in (-1, 0, 1) for j in (-1, 0, 1))
+    assert at(r1, g["obst"], gy0) == (7, 7) and at(r1, g["cnt"], gy0) == (7, 7)
+    assert at(r1, g["dry"], gy0)[0] == 0 and at(r1, g["deep"], gy0)[0] == 30
+    # outside the corridor: unchanged; the charted west part of the line: unchanged
+    assert at(r1, g["speck"] - 5, gy0 + 4) == (7, 7)
+    assert at(r1, gxw, gy0) == at(r0, gxw, gy0) and at(re, gxw, gy0)[0] != 255
+    for r in (r0, r1, re):
+        r.close()
+
+
+def test_owner_warnings_are_never_lifted(tmp_path):
+    """A shoal the owner drew over the line keeps its satellite value; the rest of the line is still lifted."""
+    import geopandas as gpd
+    from shapely.geometry import box
+    p, bbox, enc, merged, lines, g, gy0 = _lift_fixture(tmp_path)
+    x0, y0 = W.cell_lonlat(g["speck"] - 8, gy0 - 3, W.Z_FINE)
+    x1, y1 = W.cell_lonlat(g["speck"] - 2, gy0 + 4, W.Z_FINE)
+    warn = gpd.GeoDataFrame(geometry=[box(x0, y1, x1, y0)], crs=4326).to_crs(3857)
+    o = tmp_path / "warn.pmtiles"
+    st = D.routing_build("test", log=lambda *_: None, use_sdb=False, out=o, src=merged, enc=enc, lines=lines,
+                         full=p, bbox=bbox, warn=warn)
+    r = W.Raster(o)
+
+    def at(gx, gy):
+        t = r.tile(W.Z_FINE, gx >> 8, gy >> 8)
+        return int(t[0][gy & 255, gx & 255]), int(t[1][gy & 255, gx & 255])
+    assert at(g["speck"] - 5, gy0) == (7, 7)
+    assert at(g["speck"] + 5, gy0) == (W.enc_ft(4), D.CONF_OWNER) and st["cells_lift"] > 0
+    w = D.owner_warnings([{"geometry": {"type": "Point", "coordinates": [-77.8, 24.7]},
+                           "properties": {"kind": "shoal"}},
+                          {"geometry": {"type": "Point", "coordinates": [-77.8, 24.7]},
+                           "properties": {"kind": "channel"}}])
+    assert len(w) == 1 and w.geometry.iloc[0].area > 0
