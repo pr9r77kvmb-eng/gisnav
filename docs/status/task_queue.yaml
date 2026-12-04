@@ -816,8 +816,13 @@ tasks:
   grade: screening
   needs: []
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 240
   max_budget_usd: 30
+  branch: task/owner-depth-over-satellite
+  session_id: 94eb962f-8871-414c-8429-79fe02950abe
+  cost_usd: 14.5017
+  permission_denials: []
+  last_result: 'done: success, 25 turns'
