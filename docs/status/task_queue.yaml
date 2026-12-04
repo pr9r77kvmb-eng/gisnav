@@ -551,11 +551,16 @@ tasks:
   grade: screening
   needs: []
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 240
   max_budget_usd: 30
+  branch: task/bahamas-depth-confidence
+  session_id: 43d288af-61b0-4dfa-9de5-abdfef6bff57
+  cost_usd: 10.7565
+  permission_denials: []
+  last_result: 'done: success, 127 turns'
 - id: item1-land-tiling
   title: 'Owner item 1: land layer tiling loss check, and the 0030 fix if it loses parts'
   type: task
