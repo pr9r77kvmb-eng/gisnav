@@ -112,7 +112,7 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 .rose .needle .tip { fill: #b3121b; stroke: #6d0a10; stroke-width: .6; stroke-linejoin: round; }
 .rose .needle .tail { fill: #102038; stroke: #102038; stroke-width: .6; stroke-linejoin: round; }
 .gl-s .rose { width: 40px; height: 40px; }
-#compass[aria-pressed="false"] .needle { opacity: .45; }
+/* off: the needle at rest on the chevron in full colour, no number (owner, 2026-12-04: it should look like the logo) */
 #compass .hdg { font-size: 11px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 #compass .hdg:empty { display: none; }
 #compass, #compass[aria-pressed="true"] { background: transparent; border-color: transparent; color: #102038; box-shadow: none; }

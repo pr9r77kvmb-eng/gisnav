@@ -71,7 +71,7 @@ export function roseSvg(rotate = null) {
     '</svg>';
 }
 
-// The rose: a map button. Off: the needle at rest on the chevron, faded. On: the needle's red tip at north as the
+// The rose: a map button. Off: the needle at rest on the chevron, no number. On: the needle's red tip at north as the
 // phone sees it (turned by minus the true heading), and the phone's magnetic heading as a number. Taps (owner,
 // 2026-12-04: "tappable such that it changes from small unobtrusive element to an oversized version for easy reading"):
 // the first tap turns it on, later taps switch small / large (BIG; owner, same day: 25-35 % bigger, then "even bigger": 60 %), a long press (HOLD_MS) turns it off.
