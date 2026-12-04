@@ -72,16 +72,25 @@ def test_owner_bahamas_cases():
     """(a) Sweetings Cay - Moore's Island across the Little Bahama Bank; (b) Cat Cay - Bimini light by the east (bank)
     side, two via points; (c) Andros Town - Nicholl's Town. Every leg is found, the length is sane, the route keeps off
     hard bottom at least as well as before, and (b) stays east of Bimini and rounds its north end."""
-    # route length against the straight line through the points (Bimini: the last leg rounds North Bimini)
-    for pts, max_ratio in ((SWEETINGS_MOORES, 1.2), (CAT_BIMINI, 1.35), (ANDROS_NICHOLLS, 1.3)):
+    # route length against the straight line through the points; Cat Cay - Bimini against the owner's own line instead
+    # (owner, 2026-12-04: on the 0051 satellite depths the 4 ft route has nothing shallow and swings east of a cay and
+    # 2.5-3 ft flats, 46.8 km; a length-only search gives 46.5 km; the owner line is 49.2 km, the AIS 2023 track 51.3)
+    import json
+    owner = {f["id"]: f for f in json.loads((paths.REPO / "curated" / "bahamas-channels-owner.geojson")
+                                            .read_text(encoding="utf-8"))["features"]}
+    cat_line_km = _km(owner["rt-cat-cay-bimini-east"]["geometry"]["coordinates"])
+    assert cat_line_km == pytest.approx(49.2, abs=0.3)
+    for pts, max_km in ((SWEETINGS_MOORES, 1.2 * _km(SWEETINGS_MOORES)), (CAT_BIMINI, cat_line_km),
+                        (ANDROS_NICHOLLS, 1.3 * _km(ANDROS_NICHOLLS))):
         old, new = _legs(pts, {"hard": False}), _legs(pts, {})
         assert all(o["found"] and n["found"] for o, n in zip(old, new))
-        assert sum(n["km"] for n in new) <= max_ratio * _km(pts)
+        assert sum(n["km"] for n in new) <= max_km
         for o, n in zip(old, new):
             assert n["km"] <= 1.1 * o["km"] and n["hard_km"] <= o["hard_km"] + 1e-9
     sw = _legs(SWEETINGS_MOORES, {})[0]
     assert 40 < sw["km"] < 52
     bim = _legs(CAT_BIMINI, {})
+    assert sum(leg["shallow_km"] or 0 for leg in bim) == 0                  # nothing drawn red at 4 ft (0.1.20: 31.6 km)
     east = [c for leg in bim[:2] for c in leg["coords"]]
     assert all(lon > -79.29 for lon, lat in east if 25.68 < lat < 25.77)   # east of South and North Bimini
     assert max(lat for lon, lat in bim[2]["coords"]) > 25.76                 # round the north end to the light
