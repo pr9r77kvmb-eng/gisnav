@@ -37,14 +37,19 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
-          python -m pip install -e . "fastapi==0.165.0" "uvicorn==0.55.0" "jsonschema==4.26.0" "playwright==1.65.2" pytest httpx
+          python -m pip install -e . "fastapi==0.165.0" "uvicorn==0.55.0" "jsonschema==4.26.0" "playwright==1.65.2"             "pytest-rerunfailures==16.7" pytest httpx
           python -m playwright install webkit chromium
       - name: Shell stamp is current
         run: python scripts/stamp_sw.py --check
       - name: Viewer tests (WebKit and Chromium)
         env:
           GISNAV_REQUIRE_WEBKIT_OPFS: "1"
-        run: python -m pytest tests/test_viewer.py -v -rs
+        # One rerun, here only, for the macOS runner's intermittent WebKit storage faults (2026-12-04: OPFS
+        # "NotReadableError" and 30 s wait timeouts in tests that pass locally and on the next run). Only those two
+        # error kinds are rerun; any other failure fails at once.
+        run: >-
+          python -m pytest tests/test_viewer.py -v -rsR
+          --reruns 1 --reruns-delay 5 --only-rerun TimeoutError --only-rerun NotReadableError
 
   deploy:
     needs: viewer-webkit
@@ -55,12 +60,26 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url || steps.deployment3.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/configure-pages@v6.0.0
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: src/gisnav/viewer
+      # deploy-pages sometimes finds no artifact right after the upload ("Found 0 artifact(s)", 2026-12-04, first
+      # attempts too) and a re-run of the job never finds it. Retry in the same job after 60 s, then 120 s.
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5.0.1
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5.0.1
+      - if: steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure'
+        run: sleep 120
+      - id: deployment3
+        if: steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure'
         uses: actions/deploy-pages@v5.0.1
