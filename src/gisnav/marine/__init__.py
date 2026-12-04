@@ -21,7 +21,7 @@ from .. import paths
 from .. import tides as _tides
 from .. import waterroute as _wr
 from ..pipeline import Ctx, Step
-from . import bands, build, catalog, osm, steps, tiles
+from . import bands, build, catalog, dissolve, osm, steps, tiles
 
 REGIONS = {"south-florida", "bahamas"}
 
@@ -66,7 +66,8 @@ def run_prepare(ctx: Ctx) -> None:
     tag = "-tiny" if ctx.tiny_bbox else ""
     build.prepare(ctx.work("marine") / f"s57_all{tag}.gpkg", ctx.bbox, steps.ensure_cells(ctx), o["tiling"],
                   o["features"], ctx.log, full_gpkg=o["full"], clip=clip_area(ctx),
-                  tile_exclude=set(ctx.region.rules.get("marine_tile_exclude", [])))
+                  tile_exclude=set(ctx.region.rules.get("marine_tile_exclude", [])),
+                  dissolve_classes=dissolve.classes_for(ctx.region))
 
 
 def run_tiles(ctx: Ctx) -> None:

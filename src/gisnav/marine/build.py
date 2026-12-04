@@ -12,7 +12,7 @@ import pyogrio
 import shapely
 from shapely.geometry import LineString
 
-from . import bands, s57, symbols
+from . import bands, dissolve, s57, symbols
 from .symbols import codes, ft, num
 
 SRC = "noaa-enc"
@@ -206,11 +206,13 @@ def water_only(gdf: gpd.GeoDataFrame, land: shapely.Geometry | None) -> gpd.GeoD
 
 def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpkg: Path, features_gpkg: Path,
             log=print, full_gpkg: Path | None = None, clip: shapely.Geometry | None = None,
-            tile_exclude: set[str] | frozenset = frozenset()) -> dict:
+            tile_exclude: set[str] | frozenset = frozenset(), dissolve_classes: tuple[str, ...] = ()) -> dict:
     """Write the per-zoom-range tiling GeoPackage and the inspect GeoPackages (lean pack copy at features_gpkg,
     full-attribute full-precision copy at full_gpkg). Returns the layer plan (CONF).
     clip: area everything is cut to (default the bbox; Bahamas: marine_clip, decision 0026). tile_exclude: S-57
-    classes kept in the GeoPackages but left out of the tiles (Bahamas: LNDARE, COALNE)."""
+    classes kept in the GeoPackages but left out of the tiles (Bahamas: LNDARE, COALNE).
+    dissolve_classes: area classes whose same-attribute polygons are merged across cell edges in the tiles only
+    (gisnav.marine.dissolve; Lake Tahoe RESARE). Default none."""
     cfg = bands.config()
     clipbox = shapely.box(*bbox) if clip is None else clip
     covr = s57.load(all_gpkg, "M_COVR")
@@ -295,6 +297,8 @@ def prepare(all_gpkg: Path, bbox: list[float], cell_recs: list[dict], tiling_gpk
             sel = shape(cls, pd.concat(parts), dates, of)
             if cls == "M_COVR":
                 sel = water_only(sel, land)
+            elif cls in dissolve_classes:
+                sel = dissolve.dissolve_seams(sel, [a.lower() for a in KEEP[cls]])
             emit(f"{target}__{r.tag}", target, sel, r.zmin, r.zmax)
             if cls == "LIGHTS" and r.zmax >= ls["minzoom"]:
                 sec = light_sectors(sel, ls["arc_radius_m"], ls["leg_max_m"])
