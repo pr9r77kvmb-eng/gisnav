@@ -569,6 +569,10 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
         st["km2_lift"] = round(st["km2_lift"], 3)
     elif lines is not None and len(lines):
         log(f"  owner lift skipped: no ENC-only raster {enc}")
+    # deep water between the banks (decision 0051 item 5): GEBCO, far from every published or inferred depth
+    from . import deepwater
+    if region_id in deepwater.REGIONS and deepwater.GEBCO.exists():
+        st.update(deepwater.apply(tiles, changed, log))
     f = 2 ** (W.Z_FINE - W.Z_COARSE)
     for cx, cy in {(x // f, y // f) for x, y in changed}:
         fine = {}
@@ -584,6 +588,11 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
     st["km2_owner"], st["km2_sdb"] = round(st["km2_owner"], 2), round(st["km2_sdb"], 2)
     meta = dict(meta)
     meta["filled"] = W.FILL_NOTE
+    if st.get("gebco_cells"):
+        from . import deepwater
+        meta["gebco"] = (f"cells without any value where the GEBCO 2026 grid reads {deepwater.DEEP_M:g} m or deeper "
+                         f"and nothing shallower, nor any routing value, lies within {deepwater.CLEAR_M:g} m: deeper "
+                         f"than 25 m, plane-1 code {deepwater.CONF_GEBCO} (decision 0051)")
     tmp = out.with_suffix(".tmp")
     with tmp.open("wb") as fh:
         w = Writer(fh)

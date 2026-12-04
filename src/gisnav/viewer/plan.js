@@ -18,7 +18,8 @@ const N_LINES = 6;                                   // LAYERS[0..5] draw below 
 // yellow dashes over the route line, distinct from red (shallower than the slider) and the orange inferred casing.
 const THIN_COLOR = '#ffd600';
 const TINT = 'gisnav-plan-tint', ZOC_LOW = 4;        // CATZOC C (4), D (5), U (6): amber casing (0027 item 3)
-const ZOC_AMBER_MAX = 6;                             // 8 (owner) is not (0049)
+const ZOC_AMBER_MAX = 6;
+const CONF_GEBCO = 10;                               // 0051: GEBCO deep water between the banks, unsurveyed: amber                             // 8 (owner) is not (0049)
 const CONF_SDB = 7;     // satellite-derived (inferred) depth: the route's orange inferred casing (0049 question B default)
 const INFERRED_COLOR = '#9a3d00';                   // the inferred-feature orange (gisnav.sdb.style.INK day)
 const M_PER_NM = 1852, DFT_MIN = 3, DFT_MAX = 16, DFT_DEFAULT = 4;
@@ -111,7 +112,7 @@ async function waterLeg(a, b) {
       const a0 = p.coords[i - 1], b0 = p.coords[i];
       const [gx, gy] = WR.globalCell((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, WR.ZF);
       const zc = dep.zoc(gx, gy);
-      if (zc >= ZOC_LOW && zc <= ZOC_AMBER_MAX) {
+      if ((zc >= ZOC_LOW && zc <= ZOC_AMBER_MAX) || zc === CONF_GEBCO) {
         zoc.push([a0, b0]);
         zocM += routing.straight({ lon: a0[0], lat: a0[1] }, { lon: b0[0], lat: b0[1] }).dist_m;
       } else if (zc === CONF_SDB || zc === WR.CONF_SDB_LOOSE) {

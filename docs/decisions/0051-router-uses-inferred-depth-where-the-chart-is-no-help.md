@@ -49,6 +49,16 @@ and with Imagery on that is marine-overscale (1100), which the viewer keeps unde
    - DRVAL2 still applies;
    - no cell is ever lowered, and published figures win (CLAUDE.md).
    A band charted from 3 ft or more keeps 0049.
+5. Deep water between the banks (owner: "Yes, GEBCO deep water"). The Bahamas raster held no value over Tongue of the
+   Ocean, the Providence Channels or Exuma Sound, so no route could cross between banks. A cell with no value becomes
+   deeper than 25 m (code 10, CONF_GEBCO) when two conditions hold:
+   - the GEBCO 2026 grid reads 30 m or deeper there, with no shallower GEBCO pixel within 500 m (plus half a pixel
+     diagonal);
+   - no routing cell with a value (charted, satellite or owner) lies within 500 m.
+   The viewer marks those stretches amber (unsurveyed) and names GEBCO on tap (gisnav.deepwater). 65 % of the GEBCO
+   grid qualifies; the Chub bank, the water 1 km off the Andros reef and Nassau harbour do not.
+6. 17RQL (Little Bahama Bank N): the owner asked to validate the satellite bands from annotated screenshots in chat
+   before deciding. Its routing gate shows 1.1 % false-open at 3 ft, against 0.09 % for 17RPJ.
 4. The map's inferred layers do not change: the switch still shows satellite depths only where 0049 allows. The
    router now uses inferred depth in places the map does not draw, and the route says so with its inferred casing,
    its flags and the tap text.

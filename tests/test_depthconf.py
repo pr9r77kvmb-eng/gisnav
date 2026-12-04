@@ -448,3 +448,25 @@ def test_bad_band_floor_lifts_the_readings_rule_0051():
     out, oz, up = D.fill(cur, zoc, np.array([[1, 1]]), np.array([[18, 18]]), np.array([[40, 40]], np.int16),
                          np.array([[9, 7]], np.uint8), np.array([[32767, 12]], np.int16))
     assert out.tolist() == [[18, 12]] and oz.tolist() == [[9, 7]]
+
+
+def test_gebco_deep_water_keeps_clear_of_depths_0051():
+    """0051 item 5: a no-data cell over GEBCO deep water becomes DEEP, code 10; a cell within CLEAR_M of a cell with a
+    value (charted or satellite) stays no data, and cells with a value never change."""
+    from gisnav import deepwater as DW
+    from gisnav import paths
+
+    class G:
+        def at(self, lon, lat):
+            return np.ones(lon.shape, bool)
+    P = 70
+    vals = np.full((256 + 2 * P, 256 + 2 * P), W.NODATA, np.uint8)
+    vals[P:P + 10, P:P + 256] = 40                         # a band of satellite depth along the tile's north edge
+    m = DW.cell_mask(G(), vals, 4500, 7000, P)
+    assert not m[:10].any()                                # cells with a value are never touched
+    cell_m = W.WORLD / 2 ** W.Z_FINE / W.TILE * np.cos(np.radians(W.cell_lonlat(0, 7000 * 256, 14)[1]))
+    near = int(DW.CLEAR_M / cell_m)
+    assert not m[10:10 + near - 1].any() and m[10 + near + 2:].all()
+    assert DW.CONF_GEBCO == 10
+    js = (paths.REPO / "src" / "gisnav" / "viewer" / "depthinfo.js").read_text(encoding="utf-8")
+    assert f"CONF_GEBCO = {DW.CONF_GEBCO}" in js

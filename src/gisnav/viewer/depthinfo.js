@@ -8,7 +8,7 @@
 // or 4 / 5 where no chart band lies under the tap) reads in orange (INFERRED_COLOR, the inferred-feature orange of the
 // style), a published or owner-measured value in the usual ink. The Data quality colours are retired.
 
-export const CONF_SDB = 7, CONF_OWNER = 8, CONF_SDB_LOOSE = 9;
+export const CONF_SDB = 7, CONF_OWNER = 8, CONF_SDB_LOOSE = 9, CONF_GEBCO = 10;
 export const WIDE_BAND_M = 3, WIDE_TOP_M = 3;       // as gisnav.depthconf: DRVAL2 - DRVAL1 >= 3 m and 0 <= DRVAL1 < 3 m
 export const INFERRED_COLOR = '#9a3d00';            // gisnav.sdb.style.INK day
 const ZOC = { 1: 'A1', 2: 'A2', 3: 'B', 4: 'C', 5: 'D', 6: 'U' };
@@ -76,6 +76,10 @@ export function describe(v, code, band) {
     const dd = bandTxt || ft == null ? d : `about ${ft + 1} ft by the satellite estimate (the router counts ${ft} ft)`;
     return { depth: dd, source: `inferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more), no charted sounding or contour within 250 m${bandTxt ? `, held inside the ${bandTxt}` : ', no chart here'}`,
              confidence: 'medium', inferred: true };
+  }
+  if (code === CONF_GEBCO) {
+    return { depth: d, source: 'inferred: GEBCO 2026 global grid (open water between the banks, about 450 m cells); not surveyed for navigation',
+             confidence: 'low', inferred: true };
   }
   if (code === CONF_SDB_LOOSE) {
     // 0051: the satellite estimate where the model's routing check could not vouch for the pixel; the router counts
