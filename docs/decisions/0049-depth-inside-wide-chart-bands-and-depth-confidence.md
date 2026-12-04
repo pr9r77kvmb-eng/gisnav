@@ -2,6 +2,35 @@
 Status: PROPOSED
 Date: 2026-12-03
 
+## Owner direction (2026-12-03, chat): simpler, supersedes the display part below
+"I was thinking something simpler... upon closer inspection the pack coverage is quite good. Maybe we just find a way
+of increasing visibility of depth contours and readings... only in places where depth readings are missing, not just
+sparse, we should give our best inference contours and measures and that text should be in orange and they should
+only appear when toggled so it is clear that those are inferred... we can call it include inferred features, this may
+apply to inferences we make on land packs too."
+
+Revised plan (replaces the confidence wash, colour schemes a/b/c and questions 1, 4 and 5 below):
+1. Published depths read better, always on, every marine pack (and lake depths): darker, thicker depth contours,
+   contour labels from a lower zoom and closer together, larger soundings. Nothing published is hidden or changed.
+2. One switch, "Include inferred features", off by default (remembered like the other layer settings). It shows
+   every layer marked inferred (style metadata gisnav:inferred), marine or land. Inferred contours, contour labels
+   and spot depths draw in orange (light mode a dark orange with a white halo for sun; night mode a lighter orange),
+   so a figure in orange is always an inference and a figure in the usual colour is always published.
+3. Inferred depth figures appear only where published readings are missing, not merely sparse (definition: owner
+   question A). Inside a charted depth band they stay within its limits (CLAUDE.md, published depths win).
+4. The tap readout (depthinfo.js) stays and names the source; an inferred value reads in orange there too.
+5. Land: no land layer is an inference today (searched the style fragments and pipeline); the switch is generic, so
+   a future inferred land layer joins it by its metadata.
+
+### Owner questions on the revised plan (default taken if unanswered)
+A. "Missing": (default) no published sounding or depth contour within 1 km; or the current satellite-depth extent,
+   wherever no harbour, approach or coastal chart (band 3+) exists. The build reports the area under both.
+B. Router: (default) uses inferred depths exactly where the switch would show them, whether or not the switch is on,
+   with the route's orange casing over those legs; or never routes on inferred depths (charts and your own lines only).
+C. Your own observations (Bimini channel 20 ft, approach, coral heads 8-16 ft, the South Bimini caution cut): (default)
+   stay always visible in Channels, as they are your measurements; or move under the switch.
+Questions 2, 3, 6 and 7 below keep their defaults unless the owner answers them.
+
 ## Context
 Owner, 2026-12-03 (docs/screenshots/owner/2026-12-03-bimini-entrance-channel.jpg; curated/bahamas-owner-observations.geojson):
 "feed back to be applied pack wide so you can better read and infer depth", and "you need to display more depth
