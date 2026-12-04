@@ -37,6 +37,8 @@ C. Your own observations (Bimini channel 20 ft, approach, coral heads 8-16 ft, t
    stay always visible in Channels, as they are your measurements; or move under the switch.
 D. Groups in no preset: (default) Bottom type and inland-zones join Boating; Slope angle joins Hiking; Data quality
    (CATZOC) leaves the menu (the orange inferred figures replace it). Or name another home for any of them.
+Owner answer to B (2026-12-03, chat): "what we learned is we can let the router use satelite estimates": the
+   router uses inferred depths (decision 0050: the displayed satellite estimate, not the 10th-percentile model).
 Questions 2, 3, 6 and 7 below keep their defaults unless the owner answers them.
 
 ## Context
