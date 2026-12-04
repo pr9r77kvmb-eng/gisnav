@@ -106,13 +106,13 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #compass { top: calc(var(--top) + 154px); width: 56px; min-width: 56px; padding: 3px; display: flex; flex-direction: column;
   align-items: center; gap: 0; }
 #compass svg { width: 42px; height: 42px; display: block; }
-.rose .rim { fill: none; stroke: currentColor; stroke-width: 2; opacity: .6; }
-.rose .ticks { stroke: currentColor; stroke-width: 2; opacity: .6; }
-.rose .n { font: 700 13px system-ui, sans-serif; text-anchor: middle; fill: #c62828; }
-.rose .needle .tip { fill: #1a73e8; }
-.rose .needle .tail { fill: currentColor; opacity: .45; }
+.rose .rim { fill: none; stroke: #c62828; stroke-width: 2.5; }
+.rose .chev { fill: none; stroke: #c62828; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.rose .needle .tip { fill: #c62828; stroke: #7f1010; stroke-width: .8; stroke-linejoin: round; }
+.rose .needle .tail { fill: #fff; stroke: #263238; stroke-width: .8; stroke-linejoin: round; }
+.rose .needle .pin { fill: #263238; }
 .gl-s .rose { width: 40px; height: 40px; }
-#compass[aria-pressed="false"] .needle { opacity: .25; }
+#compass[aria-pressed="false"] .needle { opacity: .45; }
 #compass .hdg { font-size: 11px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 #compass .hdg:empty { display: none; }
 #compass, #compass[aria-pressed="true"] { background: transparent; border-color: transparent; color: #263238; box-shadow: none; }

@@ -19,9 +19,11 @@
 sections:
   - title: Compass
     entries:
-      - {label: "Compass rose (the round button under Route). Red N is north: the map always stays north-up. The blue
-           needle shows where the top of the phone points, and the number under it is the phone's heading in
-           degrees magnetic (°M). Tap the rose to turn it on or off; it works offline.", compass: true}
+      - {label: "Compass rose (the clear rose under Route). The chart always points north: the red chevron at the top
+           of the circle is north on the map. The needle swings with the phone: red tip north, white tip south. When
+           the red tip meets the chevron, the top of the phone faces north on the chart. The number under the rose is
+           the phone's heading in degrees magnetic (°M). Tap the rose to turn it on or off; it works offline.",
+         compass: true}
 
   - title: Depths
     entries:

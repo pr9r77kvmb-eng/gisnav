@@ -1,6 +1,9 @@
 // Compass rose (owner, 2026-12-04: "So we know what way the phone is pointing but the maps always stays oriented
-// north"). The map stays north-up; the rose's needle shows where the top of the phone points, from the phone's own
-// compass (iOS: webkitCompassHeading, magnetic; Android Chrome: deviceorientationabsolute, taken as magnetic). No
+// north"; the logo's look: "clear, with a red circle outline, red tip N white tip S ... a small chevron at the 0/360
+// mark to indicate that the chart always points north, while the arrow swings. there should be no N anywhere").
+// The map stays north-up; the chevron at the top of the red circle is the chart's north. The needle is a compass
+// needle seen on the phone: its red tip points to north (true, so it agrees with the chart), the white tip south;
+// the phone's top faces north when the red tip meets the chevron. Heading from the phone's own compass (iOS: webkitCompassHeading, magnetic; Android Chrome: deviceorientationabsolute, taken as magnetic). No
 // network: the sensor and the variation table below are on the phone. iOS asks once per page load, from a tap.
 //
 // Magnetic variation: WMM2025 at epoch 2027.0 (NOAA NCEI / BGS, public domain), computed 2026-12-04 with pygeomag
@@ -53,20 +56,20 @@ export function smoother(k = 0.25) {
   };
 }
 
-// The rose drawing, shared by the map button and the Symbols page: red N (north, the map is north-up), blue needle
-// (where the phone points; the colour of the position dot).
+// The rose drawing, shared by the map button and the Symbols page: a clear rose, red circle, a red chevron at 0/360
+// (the chart's north), and the needle (red tip north, white tip south) turned by `rotate` degrees.
 export function roseSvg(rotate = null) {
   const r = rotate == null ? '' : ` transform="rotate(${rotate})"`;
-  return '<svg class="rose" viewBox="-32 -32 64 64" aria-hidden="true">' +
-    '<circle r="29" class="rim"/>' +
-    '<path d="M0-29V-23M29 0H23M0 29V23M-29 0H-23" class="ticks"/>' +
-    '<text y="-13" class="n">N</text>' +
-    `<g class="needle"${r}><path d="M0-24L5 0H-5Z" class="tip"/><path d="M0 24L5 0H-5Z" class="tail"/></g>` +
+  return '<svg class="rose" viewBox="-35 -36 70 70" aria-hidden="true">' +
+    '<circle r="26" class="rim"/>' +
+    '<path d="M-6-28.5L0-34.5L6-28.5" class="chev"/>' +
+    `<g class="needle"${r}><path d="M0-22L5.5 0H-5.5Z" class="tip"/><path d="M0 22L5.5 0H-5.5Z" class="tail"/>` +
+    '<circle r="1.8" class="pin"/></g>' +
     '</svg>';
 }
 
-// The rose: a map button. Off: a plain rose. On: the blue needle at the true heading on the north-up rose, and the
-// magnetic heading as a number. where() gives {lat, lon} for the variation (the GPS fix, else the map centre).
+// The rose: a map button. Off: the needle at rest on the chevron, faded. On: the needle's red tip at north as the
+// phone sees it (turned by minus the true heading), and the phone's magnetic heading as a number. where() gives {lat, lon} for the variation (the GPS fix, else the map centre).
 export function attach(btn, where) {
   btn.innerHTML = roseSvg() + '<span class="hdg"></span>';
   const needle = btn.querySelector('.needle'), hdg = btn.querySelector('.hdg');
@@ -80,7 +83,7 @@ export function attach(btn, where) {
     const p = where();
     const d = p ? declination(p.lat, p.lon) : null;
     const t = d == null ? last : norm(last + d);
-    needle.setAttribute('transform', `rotate(${t.toFixed(1)})`);
+    needle.setAttribute('transform', `rotate(${norm(360 - t).toFixed(1)})`);
     hdg.textContent = `${String(Math.round(last) % 360).padStart(3, '0')}°M`;
     btn.title = d == null ? 'Phone heading, magnetic' :
       `Phone heading ${Math.round(last) % 360}°M, ${Math.round(t) % 360}°T (variation ${Math.abs(d).toFixed(1)}°${d < 0 ? 'W' : 'E'})`;

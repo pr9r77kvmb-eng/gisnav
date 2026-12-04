@@ -686,7 +686,7 @@ function glossarySample(e, icons) {
     return `<svg class="gl-ln" viewBox="0 0 44 18" width="44" height="18" aria-hidden="true">${casing}` +
       `<line x1="3" y1="9" x2="41" y2="9" stroke="${esc(e.color)}" stroke-width="${w}"${dash} opacity="${e.opacity ?? 1}"/></svg>`;
   }
-  if (e.kind === 'compass') return compass.roseSvg(40);
+  if (e.kind === 'compass') return compass.roseSvg(-40);   // phone turned 40 degrees east of north
   if (e.kind === 'text') {
     const halo = e.halo ? `;text-shadow:0 0 2px ${esc(e.halo)},0 0 2px ${esc(e.halo)}` : '';
     return `<span class="gl-tx" style="color:${esc(e.color)}${halo}">${esc(e.sample)}</span>`;

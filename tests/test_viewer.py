@@ -958,7 +958,8 @@ def test_one_view_two_switches_legend_and_ownership_summary(packs, browser):
         heads = page.locator("#glossary h3").all_inner_texts()
         assert heads[:2] == ["Compass", "Depths"] and "Buoys" in heads and "Land ownership" in heads, heads
         first = page.locator("#glossary li").first                    # the compass rose leads the page (owner)
-        assert first.locator("svg.rose .n").text_content() == "N" and "Red N is north" in first.inner_text()
+        assert first.locator("svg.rose .chev").count() == 1 and first.locator("svg.rose text").count() == 0   # no N
+        assert "red tip north, white tip south" in first.inner_text()
         assert page.locator("#glossary li").count() > 150
         assert page.evaluate("""[...document.querySelectorAll('#glossary img')].every((i) => i.complete && i.naturalWidth > 0)""")
         page.click("#close-glossary")
@@ -1378,7 +1379,8 @@ def test_compass_rose_north_up(packs, browser):
             window.dispatchEvent(e); } }""")
         page.wait_for_function("document.querySelector('#compass .hdg').textContent === '111°M'")
         rot = page.get_attribute("#compass .needle", "transform")
-        assert abs(float(rot[7:-1]) - (111 - 7.4)) < 0.3, rot                   # true on the north-up map
+        assert abs(float(rot[7:-1]) - (360 - (111 - 7.4))) < 0.3, rot           # red tip at true north as the phone sees it
+        assert page.locator("#compass svg text").count() == 0                    # no N anywhere (owner)
         assert "°T" in page.get_attribute("#compass", "title")
         hf = "(a) => window.gisnav.compass.headingFrom(a[0], a[1])"
         assert page.evaluate(hf, [{"webkitCompassHeading": 350}, 90]) == 80     # landscape: the screen's top
