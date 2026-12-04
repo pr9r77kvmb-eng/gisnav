@@ -7,7 +7,7 @@
 //   (app.js checks on launch, on return to the foreground and from Storage > Check for app update; decision 0042).
 // BUILD is the sha256 (first 12 hex) of the shell files below except this one; scripts/stamp_sw.py updates it and
 // tests/test_viewer.py checks it, so any shell change ships a new cache.
-const BUILD = '587eeff6de21';
+const BUILD = '3d416b37fcd8';
 const CACHE = 'gisnav-shell-' + BUILD;
 const SHELL = [
   'index.html', 'offline.html', 'app.js', 'store.js', 'packio.js', 'packworker.js', 'tracks.js', 'padus.js', 'search.js', 'routing.js', 'waterrouting.js', 'tides.js', 'plan.js', 'depthinfo.js', 'compass.js', 'velocity.js', 'review.js', 'review/bahamas-channels.json', 'glossary.json', 'style.css',

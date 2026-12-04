@@ -1370,7 +1370,7 @@ def test_compass_rose_north_up(packs, browser):
         # bottom right, above the attribution button (owner's screenshot; the test pack may have no attribution to show)
         assert rose["x"] + rose["width"] >= 390 - 30 and 844 - 160 < rose["y"] + rose["height"] <= 844, rose
         assert attr is None or rose["y"] + rose["height"] <= attr["y"] + 1, (rose, attr)
-        assert page.locator("#map").bounding_box()["y"] == 0                    # no safe area here: the map starts at the top
+        assert page.locator("#map").bounding_box()["y"] == 0                    # the map always starts at the top (owner)
         assert page.get_attribute("#compass", "aria-pressed") == "false"
         page.evaluate("window.gisnav.map.jumpTo({center: [-80.2, 25.8], zoom: 9})")   # Miami: variation 7.4 W
         page.click("#compass")

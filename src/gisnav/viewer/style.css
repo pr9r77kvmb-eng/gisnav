@@ -1,6 +1,6 @@
 :root {
   /* iPhone (owner, 2026-12-04, four screenshots): iOS blurs the top of the page, about 22 pt down from the status bar.
-     The map and the top buttons start 32 px lower on a phone. The status bar style is "black", so the page begins
+     The top buttons and panels start 32 px lower on a phone (the map does not). The status bar style is "black", so the page begins
      below the status bar and the top inset is 0 there (keying this to it moved nothing); the bottom inset (home
      indicator) marks a phone instead. min(..., inset * 100) is 0 where there is no inset (desktop). */
   --edge-blur: min(32px, calc(env(safe-area-inset-bottom) * 100));
@@ -21,9 +21,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #f2efe6;
 #panel, #storage, #glossary, #search, #routes, #packmsg { touch-action: pan-y; }
 input, select, textarea { font-size: 16px !important; }
 
-/* The map starts below the status bar and iOS's blur under it (owner, 2026-12-04, iPhone screenshots): a moving chart
-   there showed as a blurred band. That strip is now the plain page background. */
-#map { position: absolute; inset: 0; top: var(--top); }
+/* The map fills the whole screen, under iOS's blurred strip too (owner, 2026-12-04: "the map can and should fill the
+   whole screen"); only the buttons and panels start below the strip (--top). */
+#map { position: absolute; inset: 0; }
 .maplibregl-ctrl-bottom-left { left: var(--corner); bottom: calc(env(safe-area-inset-bottom) / 2); }
 .maplibregl-ctrl-bottom-right { right: var(--corner); bottom: calc(env(safe-area-inset-bottom) / 2); }
 
