@@ -22,8 +22,8 @@ No ENC covers this lagoon. The estimate agrees with the owner (a 4 ft boat passe
 router runs outside the reef at 3 ft (19.4 km) and 4 ft (25.4 km) even with the owner's reviewed line in the channel plane.
 
 ## Decision (proposed)
-1. Satellite routing cells take the displayed estimate (grid band 1), whole feet rounded down: the router uses the
-   figure the map shows. The 10th-percentile model and the 3 x 3 minimum leave the routing path. Shoalest of the
+1. Satellite routing cells take the displayed estimate (grid band 1) less 1.5 ft, then whole feet rounded down
+   (owner answer to question 1): routing depth = floor(estimate ft - 1.5). The 10th-percentile model and the 3 x 3 minimum leave the routing path. Shoalest of the
    two resolutions stays (both estimates). Pixels outside the model's training range or seen by one scene stay
    unrouted, as in 0032.
 2. Routes over satellite depth keep their marking (0049 owner direction: orange casing for inferred depths), so a
@@ -43,4 +43,6 @@ router runs outside the reef at 3 ft (19.4 km) and 4 ft (25.4 km) even with the 
   is the owner's (0014).
 
 ## Questions for the owner (default taken if unanswered)
-1. Margin: use the estimate as shown (default), or the estimate less 1 ft?
+1. Margin: answered (owner, 2026-12-03, chat): "It should use the estimate less a 1.5 Ft margin." Measured on the
+   east Andros line (18.35 km): floor(estimate - 1.5 ft) is shallower than 3 ft for 0.25 km and than 4 ft for
+   0.93 km (routing raster today: 1.64 and 3.38 km); the owner's 4 ft observation along that line covers the rest.
