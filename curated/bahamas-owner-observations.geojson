@@ -4622,8 +4622,138 @@
     "note": "Coral-head field north of North Bimini, south-east of the Fl W 3s 40ft 8M light: 8-16 ft throughout. Agrees with the published figures: ENC US4FL2AL/US4FL2BL DEPARE 0-5.4 m and one 2.7 m (9 ft) sounding inside. The pack read 0 ft here (band burnt at its shallow end), no SDB, and no hard-bottom plane (code 7).",
     "geometry_from": "traced from the owner's red outline; screenshot georeferenced by an affine fit to the light and 6 ENC rock, obstruction and wreck symbols on it, residuals 0.4-2.4 m, scale 1.94 m/px against the scale bars' 1.98"
    }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -77.781615,
+      24.726758
+     ],
+     [
+      -77.773586,
+      24.728988
+     ],
+     [
+      -77.773492,
+      24.733312
+     ],
+     [
+      -77.780395,
+      24.738255
+     ],
+     [
+      -77.787512,
+      24.745133
+     ],
+     [
+      -77.791901,
+      24.748706
+     ],
+     [
+      -77.796085,
+      24.755041
+     ],
+     [
+      -77.799153,
+      24.756946
+     ],
+     [
+      -77.801787,
+      24.757743
+     ],
+     [
+      -77.804805,
+      24.760727
+     ],
+     [
+      -77.807528,
+      24.764922
+     ],
+     [
+      -77.81451,
+      24.766302
+     ],
+     [
+      -77.816987,
+      24.774393
+     ],
+     [
+      -77.81618,
+      24.781087
+     ],
+     [
+      -77.818023,
+      24.784905
+     ],
+     [
+      -77.822735,
+      24.790274
+     ],
+     [
+      -77.835172,
+      24.805932
+     ],
+     [
+      -77.838325,
+      24.812046
+     ],
+     [
+      -77.843145,
+      24.815005
+     ],
+     [
+      -77.84339,
+      24.817535
+     ],
+     [
+      -77.845796,
+      24.819411
+     ],
+     [
+      -77.84914,
+      24.823454
+     ],
+     [
+      -77.855787,
+      24.832937
+     ],
+     [
+      -77.861226,
+      24.832503
+     ],
+     [
+      -77.863093,
+      24.835503
+     ],
+     [
+      -77.866471,
+      24.840071
+     ],
+     [
+      -77.874419,
+      24.845
+     ]
+    ]
+   },
+   "properties": {
+    "source": "owner",
+    "date": "2026-12-03",
+    "screenshot": "docs/screenshots/owner/2026-12-03-east-andros-route-outside-reef.jpg",
+    "id": "east-andros-inside-reef",
+    "kind": "channel",
+    "depth_ft_min": 4,
+    "depth_ft_max": null,
+    "confidence": "owner",
+    "km": 18.35,
+    "note": "Inside the barrier reef, Staniard Creek - Blanket Sound - Long Cay - Fresh Creek: a motor boat drawing 3-4 ft passes without trouble. Depth recorded as the deepest draft the owner vouches for (4 ft), not a sounding.",
+    "geometry_from": "the owner's reviewed line rt-andros-town-nicholls (curated/bahamas-channels-owner.geojson, edited 2026-12-04 00:29 UTC), clipped south of 24.845 N (Staniard Creek); the owner's screen recording 2026-12-03 20:19 shows this stretch"
+   }
   }
  ],
  "owner_quote_2026-12-03_coral": "This whole section of coral heads ranges from 8-16ft deep.",
- "owner_quote_2026-12-03_south_bimini": "This is the dangerous channel that runs tight 10-30ft from the shore and very shallow on the north side of south Bimini, recommend high tide only and with shallow boat. Dashed line or whatever seems prudent with note."
+ "owner_quote_2026-12-03_south_bimini": "This is the dangerous channel that runs tight 10-30ft from the shore and very shallow on the north side of south Bimini, recommend high tide only and with shallow boat. Dashed line or whatever seems prudent with note.",
+ "owner_quote_2026-12-03_east_andros": "here is an issue with west andros routing that I tried to fix with the feedback page on channels and features. It is still behaving weirdly here... There is a channel and navigable water for a motor boat draught 3-4 feet clears this not sweat, inside the reef line. yet routing still goes outside when depth is 3 or 4 feet limit... (then: sorry east andros)"
 }
