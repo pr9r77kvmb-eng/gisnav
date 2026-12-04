@@ -14,7 +14,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #f2efe6;
 #panel, #storage, #glossary, #search, #routes, #packmsg { touch-action: pan-y; }
 input, select, textarea { font-size: 16px !important; }
 
-#map { position: absolute; inset: 0; }
+/* The map starts under the status bar, not behind it (owner, 2026-12-04, iPhone screenshot): iOS blurs whatever lies
+   behind the status bar's lower edge, and a moving chart there showed as a blurred band. Now that strip is the plain page
+   background. */
+#map { position: absolute; inset: 0; top: var(--top); }
 
 #panel-toggle {
   position: fixed; z-index: 900; left: 10px; top: calc(var(--top) + 10px);
@@ -103,7 +106,7 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 }
 #open-search { top: calc(var(--top) + 58px); }
 #route { top: calc(var(--top) + 106px); }
-#compass { top: calc(var(--top) + 154px); width: 56px; min-width: 56px; padding: 3px; display: flex; flex-direction: column;
+#compass { position: static; width: 56px; min-width: 56px; padding: 3px; display: flex; flex-direction: column;
   align-items: center; gap: 0; }
 #compass svg { width: 42px; height: 42px; display: block; }
 /* the app logo with navy and white swapped (owner, 2026-12-04, with the icon): a see-through white disc in a thin navy
@@ -118,9 +121,9 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #compass, #compass[aria-pressed="true"] { background: transparent; border-color: transparent; color: #102038; box-shadow: none; }
 /* clear button: the see-through disc gives the rose its contrast (no halo: a drop-shadow under the disc whitens it) */
 #compass .hdg { text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
-/* tap to enlarge for easy reading (owner: "25-35% bigger", then "even bigger"; compass.BIG = 1.6); grows away from the
-   screen edge */
-#compass { transform-origin: top left; transition: transform .15s ease-out; -webkit-touch-callout: none; user-select: none;
+/* tap to enlarge for easy reading (owner: "25-35% bigger", then "even bigger"; compass.BIG = 1.6); grows up and left,
+   away from the screen corner */
+#compass { transform-origin: bottom right; transition: transform .15s ease-out; -webkit-touch-callout: none; user-select: none;
   -webkit-user-select: none; touch-action: manipulation; }
 #compass.big { transform: scale(1.6); }
 .mapbtn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -128,7 +131,6 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
   #open-search, #route { left: auto; right: 10px; }
   #open-search { top: calc(var(--top) + 10px); }
   #route { top: calc(var(--top) + 58px); }
-  #compass { left: auto; right: 10px; top: calc(var(--top) + 106px); transform-origin: top right; }
 }
 
 /* Storage sheet and pack messages */

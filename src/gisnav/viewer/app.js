@@ -1236,6 +1236,10 @@ $('compass').addEventListener('click', () => {
   if (rose.takeHeld()) return;                 // the end of a long press that turned it off
   rose.tap().then((msg) => { if (msg) status(msg, 6000); });
 });
+// Bottom right, above the attribution button (owner, 2026-12-04, screenshot: "this is where I imagine the rose to be"):
+// a map control, so MapLibre stacks it over the attribution (a bottom control added later goes above).
+map.addControl({ onAdd: () => { const w = document.createElement('div'); w.className = 'maplibregl-ctrl compass-ctrl';
+  w.appendChild($('compass')); return w; }, onRemove: () => {} }, 'bottom-right');
 window.gisnav.compass = compass;
 $('centre').addEventListener('click', () => {
   if (own.fix) map.easeTo({ center: [own.fix.lon, own.fix.lat], zoom: Math.max(map.getZoom(), 13) });

@@ -1367,8 +1367,11 @@ def test_compass_rose_north_up(packs, browser):
         errors = watch_console(page)
         page.goto(srv.url + "/?sw=0")
         wait_ready(page)
-        rose, route = page.locator("#compass").bounding_box(), page.locator("#route").bounding_box()
-        assert rose["y"] >= route["y"] + route["height"]                       # under Route, not over it
+        rose, attr = page.locator("#compass").bounding_box(), page.locator(".maplibregl-ctrl-attrib").bounding_box()
+        # bottom right, above the attribution button (owner's screenshot; the test pack may have no attribution to show)
+        assert rose["x"] + rose["width"] >= 390 - 30 and 844 - 160 < rose["y"] + rose["height"] <= 844, rose
+        assert attr is None or rose["y"] + rose["height"] <= attr["y"] + 1, (rose, attr)
+        assert page.locator("#map").bounding_box()["y"] == 0                    # no safe area here: the map starts at the top
         assert page.get_attribute("#compass", "aria-pressed") == "false"
         page.evaluate("window.gisnav.map.jumpTo({center: [-80.2, 25.8], zoom: 9})")   # Miami: variation 7.4 W
         page.click("#compass")
@@ -1393,7 +1396,7 @@ def test_compass_rose_north_up(packs, browser):
         big, b1 = page.locator("#compass svg").bounding_box(), page.locator("#compass").bounding_box()
         assert page.evaluate("window.gisnav.compass.BIG") == 1.6
         assert 1.55 <= big["width"] / small["width"] <= 1.65, (small, big)
-        assert abs(b1["x"] - b0["x"]) < 1 and abs(b1["y"] - b0["y"]) < 1            # grows away from the left edge
+        assert abs((b1["x"] + b1["width"]) - (b0["x"] + b0["width"])) < 1 and abs((b1["y"] + b1["height"]) - (b0["y"] + b0["height"])) < 1   # grows up and left from the corner
         assert page.get_attribute("#compass", "aria-pressed") == "true"
         page.click("#compass")
         page.wait_for_timeout(300)
