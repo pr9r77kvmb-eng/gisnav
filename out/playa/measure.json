@@ -1,0 +1,83 @@
+{
+ "min_km2": 0.5,
+ "regions": {
+  "canyon-country": {
+   "imaged_lakes": 48,
+   "imaged_km2": 803.6,
+   "excluded_lakes": 4,
+   "excluded_km2": 124.0,
+   "excluded": [
+    {
+     "name": "Quichapa Lake",
+     "fcode": 39001,
+     "km2": 2.11
+    },
+    {
+     "name": "Sevier Lake",
+     "fcode": 39001,
+     "km2": 118.8
+    },
+    {
+     "name": NaN,
+     "fcode": 39001,
+     "km2": 0.58
+    },
+    {
+     "name": "Rush Lake",
+     "fcode": 39001,
+     "km2": 2.51
+    }
+   ],
+   "excluded_all_sizes": 7863,
+   "store_tiles": 125250,
+   "store_mb": 712.1,
+   "saved_by_zoom": {
+    "10": {
+     "tiles": 4,
+     "mb": 0.0
+    },
+    "11": {
+     "tiles": 6,
+     "mb": 0.0
+    },
+    "12": {
+     "tiles": 11,
+     "mb": 0.0
+    },
+    "13": {
+     "tiles": 20,
+     "mb": 0.1
+    },
+    "14": {
+     "tiles": 55,
+     "mb": 0.2
+    },
+    "15": {
+     "tiles": 182,
+     "mb": 0.7
+    },
+    "16": {
+     "tiles": 657,
+     "mb": 2.5
+    },
+    "17": {
+     "tiles": 2366,
+     "mb": 8.5
+    },
+    "18": {
+     "tiles": 9127,
+     "mb": 25.9
+    }
+   },
+   "saved_mb": 38.0
+  },
+  "greater-yellowstone": {
+   "imaged_lakes": 102,
+   "imaged_km2": 807.9,
+   "excluded_lakes": 0,
+   "excluded_km2": 0.0,
+   "excluded": [],
+   "excluded_all_sizes": 3102
+  }
+ }
+}
