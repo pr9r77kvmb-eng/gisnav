@@ -94,20 +94,31 @@ def test_channel_share_rises_where_there_are_channels(sf_cases):
     assert gained > 5
 
 
+# Stored baseline (km, red km, hard-bottom km) of the three owner Bahamas cases at 4 ft, measured 2026-12-04 with this
+# checkout's router on the 0.1.18 rasters (depth-channels.pmtiles built 06:34 by the depthconf0118 .. bundle0118 job
+# chain: 0049 fill, 0050 satellite rule, owner coral heads, rt-calabash-cay at 4 ft), task rebaseline-bahamas-cases.
+# Replaces "before = main's router at e847255 on depth-bottom.pmtiles", which moved with the rasters (verify-0117).
+BH_BASELINE = {
+    "bh-sweetings-moores": (47.275, 2.457, 0.0),
+    "bh-cat-cay-bimini-east": (41.328, 32.191, 2.051),
+    "bh-andros-nicholls": (56.935, 1.247, 25.443),
+}
+
+
 @pytest.mark.pack
 @bh
-@pytest.mark.parametrize("name", ["bh-sweetings-moores", "bh-cat-cay-bimini-east", "bh-andros-nicholls"])
+@pytest.mark.parametrize("name", list(BH_BASELINE))
 def test_owner_bahamas_cases_unchanged(bh_cases, name):
-    """The routes stay those of 0044: same length within 2 %, red and hard-bottom length within 0.1 km. Exception:
-    Cat Cay - Bimini east now runs along the owner's accepted lines (review import 2026-12-04, decision 0048), which
-    cross the 0-18 ft chart band read as 0 ft until decision 0049's fill is built: red may grow by up to 0.5 km
-    (33.09 against 32.90 km measured). Since decision 0050 item 3 (task owner-depth-over-satellite) a channel cell
-    carries no coral cost, so Andros - Nicholls follows the owner's reviewed line inside the reef over more mapped
-    coral (6.9 -> 10.8 km on the shipping raster): its coral length is reported, not bounded; length and red are."""
-    b, a = bh_cases[name]["before"], bh_cases[name]["after"]
-    assert b["found"] and a["found"]
-    assert a["km"] <= 1.02 * b["km"]
-    assert a["shallow_km"] <= b["shallow_km"] + (0.5 if name == "bh-cat-cay-bimini-east" else 0.1)
+    """The routes stay those measured on the 0.1.18 rasters (BH_BASELINE, 2026-12-04): same length within 2 %, red and
+    hard-bottom length within 0.1 km (Cat Cay - Bimini east: red within 0.5 km, as before). Cat Cay - Bimini east runs
+    along the owner's accepted lines (decision 0048), which carry no coral cost since decision 0050 item 3; Andros -
+    Nicholls follows the owner's reviewed line inside the reef over more mapped coral: its coral length is reported,
+    not bounded; length and red are."""
+    km, red, hard = BH_BASELINE[name]
+    a = bh_cases[name]["after"]
+    assert a["found"]
+    assert a["km"] <= 1.02 * km
+    assert a["shallow_km"] <= red + (0.5 if name == "bh-cat-cay-bimini-east" else 0.1)
     if name != "bh-andros-nicholls":
-        assert a["hard_km"] <= b["hard_km"] + 0.1
+        assert a["hard_km"] <= hard + 0.1
     assert max(a["ms"]) < 3000
