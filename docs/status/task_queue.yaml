@@ -631,11 +631,16 @@ tasks:
   grade: screening
   needs: []
   blocked_by_owner: []
-  status: pending
-  attempts: 0
+  status: done
+  attempts: 1
   acceptance: python -m pytest -q -m "not slow"
   max_minutes: 60
   max_budget_usd: 6
+  branch: task/item5-playa
+  session_id: ab5c3143-8fe1-4851-9889-56bc099cddaf
+  cost_usd: 0.4933
+  permission_denials: []
+  last_result: 'done: success, 3 turns'
 - id: phase5-code
   title: 'Phase 5: implement decision 0040 for salish-cascades (mask, Canada cut, nochart water, vegetation
     fallback)'
