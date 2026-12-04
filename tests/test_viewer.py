@@ -959,7 +959,7 @@ def test_one_view_two_switches_legend_and_ownership_summary(packs, browser):
         assert heads[:2] == ["Compass", "Depths"] and "Buoys" in heads and "Land ownership" in heads, heads
         first = page.locator("#glossary li").first                    # the compass rose leads the page (owner)
         assert first.locator("svg.rose path.rim").count() == 1 and first.locator("svg.rose text, svg.rose circle").count() == 0   # one outline with the chevron, no N, no pin
-        assert "red tip north, white tip south" in first.inner_text()
+        assert "red tip north, navy tip south" in first.inner_text()
         assert page.locator("#glossary li").count() > 150
         assert page.evaluate("""[...document.querySelectorAll('#glossary img')].every((i) => i.complete && i.naturalWidth > 0)""")
         page.click("#close-glossary")

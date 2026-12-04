@@ -19,9 +19,9 @@
 sections:
   - title: Compass
     entries:
-      - {label: "Compass rose (the clear rose under Route, in the app logo's colours). The chart always points north:
+      - {label: "Compass rose (the see-through white rose under Route: the app logo with navy and white swapped). The chart always points north:
            the chevron at the top of the navy circle is north on the map. The needle swings with the phone: red tip
-           north, white tip south. When the red tip meets the chevron, the top of the phone faces north on the chart.
+           north, navy tip south. When the red tip meets the chevron, the top of the phone faces north on the chart.
            The number under the rose is the phone's heading in degrees magnetic (°M). Tap the rose to turn it on; tap
            again to make it larger or smaller; press and hold to turn it off. It works offline.",
          compass: true}

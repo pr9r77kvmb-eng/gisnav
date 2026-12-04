@@ -57,11 +57,11 @@ export function smoother(k = 0.25) {
 }
 
 // The rose drawing, shared by the map button and the Symbols page. Owner, 2026-12-04, second pass: "matches the current
-// app logo but is transparent with a thin circle border ... The navy background should swap with the white circle". So
-// the logo's shapes (icon-512.png, measured: ring radius 134 px, darts 120 px long, 46 px half-wide, notched 17 px, so
-// in rose units 23.3, 8.9 and 3.3) on a clear ground, the circle a thin navy line breaking at 0/360 into the chevron (the
-// chart's north). Red dart north, white dart south (owner, same day); the two touch only at their side corners, and the
-// map shows through the notched gap. The needle turns by `rotate` degrees.
+// app logo but is transparent with a thin circle border ... The navy background should swap with the white circle", then
+// the icon itself). So the logo's shapes (icon-512.png, measured: ring radius 134 px, darts 120 px long, 46 px half-wide,
+// notched 17 px, so in rose units 23.3, 8.9 and 3.3) with navy and white swapped: a see-through white disc (the rim path,
+// filled) in a thin navy circle that breaks at 0/360 into the chevron (the chart's north); red dart north (owner, same
+// day), navy dart south. The two touch only at their side corners. The needle turns by `rotate` degrees.
 export function roseSvg(rotate = null) {
   const r = rotate == null ? '' : ` transform="rotate(${rotate})"`;
   return '<svg class="rose" viewBox="-35 -36 70 70" aria-hidden="true">' +
