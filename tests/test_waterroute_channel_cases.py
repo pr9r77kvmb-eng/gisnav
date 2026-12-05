@@ -55,7 +55,6 @@ def test_owner_key_largo_leg_follows_the_icw(sf_cases):
     # Sound cut, the Grouper Creek channel; within the 50 m band that counts as channel (channels.TRACK_M)
     for pt in ((-80.42512, 25.13967), (-80.43495, 25.12729), (-80.44699, 25.11999)):
         assert _min_dist_m(a["pieces"], pt) < 50
-    assert max(a["ms"]) < 3000
 
 
 @pytest.mark.pack
@@ -63,7 +62,7 @@ def test_owner_key_largo_leg_follows_the_icw(sf_cases):
 def test_owner_miami_key_largo_finds_a_passage(sf_cases):
     """Owner screenshot 2026-12-03-sf-route-no-passage-miami-keylargo.png: 'no passage through charted water'. The
     coarse search hit its 500 k cap; with 700 k on legs up to 120 km and least-shallow repairs the leg is found, at a
-    sane length and within the 3 s bench limit."""
+    sane length (the 3 s bench limit: test_sf_case_within_bench_time)."""
     c = sf_cases["sf-owner-miami-florida-bay"]
     assert not c["before"]["found"]
     a = c["after"]
@@ -71,7 +70,6 @@ def test_owner_miami_key_largo_finds_a_passage(sf_cases):
     straight = 109.0
     assert a["km"] < 1.3 * straight
     assert a["shallow_km"] < 15            # 11.6 km red as built: Biscayne Bay and the Florida Bay end
-    assert max(a["ms"]) < 3000
 
 
 @pytest.mark.pack
@@ -83,7 +81,6 @@ def test_south_florida_legs_unchanged_or_better(sf_cases, name):
     assert a["km"] <= 1.05 * b["km"]
     assert a["shallow_km"] <= b["shallow_km"] + 0.05
     assert a["channel_km"] >= b["channel_km"] - 0.05
-    assert max(a["ms"]) < 3000
 
 
 @pytest.mark.pack
@@ -123,4 +120,27 @@ def test_owner_bahamas_cases_unchanged(bh_cases, name):
     assert a["shallow_km"] <= red + (0.5 if name == "bh-cat-cay-bimini-east" else 0.1)
     if name != "bh-andros-nicholls":
         assert a["hard_km"] <= hard + 0.1
-    assert max(a["ms"]) < 3000
+
+
+# Timing (the 3 s bench limit per leg) is its own test, apart from the route checks above, so a timing waiver can
+# deselect it (-m "not timing", or GISNAV_TIMING_WAIVER=1) without skipping a route check.
+SF_TIMED = ["sf-owner-key-largo", "sf-owner-miami-florida-bay", "sf-miami-biscayne", "sf-jewfish-creek",
+            "sf-card-sound", "sf-keys-ocean"]
+
+
+@pytest.mark.pack
+@pytest.mark.timing
+@sf
+@pytest.mark.parametrize("name", SF_TIMED)
+def test_sf_case_within_bench_time(sf_cases, name):
+    a = sf_cases[name]["after"]
+    assert a["found"] and max(a["ms"]) < 3000
+
+
+@pytest.mark.pack
+@pytest.mark.timing
+@bh
+@pytest.mark.parametrize("name", list(BH_BASELINE))
+def test_bh_case_within_bench_time(bh_cases, name):
+    a = bh_cases[name]["after"]
+    assert a["found"] and max(a["ms"]) < 3000

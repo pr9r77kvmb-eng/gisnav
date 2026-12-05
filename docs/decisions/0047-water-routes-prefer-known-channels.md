@@ -177,3 +177,10 @@ either.
 - The Bahamas layer is nearly empty until the owner's channel review (task bahamas-channel-review) adds channels.
   Those go into data/work/bahamas/channels through the same build.
 - The Salish pack can use the same build once its ENC routing raster exists (NCF quarters are downloaded).
+
+## Note (2026-12-05, router review; the text above is unchanged)
+- Item 4's "500 k beyond, as before" no longer holds. Since f9653e8 (viewer/waterrouting.js `coarseCap`) the coarse cap
+  on legs over 120 km straight-line scales with the leg: 700 k x km / 120, at most 2 M (Bimini - Chub Cay, 134.4 km:
+  784 k). A long leg whose coarse search hits that cap gets 500 k (COARSE_EXP_LONG) for its later coarse searches.
+  Record: docs/bimini-chub-dog-leg.md "Long-leg search limit"; test: tests/test_waterrouting_js.py
+  test_coarse_cap_scales_with_leg_length.

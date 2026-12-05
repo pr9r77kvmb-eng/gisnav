@@ -207,3 +207,9 @@ with the same tolerances (out/verify-0117/report.md).
 is inside the reef line and fits the depth rule then it passes." On 0.1.18 at 4 ft: route 2.685 km (+17.1 % on the
 owner's 2.293 km line), 0 km shallow, 0 m across Coral/Algae; with hard bottom off 2.413 km, 0 km shallow, east edge
 31 m past the owner line's (test: within 100 m). `test_calabash_cay_routes_over_the_sand_flat` carries both.
+
+## Note (2026-12-05, router review; the text above is unchanged)
+- Item 3's 10.8 km over mapped coral on bh-andros-nicholls was counted the old way: the route panel's hard-bottom
+  length still counted channel cells, where the term does not apply. The readout now skips them as the cost does
+  (viewer/waterrouting.js `hardAt`, 0044 item 3: "the cells where the term applies"), so that figure reads lower on
+  the same route. Only the readout changed; the route does not.

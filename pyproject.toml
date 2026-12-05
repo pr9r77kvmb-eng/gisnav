@@ -23,4 +23,5 @@ testpaths = ["tests"]
 markers = [
   "slow: needs network or large data (deselect with -m 'not slow')",
   "pack: needs a built pack under packs/",
+  "timing: asserts a time limit (deselect with -m 'not timing'; GISNAV_TIMING_WAIVER=1 skips it)",
 ]

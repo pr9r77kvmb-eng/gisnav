@@ -41,6 +41,11 @@ export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
 // 0050: satellite cells (plane-1 code CONF_SDB) hold estimate - SAT_OPEN_FT; flagged while estimate - SAT_FLAG_FT < d
 export const CONF_SDB_LOOSE = 9;
 export const CONF_SDB = 7, SAT_OPEN_FT = 1.0, SAT_FLAG_FT = 1.5, FLAG_FT = SAT_FLAG_FT - SAT_OPEN_FT;
+// Route marking by plane-1 code: CATZOC C (4), D (5), U (6) and GEBCO deep water (10, decision 0051) draw the amber
+// casing (0027 item 3); satellite estimates (7, 9) the orange inferred casing (0049 question B); 8 (owner) neither.
+export const ZOC_LOW = 4, ZOC_AMBER_MAX = 6, CONF_GEBCO = 10;
+export const zocLow = (z) => (z >= ZOC_LOW && z <= ZOC_AMBER_MAX) || z === CONF_GEBCO;
+export const inferredCode = (z) => z === CONF_SDB || z === CONF_SDB_LOOSE;
 export const flagMax = (dft) => (dft + FLAG_FT) * 3.048;     // an open code-7 cell with v < flagMax(d) is flagged
 const SQ2 = Math.SQRT2;
 
@@ -469,15 +474,28 @@ export function hardKm(ps, at) {
   return km;
 }
 
+// Shoalest cell value under the drawn route: the minimum of v(x, y) over every cell the drawn (pulled) segments touch,
+// as hardKm and thinRuns walk them, not over the search path (a pulled shortcut can cross cells off that path).
+// NODATA (255) for an empty route.
+export function shoalestAlong(ps, v) {
+  let m = NODATA;
+  for (const p of ps) {
+    if (p.cells.length === 1) m = Math.min(m, v(p.cells[0][0], p.cells[0][1]));
+    for (let i = 1; i < p.cells.length; i++) walk((x, y) => { m = Math.min(m, v(x, y)); return true; }, p.cells[i - 1], p.cells[i]);
+  }
+  return m;
+}
+
 // Flagged stretches of the drawn route (decision 0050): for each segment of the deep pieces, the runs of cells it
 // touches where at(x, y) holds, as sub-segments [[lon, lat], [lon, lat]] (each cell covers its share of the segment),
-// and their length in km.
-export function thinRuns(ps, at) {
+// and their length in km. all = true: the shallow (red) pieces too (survey-quality and inferred marking, 0027 item 3,
+// 0050 item 2).
+export function thinRuns(ps, at, all = false) {
   const segs = [];
   let km = 0;
   const ll = (p) => cellLonLat(p[0] + 0.5, p[1] + 0.5, ZF);
   for (const p of ps) {
-    if (p.shallow) continue;
+    if (p.shallow && !all) continue;
     for (let i = 1; i < p.cells.length; i++) {
       const a = p.cells[i - 1], b = p.cells[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
       const h = L2 ? 0.5 / Math.sqrt(L2) : 0.5;
@@ -504,7 +522,8 @@ const hav = (a, b) => { const r = Math.PI / 180, s = Math.sin((b[1] - a[1]) * r 
 export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0) / 1000;
 
 // One leg a -> b ([lon, lat]) at slider dft. Returns {coords | null, pieces: [{shallow, coords}], shallow_km, thin,
-// thin_km (0050 flagged stretches), reason, stats}. opt.fallback === false skips the least-shallow route (option A
+// thin_km (0050 flagged stretches), shoalest (cell value under the drawn line), zoc / zoc_km and inf / inf_km (amber
+// and inferred stretches as sub-segments, km), reason, stats}. opt.fallback === false skips the least-shallow route (option A
 // only). opt.cost = {a, band, b, r, ...} overrides COST (null: length only); opt.flag === false drops the 0050 thin-
 // margin cost; opt.legacy = true is the 0027 search.
 export async function routeLeg(depth, a, b, dft, opt = {}) {
@@ -537,7 +556,8 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
     if (c & 8) h = Math.max(h, HR);
     return h ? h * hw(v) : 0;
   };
-  const hardAt = (x, y) => (depth.b(ZF, x, y) & 7) === 0 && vF(x, y) < nd + hFade;   // where the term applies
+  // where the term applies (0044 item 3): coral or rock, shallower than the fade, and not in a known channel (as hF)
+  const hardAt = (x, y) => (depth.b(ZF, x, y) & 7) === 0 && vF(x, y) < nd + hFade && !(C && depth.ch(ZF, x, y) === 0);
   const hC = (x, y, v) => {
     if (C && depth.ch(ZC, x, y) === 0) return 0;      // a block holding a channel cell (0050 amendment)
     const n = depth.b(ZC, x, y, 2), r = depth.b(ZC, x, y, 3); return n || r ? (H * n + HR * r) / 64 * hw(v) : 0;
@@ -575,8 +595,12 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
     st.vertices = coords.length; st.total_ms = performance.now() - t0;
     const shallow_km = out.filter((p) => p.shallow).reduce((s, p) => s + lineKm(p.coords), 0);
     const th = thinRuns(ps, flagged);
+    // survey quality (0027 item 3: CATZOC C, D, U and GEBCO, amber) and inferred depths (0049/0050: codes 7, 9,
+    // orange), per run of cells the drawn line crosses
+    const zr = thinRuns(ps, (x, y) => zocLow(depth.zoc(x, y)), true), ir = thinRuns(ps, (x, y) => inferredCode(depth.zoc(x, y)), true);
     return { coords, pieces: out, shallow_km, hard_km: hardKm(ps, hardAt), hard_max_dm: nd + hFade - 1,
-             thin: th.segs, thin_km: th.km, raw: path, stats: st };
+             thin: th.segs, thin_km: th.km, shoalest: shoalestAlong(ps, vF),
+             zoc: zr.segs, zoc_km: zr.km, inf: ir.segs, inf_km: ir.km, raw: path, stats: st };
   };
   // A: water at least d all the way
   const fa = snap(deepF, fa0, SN), fb = snap(deepF, fb0, SN);

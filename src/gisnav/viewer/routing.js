@@ -2,10 +2,16 @@
 // (docs/pack-format.md section 1, built by gisnav.routing). Pure functions; the map UI is in plan.js.
 //
 // Cost = edge length x class factor, so a route keeps to trails and tracks and walks a road only when that is much
-// shorter. A* with the straight-line distance as heuristic (every factor >= 1, so it never overestimates).
+// shorter. A* with the straight-line distance x H_SCALE as heuristic. Edge lengths are UTM-plane metres
+// (gisnav.routing) and the straight line is a haversine on a 6,371,008.8 m sphere, which is up to about 0.6 % longer
+// than the UTM length of the same line (sphere against the ellipsoid meridian, 0.56 % at the equator, 0.4 % at
+// lat 25; times the UTM scale factor, 0.9996 on the central meridian). H_SCALE = 0.99 keeps the heuristic below the
+// cheapest possible cost (every class factor >= 1), so it never overestimates and A* stays exact; storing geodesic
+// lengths instead would change the pack's trails.json and need every pack rebuilt.
 
 export const COST = { trail: 1.0, track: 1.15, road: 1.5, connector: 1.0, major: 3.0 };
 const R = 6371008.8;
+export const H_SCALE = 0.99;
 const CELL = 0.01;      // spatial grid for snapping, degrees
 
 export function hav(lon1, lat1, lon2, lat2) {
@@ -133,9 +139,10 @@ class Heap {
   }
 }
 
-// Vertices of edge e from vertex index a to b (inclusive, either direction), as [lon, lat, ele].
-function run(g, e, a, b, out) {
-  const s = a <= b ? 1 : -1;
+// Vertices of edge e from vertex index a to b (inclusive) in direction s (+1 or -1), as [lon, lat, ele]; none when b
+// lies behind a. The direction is given, not read from a and b: an empty run (a snap point on the edge's first or
+// last segment) once ran backwards and drew a spur along that segment and back.
+function run(g, e, a, b, out, s) {
   for (let k = a; s > 0 ? k <= b : k >= b; k += s) out.push([g.vx[k], g.vy[k], g.vz[k]]);
 }
 
@@ -153,10 +160,15 @@ export function route(g, a, b) {
   const dist = new Float64Array(g.nn).fill(Infinity);
   const prev = new Int32Array(g.nn).fill(0);
   const done = new Uint8Array(g.nn);
-  const h = (n) => hav(g.nlon[n], g.nlat[n], b.lon, b.lat);
+  const h = (n) => H_SCALE * hav(g.nlon[n], g.nlat[n], b.lon, b.lat);
   const heap = new Heap();
   const start = [[E.u[a.edge], a.along * fa], [E.v[a.edge], (La - a.along) * fa]];
-  const goal = new Map([[E.u[b.edge], b.along * fb], [E.v[b.edge], (Lb - b.along) * fb]]);
+  // Which end of the snapped edge the route leaves (start) or enters (goal) by: its node, except on a loop edge
+  // (u = v, a closed trail with one junction), where both ends are the same node and the cheaper end is taken.
+  const aFromU = a.along * fa <= (La - a.along) * fa, bFromU = b.along * fb <= (Lb - b.along) * fb;
+  const goal = new Map([[E.v[b.edge], (Lb - b.along) * fb], [E.u[b.edge], b.along * fb]]);
+  if (E.u[b.edge] === E.v[b.edge]) goal.set(E.u[b.edge], Math.min(b.along, Lb - b.along) * fb);
+  const viaU = (n, e, fromU) => (E.u[e] === E.v[e] ? fromU : n === E.u[e]);
   for (const [n, c] of start) {
     if (c < dist[n]) { dist[n] = c; prev[n] = 0; heap.push(c + h(n), n); }
   }
@@ -176,8 +188,8 @@ export function route(g, a, b) {
   if (best === Infinity) return null;
   if (bestNode < 0) {   // along the shared edge
     out.push(pa);
-    if (a.along <= b.along) { if (a.k + 1 <= b.k) run(g, a.edge, a.k + 1, b.k, out); }
-    else if (a.k >= b.k + 1) run(g, a.edge, a.k, b.k + 1, out);
+    if (a.along <= b.along) run(g, a.edge, a.k + 1, b.k, out, 1);
+    else run(g, a.edge, a.k, b.k + 1, out, -1);
     out.push(pb);
     return finish(out, Math.abs(a.along - b.along), [a.edge]);
   }
@@ -194,15 +206,16 @@ export function route(g, a, b) {
   // first partial edge: snap point -> startNode
   out.push(pa);
   const o = g.off;
-  if (startNode === E.u[a.edge]) run(g, a.edge, a.k, o[a.edge], out); else run(g, a.edge, a.k + 1, o[a.edge + 1] - 1, out);
-  let m = startNode === E.u[a.edge] ? a.along : La - a.along;
+  const sU = viaU(startNode, a.edge, aFromU);
+  if (sU) run(g, a.edge, a.k, o[a.edge], out, -1); else run(g, a.edge, a.k + 1, o[a.edge + 1] - 1, out, 1);
+  let m = sU ? a.along : La - a.along;
   for (const [e, fwd] of chain) {
-    if (fwd) run(g, e, o[e] + 1, o[e + 1] - 1, out); else run(g, e, o[e + 1] - 2, o[e], out);
+    if (fwd) run(g, e, o[e] + 1, o[e + 1] - 1, out, 1); else run(g, e, o[e + 1] - 2, o[e], out, -1);
     m += E.len[e];
   }
   // last partial edge: bestNode -> snap point
-  if (bestNode === E.u[b.edge]) { run(g, b.edge, o[b.edge] + 1, b.k, out); m += b.along; }
-  else { run(g, b.edge, o[b.edge + 1] - 2, b.k + 1, out); m += Lb - b.along; }
+  if (viaU(bestNode, b.edge, bFromU)) { run(g, b.edge, o[b.edge] + 1, b.k, out, 1); m += b.along; }
+  else { run(g, b.edge, o[b.edge + 1] - 2, b.k + 1, out, -1); m += Lb - b.along; }
   out.push(pb);
   return finish(out, m, [a.edge, ...chain.map((c) => c[0]), b.edge]);
 }

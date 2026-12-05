@@ -29,12 +29,12 @@ window.runLegs = async (legs, d, opt) => {
   for (const [a, b] of legs) {
     const depth = new WR.Depth(await arch('depth.pmtiles'));            // cold cache per leg
     const r = await WR.routeLeg(depth, a, b, d, opt);
-    let shoal = 255;
-    if (r.raw) for (const [x, y] of r.raw) shoal = Math.min(shoal, depth.v(14, x, y));
+    const shoal = r.shoalest ?? 255;                                   // under the drawn line, not the search path
     out.push({ found: !!r.coords, reason: r.reason ?? null, coords: r.coords,
                pieces: r.pieces.map((p) => ({ shallow: p.shallow, coords: p.coords })),
                km: r.coords ? WR.lineKm(r.coords) : 0, shallow_km: r.shallow_km, shoalest: shoal,
                hard_km: r.hard_km ?? null, hard_max_dm: r.hard_max_dm ?? null, thin_km: r.thin_km ?? null,
+               zoc_km: r.zoc_km ?? null, inf_km: r.inf_km ?? null,
                stats: r.stats });
   }
   return out;

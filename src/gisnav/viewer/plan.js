@@ -17,10 +17,9 @@ const N_LINES = 6;                                   // LAYERS[0..5] draw below 
 // Thin margin (decision 0050): stretches over satellite depths with under 1.5 ft below the keel by the estimate draw
 // yellow dashes over the route line, distinct from red (shallower than the slider) and the orange inferred casing.
 const THIN_COLOR = '#ffd600';
-const TINT = 'gisnav-plan-tint', ZOC_LOW = 4;        // CATZOC C (4), D (5), U (6): amber casing (0027 item 3)
-const ZOC_AMBER_MAX = 6;
-const CONF_GEBCO = 10;                               // 0051: GEBCO deep water between the banks, unsurveyed: amber                             // 8 (owner) is not (0049)
-const CONF_SDB = 7;     // satellite-derived (inferred) depth: the route's orange inferred casing (0049 question B default)
+const TINT = 'gisnav-plan-tint';
+// Survey-quality (amber: CATZOC C, D, U, GEBCO) and inferred (orange: satellite codes 7, 9) marking: waterrouting.js
+// zocLow / inferredCode (0027 item 3, 0049 question B, 0051)
 const INFERRED_COLOR = '#9a3d00';                   // the inferred-feature orange (gisnav.sdb.style.INK day)
 const M_PER_NM = 1852, DFT_MIN = 3, DFT_MAX = 16, DFT_DEFAULT = 4;
 const SNAP_PX = 30, SNAP_MIN_M = 60, SNAP_MAX_M = 2000;
@@ -101,28 +100,11 @@ async function waterLeg(a, b) {
   for (let i = 1; i < coords.length; i++) {
     dist += routing.straight({ lon: coords[i - 1][0], lat: coords[i - 1][1] }, { lon: coords[i][0], lat: coords[i][1] }).dist_m;
   }
-  let shoalest = Infinity;
-  for (const [x, y] of r.raw) shoalest = Math.min(shoalest, dep.v(WR.ZF, x, y));
-  // survey quality: a routed segment whose midpoint cell is CATZOC C, D or U gets the amber casing and counts
-  const zoc = [], inf = [];
-  let zocM = 0, infM = 0;
-  for (const p of pieces) {
-    if (p.kind === 'off') continue;
-    for (let i = 1; i < p.coords.length; i++) {
-      const a0 = p.coords[i - 1], b0 = p.coords[i];
-      const [gx, gy] = WR.globalCell((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, WR.ZF);
-      const zc = dep.zoc(gx, gy);
-      if ((zc >= ZOC_LOW && zc <= ZOC_AMBER_MAX) || zc === CONF_GEBCO) {
-        zoc.push([a0, b0]);
-        zocM += routing.straight({ lon: a0[0], lat: a0[1] }, { lon: b0[0], lat: b0[1] }).dist_m;
-      } else if (zc === CONF_SDB || zc === WR.CONF_SDB_LOOSE) {
-        inf.push([a0, b0]);
-        infM += routing.straight({ lon: a0[0], lat: a0[1] }, { lon: b0[0], lat: b0[1] }).dist_m;
-      }
-    }
-  }
+  // shoalest depth, survey-quality (amber) and inferred (orange) stretches: from the cells the drawn line crosses
+  // (waterrouting.js done(): shoalestAlong, and thinRuns per run of cells by code)
   return { coords, dist_m: dist, up_m: 0, down_m: 0, edges: [], water: true, pieces, shallow_m: r.shallow_km * 1000,
-           shoalest_ft: vToFt(shoalest), zoc, zoc_m: zocM, inf, inf_m: infM, fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
+           shoalest_ft: vToFt(r.shoalest), zoc: r.zoc || [], zoc_m: (r.zoc_km || 0) * 1000, inf: r.inf || [],
+           inf_m: (r.inf_km || 0) * 1000, fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
            hard_m: (r.hard_km || 0) * 1000, hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null,
            thin: r.thin || [], thin_m: (r.thin_km || 0) * 1000 };
 }

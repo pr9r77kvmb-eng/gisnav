@@ -11,7 +11,11 @@ of the chart. Screenshot with the owner's red line: `docs/screenshots/owner/2026
 - The dotted rectangle is the coverage edge (M_COVR) of NOAA ENC cell US3FL1CH: lon -79.2 to -78.1667, lat 25.2 to
   25.6667.
 - The route followed the owner channel `rt-bimini-chub-bank` (curated/bahamas-channels-owner.geojson). The channel
-  plane (decision 0047) makes every cell more than 2 x 32 cells from a channel cost twice as much, so routes keep to it.
+  plane (decision 0047, item 3) is a band, not a pull: cells 1-32 cells (about 280 m) from a channel cost twice as
+  much, fading to the normal cost at 64 cells; cells in the channel and cells beyond 64 cost the normal amount. A
+  route that reaches the channel keeps to it because leaving it means crossing the dearer band (and channel cells
+  carry no coral cost, 0050 item 3). Nothing draws a route towards a channel from farther away.
+  (Corrected 2026-12-05, router review: this line said cells beyond 2 x 32 cells cost twice as much.)
 - That line was the 2026-12-03 router candidate of `channel_review`. The owner kept it as the router line on
   2026-12-04 (39823c4). It was built in two flawed ways:
   - Via a fixed point in open water. `LEGS` routed it through (-78.55, 25.5). The line ran due south along -78.55 to
@@ -99,7 +103,8 @@ Results:
     the route.
 
 ## Left open
-- Owner question: should the router hold the red line without the owner line? That needs a cost change; the search
+- Owner question: should the router hold the red line without the owner line? That needs a cost change (a pull
+  term, cost rising with distance from a channel, is a different design from today's band); the search
   limit is not the cause. Recommended default: no change, since the owner line covers this leg.
 - With the line, the route takes about 4.6 s on the laptop, over the 3 s bench limit. The cause is the failing 4 ft
   fine search, not the coarse cap.

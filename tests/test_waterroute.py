@@ -203,32 +203,62 @@ def test_no_navigable_cell_deeper_than_its_depth_area(region):
     assert by_centre <= 0.01 * len(pts)
 
 
+def _ring(r, lon, lat):
+    """Values of a cell and its 8 neighbours (decision 0027 item 3: a hazard blocks or caps all nine)."""
+    gx, gy = W.global_cell(lon, lat, W.Z_FINE)
+    out = []
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            x, y = gx + dx, gy + dy
+            t = r.tile(W.Z_FINE, x // W.TILE, y // W.TILE)
+            out.append(W.NODATA if t is None else int(t[0][y % W.TILE, x % W.TILE]))
+    return out
+
+
 @built_regions
-def test_blocking_hazards_are_zero(region):
-    """Point hazards with unknown VALSOU or WATLEV 1, 2, 4, 5 read 0 at their own cell."""
+@pytest.mark.parametrize("which", ["work", "shipped"])
+def test_blocking_hazards_are_zero(region, which):
+    """Point hazards with unknown VALSOU or WATLEV 1, 2, 4, 5 read 0 at their own cell and its 8 neighbours; hazards
+    with a known depth cap all nine cells. Checked on the ENC work raster and on the shipped pack raster (after the
+    satellite merge, fill, owner lift, channels and GEBCO steps), where that is built."""
     import json
     raster, full = _built(region)
+    if which == "shipped":
+        raster = paths.PACKS / region / W.PACK_PATH
+        if not raster.exists():
+            pytest.skip(f"{region} pack raster not built")
     bbox = json.loads(W.work_files(region)[1].read_text(encoding="utf-8"))["bbox"]
     inp = W.load_inputs(full, bbox)
     hz = inp["hazards"]
     hz = hz[hz.geometry.geom_type == "Point"].to_crs(4326)
     hz = hz[hz.geometry.x.between(bbox[0], bbox[2]) & hz.geometry.y.between(bbox[1], bbox[3])]
     r = W.Raster(raster)
-    vals = [r.cell(g.x, g.y)[0] for g in hz.geometry]
+    rings = [_ring(r, g.x, g.y) for g in hz.geometry]
     r.close()
     blk = hz["v"].to_numpy() == W.LAND
     assert blk.sum() >= MIN_BLOCKING[region]
-    assert all(v == W.LAND for v, b in zip(vals, blk) if b)
-    # hazards with a known depth cap their cell (land / no-coverage cells excepted)
-    assert all(v <= hv or v in (W.LAND, W.NODATA) for v, hv, b in zip(vals, hz["v"], blk) if not b)
+    if which == "work":
+        assert all(ring[4] == W.LAND for ring, b in zip(rings, blk) if b)
+    # never routable: land (0), or no coverage outside the archive's tiles
+    bad = [(i, ring) for i, (ring, b) in enumerate(zip(rings, blk)) if b and any(v not in (W.LAND, W.NODATA) for v in ring)]
+    assert bad == []
+    # hazards with a known depth cap their nine cells (land / no-coverage cells excepted)
+    over = [(i, ring, hv) for i, (ring, hv, b) in enumerate(zip(rings, hz["v"], blk))
+            if not b and any(v > hv and v not in (W.LAND, W.NODATA) for v in ring)]
+    assert over == []
 
 
 @built_regions
-def test_dedup_and_size_budget(region):
-    """Uniform tiles are stored once; the pack file stays under the owner's 10 MB budget (2026-12-01)."""
+def test_dedup_and_pack_size(region):
+    """Uniform tiles are stored once, in the work raster and the shipped pack raster. The owner dropped the 10 MB pack
+    budget of 2026-12-01 (owner, 2026-12-05: "Budget dropped; fix test (Recommended)"; the shipped bahamas raster is
+    167 MB); the shipped size is measured and reported, not bounded."""
     from pmtiles.reader import MmapSource, Reader
     raster, _ = _built(region)
-    with raster.open("rb") as f:
-        h = Reader(MmapSource(f)).header()
-    assert h["tile_contents_count"] < h["addressed_tiles_count"] / 2
-    assert raster.stat().st_size < 10_000_000
+    for f in (raster, paths.PACKS / region / W.PACK_PATH):
+        if not f.exists():
+            continue
+        with f.open("rb") as fh:
+            h = Reader(MmapSource(fh)).header()
+        assert h["tile_contents_count"] < h["addressed_tiles_count"] / 2, f
+        print(f"{f}: {f.stat().st_size / 1e6:.1f} MB")

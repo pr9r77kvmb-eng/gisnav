@@ -49,7 +49,7 @@ window.run = async (tiles, a, b, d, opt) => {
   return { found: !!r.coords, reason: r.reason ?? null, fallback: !!r.stats.fallback, shallow_km: r.shallow_km,
            pieces: r.pieces.map((p) => [p.shallow, p.coords.length]), bad, shallowCells,
            km: r.coords ? WR.lineKm(r.coords) : 0, thin_km: r.thin_km ?? null, thin: (r.thin || []).length,
-           cells: r.raw || [] };
+           cells: r.raw || [], hard_km: r.hard_km ?? null };
 };
 window.piecesOf = (path, grid, nd) => {
   const v = (x, y) => (grid[y] && grid[y][x] !== undefined ? grid[y][x] : 0);
@@ -230,6 +230,8 @@ def test_channel_cells_carry_no_hard_bottom_cost(page):
     rows = lambda r: [y - TY * W.TILE for _, y in r["cells"]]   # noqa: E731
     assert on["found"] and off["found"]
     assert all(127 <= y <= 132 for y in rows(on))
+    # 0044 item 3: the readout counts the cells where the term applies, so not the channel cells (as hF)
+    assert on["hard_km"] == 0
     assert min(rows(off)) < 100 or max(rows(off)) > 160
 
 

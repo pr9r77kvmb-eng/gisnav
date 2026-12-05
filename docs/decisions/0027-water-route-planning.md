@@ -160,3 +160,9 @@ routing.depth.cells_not_mllw. Depths are used as charted (no datum shift).
   satellite imagery can show the deeper water so routing follows it. Open: research of free satellite-derived
   bathymetry first; any use needs its own decision (0021 rejected building SDB in Phase 2). Until then the bank
   stays as charted.
+
+## Owner answer (2026-12-05, box conductor session): the 10 MB pack budget is dropped
+- Asked whether to keep amendment 1's "routing/depth.pmtiles under 10 MB per region" (the shipped Bahamas raster is
+  167 MB since the satellite, fill and GEBCO steps), the owner answered: "Budget dropped; fix test (Recommended)".
+- tests/test_waterroute.py test_dedup_and_pack_size keeps the dedup check, on the work and the shipped raster, and
+  reports the shipped size without a bound. The 3 s leg budget is unchanged.
