@@ -65,6 +65,23 @@ def test_clip_box_repairs_geometry_made_invalid_by_reprojection():
     assert out.total_bounds[2] <= bbox[2] + 1e-12
 
 
+def test_polygons_only_keeps_a_multipolygon_nested_in_a_collection():
+    """make_valid can return GeometryCollection[MultiPolygon, LineString]; one explode leaves the MultiPolygon as a
+    row and a Polygon filter dropped it (vegetation silently lost). Both polygons must survive, the line must not."""
+    a, b = shapely.box(0, 0, 1, 1), shapely.box(2, 0, 3, 1)
+    gc = shapely.GeometryCollection([shapely.MultiPolygon([a, b]), shapely.LineString([(5, 5), (6, 6)])])
+    g = gpd.GeoDataFrame({"class": ["woodland"]}, geometry=[gc], crs=4326)
+    assert (g.explode(index_parts=False).geom_type == "MultiPolygon").any()   # the old single explode
+    out = build.polygons_only(g)
+    assert (out.geom_type == "Polygon").all() and len(out) == 2
+    assert out.area.sum() == pytest.approx(2.0) and set(out["class"]) == {"woodland"}
+    # clip_box's post-clip filter goes through the same path: nested parts kept, clipped to the box
+    g5070 = g.to_crs(build.CRS)
+    out = build.clip_box(g5070, [-0.5, -0.5, 2.5, 1.5])
+    assert (out.geom_type == "Polygon").all() and len(out) == 2
+    assert out.area.sum() == pytest.approx(1.5, rel=1e-3)
+
+
 def test_cover_masks_rules():
     c = build.cfg()["classify"]
     assert c["shrub_min_cover"] == 40 and c["woodland_min_tcc"] == 10

@@ -461,9 +461,21 @@ def polygons_only(g: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     if bad.any():
         g = g.copy()
         g.loc[bad, "geometry"] = shapely.make_valid(g.loc[bad, "geometry"].values)
-    g = g.explode(index_parts=False)
-    g = g[(g.geom_type == "Polygon") & ~g.geometry.is_empty]
-    return g
+    return single_polygons(g)
+
+
+_MULTI = ("MultiPolygon", "MultiLineString", "MultiPoint", "GeometryCollection")
+
+
+def single_polygons(g: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Explode until every row is single-part, then keep the non-empty Polygons. One explode is not enough: a
+    GeometryCollection holding a MultiPolygon (make_valid or a clip can return one) explodes to a MultiPolygon row,
+    which a `geom_type == "Polygon"` filter would drop with all its area."""
+    g = g[g.geometry.notna() & ~g.geometry.is_empty]
+    while g.geom_type.isin(_MULTI).any():
+        g = g.explode(index_parts=False)
+        g = g[g.geometry.notna() & ~g.geometry.is_empty]
+    return g[g.geom_type == "Polygon"]
 
 
 def clip_box(g: gpd.GeoDataFrame, bbox: list[float]) -> gpd.GeoDataFrame:
@@ -471,9 +483,7 @@ def clip_box(g: gpd.GeoDataFrame, bbox: list[float]) -> gpd.GeoDataFrame:
     (near-touching vertices round onto each other, self-intersecting rings), which makes the GEOS clip fail
     with a TopologyException (salish-cascades, pg-run #58), so they are repaired between the two steps."""
     g = polygons_only(g.to_crs(4326))
-    g = g.clip(shapely.box(*bbox))
-    g = g.explode(index_parts=False)
-    g = g[g.geom_type == "Polygon"]
+    g = single_polygons(g.clip(shapely.box(*bbox)))
     return g.reset_index(drop=True)
 
 
