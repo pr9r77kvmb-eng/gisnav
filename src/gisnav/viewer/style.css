@@ -178,6 +178,7 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
   background: var(--panel-bg); color: var(--panel-fg); box-shadow: 0 2px 14px rgba(0,0,0,.3);
 }
 #packmsg p { margin: 0 0 8px; }
+#packmsg a.demo { display: inline-block; margin-top: 10px; color: var(--accent); font-weight: 600; }
 
 /* "A new version of gisnav is ready": shown over any screen (app.js, decision 0042) */
 #app-update {

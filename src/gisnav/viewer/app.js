@@ -168,7 +168,7 @@ async function start() {
   }
   if (!pick) {
     showPackMessage(null, 'No packs on this device yet. Download one under Get packs online in Storage, or import its files.' +
-      (IOS_TAB ? ' ' + TAB_NOTE : ''));
+      (IOS_TAB ? ' ' + TAB_NOTE : ''), true);
     return;
   }
   await loadPack(pick.where, pick.id, !HAD_CAMERA);
@@ -179,13 +179,18 @@ async function start() {
 
 function hidePackMessage() { $('packmsg').hidden = true; $('packmsg').innerHTML = ''; }
 
-function showPackMessage(pack, text) {
+// The demo video (owner, 2026-12-04: a link on the first screen, where a friend who was sent the app link lands). It is
+// a page of the public site, outside the shell cache: nothing of it is stored on the phone.
+const DEMO_URL = 'https://pr9r77kvmb-eng.github.io/gisnav/demo/';
+
+function showPackMessage(pack, text, demo = false) {
   const el = $('packmsg');
   const canRedownload = pack && pack.source && pack.source.kind === 'url';
   el.innerHTML = `<p>${esc(text)}</p><div class="row">
     ${canRedownload ? '<button type="button" data-act="redownload">Download again</button>' : ''}
     <button type="button" data-act="import">Import files</button>
-    <button type="button" data-act="storage">Storage</button></div>`;
+    <button type="button" data-act="storage">Storage</button></div>
+    ${demo ? `<a class="demo" href="${DEMO_URL}" target="_blank" rel="noopener">Watch the 2-minute demo</a>` : ''}`;
   el.hidden = false;
   el.querySelector('[data-act="import"]').addEventListener('click', () => { openStorage(); $('st-import').click(); });
   el.querySelector('[data-act="storage"]').addEventListener('click', openStorage);
@@ -1233,16 +1238,13 @@ map.addControl({ onAdd: () => { const w = document.createElement('div'); w.class
 window.gisnav.compass = compass;
 
 // Speed and course over ground (owner, 2026-12-04: "Add COG and the velocity feature"; "plain text in top right of
-// screen in line with menu button"; the GPS button is its switch): shown while the GPS has a recent fix, averaged (velocity.js); the course in degrees magnetic like the rose and the passages.
+// screen in line with menu button"; the GPS button is its switch): shown while the GPS has a recent fix, averaged (velocity.js); the course in degrees true in every pack, as the phone's GPS gives it (owner, 2026-12-04: "True everywhere"; the rose stays magnetic, the phone compass's own value).
 // Speed in mph in a land pack, knots in a pack with sea routing (owner, 2026-12-04; velocity.speedText).
 function drawVelocity() {
   const v = pos.on ? vel.t.get() : null;
   vel.el.hidden = !v;
   if (!v) { vel.el.textContent = ''; return; }
-  const f = own.fix;
-  const d = f ? compass.declination(f.lat, f.lon) : null;
-  const cog = v.cog == null ? '---' : String(Math.round(d == null ? v.cog : ((v.cog - d) % 360 + 360) % 360) % 360)
-    .padStart(3, '0') + (d == null ? '°T' : '°M');
+  const cog = v.cog == null ? '---' : String(Math.round(v.cog) % 360).padStart(3, '0') + '°T';
   vel.el.textContent = `${velocity.speedText(v.sog_kn, plan.hasWater())} · COG ${cog}`;
   vel.el.title = `Speed and course over ground, ${v.src === 'gps' ? 'GPS speed' : 'from positions'}, averaged`;
 }

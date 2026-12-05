@@ -8,7 +8,7 @@
 //     newest. Under the fixes' own accuracy (mean of the two) the boat is taken as stopped: GPS jitter of a few metres
 //     would otherwise read as speed.
 // Under STOP_KN no course is given (it is noise when stopped). Nothing is given STALE_MS after the last fix (the app
-// in the background, or the GPS lost). Courses are true here; the caller converts to magnetic.
+// in the background, or the GPS lost). Courses are true, as the phone gives them, and shown so (°T).
 export const AVG_MS = 10000;
 export const POS_MS = 30000;
 export const MIN_SPAN_MS = 5000;

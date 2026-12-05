@@ -497,6 +497,8 @@ def test_import_from_tar_bundle(packs, browser, tmp_path):
         errors = watch_console(page)
         page.goto(srv.url + "/?sw=0&server=0")
         page.wait_for_selector("#packmsg:not([hidden])")          # no packs yet: says so
+        demo = page.locator("#packmsg a.demo")                     # and links the demo video (the public site's page)
+        assert demo.is_visible() and demo.get_attribute("href").endswith("/gisnav/demo/")
         page.click("#open-storage")
         page.set_input_files("#st-import", vols[:1])               # one volume: pack recorded as incomplete
         page.wait_for_function("document.querySelector('#st-log').innerText.includes('still missing')", timeout=20000)
@@ -523,6 +525,8 @@ def test_webkit_shell_offline_never_blank(packs, webkit_ctx):
     page.goto(url)
     page.wait_for_selector("#packmsg:not([hidden])", timeout=15000)
     assert "No packs on this device" in page.locator("#packmsg").inner_text()
+    demo = page.locator("#packmsg a.demo")                                   # the demo video, one tap from the first screen
+    assert demo.is_visible() and demo.get_attribute("href").endswith("/gisnav/demo/")
     assert page.locator("#panel-toggle").is_visible()
 
 
@@ -1478,7 +1482,7 @@ def test_velocity_tracker_rules(packs, browser):
 
 def test_velocity_readout(packs, browser):
     """Plain text at the top right on the Menu button's row: SOG (mph in a land pack, knots in a pack with sea routing)
-    and COG in degrees magnetic while the GPS has recent fixes; hidden with no GPS, on a stale fix and after GPS off (the
+    and COG in degrees true while the GPS has recent fixes; hidden with no GPS, on a stale fix and after GPS off (the
     GPS button is its only switch)."""
     app = serve.create_app(packs_dir=packs)
     with Server(app) as srv:
@@ -1503,12 +1507,12 @@ def test_velocity_readout(packs, browser):
 
             send([[2, 3, 90], [1, 3, 90], [0, 3, 90]])
             assert page.is_visible("#velocity")
-            d = page.evaluate("window.gisnav.compass.declination(25.53, -80.27)")
-            text = page.locator("#velocity").inner_text()
-            assert text == "6.7 mph · COG %03d°M" % (round(90 - d) % 360), (text, d)       # the fixture is a land pack
+            assert page.evaluate("window.gisnav.compass.declination(25.53, -80.27)") is not None   # variation known here,
+            text = page.locator("#velocity").inner_text()                    # and the course still reads true (owner)
+            assert text == "6.7 mph · COG 090°T", text                       # the fixture is a land pack
             page.evaluate("window.gisnav.state.manifest.routing = { depth: {} }")           # a pack with sea routing
             send([[0, 3, 90]])
-            assert page.locator("#velocity").inner_text() == "5.8 kn · COG %03d°M" % (round(90 - d) % 360)
+            assert page.locator("#velocity").inner_text() == "5.8 kn · COG 090°T"
             page.evaluate("delete window.gisnav.state.manifest.routing")
             send([[0, 3, 90]])
             v, m = page.locator("#velocity").bounding_box(), page.locator("#panel-toggle").bounding_box()
