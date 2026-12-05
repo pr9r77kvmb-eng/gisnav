@@ -222,8 +222,11 @@ def phase_shift(a: np.ndarray, b: np.ndarray) -> tuple[float, float, float]:
     return ix - m + ox, iy - m + oy, peak
 
 
-def _highpass(a: np.ndarray, ok: np.ndarray) -> np.ndarray:
+def _highpass(a: np.ndarray, ok: np.ndarray, ndi=None) -> np.ndarray:
+    """ndi: a namespace with gaussian_filter (gisnav.gpu.ndimage(), for the composite); scipy.ndimage by default."""
     from scipy.ndimage import gaussian_filter
+    if ndi is not None:
+        gaussian_filter = ndi.gaussian_filter
     f = np.where(ok, a, 0).astype(np.float32)
     w = gaussian_filter(ok.astype(np.float32), 6)
     hp = np.where(ok, f - gaussian_filter(f, 6) / np.maximum(w, 1e-3), 0)

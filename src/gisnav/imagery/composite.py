@@ -24,6 +24,8 @@ Needs the pack's imagery-noaa and imagery-orbview3 files and the extracted mosai
 
     python -m gisnav.imagery.composite build [--workers 6]       # packs/bahamas/tiles/imagery-composite.pmtiles
     python -m gisnav.imagery.composite tile 17RPJ [--no-noaa]    # one MGRS tile into data/work (checks, no pack)
+    --gpu (or GISNAV_GPU=1): the filters on the GPU through CuPy (gisnav.gpu; opt-in, CPU fallback), output within 1
+    of 255 per channel of the CPU's before WebP
 """
 from __future__ import annotations
 
@@ -31,13 +33,14 @@ import argparse
 import concurrent.futures as cf
 import io
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 import numpy as np
 
-from .. import paths
+from .. import gpu, paths
 from . import tiles as T
 from . import water as W
 
@@ -86,7 +89,7 @@ def sat(rgb: np.ndarray) -> np.ndarray:
 
 def detail(rgba: np.ndarray, sig: float) -> tuple[np.ndarray, np.ndarray]:
     """(ratio, valid): luma over its masked blur, clipped to RATIO; valid = opaque pixels; 1.0 elsewhere."""
-    from scipy.ndimage import gaussian_filter
+    gaussian_filter = gpu.ndimage().gaussian_filter
     ok = rgba[..., 3] == 255
     lum = luma(rgba)
     w = gaussian_filter(ok.astype(np.float32), sig)
@@ -108,7 +111,7 @@ def agree(ra: np.ndarray, oka: np.ndarray, rb: np.ndarray, okb: np.ndarray) -> f
 def grow(m: np.ndarray, r_px: float) -> np.ndarray:
     """Dilate by a disc of radius r_px: a Euclidean distance transform, the same mask as a maximum filter with a disc
     footprint, at a cost that does not grow with the radius."""
-    from scipy.ndimage import distance_transform_edt
+    distance_transform_edt = gpu.ndimage().distance_transform_edt
     if r_px < 1 or not m.any():
         return m
     return distance_transform_edt(~m) <= r_px
@@ -122,10 +125,11 @@ def align(pr: np.ndarray, pok: np.ndarray, ref: np.ndarray, pl: np.ndarray):
     """Move the mosaic's detail (pr, pok) onto the reference grid. Returns (pr, pok, (dx, dy, clear)): (dx, dy) in px
     is how far the mosaic sits right and down of the reference, from the block's phase correlation where its peak is
     clear, else SHIFT0."""
-    from scipy.ndimage import shift
     from . import orbview3 as O
+    ndi = gpu.ndimage()
+    shift = ndi.shift
     okc = (pl[..., 3] == 255) & (ref[..., 3] == 255)
-    dx, dy, pk = (O.phase_shift(O._highpass(luma(ref), okc), O._highpass(luma(pl), okc)) if okc.mean() > 0.2
+    dx, dy, pk = (O.phase_shift(O._highpass(luma(ref), okc, ndi), O._highpass(luma(pl), okc, ndi)) if okc.mean() > 0.2
                   else (0.0, 0.0, 0.0))
     if pk < O.MIN_PEAK:
         dx, dy = SHIFT0
@@ -158,7 +162,7 @@ def mosaic_cloud(pl: np.ndarray, ref: np.ndarray, water: np.ndarray, px_m: float
 def blend(ref: np.ndarray, alpha: np.ndarray, pl: np.ndarray, hi: dict, px_m: float):
     """(rgba, stats) of one block. ref: Sentinel-2 RGBA; alpha: the layer's alpha (water x reference); pl: mosaic RGBA
     on the same grid; hi: {layer id: RGBA} of NOAA and OrbView-3 where present; px_m: ground size of a pixel."""
-    from scipy.ndimage import gaussian_filter
+    gaussian_filter = gpu.ndimage().gaussian_filter
     n = ref.shape[0]
     k = n // 256
     sig = max(0.5, DETAIL_M / px_m)
@@ -318,7 +322,7 @@ def run(water4326, out: Path, bounds: list[float], use_noaa: bool = True, worker
     t0 = time.time()
     pieces = W.Pieces(W.to3857(water4326))          # z12 pieces: a block clips a small piece, not the whole mask
     bl = W.blocks(water4326, BLOCK_Z)
-    log(f"  {LAYER}: {len(bl)} blocks, {workers} workers")
+    log(f"  {LAYER}: {len(bl)} blocks, {workers} workers{', GPU filters requested' if gpu.enabled() else ''}")
     jobs = [(x, y, pieces.at(x, y, BLOCK_Z), use_noaa) for x, y in bl]
     blobs, stats = {}, []
     with cf.ProcessPoolExecutor(max(1, workers)) as ex:
@@ -398,7 +402,10 @@ def main(argv=None) -> int:
     ap.add_argument("tile", nargs="?")
     ap.add_argument("--no-noaa", action="store_true")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--gpu", action="store_true", help="filters on the GPU through CuPy (gisnav.gpu); CPU if unavailable")
     a = ap.parse_args(argv)
+    if a.gpu:
+        os.environ[gpu.ENV] = "1"           # before the pool starts: the workers inherit it and each opens the device
 
     def log(*m):
         print(*m, flush=True)

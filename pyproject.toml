@@ -8,6 +8,10 @@ version = "0.1.0"
 description = "Offline GIS + marine region packs (charts, topo, trails, imagery)"
 requires-python = ">=3.12"
 
+[project.optional-dependencies]
+# opt-in GPU filters for the composite imagery (gisnav.gpu; GISNAV_GPU=1); the conda env does not need it
+gpu = ["cupy-cuda12x[ctk]"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
