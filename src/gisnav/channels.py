@@ -580,6 +580,61 @@ def routing_build(region_id: str, log=print, jobs: int = -1) -> dict:
     return rep
 
 
+def routing_without(raster: Path, gpkg: Path, owner_ids: set[str], out: Path) -> dict:
+    """A copy of a routing raster (with plane 4) whose channel plane is rebuilt without the channels.gpkg rows whose
+    owner_id is in owner_ids: only the z11 chunks within reach of those rows change. For tests and what-ifs (the router
+    with an owner line removed), never shipped."""
+    import pyogrio
+    import shapely
+    from pmtiles.reader import MmapSource, Reader, all_tiles
+    from pmtiles.tile import zxy_to_tileid
+    from pmtiles.writer import Writer
+    from .waterroute import tile_bounds_m
+    g = pyogrio.read_dataframe(gpkg)
+    drop = g["owner_id"].isin(owner_ids) if "owner_id" in g else np.zeros(len(g), bool)
+    gone, keep = routed_geoms(g[drop]), routed_geoms(g[~drop])
+    if not gone:
+        raise ValueError(f"no routed channel with owner_id in {sorted(owner_ids)}")
+    with raster.open("rb") as fh:
+        rd = Reader(MmapSource(fh))
+        header, meta = rd.header(), rd.metadata()
+        tiles = {k: v for k, v in all_tiles(MmapSource(fh))}
+    tg, tk = shapely.STRtree(gone), shapely.STRtree(keep) if keep else None
+    n = 65536
+    blobs, changed = dict(tiles), 0
+    chunks = sorted({(x >> 3, y >> 3) for (z, x, y) in tiles if z == 14})
+    for cx, cy in chunks:
+        x0, y0, x1, y1 = tile_bounds_m(11, cx, cy)
+        p = (x1 - x0) / 2048 * (NEAR_F + 1)
+        box = shapely.box(x0 - p, y0 - p, x1 + p, y1 + p)
+        if not len(tg.query(box, predicate="intersects")):
+            continue
+        ts = [(x, y) for x in range(cx * 8, cx * 8 + 8) for y in range(cy * 8, cy * 8 + 8) if (14, x, y) in tiles]
+        idx = tk.query(box, predicate="intersects") if tk is not None else []
+        fine = _chunk([shapely.to_wkb(keep[i]) for i in idx], cx, cy, ts)
+        for z, x, y, plane, far in ([(14, x, y, fine.get((x, y)), NEAR_F) for x, y in ts]
+                                    + [(11, cx, cy, coarse_plane(fine, cx, cy), NEAR_C)]):
+            if (z, x, y) not in tiles:
+                continue
+            raw = gzip.decompress(tiles[(z, x, y)])
+            if plane is None and len(raw) < 5 * n:
+                continue                                 # had no plane 4 and gets none
+            base = _pad_planes(raw, z)
+            plane = plane if plane is not None else np.full((256, 256), far, np.uint8)
+            blobs[(z, x, y)] = gzip.compress(base + plane.tobytes(), compresslevel=9, mtime=0)
+            changed += 1
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("wb") as fh:
+        w = Writer(fh)
+        for k, data in sorted(blobs.items(), key=lambda kv: zxy_to_tileid(*kv[0])):
+            w.write_tile(zxy_to_tileid(*k), data)
+        hd = {k: header[k] for k in ("tile_type", "tile_compression", "min_zoom", "max_zoom", "min_lon_e7",
+                                     "min_lat_e7", "max_lon_e7", "max_lat_e7", "center_zoom", "center_lon_e7",
+                                     "center_lat_e7")}
+        w.finalize(hd, dict(meta))
+    return {"tiles_changed": changed, "dropped": int(drop.sum())}
+
+
 def main(argv=None) -> int:
     import argparse
     ap = argparse.ArgumentParser(prog="python -m gisnav.channels")

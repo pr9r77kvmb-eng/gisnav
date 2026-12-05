@@ -231,3 +231,17 @@ def test_channel_cells_carry_no_hard_bottom_cost(page):
     assert on["found"] and off["found"]
     assert all(127 <= y <= 132 for y in rows(on))
     assert min(rows(off)) < 100 or max(rows(off)) > 160
+
+
+def test_coarse_cap_scales_with_leg_length(page):
+    """Coarse expansion cap (decision 0047 amendment, 2026-12-05): 700 k up to COARSE_KM (120 km straight line), then
+    in proportion to the leg's length, at most 2 M; a long leg whose coarse search hit that cap gets 500 k for its later
+    coarse searches (COARSE_EXP_LONG), so a hopeless long crossing costs one scaled search more than before."""
+    pg, errors = page
+    r = pg.evaluate("""async () => { const m = await import('./waterrouting.js');
+      return [m.coarseCap(10), m.coarseCap(120), m.coarseCap(134.4), m.coarseCap(240), m.coarseCap(1000),
+              m.COARSE_EXP_LONG]; }""")
+    assert errors == []
+    assert r[0] == r[1] == 7e5
+    assert r[2] == pytest.approx(7e5 * 134.4 / 120)
+    assert r[3] == 1.4e6 and r[4] == 2e6 and r[5] == 5e5

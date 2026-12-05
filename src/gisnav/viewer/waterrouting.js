@@ -340,9 +340,12 @@ export const FLAG = { f: 0.5 };
 export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD, ...CHANNEL, ...FLAG };
 export const REPAIRS = 4, REPAIRS_SHALLOW = 4, WIDEN_STEPS = [3, 9, 27];
 // Expansion caps: fine search per corridor (0039); coarse search (decision 0047): COARSE_EXP on legs up to COARSE_KM
-// straight-line km (Miami - Florida Bay needs about 600 k), COARSE_EXP_LONG beyond, so a hopeless long bank crossing
-// fails as fast as with 0039's 500 k.
-export const FINE_EXP = 2e6, COARSE_EXP = 7e5, COARSE_EXP_LONG = 5e5, COARSE_KM = 120;
+// straight-line km (Miami - Florida Bay needs about 600 k); beyond, in proportion to the leg's length, at most
+// COARSE_EXP_MAX (2026-12-05: Bimini - Chub Cay, 134 km, needs about 615 k without the owner line and gets 784 k). Once
+// a long leg's coarse search hits its cap, its later coarse searches get COARSE_EXP_LONG (0039's 500 k): a hopeless
+// long bank crossing costs one scaled search more than with a flat 500 k (docs/bimini-chub-dog-leg.md).
+export const FINE_EXP = 2e6, COARSE_EXP = 7e5, COARSE_EXP_LONG = 5e5, COARSE_KM = 120, COARSE_EXP_MAX = 2e6;
+export const coarseCap = (km) => Math.min(COARSE_EXP_MAX, COARSE_EXP * Math.max(1, km / COARSE_KM));
 const LEGACY = { cost: null, repairs: 0, widenSteps: [3, 9, 27], window: true, pull: 'plain', coarseMaxExp: 5e5 };
 
 const tilesAround = (coarse) => {                  // fine tiles of a set of coarse cells and their 8 neighbours
@@ -372,7 +375,9 @@ async function findPath(depth, fa, fb, m, opt, st) {
       const t1 = performance.now();
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
       await depth.load(ZC, ct);
-      const c = astar(openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, opt.coarseMaxExp ?? COARSE_EXP, m.costC);
+      const cap = st.coarse_capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
+      const c = astar(openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC);
+      if (c.capped) st.coarse_capped = (st.coarse_capped ?? 0) + 1;
       st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
       if (c.path) { win = w; return c.path; }
     }
@@ -506,7 +511,10 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
   if (opt.legacy) opt = { ...LEGACY, ...opt };
   const nd = need(dft), K = opt.k ?? K_SHALLOW, cm = opt.cost === undefined ? COST : opt.cost;
   const t0 = performance.now(), st = {};
-  if (opt.coarseMaxExp === undefined) opt = { ...opt, coarseMaxExp: lineKm([a, b]) <= COARSE_KM ? COARSE_EXP : COARSE_EXP_LONG };
+  if (opt.coarseMaxExp === undefined) {
+    const km = lineKm([a, b]);
+    opt = { ...opt, coarseMaxExp: coarseCap(km), coarseMaxExpAfter: km > COARSE_KM ? COARSE_EXP_LONG : undefined };
+  }
   const vC = (x, y) => depth.v(ZC, x, y), vF = (x, y) => depth.v(ZF, x, y);
   const deepC = (x, y) => { const v = vC(x, y); return v !== NODATA && v >= nd; };
   const deepF = (x, y) => { const v = vF(x, y); return v !== NODATA && v >= nd; };

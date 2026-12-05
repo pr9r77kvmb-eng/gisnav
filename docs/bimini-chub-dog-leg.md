@@ -65,9 +65,43 @@ Results:
 - Only routes across the Great Bahama Bank between Bimini / Cat Cay and the Northwest Channel / Chub Cay can change.
   Cat Cay - Bimini east and the other stored Bahamas cases still pass their baselines.
 
+## Long-leg search limit (2026-12-05)
+- Problem: without an owner line the router found no Bimini - Chub Cay route at its defaults. Legs over 120 km had a
+  coarse cap of 500 k, and each coarse search needs about 615 k there.
+- Change (viewer/waterrouting.js `coarseCap`):
+  - Up to 120 km straight line: 700 k, as before.
+  - Beyond: 700 k x km / 120, at most 2 M. Bimini - Chub Cay is 134.4 km and gets 784 k.
+  - Once a long leg's coarse search hits its cap, its later coarse searches get 500 k. A hopeless long crossing
+    therefore costs one scaled search more than before, not four.
+  - A heuristic weight of 1.2 on the coarse search was tried and dropped. It cut the coarse expansions to 43 k, but its
+    corridor gave a 145 km route and hit the fine caps.
+- Test: `tests/test_waterroute_long_leg_cases.py`. It runs on the pack raster with `rt-bimini-chub-bank` taken out of
+  the channel plane, in a temporary copy (`channels.routing_without`).
+  - Result: found, 139.4 km, 0.30 km red, length ratio 1.03 over the red line's span. A flat 2 M cap gives the same
+    route.
+  - It does not keep to the red line: up to 7.1 km north of it in mid-bank, against the 500 m tolerance. This is the
+    cost model's choice, not the search limit's. With the channel plane off the route is 138.4 km, 2.6 km off.
+    Recorded as a strict xfail.
+- Bench at 4 ft on the Bahamas pack: the 15 legs of the 6 bench places plus the owner leg, on the pack and on the
+  fixture. HEAD and this change ran in the same session, on a box loaded by CFD (load 13-15), so times are inflated
+  and noisy.
+  - No route found by HEAD changed.
+  - Newly found:
+    - Bimini - Chub Cay without the owner line: 139.4 km.
+    - Bimini entrance - Great Harbour Cay: 156.75 km, 0.31 km red.
+    - Bimini entrance - Chub Cay without the owner line: 157.3 km.
+  - Hopeless legs (to Nassau, Gun Cay - Great Harbour Cay): coarse expansions go from 2.0 M to 2.4-2.7 M, and time
+    from 2.0-3.3 s to 3.0-4.5 s on the loaded box.
+  - Legs under 120 km run exactly as before. Miami - Florida Bay: same expansions and route; HEAD took 5.1 s and 3.9 s,
+    the change 4.0 s and 3.8 s, all over the 3 s limit on this box.
+  - Owner leg with the line: unchanged at 138.18 km, about 10-11 s here (laptop about 4.6 s). Most of that time goes
+    to the 4 ft search failing at the fine level (widen 27: 1.75 M expansions) before the least-shallow search finds
+    the route.
+
 ## Left open
-- Without an owner line the router finds no Bimini - Chub Cay route at its defaults. The coarse cap of 500 k on legs
-  over 120 km is hit. With a 2 M cap it finds a 138.4 km route close to the red line.
-- With the line, the route takes about 4.6 s, over the 3 s bench limit.
+- Owner question: should the router hold the red line without the owner line? That needs a cost change; the search
+  limit is not the cause. Recommended default: no change, since the owner line covers this leg.
+- With the line, the route takes about 4.6 s on the laptop, over the 3 s bench limit. The cause is the failing 4 ft
+  fine search, not the coarse cap.
 - The review page's candidate file (`viewer/review/bahamas-channels.json`, build 5d1180a91fd2) still holds the old
   candidate until the candidates are rebuilt.
