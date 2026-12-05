@@ -1,4 +1,6 @@
 """Decision 0027: depth raster encoding and conservative rasterisation (synthetic data, no pack needed)."""
+import warnings
+
 import geopandas as gpd
 import numpy as np
 import pyogrio
@@ -181,7 +183,12 @@ def test_no_navigable_cell_deeper_than_its_depth_area(region):
     a = a[a["band"] >= W.MIN_BAND]
     a["v"] = [W.enc_ft(W.charted_ft(m)) for m in a["drval1_m"]]
     rng = np.random.default_rng(2026)
-    pts = a.sample_points(1, rng=rng).explode(index_parts=False)
+    # sample inside areas that fill at least 0.1 % of their bounding box: geopandas samples by rejection, and the salish
+    # chart holds sliver areas (area / box down to 5e-12) where that never ends. Slivers still bound the check below.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)              # area in degrees: only the ratio is used
+        fill = a.area / a.envelope.area
+    pts = a[fill >= 1e-3].sample_points(1, rng=rng).explode(index_parts=False)
     pts = pts.sample(min(3000, len(pts)), random_state=1)
     vec = W._vector_value(a, pts.values)
     drg = gpd.GeoDataFrame(dr[dr["band"] >= W.MIN_BAND].copy(), crs=dr.crs)
@@ -250,15 +257,24 @@ def test_blocking_hazards_are_zero(region, which):
 
 @built_regions
 def test_dedup_and_pack_size(region):
-    """Uniform tiles are stored once, in the work raster and the shipped pack raster. The owner dropped the 10 MB pack
-    budget of 2026-12-01 (owner, 2026-12-05: "Budget dropped; fix test (Recommended)"; the shipped bahamas raster is
-    167 MB); the shipped size is measured and reported, not bounded."""
-    from pmtiles.reader import MmapSource, Reader
+    """Identical tiles are stored once (every distinct tile blob is one stored content), in the work raster and the
+    shipped pack raster. The owner dropped the 10 MB pack budget of 2026-12-01 (owner, 2026-12-05: "Budget dropped;
+    fix test (Recommended)"; the shipped bahamas raster is 167 MB); the shipped size is measured and reported, not
+    bounded. (The old form, stored < addressed / 2, assumed mostly uniform tiles; the salish coast has few.)"""
+    import hashlib
+
+    from pmtiles.reader import MmapSource, Reader, all_tiles
     raster, _ = _built(region)
     for f in (raster, paths.PACKS / region / W.PACK_PATH):
         if not f.exists():
             continue
         with f.open("rb") as fh:
-            h = Reader(MmapSource(fh)).header()
-        assert h["tile_contents_count"] < h["addressed_tiles_count"] / 2, f
-        print(f"{f}: {f.stat().st_size / 1e6:.1f} MB")
+            src = MmapSource(fh)
+            h = Reader(src).header()
+            blobs, n = set(), 0
+            for _, data in all_tiles(src):
+                blobs.add(hashlib.blake2b(data, digest_size=16).digest())
+                n += 1
+        assert n == h["addressed_tiles_count"], f
+        assert h["tile_contents_count"] == len(blobs), f
+        print(f"{f}: {f.stat().st_size / 1e6:.1f} MB, {len(blobs)} stored of {n} tiles")
