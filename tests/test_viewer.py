@@ -688,6 +688,10 @@ def app_update_check(ctx, tmp_path, engine="chromium", with_pack=True):
             assert page.evaluate("window.gisnav.state.packWhere") == "device"
             page.click("#open-storage")
             page.wait_for_selector('#st-packs li[data-pack="fixture-tiny"]', timeout=40000)
+            # Open reloads the pack and its style asynchronously; `ready` is still '1' from the first load, so clear it
+            # or wait_ready returns at once and the offline reload below unloads the page mid-read (B11: Linux WebKit
+            # then rejects the in-flight OPFS File.text() with NotReadableError, 1 run in 3).
+            page.evaluate("delete document.body.dataset.ready")
             page.locator('#st-packs li[data-pack="fixture-tiny"] [data-act="open"]').click()
             wait_ready(page)
             assert page.evaluate("window.gisnav.state.packWhere") == "device"

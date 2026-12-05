@@ -29,6 +29,9 @@ Updated 2026-12-04. Reader: the owner and the next session.
 - Viewer: tests/test_viewer.py, test_glossary.py (`python -m gisnav.glossary` regenerates glossary.json),
   `python scripts/stamp_sw.py` after any viewer file change. The preview server lists viewer files at start: restart
   it after adding a file.
+- Viewer test waits: `wait_ready` passes at once if `body.dataset.ready` is still '1' from an earlier load; clear it
+  before an action that reloads the pack (B11, 2026-12-04: the app-update test reloaded mid-Open, so Linux WebKit
+  aborted the in-flight OPFS read with NotReadableError, 1 run in 3).
 - Real-raster route cases: tests/test_waterroute_bottom_cases.py (data/work/bahamas/waterroute/depth-bottom.pmtiles).
 
 ## Owner queue
