@@ -14,9 +14,9 @@ Updated 2026-12-04. Reader: the owner and the next session.
   table) and first on the Symbols page (69e7225, 69670b3, 03b5b24).
 - Route case Cat Cay - Bimini: bounded by the owner's own line (49.2 km) since 7943537 (owner).
 - Bimini - Chub Cay dog leg fixed (docs/bimini-chub-dog-leg.md): rt-bimini-chub-bank rebuilt on the owner's red line;
-  route case tests/test_waterroute_owner_route_cases.py. Local pack Bahamas 0.1.22 (channels rebuilt), not bundled or released.
-- Releases: see the release commits after this file's date; South Florida 0.1.26 (passages) and Bahamas 0.1.21 (0051
-  rebuild, jobs sdbgrid0122 .. bundle0122) on data-2026.12. Jobs pack0121, bundle0121 and channels0121 are held and
+  route case tests/test_waterroute_owner_route_cases.py. Bahamas 0.1.22 released on data-2026.12 (owner, 2026-12-05: "Push").
+- Releases: see the release commits after this file's date; South Florida 0.1.26 (passages), Bahamas 0.1.21 (0051
+  rebuild, jobs sdbgrid0122 .. bundle0122) and 0.1.22 (Bimini - Chub Cay line) on data-2026.12. Jobs pack0121, bundle0121 and channels0121 are held and
   superseded by 0122: do not release them.
 - Merged and done: bahamas-sdb, Phase 5 code and pilot (0040), owner items 1, 5, 6, 11, 12.
 - Worktrees: `.claude/worktrees/bahamas-sdb`, `../OFFLINE GIS NAV.worktrees/phase5-code` and `rebaseline-bahamas-cases`
