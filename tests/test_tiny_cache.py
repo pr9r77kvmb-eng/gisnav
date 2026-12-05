@@ -121,3 +121,38 @@ def test_marine_full_build_without_charts_raises(tmp_path, monkeypatch):
     ctx = Ctx(region=get("salish-cascades"), log=lambda m: None)
     with pytest.raises(RuntimeError):
         marine.run_tiles(ctx)
+
+
+def test_enc_base_path_falls_back_to_local_cell_dir(tmp_path, monkeypatch):
+    """cells.json written on another machine (Windows paths) still finds the cells in this machine's data copy."""
+    from gisnav import paths
+    from gisnav.marine import catalog
+    monkeypatch.setattr(paths, "DATA", tmp_path)
+    base = catalog.cell_dir() / "US5WA22M" / "ENC_ROOT" / "US5WA22M" / "US5WA22M.000"
+    base.parent.mkdir(parents=True)
+    base.write_bytes(b"")
+    rec = {"name": "US5WA22M", "path": r"C:\Users\x\data\raw\noaa-enc\cells\US5WA22M\ENC_ROOT\US5WA22M\US5WA22M.000"}
+    assert catalog.base_path(rec) == base
+    assert catalog.base_path({**rec, "path": str(base)}) == base
+    assert str(catalog.base_path({"name": "US5XX00M", "path": "/nowhere/US5XX00M.000"})) == "/nowhere/US5XX00M.000"
+
+
+def test_terrain_workers_env(monkeypatch):
+    from gisnav.terrain import tiling
+    monkeypatch.setenv("GISNAV_WORKERS", "6")
+    assert tiling.default_workers() == 6
+    monkeypatch.setenv("GISNAV_WORKERS", "0")
+    assert tiling.default_workers() == 1
+    monkeypatch.delenv("GISNAV_WORKERS")
+    assert tiling.default_workers() >= 1
+
+
+def test_osmium_exe_runs_on_this_machine():
+    """inland.osm calls osmium_exe(); on Linux it must not append .exe (the box build)."""
+    import shutil
+    import subprocess
+    from gisnav.inland import osm
+    exe = osm.osmium_exe()
+    if shutil.which("osmium") is None and exe == "osmium":
+        return                                  # no osmium here (CI without the conda env)
+    assert subprocess.run([exe, "--version"], capture_output=True).returncode == 0

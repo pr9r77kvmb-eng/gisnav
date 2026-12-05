@@ -29,7 +29,9 @@ def cell_list(region: str = "south-florida") -> list[dict]:
     p = paths.DATA / "work" / region / "marine" / "cells.json"
     if not p.exists():
         raise FileNotFoundError(f"{p} missing: run the marine group first (marine.cells)")
-    return [c for c in json.loads(p.read_text(encoding="utf-8")) if Path(c["path"]).exists()]
+    from ..marine.catalog import base_path
+    cells = [{**c, "path": str(base_path(c))} for c in json.loads(p.read_text(encoding="utf-8"))]
+    return [c for c in cells if Path(c["path"]).exists()]
 
 
 def _read(path: str, layer: str, cols: list[str]) -> gpd.GeoDataFrame | None:

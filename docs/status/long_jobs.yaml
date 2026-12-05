@@ -214,3 +214,76 @@ jobs:
     where: windows
     cmd: python -m gisnav bundle --region south-florida
     needs: [pack0125:south-florida]
+
+  # Phase 5 salish-cascades full build on the box (decision 0040; owner 2026-12-05 "Queue it"). Sizing and the basis of
+  # each estimate: docs/phase5-lessons.md "Full build on the box". where: wsl = Linux; on the box they run in the main
+  # checkout (/data/gisnav; data/ and packs/ there) at nice 10. Box limits while the CFD solve runs (to about
+  # 2026-12-07): about 8 free threads and 9 GB free RAM. held: true = the estimated peak does not fit those limits.
+  # Order: everything that fits first; terrain (held) last before the pack. Every `--layers G` job also runs mask
+  # (skipped once done) and assemble.pack (a partial pack is fine: assemble reads the manifest parts that exist).
+  # No release or upload: bundle output stays in packs/_dist (0014).
+  - id: salish-mask
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav build --region salish-cascades --layers mask
+    note: mask.build measured on the box 2026-12-05 (scratch copy, CFD running) 21 min, peak 2.6 GB, areas equal to the pilot mask; must_contain (Nominatim, 15 places), coast. Est. peak 3 GB
+
+  - id: salish-marine
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav build --region salish-cascades --layers marine
+    needs: [salish-mask]
+    note: reuses the pilot's cells.json and s57_all.gpkg (laptop C:\ paths resolve through marine.catalog.base_path); prepare, tiles, depth (per tile), tides (CO-OPS requests). Est. peak 2-4 GB, 30-60 min
+
+  - id: salish-land
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav build --region salish-cascades --layers land
+    needs: [salish-marine]
+    note: osmium clips of the WA + BC extracts (1.62 GB), agency layers (REST), merge, tiles. Est. peak 3-5 GB, 1-1.5 h
+
+  - id: salish-inland
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav build --region salish-cascades --layers inland
+    needs: [salish-land]
+    note: NHD REST + OSM (GY recipe); inland-full.gpkg is the imagery water mask. Est. peak 2-4 GB, 20-40 min
+
+  - id: salish-vegetation
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav build --region salish-cascades --layers vegetation
+    needs: [salish-inland]
+    note: TCC/LANDFIRE windows, WorldCover where TCC has no data, NWI WA (516.6 MB zip). Est. peak 3-5 GB, 15-30 min
+
+  - id: salish-imagery-store
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/salish_imagery_store.py --workers 3
+    env: {GISNAV_GPU: "1"}
+    needs: [salish-vegetation]
+    note: NAIP over lakes >= 0.5 km2 at z18 (0017). Plans first; a plan over 4,000 blocks (about 60 GB of reads, the 0028 cap) exits 3 without reading (owner item). Pilot projection about 2,400 blocks, about 36 GB of reads, 3-4 h, est. peak 2-3 GB, store about 1 GB. Resumable. GISNAV_GPU=1 as briefed, but a no-op for NAIP (it switches only imagery/composite.py's filters)
+
+  - id: salish-terrain
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav build --region salish-cascades --layers terrain
+    env: {GISNAV_WORKERS: "6"}
+    needs: [salish-imagery-store]
+    held: true
+    note: 'HELD - est. peak about 9 GB, over the 9 GB free while the CFD runs: release when the CFD has ended (about 2026-12-07) or 12 GB are free. Basis: z14 grid 49,664 x 40,704 = 1.64 x sierra-tahoe; tahoe slope measured 5.35 GB with 6 workers (x 1.64 = 8.8 GB); contour generalise chunked (this commit; tahoe z14 3.6-4.4 GB, salish 5-8 GB). 3DEP windows <= 5.6 GB of reads + MRDEM over Canadian land; about 25 GB of work files; 1-2 h'
+
+  - id: salish-pack
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav build --region salish-cascades --layers imagery
+    env: {GISNAV_OPTIONAL_LAYERS: "imagery-lakes"}
+    needs: [salish-terrain]
+    note: imagery.water packages the store into the pack, then assemble. Est. peak 2-3 GB, 10 min. Shallow coastal imagery (D7) has no salish code; it goes in only if the measured pack + about 270 MB is under 2 GB
+
+  - id: salish-bundle
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav bundle --region salish-cascades
+    needs: [salish-pack]
+    note: release volumes in packs/_dist only. Release, release-index, upload and packs.json stay with the owner (0014). Est. peak under 1 GB

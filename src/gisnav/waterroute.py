@@ -343,12 +343,13 @@ REGIONS = {"south-florida", "bahamas", "salish-cascades"}   # Bahamas: Cay Sal /
 def cell_datums(cell_recs: list[dict], names: set[str]) -> dict[str, dict]:
     """Sounding datum (DSPM SDAT) of each named cell, read from the cell file with updates applied."""
     from osgeo import gdal
+    from .marine.catalog import base_path
     gdal.UseExceptions()
     out = {}
     for r in cell_recs:
         if r["name"] not in names:
             continue
-        ds = gdal.OpenEx(r["path"], gdal.OF_VECTOR, open_options=["UPDATES=APPLY"])
+        ds = gdal.OpenEx(str(base_path(r)), gdal.OF_VECTOR, open_options=["UPDATES=APPLY"])
         f = ds.GetLayerByName("DSID").GetNextFeature()
         code = f.GetField("DSPM_SDAT") if f is not None else None
         out[r["name"]] = {"band": r["band"], "sdat": code, "datum": SDAT.get(code, f"code {code}")}

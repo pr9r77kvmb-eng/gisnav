@@ -11,6 +11,7 @@ import numpy as np
 from .grid import res
 
 FT = 0.3048
+CHUNK_FEATURES = 2_000     # traced lines per read in generalise: 1 % of z14 lines hold 75 % of the vertices (sierra-tahoe)
 
 
 def smooth_to_feet(dem: Path, dest: Path, sigma_px: float, scale: float = 1 / FT, strip: int = 4096) -> Path:
@@ -98,12 +99,35 @@ class Clipper:
 
 def generalise(gpkg: Path, src_layer: str, z: int, cfg: dict, clip=None, src_id: str = "",
                src_date: str = "", index_only: bool = False, field: str = "ele", min_ring_px: float = 8.0,
-               min_line_px: float = 3.0):
+               min_line_px: float = 3.0, chunk: int | None = None):
     """Read traced lines, keep the zoom's set, simplify at tolerance_px * pixel size, drop rings/lines too small to see.
-    field = 'ele' (land) or 'depth' (lake: ele_ft holds depth in feet, positive down)."""
+    field = 'ele' (land) or 'depth' (lake: ele_ft holds depth in feet, positive down). chunk: features per read
+    (default CHUNK_FEATURES)."""
+    import geopandas as gpd
+    import pandas as pd
+    import pyogrio
+    # Read and generalise in chunks of features: every step below is per line, so the result equals one whole read.
+    # A whole read costs about 41 bytes per vertex (sierra-tahoe z13: 106 M vertices, 4.3 GB peak; z14, 227 M, would
+    # be about 9 GB); chunks of 1,000 lines cut tahoe z14 to 3.6 GB at the same speed. salish-cascades' z14 projects to
+    # 400-660 M vertices (16-27 GB whole).
+    n = pyogrio.read_info(gpkg, layer=src_layer)["features"]
+    if n <= 0:
+        return _generalise_part(pyogrio.read_dataframe(gpkg, layer=src_layer), z, cfg, clip, src_id, src_date,
+                                index_only, field, min_ring_px, min_line_px)
+    if clip is not None and not isinstance(clip, Clipper):
+        clip = Clipper(clip)
+    chunk = max(1, int(chunk or CHUNK_FEATURES))
+    parts = [_generalise_part(pyogrio.read_dataframe(gpkg, layer=src_layer, skip_features=s, max_features=chunk),
+                              z, cfg, clip, src_id, src_date, index_only, field, min_ring_px, min_line_px)
+             for s in range(0, n, chunk)]
+    parts = [p for p in parts if len(p)] or parts[:1]
+    return parts[0] if len(parts) == 1 else gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=parts[0].crs)
+
+
+def _generalise_part(g, z: int, cfg: dict, clip, src_id: str, src_date: str, index_only: bool, field: str,
+                     min_ring_px: float, min_line_px: float):
     import geopandas as gpd
     import shapely
-    g = gpd.read_file(gpkg, layer=src_layer, engine="pyogrio")
     if g.empty:
         return g
     ft = np.rint(g["ele_ft"].to_numpy()).astype(int)

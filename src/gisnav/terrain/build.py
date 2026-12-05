@@ -251,9 +251,8 @@ def step_slope(ctx) -> None:
     tiles, strips = tiling.run_jobs(jobs, keep_extra=True)
     g = zoom_grid(data_bbox(ctx), zmax)
     arr = np.zeros((g.height, g.width), np.uint8)
-    for ty, s in strips.items():
-        arr[ty * TILE:(ty + 1) * TILE] = s
-    del strips
+    for ty in list(strips):                         # pop as we go: never hold the strips and the array whole
+        arr[ty * TILE:(ty + 1) * TILE] = strips.pop(ty)
     for z in range(zmax - 1, cfg["minzoom"] - 1, -1):
         glo = zoom_grid(data_bbox(ctx), z)
         arr = raster.downsample2(arr, g, glo, cfg.get("lowzoom_resampling", "max"))

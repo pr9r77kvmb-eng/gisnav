@@ -103,6 +103,25 @@ def test_contour_interval_and_index(tmp_path):
     assert len(gi) > 0 and (gi["ele_ft"] % 200 == 0).all()
 
 
+def test_generalise_chunked_equals_one_read(tmp_path):
+    """generalise reads in chunks (memory on the salish-cascades z14 layer); the result must not depend on the chunk."""
+    import shapely
+    cfg = build.config(GY)["contours"]
+    ft = contours.smooth_to_feet(_cone_dem(tmp_path), tmp_path / "ft.tif", 0)
+    gp = tmp_path / "c.gpkg"
+    contours.trace(ft, gp, "raw", cfg["interval_ft"])
+    clip = shapely.box(-12_300_000, 5_449_000 - 1_000, -12_299_000, 5_450_000)   # cuts the cone's rings
+    one = contours.generalise(gp, "raw", 16, cfg, clip=clip, min_ring_px=0, chunk=10 ** 9)
+    for chunk in (1, 3):
+        part = contours.generalise(gp, "raw", 16, cfg, clip=clip, min_ring_px=0, chunk=chunk)
+        assert len(part) == len(one) > 5
+        assert part.drop(columns="geometry").equals(one.drop(columns="geometry"))
+        assert all(a.equals_exact(b, 0) for a, b in zip(part.geometry, one.geometry))
+    gi = contours.generalise(gp, "raw", 16, cfg, index_only=True, min_ring_px=0, chunk=2)
+    assert (gi["ele_ft"] % 200 == 0).all() and len(gi) == len(
+        contours.generalise(gp, "raw", 16, cfg, index_only=True, min_ring_px=0))
+
+
 def test_sf_contours_one_foot(tmp_path):
     cfg = build.config(SF)["contours"]
     assert cfg["interval_ft"] == 1 and cfg["index_ft"] == 5

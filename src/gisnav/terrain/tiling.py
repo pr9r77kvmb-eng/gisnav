@@ -77,8 +77,15 @@ def strip_job(job: dict):
     return out, extra
 
 
+def default_workers() -> int:
+    """Process count for the strip jobs: GISNAV_WORKERS if set (a shared machine: each worker holds a strip of the
+    grid, a few hundred MB at z14), else all CPUs but two."""
+    v = os.environ.get("GISNAV_WORKERS", "").strip()
+    return max(1, int(v)) if v else max(1, (os.cpu_count() or 4) - 2)
+
+
 def run_jobs(jobs: list[dict], workers: int | None = None, keep_extra: bool = False):
-    workers = workers or max(1, (os.cpu_count() or 4) - 2)
+    workers = workers or default_workers()
     tiles: dict = {}
     extras: dict = {}
     if len(jobs) <= 2:

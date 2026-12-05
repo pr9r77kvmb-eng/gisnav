@@ -6,6 +6,7 @@ Every feature keeps `osm_id` (n123 / w123 / r123 / a<area id>) and the full tag 
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -33,7 +34,9 @@ def osmium_exe() -> str:
     if p.exists():
         return str(p)
     w = shutil.which("osmium")
-    return str(Path(w).with_name("osmium.exe")) if w else "osmium"
+    if not w:
+        return "osmium"
+    return str(Path(w).with_name("osmium.exe")) if os.name == "nt" else w   # Linux (the box): no .exe
 
 
 def state_files(region_id: str) -> list[Path]:

@@ -131,3 +131,43 @@ Status column:
 | Viewer updates in place; never touch OPFS | 0042 | no viewer change planned | done |
 | Screenshots with 0 console errors | 0030 crit 6 | views: region z8, Rainier relief, Puget Sound boat view, San Juans with the border, Hoh forest, a marsh | P |
 | iPhone storage quota 41.23 GB, 80 % rule | 0017 | well inside | done |
+
+## Full build on the box (sized 2026-12-05)
+
+Reader: whoever releases the salish jobs in docs/status/long_jobs.yaml. Box limits while the CFD solve runs (to
+about 2026-12-07): about 8 free threads, about 9 GB free RAM. Free disk on /data: 589 GB.
+
+Inputs on the box, checked 2026-12-05: every fetch job's file is present at its HEAD size (Geofabrik WA
+366,558,905 B and BC 1,248,896,642 B; land polygons 931,969,400 B; NWI WA 516,550,167 B; WorldCover N48W123 and
+N48W126; boundary 2,381,537 B); the zips test clean, the BC extract reads. 218 of 218 ENC cells have their zip. No
+fetch is missing. Build-time reads not yet made: 3DEP windows (<= 5.6 GB), MRDEM outside the haro window, NAIP.
+
+Measured (box, scratch copy of the data, under a cgroup memory cap, CFD running): mask.build 21 min, peak 2.6 GB,
+areas equal to the pilot mask. sierra-tahoe slope with 6 workers: 85 s, peak 5.35 GB (cgroup figure, page cache
+included). Contour generalise on sierra-tahoe z14 (227 M traced vertices): 9 GB projected in one read, 3.6 GB in
+chunks of 1,000 lines.
+
+| Job | Steps | Peak memory | Wall (box) | Disk written | Basis | Fits 8 thr / 9 GB |
+| --- | --- | --- | --- | --- | --- | --- |
+| salish-mask | mask.build, must_contain, coast | 3 GB | 25 min | 0.4 GB | measured (mask.build) | yes |
+| salish-marine | cells (cached), prepare, tiles, manifest, depth, tides | 2-4 GB | 30-60 min | 1 GB | SF 8 min on the laptop; depth works per tile | yes |
+| salish-land | osm, agency, merge, tiles | 3-5 GB | 1-1.5 h | 1 GB | sierra-tahoe 60 min (CA extract, similar size) | yes |
+| salish-inland | fetch, osm, build, tiles | 2-4 GB | 20-40 min | 1 GB | sierra-tahoe 13 min | yes |
+| salish-vegetation | cover, wetlands, tiles | 3-5 GB | 15-30 min | 1 GB | sierra-tahoe 7 min, GY wetlands 6 min | yes |
+| salish-imagery-store | NAIP lakes >= 0.5 km2, z18 | 2-3 GB | 3-4 h | 1 GB (reads about 36 GB) | sierra-tahoe 3,510 blocks, 52.1 GB of reads, 3.7 h; pilot 786 km2 of water, about 2,400 blocks | yes |
+| salish-terrain | dem, hillshade, contours, slope, terrain_rgb | **about 9 GB** | 1-2 h | 25 GB | grid 1.64 x sierra-tahoe; slope 5.35 GB x 1.64; contours chunked 5-8 GB; tahoe terrain 27 min on the laptop | **no: held** |
+| salish-pack | imagery.water, assemble | 2-3 GB | 10 min | 2 GB | sierra-tahoe assemble 3 min | yes |
+| salish-bundle | bundle | < 1 GB | 5 min | 2 GB | copy of the pack | yes |
+
+Total disk about 35 GB; NAIP reads are streamed, not stored. Run order is the jobs' order; terrain waits last
+because it is the only job over the limit, and the pack needs it.
+
+Box fixes made while sizing (each with a test): the laptop's cells.json holds C:\ paths, which broke marine.depth
+(cell datums) and silently emptied the inland ENC list on Linux, so `marine.catalog.base_path` falls back to the
+box's cell copy; `inland.osm.osmium_exe` appended `.exe` on Linux; contour generalise reads in chunks; terrain
+strip workers follow GISNAV_WORKERS; slope no longer holds the strips and the full array at once.
+
+Weak points: the land, inland and vegetation peaks are estimates from code and other regions' times, not
+measured; the imagery block count depends on the inland water mask (salt water counted as inland would inflate
+it, so the job plans first and stops over 4,000 blocks); terrain's 9 GB counts page cache, so it may fit with
+less, but a kill mid-step costs more than the wait.

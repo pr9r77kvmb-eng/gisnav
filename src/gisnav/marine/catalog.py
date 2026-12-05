@@ -103,6 +103,18 @@ def cell_dir() -> Path:
     return paths.raw(SOURCE) / "cells"
 
 
+def base_path(rec: dict) -> Path:
+    """The .000 file of a cells.json record. The stored path is absolute and machine-bound (a cells.json written on
+    the laptop holds C:\\... paths, and the box shares the data copy); when it does not exist here, the same cell under
+    this machine's cell_dir() is used."""
+    p = Path(rec["path"])
+    if p.exists():
+        return p
+    name = rec["name"]
+    local = cell_dir() / name / "ENC_ROOT" / name / f"{name}.000"
+    return local if local.exists() else p
+
+
 def download(cell: Cell, region: str | None = None) -> Path:
     """Download and extract one cell; return the path of its .000 base file. Updates (.001...) sit beside it."""
     (paths.raw(SOURCE) / "zips").mkdir(parents=True, exist_ok=True)

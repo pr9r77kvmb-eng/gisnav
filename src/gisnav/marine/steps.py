@@ -36,7 +36,7 @@ def ensure_s57_all(ctx) -> Path:
     cdir.mkdir(parents=True, exist_ok=True)
     g = {}
     for r in recs:
-        g[r["name"]] = s57.cell_to_gpkg(Path(r["path"]), cdir / f"{r['name']}.gpkg")
+        g[r["name"]] = s57.cell_to_gpkg(catalog.base_path(r), cdir / f"{r['name']}.gpkg")
     ctx.log(f"marine: merging {len(g)} cells into {out.name}")
     s57.merge(g, {r["name"]: r["cscale"] for r in recs}, out, log=ctx.log)
     return out
