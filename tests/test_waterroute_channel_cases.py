@@ -124,8 +124,11 @@ def test_owner_bahamas_cases_unchanged(bh_cases, name):
 
 # Timing (the 3 s bench limit per leg) is its own test, apart from the route checks above, so a timing waiver can
 # deselect it (-m "not timing", or GISNAV_TIMING_WAIVER=1) without skipping a route check.
-SF_TIMED = ["sf-owner-key-largo", "sf-owner-miami-florida-bay", "sf-miami-biscayne", "sf-jewfish-creek",
-            "sf-card-sound", "sf-keys-ocean"]
+# Owner timing waiver (2026-12-05, box conductor session): Miami - Florida Bay is over 3 s on the loaded box (3.8 s
+# here); its route check (test_owner_miami_key_largo_finds_a_passage) is separate. Remove the skip with the waiver.
+MIAMI_WAIVED = pytest.mark.skip(reason="owner timing waiver 2026-12-05: Miami - Florida Bay over 3 s on the box")
+SF_TIMED = ["sf-owner-key-largo", pytest.param("sf-owner-miami-florida-bay", marks=MIAMI_WAIVED), "sf-miami-biscayne",
+            "sf-jewfish-creek", "sf-card-sound", "sf-keys-ocean"]
 
 
 @pytest.mark.pack
