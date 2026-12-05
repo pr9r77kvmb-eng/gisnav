@@ -4,6 +4,10 @@ Personal offline map platform for iPhone: land topo, hillshade, trails, campsite
 
 Viewer: https://pr9r77kvmb-eng.github.io/gisnav/ (add it to the Home Screen; it works fully offline).
 
+<a href="https://pr9r77kvmb-eng.github.io/gisnav/demo/"><img src="docs/demo/poster-play.jpg" width="220" alt="Watch the 2-minute demo"></a>
+
+Demo video (2:30): https://pr9r77kvmb-eng.github.io/gisnav/demo/ shows the install, pack download, offline use, a trail route and track near Jackson Hole, a sea route in the Bahamas, GPS speed and course, and the compass rose.
+
 ## How it fits together
 
 - **This laptop (Windows)** is the master data store. A Python pipeline builds one *region pack* per area into `packs/<region>/`.

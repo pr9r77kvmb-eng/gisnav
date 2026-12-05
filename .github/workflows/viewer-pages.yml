@@ -1,7 +1,8 @@
 # Web viewer on GitHub Pages (docs/decisions/0011): https://pr9r77kvmb-eng.github.io/gisnav/
 # 1. viewer-webkit: the viewer tests on macOS WebKit (Safari's engine with working OPFS; Playwright's Windows WebKit
 #    cannot write OPFS) and Chromium. No packs or data: the tests use the committed synthetic fixture pack.
-# 2. deploy: publishes src/gisnav/viewer only (static files; no packs, no data, no keys).
+# 2. deploy: publishes src/gisnav/viewer (static files; no packs, no data, no keys) plus the demo video page
+#    docs/demo as /demo/ (owner, 2026-12-04). The demo is not part of the app shell: the service worker never caches it.
 # Needs Settings > Pages > Source: "GitHub Actions" (an owner action). Until then the deploy job fails; tests still run.
 name: viewer-pages
 
@@ -10,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "src/gisnav/viewer/**"
+      - "docs/demo/**"
       - "src/gisnav/serve.py"
       - "src/gisnav/bundle.py"
       - "tests/test_viewer.py"
@@ -64,9 +66,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/configure-pages@v6.0.0
+      - name: Assemble the site (the viewer, and the demo page under /demo/)
+        run: |
+          set -euo pipefail
+          mkdir _site
+          cp -r src/gisnav/viewer/. _site/
+          cp -r docs/demo _site/demo
+          test -f _site/index.html && test -f _site/sw.js && test -f _site/demo/index.html && test -f _site/demo/gisnav-demo.mp4
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
-          path: src/gisnav/viewer
+          path: _site
       # deploy-pages sometimes finds no artifact right after the upload ("Found 0 artifact(s)", 2026-12-04, first
       # attempts too) and a re-run of the job never finds it. Retry in the same job after 60 s, then 120 s.
       - id: deployment
