@@ -43,6 +43,28 @@ def test_estuarine_woody_is_mangrove_in_south_florida_only(code, expected):
     assert build.nwi_class(code, region="south-florida") == expected
 
 
+def test_clip_box_repairs_geometry_made_invalid_by_reprojection():
+    """pg-run #58: a polygon valid in EPSG:5070 became invalid in EPSG:4326 and the bbox clip raised a GEOS
+    TopologyException (side location conflict). clip_box repairs after to_crs and keeps polygon parts only."""
+    x, y = -2085690.803075608, 3013889.267540173     # the failing point, -123.8389 47.3482, in EPSG:5070
+    pinch = shapely.Polygon([(x - 50, y - 50), (x + 50, y - 50), (x, y), (x + 50, y + 50), (x - 50, y + 50),
+                             (x - 1e-9, y), (x - 50, y - 50)])   # two lobes 1 nm apart: valid in metres
+    bowtie = shapely.Polygon([(x + 200, y - 50), (x + 300, y + 50), (x + 300, y - 50), (x + 200, y + 50)])
+    assert pinch.is_valid and not bowtie.is_valid
+    g = gpd.GeoDataFrame({"class": ["woodland", "shrubland"]}, geometry=[pinch, bowtie], crs=build.CRS)
+    ll = g.to_crs(4326)
+    assert not ll.geometry.iloc[0].is_valid          # reprojection itself breaks the valid polygon
+    with pytest.raises(shapely.errors.GEOSException):  # the unrepaired clip fails as in the salish build
+        ll.clip(shapely.box(*gpd.GeoSeries([shapely.box(x + 210, y - 60, x + 250, y + 60)], crs=build.CRS)
+                            .to_crs(4326).total_bounds))
+    b = ll.total_bounds
+    bbox = [b[0], b[1], float(ll.geometry.iloc[1].centroid.x), b[3]]   # cuts the bowtie through its crossing
+    out = build.clip_box(g, bbox)
+    assert len(out) and out.is_valid.all() and (out.geom_type == "Polygon").all()
+    assert set(out["class"]) == {"woodland", "shrubland"}
+    assert out.total_bounds[2] <= bbox[2] + 1e-12
+
+
 def test_cover_masks_rules():
     c = build.cfg()["classify"]
     assert c["shrub_min_cover"] == 40 and c["woodland_min_tcc"] == 10

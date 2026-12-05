@@ -454,8 +454,23 @@ def cover(bbox: list[float], workdir: Path, region: str | None = None, log=print
     return clip_box(gpd.GeoDataFrame(out, crs=CRS), bbox)
 
 
+def polygons_only(g: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Repair invalid geometries and keep their polygon parts, one Polygon per row. make_valid can return
+    collections (polygons plus collapsed lines or points); those parts are dropped."""
+    bad = ~g.geometry.is_valid
+    if bad.any():
+        g = g.copy()
+        g.loc[bad, "geometry"] = shapely.make_valid(g.loc[bad, "geometry"].values)
+    g = g.explode(index_parts=False)
+    g = g[(g.geom_type == "Polygon") & ~g.geometry.is_empty]
+    return g
+
+
 def clip_box(g: gpd.GeoDataFrame, bbox: list[float]) -> gpd.GeoDataFrame:
-    g = g.to_crs(4326)
+    """Reproject to EPSG:4326 and clip to bbox. Polygons valid in EPSG:5070 can turn invalid on reprojection
+    (near-touching vertices round onto each other, self-intersecting rings), which makes the GEOS clip fail
+    with a TopologyException (salish-cascades, pg-run #58), so they are repaired between the two steps."""
+    g = polygons_only(g.to_crs(4326))
     g = g.clip(shapely.box(*bbox))
     g = g.explode(index_parts=False)
     g = g[g.geom_type == "Polygon"]
