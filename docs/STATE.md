@@ -13,6 +13,8 @@ Updated 2026-12-04. Reader: the owner and the next session.
 - Viewer: compass rose under Route (clear, red circle, chevron = chart north, swinging needle; works offline; WMM2025
   table) and first on the Symbols page (69e7225, 69670b3, 03b5b24).
 - Route case Cat Cay - Bimini: bounded by the owner's own line (49.2 km) since 7943537 (owner).
+- Bimini - Chub Cay dog leg fixed (docs/bimini-chub-dog-leg.md): rt-bimini-chub-bank rebuilt on the owner's red line;
+  route case tests/test_waterroute_owner_route_cases.py. Local pack Bahamas 0.1.22 (channels rebuilt), not bundled or released.
 - Releases: see the release commits after this file's date; South Florida 0.1.26 (passages) and Bahamas 0.1.21 (0051
   rebuild, jobs sdbgrid0122 .. bundle0122) on data-2026.12. Jobs pack0121, bundle0121 and channels0121 are held and
   superseded by 0122: do not release them.
@@ -32,7 +34,7 @@ Updated 2026-12-04. Reader: the owner and the next session.
 - Viewer test waits: `wait_ready` passes at once if `body.dataset.ready` is still '1' from an earlier load; clear it
   before an action that reloads the pack (B11, 2026-12-04: the app-update test reloaded mid-Open, so Linux WebKit
   aborted the in-flight OPFS read with NotReadableError, 1 run in 3).
-- Real-raster route cases: tests/test_waterroute_bottom_cases.py (data/work/bahamas/waterroute/depth-bottom.pmtiles).
+- Real-raster route cases: tests/test_waterroute_bottom_cases.py (data/work/bahamas/waterroute/depth-bottom.pmtiles); owner route cases on the pack: tests/test_waterroute_owner_route_cases.py.
 
 ## Owner queue
 Source `docs/status/owner_queue.yaml`; the block is rendered by the shared runner.

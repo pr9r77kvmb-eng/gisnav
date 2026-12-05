@@ -1,0 +1,145 @@
+"""Owner route cases on the built Bahamas pack (the raster the app loads, packs/bahamas/routing/depth.pmtiles), run with
+the viewer's own router (gisnav.routebench, headless Chromium) at the app's defaults.
+
+Bimini - Chub Cay (owner, 2026-12-04, docs/screenshots/owner/2026-12-04-bimini-chub-route-redline.png): the route ran
+east along the north of the Great Bahama Bank, turned south, ran due east along 25.5 N to the ENC US3FL1CH cell edge
+(-78.1667) and then north-east into the Northwest Channel: the owner channel line rt-bimini-chub-bank it followed was a
+2026-12-03 router candidate built through a fixed via point (-78.55, 25.5) on the raster before decision 0051, where
+the wide chart bands of US3FL1CH read 0.1 m or their 5.4 m floor (docs/bimini-chub-dog-leg.md). The reference is the
+owner's red line, georeferenced on the screenshot's ENC sounding figures
+(tests/fixtures/bimini-chub-owner-redline.geojson, residual in its properties)."""
+import json
+import math
+import subprocess
+
+import pytest
+
+from gisnav import paths
+
+pytest.importorskip("playwright.sync_api")
+
+RASTER = paths.PACKS / "bahamas" / "routing" / "depth.pmtiles"
+MARINE = paths.PACKS / "bahamas" / "features" / "marine.gpkg"
+REDLINE = paths.REPO / "tests" / "fixtures" / "bimini-chub-owner-redline.geojson"
+built = pytest.mark.skipif(not (RASTER.exists() and MARINE.exists()), reason="Bahamas pack not built")
+
+# End points: the owner line's own ends (Bimini, bank side, as the channel_review leg and the Cat Cay case; Chub Cay
+# cut, bank side). At the app's 4 ft default.
+BIMINI_CHUB = [(-79.230008, 25.689994), (-77.925038, 25.41502)]
+DFT = 4
+# Criteria (set 2026-12-04 from the georeferencing residual, RMS 39 m / max 123 m on 43 soundings, and the owner's
+# stroke, about 2 px = 100 m wide):
+MAX_OFFSET_M = 500        # the route within 500 m of the red line along the red line's whole span, and back
+LEN_RATIO = (0.95, 1.05)  # route length over the red line's span / red line length
+AXIS_DEG = 1.5            # a straight leg within 1.5 deg of due N-S or E-W ...
+AXIS_MAX_KM = 5.0         # ... and longer than 5 km inside the red line's longitudes is a grid artifact
+COVR_M = 250              # route length within 250 m of an ENC cell coverage edge (M_COVR) ...
+COVR_MAX_KM = 2.0         # ... at most 2 km (crossings only, no leg along one)
+KM_MAX = 141.0            # 138.2 km after the fix (+2 %); the dog-leg route was 139.9 km
+OLD_LINE_REV = "55e4c16"  # curated/bahamas-channels-owner.geojson with the 2026-12-03 router line
+
+
+def _utm(coords):
+    import geopandas as gpd
+    import shapely
+    return gpd.GeoSeries([shapely.LineString(coords)], crs=4326).to_crs(32617).iloc[0]
+
+
+def _red():
+    f = json.loads(REDLINE.read_text(encoding="utf-8"))["features"][0]
+    return f["geometry"]["coordinates"], f["properties"]
+
+
+def offsets(coords, red_ll):
+    """(max offset red -> route, max offset route -> red over the red line's span, length ratio over that span), m."""
+    import numpy as np
+    import shapely
+    from shapely.ops import substring
+    r, red = _utm(coords), _utm(red_ll)
+    off = max(r.distance(red.interpolate(t)) for t in np.linspace(0, red.length, 400))
+    a, b = sorted((r.project(shapely.Point(red.coords[0])), r.project(shapely.Point(red.coords[-1]))))
+    seg = substring(r, a, b)
+    back = max(red.distance(seg.interpolate(t)) for t in np.linspace(0, seg.length, 400))
+    return off, back, seg.length / red.length
+
+
+def axis_legs_km(coords, lon_span):
+    """Straight legs (between route vertices) within AXIS_DEG of due N-S or E-W, inside lon_span, in km."""
+    out = []
+    for (x0, y0), (x1, y1) in zip(coords, coords[1:]):
+        if not (lon_span[0] <= (x0 + x1) / 2 <= lon_span[1]):
+            continue
+        k = math.cos(math.radians((y0 + y1) / 2))
+        dx, dy = (x1 - x0) * 111320 * k, (y1 - y0) * 110700
+        km = math.hypot(dx, dy) / 1000
+        ang = math.degrees(math.atan2(abs(dy), abs(dx)))
+        if km > 0.5 and (ang < AXIS_DEG or ang > 90 - AXIS_DEG):
+            out.append(km)
+    return out
+
+
+def covr_km(coords):
+    """Route length (km) within COVR_M of an ENC M_COVR cell edge on the bank (the pack's marine.gpkg)."""
+    import geopandas as gpd
+    import pyogrio
+    import shapely
+    xs, ys = [c[0] for c in coords], [c[1] for c in coords]
+    g = pyogrio.read_dataframe(MARINE, layer="m_covr", bbox=(min(xs), min(ys), max(xs), max(ys))).to_crs(32617)
+    edges = shapely.union_all([q.boundary for q in g.geometry]).buffer(COVR_M)
+    return _utm(coords).intersection(edges).length / 1000
+
+
+def check(coords, red_ll):
+    """The case's criteria on a line; returns the list of failures (empty = pass)."""
+    lon_span = (min(c[0] for c in red_ll), max(c[0] for c in red_ll))
+    off, back, ratio = offsets(coords, red_ll)
+    axis, cov = axis_legs_km(coords, lon_span), covr_km(coords)
+    bad = []
+    if off > MAX_OFFSET_M or back > MAX_OFFSET_M:
+        bad.append(f"offset from the red line {off:.0f} / {back:.0f} m > {MAX_OFFSET_M}")
+    if not LEN_RATIO[0] <= ratio <= LEN_RATIO[1]:
+        bad.append(f"length ratio {ratio:.3f} outside {LEN_RATIO}")
+    if any(km > AXIS_MAX_KM for km in axis):
+        bad.append(f"axis-parallel legs {[round(k, 1) for k in axis if k > AXIS_MAX_KM]} km")
+    if cov > COVR_MAX_KM:
+        bad.append(f"{cov:.1f} km along ENC cell edges")
+    return bad
+
+
+def test_red_line_reference_is_trustworthy():
+    """The digitised red line: fitted on enough soundings, residual far under the 300 m limit of the brief."""
+    red_ll, p = _red()
+    fit = p["residual_ground_m"]
+    assert fit["control_points"] >= 20 and fit["rms_m"] < 100 and fit["max_m"] < 300 and fit["loo_max_m"] < 300
+    km = _utm(red_ll).length / 1000
+    assert km == pytest.approx(45.0, abs=0.5)
+    assert -78.60 < red_ll[0][0] < -78.54 and -78.18 < red_ll[-1][0] < -78.14   # the middle of the bank
+
+
+@pytest.mark.pack
+@built
+def test_criteria_reject_the_dog_leg_line():
+    """The criteria catch the artifact: the 2026-12-03 router line fails them (due south at -78.55, due east along
+    25.5 N, along the US3FL1CH top edge at 25.6667 N)."""
+    try:
+        old = subprocess.run(["git", "show", f"{OLD_LINE_REV}:curated/bahamas-channels-owner.geojson"],
+                             cwd=paths.REPO, capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip(f"commit {OLD_LINE_REV} not in this clone")
+    line = next(f for f in json.loads(old)["features"] if f["id"] == "rt-bimini-chub-bank")["geometry"]["coordinates"]
+    bad = check(line, _red()[0])
+    assert any("axis-parallel" in b for b in bad) and any("offset" in b for b in bad)
+    assert covr_km(line) > 10
+
+
+@pytest.mark.pack
+@built
+def test_owner_bimini_chub_cay_follows_the_red_line():
+    """Bimini - Chub Cay at 4 ft on the pack: found, no leg along a grid / coverage edge, within MAX_OFFSET_M of the
+    owner's red line and within LEN_RATIO of its length, sane total length, next to nothing drawn red."""
+    from gisnav import routebench as RB
+    r = RB.run_legs([tuple(BIMINI_CHUB)], DFT, RASTER, {})[0]
+    assert r["found"], r["reason"]
+    assert check(r["coords"], _red()[0]) == []
+    assert r["km"] <= KM_MAX
+    assert r["shallow_km"] < 0.5

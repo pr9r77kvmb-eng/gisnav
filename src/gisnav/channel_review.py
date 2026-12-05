@@ -79,7 +79,10 @@ AREAS = [
 
 # Router legs: (id, area, name, [place or (lon, lat), ...]). Places resolve through the research positions and the
 # pack's name index (resolve()); every point is moved to the nearest water at DFT ft within SNAP_M (snap()).
-# Test-area end points are the ones of channel_cases.py / decision 0044 (already in water).
+# Test-area end points are the ones of channel_cases.py / decision 0044 (already in water). Via points only where the
+# route must pass a named place (a cut, a harbour): a bare via point in open water bends the line there. The Bimini -
+# Chub Cay leg had one at (-78.55, 25.5), and its line turned south to it, then ran due east along 25.5 N: the owner's
+# dog leg of 2026-12-04 (docs/bimini-chub-dog-leg.md).
 LEGS = [
     ("sweetings-moores", "sweetings-moores", "Sweetings Cay - Moore's Island",
      [(-77.8515, 26.6334), (-77.58102, 26.31762)]),
@@ -92,7 +95,7 @@ LEGS = [
     ("calabash-andros-town", "calabash-cay", "Calabash Cay - Andros Town, inside the reef",
      [(-77.90174, 24.89973), (-77.7825, 24.7275)]),
     ("bimini-chub-bank", "great-bahama-bank", "Bimini - Chub Cay across the Great Bahama Bank",
-     [(-79.23, 25.69), (-78.55, 25.5), "Chub Cay cut (bank side)"]),
+     [(-79.23, 25.69), "Chub Cay cut (bank side)"]),
     ("chub-great-harbour", "berry-islands", "Chub Cay - Great Harbour Cay, bank side",
      ["Chub Cay cut (bank side)", "Great Harbour Cay entrance"]),
     ("nassau-allan-yellow-bank", "nassau", "Nassau - Allan's Cay (Yellow Bank)",
