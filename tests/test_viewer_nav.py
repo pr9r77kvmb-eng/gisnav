@@ -127,6 +127,20 @@ def test_tap_readout_says_when_the_band_was_not_read(page):
     band = {"m1": 0, "m2": 5.4, "d1": 0, "d2": 18}
     d = _ev(page, "(b) => window.DI.describe(1, 5, b, { bandUnread: false })", band)
     assert "chart depth band only" in d["source"] and "zoom in" not in d["source"]
+    # review #147 finding 1: satellite codes 7 and 9 inside a chart band, zoomed out: the routed value only (the cell
+    # may be held at the band's limit), the same figure as zoomed in, and "zoom in", never "no chart here"
+    band6 = {"m1": 1.8288, "m2": 3.6576, "d1": 6, "d2": 12}
+    for code in (7, 9):
+        near = _ev(page, "([c, b]) => window.DI.describe(19, c, b, { bandUnread: false, chartHere: true })", [code, band6])
+        far = _ev(page, "(c) => window.DI.describe(19, c, null, { bandUnread: true, chartHere: true })", code)
+        assert near["depth"] == "6 ft" and far["depth"] == "6 ft", (code, near, far)
+        assert "about" not in far["depth"] and "no chart here" not in far["source"], (code, far)
+        assert "zoom in to 12 or closer for the chart's depth band" in far["source"], (code, far)
+        assert far["inferred"] is True and far["confidence"] == near["confidence"], (code, far)
+        # no depth area of any band under the tap: the satellite estimate wording and "no chart here" stay
+        none = _ev(page, "(c) => window.DI.describe(19, c, null, { bandUnread: true, chartHere: false })", code)
+        assert none["depth"].startswith("about ") and "no chart here" in none["source"], (code, none)
+        assert "zoom in" not in none["source"], (code, none)
     d = _ev(page, "() => window.DI.describe(20, 7, null)")                   # finding 10: no 250 m clause
     assert "250 m" not in d["source"] and d["inferred"] is True
 
