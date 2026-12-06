@@ -106,6 +106,61 @@ window.leg = async (name, opt) => {
            first: r.coords ? rel(r.coords[0]) : null, last: r.coords ? rel(r.coords[r.coords.length - 1]) : null,
            cap: WR.coarseCap(WR.lineKm([a, b])), cap_long: WR.COARSE_EXP_LONG };
 };
+// Random small worlds (900 x 600 cells: blobs of land, 2 ft and deep water, one-cell walls with and without a gap,
+// speckled shoals) against a flood fill of the whole world with the search's moves. Counts what the router got wrong.
+window.fuzz = async (seed0, n, opt) => {
+  let seed = seed0; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const W = 900, H = 600, ORG = ORG0(25.5);
+  const c = { legs: 0, deep: 0, red: 0, none: 0, bad: 0, deep_missed: 0, deep_false: 0, deep_unproved: 0, false_proof: 0,
+              water_missed: 0, red_false: 0, none_unproved: 0, flood: 0, met: 0 };
+  for (let it = 0; it < n; it++) {
+    const g = new Uint8Array(W * H).fill(it % 4 === 3 ? 10 : 40);
+    for (let k = 20 + (rnd() * 60 | 0); k > 0; k--) {
+      const bx = rnd() * W, by = rnd() * H, br = 10 + rnd() * 70, bv = rnd() < 0.3 ? 0 : rnd() < 0.7 ? 6 : 40;
+      for (let y = Math.max(0, by - br | 0); y < Math.min(H, by + br); y++) for (let x = Math.max(0, bx - br | 0); x < Math.min(W, bx + br); x++)
+        if ((x - bx) ** 2 + (y - by) ** 2 < br * br) g[y * W + x] = bv;
+    }
+    for (let k = 0; k < 6; k++) {
+      const vert = rnd() < 0.5, p = (rnd() * (vert ? W : H)) | 0, a0 = (rnd() * 300) | 0, len = 100 + (rnd() * 500 | 0);
+      const v = rnd() < 0.6 ? 0 : 6, gap = rnd() < 0.3 ? a0 + (rnd() * len | 0) : -9;
+      for (let q = a0; q < a0 + len; q++) { if (Math.abs(q - gap) < 2) continue; const x = vert ? p : q, y = vert ? q : p; if (x < W && y < H) g[y * W + x] = v; }
+    }
+    if (it % 3 === 0) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y * W + x] === 6 && ((x * 73856093) ^ (y * 19349663)) % 13 === 0) g[y * W + x] = 30;
+    const fine = (x, y) => (x < 0 || x >= W || y < 0 || y >= H ? 255 : g[y * W + x]);
+    const d = [3, 4, 6][it % 3], nd = WR.need(d);
+    const pa = [20 + (rnd() * 300 | 0), 20 + (rnd() * 560 | 0)], pb = [580 + (rnd() * 300 | 0), 20 + (rnd() * 560 | 0)];
+    const ll = ([x, y]) => WR.cellLonLat(ORG[0] + x + 0.5, ORG[1] + y + 0.5, 14);
+    const rel = (q) => { const o = WR.globalCell(q[0], q[1], 14); return [o[0] - ORG[0], o[1] - ORG[1]]; };
+    const r = await WR.routeLeg(makeDepth(fine, ORG, false), ll(pa), ll(pb), d, opt || {});
+    const deep = (x, y) => { const v = fine(x, y); return v !== 255 && v >= nd; }, water = (x, y) => { const v = fine(x, y); return v !== 255 && v >= 1; };
+    const joined = (ok, s, t) => {                 // the truth: a flood fill of the whole world
+      const seen = new Uint8Array(W * H), q = [s[0], s[1]]; seen[s[1] * W + s[0]] = 1;
+      while (q.length) {
+        const y = q.pop(), x = q.pop(); if (x === t[0] && y === t[1]) return true;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue; const nx = x + dx, ny = y + dy;
+          if (!ok(nx, ny) || seen[ny * W + nx]) continue; if (dx && dy && !(ok(nx, y) && ok(x, ny))) continue;
+          seen[ny * W + nx] = 1; q.push(nx, ny);
+        }
+      }
+      return false;
+    };
+    const sn = WR.latCells(25.5).sn;
+    const fa = WR.snap(deep, water, pa, sn), fb = WR.snap(deep, water, pb, sn), sa = WR.snap(water, water, pa, sn), sb = WR.snap(water, water, pb, sn);
+    const tDeep = !!(fa && fb) && joined(deep, fa, fb), tWater = !!(sa && sb) && joined(water, sa, sb), st = r.stats;
+    c.legs++; if (st.flood) c.flood++; if (st.flood === 'met') c.met++;
+    for (const p of r.pieces) for (let i = 1; i < p.coords.length; i++) {
+      WR.walk((x, y) => { const v = fine(x, y); if (v === 255 || v < 1 || (!p.shallow && v < nd)) c.bad++; return true; }, rel(p.coords[i - 1]), rel(p.coords[i]));
+    }
+    if (r.coords && !st.fallback) { c.deep++; if (!tDeep) c.deep_false++; continue; }
+    if (tDeep) c.deep_missed++;
+    if (fa && fb) { if (tDeep && st.deep_proof) c.false_proof++; if (!tDeep && !st.deep_proof) c.deep_unproved++; }
+    if (r.coords) { c.red++; if (!tWater) c.red_false++; continue; }
+    c.none++;
+    if (tWater) { c.water_missed++; if (!r.limit) c.false_proof++; } else if (sa && sb && r.limit) c.none_unproved++;
+  }
+  return c;
+};
 window.ready = true;
 </script></body></html>"""
 
@@ -322,6 +377,24 @@ def test_thick_wall_longer_than_the_second_window_is_rounded(page):
     assert r["found"] and not r["fallback"] and r["red_cells"] == 0
     assert 29 < r["km"] < 30.5
     assert not _leg(page, "wall_thick", {"window3": False})["found"]
+
+
+def test_random_worlds_against_a_flood_fill_of_the_whole_world(page):
+    """40 random worlds smaller than the flood fill's limit, so the router must be exact in them: a deep route
+    whenever the whole-world fill joins the snapped end cells at the slider depth (and never otherwise), a proof
+    whenever it does not, a route whenever charted water joins them, and no drawn cell that is not open. With the
+    item 4 steps off, the same worlds miss deep and red routes (800 worlds in node, seeds 4242, 99, 31337: nothing
+    wrong with the steps on; 200 worlds with them off: 7 deep routes and 2 red routes missed, 17 unproved)."""
+    pg, errors = page
+    c = pg.evaluate("window.fuzz(4242, 40)")
+    assert errors == []
+    wrong = {k: c[k] for k in ("bad", "deep_missed", "deep_false", "deep_unproved", "false_proof", "water_missed",
+                               "red_false", "none_unproved")}
+    assert not any(wrong.values()), c
+    assert c["deep"] > 10 and c["red"] > 10 and c["met"] > 5, c
+    old = pg.evaluate("window.fuzz(4242, 40, { flood: false, window3: false })")
+    assert old["bad"] == 0 and old["deep_false"] == 0 and old["false_proof"] == 0 and old["red_false"] == 0
+    assert old["deep_missed"] + old["water_missed"] > 0 and old["deep_unproved"] > 0, old
 
 
 # 5. Ground distances at the leg's latitude (Fable 9)
