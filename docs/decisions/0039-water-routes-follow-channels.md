@@ -88,3 +88,18 @@ says nothing; 27 of its 45 legs have no charted-water route in either search (th
   review: a repair that closes nothing on the coarse path no longer reruns the search; r is clamped to 1-7.
 - What would change it: owner preference for charted tracks over troughs (cost discount from FAIRWY / RECTRC), legs
   over 3 s on the iPhone, or a leg where the 0027 window found a deep route that repair misses.
+
+## Amendment (2026-12-06, router review fix batch B; PROPOSED, amends item 3; the text above is unchanged)
+Sources: the two code reviews of 2026-12-05 (Opus and Fable, same commit d41a481) and their synthetic worlds, now
+tests/test_waterroute_search_js.py. Timing: docs/bimini-chub-dog-leg.md and this section's bench lines (Chromium on
+the box, HEAD and the change in one session; times vary by about 20 % between runs, expansions do not).
+1. "No passage" needs a proof. The router says "no passage at d ft" or "no passage through charted water" only when
+   a search proved it: the fine search (item 3), or now the coarse search, when it ended inside its window with no cap
+   and no open or unloaded cell beyond the edge (the coarse level is the deepest of each block, so it has a route
+   wherever the fine level has one). A proved coarse failure also skips the wider window. Every other failure reads
+   "search limit reached" (`limit: true`), and the plan panel says "No route found on leg N ... Add a point between".
+   - On the benches every leg without a route was unproved: all 19 (4, 6 and 12 ft) now read "search limit
+     reached" (six Bahamas legs per depth, to Nassau and Gun Cay - Great Harbour Cay; Miami - Florida Bay at 12 ft). No route and no
+     expansion count changed.
+   - Not shown yet: a red (least-shallow) route whose deep search was not a proof (`stats.deep_proof` empty). Owner
+     question in the task report.

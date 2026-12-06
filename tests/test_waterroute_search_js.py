@@ -42,6 +42,11 @@ const WORLDS = {
   cap_basin: { uniform: true, a: [804, 804], b: [11284, 11284], d: 4, fine: blocks((X, Y) => {
     if (Math.abs(X - 1410) < 20 && Math.abs(Y - 1410) < 20) return 100;
     return X >= 50 && X < 1050 && Y >= 50 && Y < 1050 ? 100 : 5; }) },
+  // two deep basins with land between them: the coarse search ends inside its first window
+  island: { a: [100, 100], b: [500, 100], d: 4, fine: (x, y) => (y >= 50 && y <= 150 && ((x >= 50 && x <= 150) || (x >= 450 && x <= 550)) ? 60 : 0) },
+  // 6 m water everywhere; the start sits inside a one-cell ring of land (36 cells across) that the coarse level
+  // cannot see
+  ring: { a: [100, 100], b: [500, 100], d: 4, fine: (x, y) => (Math.max(Math.abs(x - 100), Math.abs(y - 100)) === 18 ? 0 : 60) },
 };
 window.leg = async (name, opt) => {
   const w = WORLDS[name], ORG = ORG0(w.lat ?? 25.5), depth = makeDepth(w.fine, ORG, w.uniform);
@@ -56,7 +61,7 @@ window.leg = async (name, opt) => {
             rel(p.coords[i - 1]), rel(p.coords[i]));
   }
   const st = {}; for (const [k, v] of Object.entries(r.stats)) if (typeof v !== 'object' || k === 'coarse_caps') st[k] = v;
-  return { found: !!r.coords, reason: r.reason ?? null, fallback: !!r.stats.fallback, km: r.coords ? WR.lineKm(r.coords) : 0,
+  return { found: !!r.coords, reason: r.reason ?? null, limit: r.limit ?? null, fallback: !!r.stats.fallback, km: r.coords ? WR.lineKm(r.coords) : 0,
            straight_km: WR.lineKm([a, b]), shallow_km: r.shallow_km, bad, red_cells: red, stats: st,
            first: r.coords ? rel(r.coords[0]) : null, last: r.coords ? rel(r.coords[r.coords.length - 1]) : null,
            cap: WR.coarseCap(WR.lineKm([a, b])), cap_long: WR.COARSE_EXP_LONG };
@@ -118,3 +123,34 @@ def test_each_mode_starts_at_the_scaled_cap(page):
     assert not r["found"]
     assert r["stats"]["coarse_caps"] == [r["cap"], r["cap_long"], r["cap"], r["cap_long"]]
     assert r["stats"]["coarse_capped"] == 4
+
+
+# 2. "No passage" only with a proof; otherwise "search limit reached" (Opus 5, Fable 6)
+
+def test_no_passage_is_said_when_the_coarse_search_proves_it(page):
+    """Two basins with land between: the coarse level (an optimistic copy of the fine one) has no route and its search
+    ended inside the first window, so nothing wider is searched: one coarse search per mode."""
+    r = _leg(page, "island")
+    assert not r["found"] and r["reason"] == "no passage through charted water" and r["limit"] is False
+    assert r["stats"]["proof"] == "coarse" and r["stats"]["deep_proof"] == "coarse"
+    assert len(r["stats"]["coarse_caps"]) == 2
+    r = _leg(page, "island", {"fallback": False})
+    assert r["reason"] == "no passage at 4 ft" and r["limit"] is False
+
+
+def test_no_passage_is_said_when_the_fine_search_proves_it(page):
+    """A one-cell ring of land round the start, invisible on the coarse level: the fine search fills the ring without
+    meeting the corridor's edge."""
+    r = _leg(page, "ring")
+    assert not r["found"] and r["reason"] == "no passage through charted water" and r["limit"] is False
+    assert r["stats"]["proof"] == "start" and r["stats"]["deep_proof"] == "start"
+
+
+def test_a_search_that_gave_up_says_search_limit_reached(page):
+    """Opus exp_cap_trace again: every coarse search hits its cap, nothing is proved. The reason was 'no passage
+    through charted water', the same words as a proof."""
+    r = _leg(page, "cap_basin")
+    assert not r["found"] and r["reason"] == "search limit reached" and r["limit"] is True
+    assert r["stats"].get("proof") is None
+    r = _leg(page, "cap_basin", {"fallback": False})
+    assert r["reason"] == "search limit reached at 4 ft" and r["limit"] is True

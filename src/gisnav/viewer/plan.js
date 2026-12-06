@@ -93,6 +93,7 @@ async function waterLeg(a, b, gen) {
   const r = dep ? await WR.routeLeg(dep, [a.lon, a.lat], [b.lon, b.lat], P.dft, { cancelled: () => gen !== P.gen }) : null;
   if (!r || !r.coords) {
     return { ...routing.straight(a, b), water: true, noRoute: true, reason: r ? r.reason : 'no depth data',
+             limit: !!(r && r.limit),
              pieces: [{ kind: 'none', coords: [[a.lon, a.lat], [b.lon, b.lat]] }], shallow_m: 0 };
   }
   const pieces = [], first = r.coords[0], last = r.coords[r.coords.length - 1];
@@ -224,13 +225,14 @@ export function clear() {
   render();
 }
 
-// A leg with no passage (noRoute) is left out of every figure (critique finding 8): it is not a route.
+// A leg with no passage (noRoute) is left out of every figure (critique finding 8): it is not a route. limit lists
+// the legs where the search gave up without ruling a route out (router review 2026-12-05); no_route holds them too.
 export function totals(legs = P.legs) {
   const t = { dist_m: 0, up_m: 0, down_m: 0, off_m: 0, shallow_m: 0, shallow_inf_m: 0, shoalest_ft: Infinity,
               shoalest_code: null, zoc_m: 0, gebco_m: 0, inf_m: 0, thin_m: 0, thin7_m: 0, loose_m: 0, hard_m: 0,
-              hard_max_ft: 0, no_route: [] };
+              hard_max_ft: 0, no_route: [], limit: [] };
   legs.forEach((l, i) => {
-    if (l.noRoute) { t.no_route.push(i + 1); return; }
+    if (l.noRoute) { t.no_route.push(i + 1); if (l.limit) t.limit.push(i + 1); return; }
     t.dist_m += l.dist_m; t.up_m += l.up_m || 0; t.down_m += l.down_m || 0; if (l.offTrail) t.off_m += l.dist_m;
     if (!l.water) return;
     for (const k of ['shallow_m', 'shallow_inf_m', 'zoc_m', 'gebco_m', 'inf_m', 'thin_m', 'thin7_m', 'loose_m', 'hard_m']) {
@@ -443,7 +445,7 @@ function renderModes() {
   $('pl-help').textContent = water
     ? 'Tap the water to add points. Each leg keeps to water at least as deep as the slider (the charted depth, or'
       + ' the satellite estimate less 1 ft where the chart has no figure; no tide added). Red: shallower than the'
-      + ' slider; purple dashes: to the nearest such water; red dashes: no passage. Orange edge: over satellite'
+      + ' slider; purple dashes: to the nearest such water; red dashes: no passage, or none found. Orange edge: over satellite'
       + ' depths; yellow dashes: little water under the keel by the satellite estimate; amber edge: poorly surveyed.'
       + (hasBottom() ? ' Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes'
                        + ' what counts as deep enough.' : '')
@@ -466,15 +468,22 @@ export function waterText(t, n, dft) {
   const shoal = Number.isFinite(t.shoalest_ft)
     ? ` · shallowest ${t.shoalest_ft > 82 ? '> 82' : t.shoalest_ft} ft ${sourceWord(t.shoalest_code)}` : '';
   let head;
+  // "No passage" only where the search ruled a route out; where it gave up, "No route found" (router review
+  // 2026-12-05: a search limit read as a fact)
+  const lim = t.limit || [], none = t.no_route.filter((i) => !lim.includes(i));
+  const legsOf = (L) => `leg${L.length > 1 ? 's' : ''} ${L.join(', ')}`;
+  const drawn = 'drawn as a red dashed straight line, left out of the distance; Save and GPX are off until it is moved.';
   if (n < 2) head = n ? '1 point. Tap the next one.' : 'Tap the water to add the first point.';
   else if (t.no_route.length) {
-    const L = t.no_route, legs = `leg${L.length > 1 ? 's' : ''} ${L.join(', ')}`;
-    head = `No passage on ${legs}` + (t.dist_m > 0 ? ` · other legs ${nm(t.dist_m)}${shoal}` : '');
+    head = [none.length ? `No passage on ${legsOf(none)}` : '', lim.length ? `No route found on ${legsOf(lim)}` : '']
+      .filter(Boolean).join(' · ') + (t.dist_m > 0 ? ` · other legs ${nm(t.dist_m)}${shoal}` : '');
   } else head = `${nm(t.dist_m)} · ${n} points${shoal}`;
   const notes = [];
-  if (t.no_route.length) {
-    notes.push(`No passage on leg${t.no_route.length > 1 ? 's' : ''} ${t.no_route.join(', ')} (${t.reason || 'no route'}): `
-               + 'drawn as a red dashed straight line, left out of the distance; Save and GPX are off until it is moved.');
+  if (none.length) notes.push(`No passage on ${legsOf(none)} (${t.reason || 'no route'}): ${drawn}`);
+  if (lim.length) {
+    notes.push(`No route found on ${legsOf(lim)} (search limit reached): the search stopped before it found a way or `
+               + 'ruled one out. Add a point between and each part is searched on its own. '
+               + (none.length ? 'Drawn the same way.' : drawn[0].toUpperCase() + drawn.slice(1)));
   }
   if (t.shallow_m > 0) {
     const inf = t.shallow_inf_m || 0;
@@ -513,8 +522,8 @@ function renderFailed(n) {
 function renderWater(t, n) {
   const $ = ctx.$;
   if (P.failed && !P.busy) { renderFailed(n); return; }
-  const bad = P.legs.find((l) => l.noRoute);
-  const { head, notes } = waterText({ ...t, reason: bad && bad.reason }, n, P.dft);
+  const bad = P.legs.find((l) => l.noRoute), ruled = P.legs.find((l) => l.noRoute && !l.limit);
+  const { head, notes } = waterText({ ...t, reason: ruled && ruled.reason }, n, P.dft);
   $('pl-stats').textContent = P.busy ? 'Routing ...' : head;
   $('pl-legs').textContent = '';
   $('pl-note').textContent = notes.join(' ');

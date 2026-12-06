@@ -413,23 +413,30 @@ const tilesAround = (coarse) => {                  // fine tiles of a set of coa
 // are closed on the coarse level and the coarse search runs again (up to `repairs` times, while the failed narrow
 // searches total under maxExp / 4). Then the first corridor widens in steps (no full-window search); each fine search
 // is capped at opt.maxExp (2 M). m = {openC, openF, costC, costF} (cost null = length only). Returns the path or null.
+// st.proof is set ('coarse', 'start', 'end') only when a search proved that no route exists; a null without it means
+// the search gave up (a cap, the window's edge, the corridor steps), which routeLeg reports as a search limit.
 async function findPath(depth, fa, fb, m, opt, st) {
   const PAD = opt.pad ?? 48, steps = opt.widenSteps ?? WIDEN_STEPS;
   const blocked = new Set(), bk = (x, y) => x * 4194304 + y;
   const openC = (x, y) => m.openC(x, y) && !blocked.has(bk(x, y));
   const A = [fa[0] >> 3, fa[1] >> 3], B = [fb[0] >> 3, fb[1] >> 3];
   let win = null, capped = 0;                       // caps hit by this search mode (router review 2026-12-05)
+  const outC = (x, y) => !depth.c.has(depth.key(ZC, x >> 8, y >> 8)) || m.openC(x, y);
   const coarse = async () => {
     for (const w of win ? [win] : [coarseWindow(fa, fb, PAD), coarseWindow(fa, fb, 4 * PAD)]) {
       const t1 = performance.now();
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
       await depth.load(ZC, ct);
       const cap = capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
-      const c = await astarAsync(opt, openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC);
+      const c = await astarAsync(opt, openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC, outC);
       (st.coarse_caps ??= []).push(cap);
       if (c.capped) { capped++; st.coarse_capped = (st.coarse_capped ?? 0) + 1; }
       st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
       if (c.path) { win = w; return c.path; }
+      // the coarse level is the deepest of each block, so every fine route has a coarse one: a coarse search that
+      // ended inside its window (no cap, no open or unloaded cell beyond the edge, nothing closed by a repair) has
+      // proved there is no route, and a wider window cannot find one
+      if (!c.capped && !c.leak && !blocked.size) { st.proof = 'coarse'; return null; }
     }
     return null;
   };
@@ -569,7 +576,10 @@ export function thinRuns(ps, at, all = false) {
 const hav = (a, b) => { const r = Math.PI / 180, s = Math.sin((b[1] - a[1]) * r / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin((b[0] - a[0]) * r / 2) ** 2; return 2 * 6371008.8 * Math.asin(Math.sqrt(s)); };
 export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0) / 1000;
 
-// One leg a -> b ([lon, lat]) at slider dft. Returns {coords | null, pieces: [{shallow, coords}], shallow_km, thin,
+// One leg a -> b ([lon, lat]) at slider dft. Without a route, reason says why: "no passage ..." only when the search
+// proved there is none (stats.proof); "search limit reached" (limit: true) when it gave up, and then a point between
+// the two may find a route; "no ... water within 500 m of start / end" when an end point has no water to start from.
+// Returns {coords | null, pieces: [{shallow, coords}], shallow_km, thin,
 // thin_km (0050 flagged stretches), shoalest (cell value under the drawn line), zoc / zoc_km and inf / inf_km (amber
 // and inferred stretches as sub-segments, km), reason, stats}. opt.fallback === false skips the least-shallow route (option A
 // only). opt.cost = {a, band, b, r, ...} overrides COST (null: length only); opt.flag === false drops the 0050 thin-
@@ -667,16 +677,18 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   };
   // A: water at least d all the way
   const fa = snap(deepF, fa0, SN), fb = snap(deepF, fb0, SN);
-  let reason;
+  let reason, limit = false;                       // limit: no route found and none ruled out (router review 2026-12-05)
   if (fa && fb) {
     const mc = model((v) => v !== NODATA && v >= nd); costF = mc.costF;
     const p = await findPath(depth, fa, fb, { openC: deepC, openF: deepF, ...mc }, opt, st);
     if (p) return done(p, false);
-    reason = `no passage at ${dft} ft`;
+    reason = st.proof ? `no passage at ${dft} ft` : `search limit reached at ${dft} ft`;
+    limit = !st.proof;
   } else reason = `no water at ${dft} ft within 500 m of ${!fa ? 'start' : 'end'}`;
-  if (opt.fallback === false) { st.total_ms = performance.now() - t0; return { coords: null, pieces: [], shallow_km: 0, reason, stats: st }; }
+  if (opt.fallback === false) { st.total_ms = performance.now() - t0; return { coords: null, pieces: [], shallow_km: 0, reason, limit, stats: st }; }
   // B (0027 amendment 1): least-shallow route through any charted water
   st.fallback = true; st.deep_fine_exp = st.fine_exp ?? 0; st.deep_fine_ms = st.fine_ms ?? 0; st.deep_proof = st.proof;
+  st.proof = undefined; limit = false;
   const sa = snap(waterF, fa0, SN), sb = snap(waterF, fb0, SN);
   if (sa && sb) {
     const mc = cm ? model((v) => v !== NODATA && v >= 1)
@@ -686,8 +698,9 @@ async function routeLegPinned(depth, a, b, dft, opt) {
                              { ...opt, repairs: opt.repairsShallow ?? (opt.legacy ? 0 : REPAIRS_SHALLOW),
                                maxExp: opt.maxExpShallow ?? opt.maxExp }, st);
     if (p) return done(p, true);
-    reason = 'no passage through charted water';
+    reason = st.proof ? 'no passage through charted water' : 'search limit reached';
+    limit = !st.proof;
   } else reason = `no charted water within 500 m of ${!sa ? 'start' : 'end'}`;
   st.total_ms = performance.now() - t0;
-  return { coords: null, pieces: [], shallow_km: 0, reason, stats: st };
+  return { coords: null, pieces: [], shallow_km: 0, reason, limit, stats: st };
 }

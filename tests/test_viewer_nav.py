@@ -241,3 +241,22 @@ def test_no_passage_leg_headline_and_distance(page):
     w = _ev(page, "([t]) => window.PL.waterText({ ...t, reason: 'x' }, 3, 4)", [t])
     assert w["head"].startswith("No passage on leg 2") and "1.08 nm" in w["head"], w
     assert w["notes"][0].startswith("No passage on leg 2 (x)") and "left out of the distance" in w["notes"][0]
+
+
+def test_search_limit_leg_is_not_called_no_passage(page):
+    """Router review 2026-12-05 (fix batch B, item 2): a leg the search gave up on (limit) reads 'No route found',
+    with the advice to add a point between; 'No passage' stays for the legs where a route was ruled out."""
+    legs = [{"water": True, "noRoute": True, "limit": True, "dist_m": 25000, "shallow_m": 0, "reason": "search limit reached"},
+            {"water": True, "dist_m": 2000, "shallow_m": 0, "shoalest_ft": 12, "shoalest_code": 3}]
+    t = _ev(page, "(legs) => window.PL.totals(legs)", legs)
+    assert t["no_route"] == [1] and t["limit"] == [1] and t["dist_m"] == 2000
+    w = _ev(page, "([t]) => window.PL.waterText(t, 3, 4)", [t])
+    assert w["head"].startswith("No route found on leg 1") and "No passage" not in w["head"], w
+    assert len(w["notes"]) == 1 and "search limit reached" in w["notes"][0] and "Add a point between" in w["notes"][0]
+    assert "left out of the distance" in w["notes"][0]
+    legs.append({"water": True, "noRoute": True, "dist_m": 900, "shallow_m": 0, "reason": "no passage through charted water"})
+    t = _ev(page, "(legs) => window.PL.totals(legs)", legs)
+    w = _ev(page, "([t]) => window.PL.waterText({ ...t, reason: 'no passage through charted water' }, 4, 4)", [t])
+    assert w["head"].startswith("No passage on leg 3 · No route found on leg 1"), w
+    assert w["notes"][0].startswith("No passage on leg 3 (no passage through charted water)")
+    assert w["notes"][1].startswith("No route found on leg 1") and w["notes"][1].endswith("Drawn the same way.")
