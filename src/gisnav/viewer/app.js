@@ -850,13 +850,14 @@ function showProgress(done, total, path) {
 }
 
 // Why a download or import stopped, in words, shown under the progress bar and in the log (critique finding 16). A
-// stopped run never replaces the installed version (packio.recordInstall runs only after a complete run).
+// stopped run never replaces the installed version: it is recorded as the pack's unfinished update, or as an
+// incomplete pack, so its files survive a Delete of another pack (packio.keepStopped, review #147 finding 4).
 function stopText(err, what = 'Download') {
   const kind = packio.stopKind(err);
   const kept = 'The installed version, if any, is kept';
   if (kind === 'stall') return `${what} stopped: ${err.message}; check the connection. ${kept}; run it again to continue from where it stopped.`;
   if (kind === 'cancel') return `${what} cancelled. ${kept}; run it again to continue from where it stopped.`;
-  if (kind === 'storage') return `${what} stopped: ${err.message}. ${kept}; free some space (delete a pack you do not need), then run it again.`;
+  if (kind === 'storage') return `${what} stopped: ${err.message}. ${kept}; free some space (delete a pack you do not need; the files downloaded so far are kept), then run it again.`;
   return `${what} failed: ${err.message}. ${kept}; run it again to resume.`;
 }
 let lastStop = null;                       // stopKind of the last stopped run ('cancel' ends Update all packs)

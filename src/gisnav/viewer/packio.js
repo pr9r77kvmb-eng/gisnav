@@ -41,15 +41,70 @@ function runJob(job, onProgress) {
 
 let busy = false, cancelled = false;
 export const isBusy = () => busy;
+const liveFetches = new Set();   // AbortControllers of the main-thread fetches (manifests, update checks)
 
-// Cancel the running download or import: every job in the worker stops; bytes already copied stay on the
-// device as the start of the next run, and the installed version is never replaced by a partial one (recordInstall
-// runs only after every job has ended without a stop).
+// Cancel the running download or import: every job in the worker stops, and so does a manifest or update-check fetch;
+// bytes already copied stay on the device as the start of the next run (keepStopped), and the installed version is
+// never replaced by a partial one (a stopped update is recorded as pending).
 export function cancel() {
-  if (!busy) return false;
-  cancelled = true;
+  if (!busy && !liveFetches.size) return false;
+  if (busy) cancelled = true;
+  for (const c of liveFetches) c.abort();
   for (const id of pending.keys()) getWorker().postMessage({ cancel: id });
   return true;
+}
+
+// A main-thread fetch with the same stall timer as the file bodies (review #147 finding 5): no response or no bytes
+// for config.stallMs ends it with a StallError; cancel() ends it with an AbortError. Returns the body as an
+// ArrayBuffer. check(r) may throw on the response (status, headers) before the body is read.
+async function fetchBody(url, init, what, check = () => {}) {
+  const ctl = new AbortController();
+  let timer = 0, stalled = false;
+  const arm = () => { clearTimeout(timer); timer = setTimeout(() => { stalled = true; ctl.abort(); }, config.stallMs); };
+  liveFetches.add(ctl);
+  try {
+    if (busy && cancelled) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+    arm();
+    const r = await fetch(url, { ...init, signal: ctl.signal });
+    check(r);
+    const parts = [];
+    let n = 0;
+    if (r.body && r.body.getReader) {
+      const rd = r.body.getReader();
+      for (;;) {
+        arm();
+        const { done, value } = await rd.read();
+        if (done) break;
+        parts.push(value); n += value.length;
+      }
+    } else {
+      const b = new Uint8Array(await r.arrayBuffer()); parts.push(b); n = b.length;
+    }
+    const out = new Uint8Array(n);
+    let o = 0;
+    for (const v of parts) { out.set(v, o); o += v.length; }
+    return out.buffer;
+  } catch (e) {
+    if (stalled) {
+      throw Object.assign(new Error(`${what}: no data for ${Math.round(config.stallMs / 1000)} s`), { name: 'StallError' });
+    }
+    if (ctl.signal.aborted) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    liveFetches.delete(ctl);
+  }
+}
+
+// A stopped run (stall, Cancel, storage full, too many failures) is recorded like a partial install (review #147
+// finding 4): as the pack's unfinished update (pending) when a complete version is installed, which the map keeps
+// using, else as the pack with its missing files. So every file it brought is named by a pack record: a later Delete
+// of another pack or a completed install (store.gcBlobs) keeps them, Storage shows the pack as not finished with
+// Resume / Check for updates, and Delete of that pack frees them. A loose file the worker was writing is named by its
+// sha256, so it is kept too and the next run resumes it. Chosen over a Delete that frees only the deleted pack's files:
+// that would leave a stopped run's files on the device with no record the user can see or delete.
+async function keepStopped(manifest, manifestSha, source) {
+  try { await recordInstall(manifest, manifestSha, source); } catch (e) { /* storage full: the record cannot be written */ }
 }
 
 // Why a run stopped, for the message: 'stall', 'cancel', 'storage' or null (any other error).
@@ -162,9 +217,9 @@ export async function listServer(server) {
 }
 
 async function fetchManifest(packBase) {
-  const r = await fetch(packBase + '/manifest.json', { cache: 'no-store' });
-  if (!r.ok) throw new Error(`manifest: HTTP ${r.status}`);
-  const buf = await r.arrayBuffer();
+  const buf = await fetchBody(packBase + '/manifest.json', { cache: 'no-store' }, 'manifest.json', (r) => {
+    if (!r.ok) throw new Error(`manifest: HTTP ${r.status}`);
+  });
   return { manifest: JSON.parse(new TextDecoder().decode(buf)), manifest_sha256: await sha256Hex(buf) };
 }
 
@@ -181,14 +236,17 @@ export async function checkUpdate(pack) {
 
 export function installFromServer(packBase, report) {
   return withJobGuards(async () => {
+    report(0, 0, 'manifest.json');                   // the progress box and Cancel show from the first request
     const { manifest, manifest_sha256 } = await fetchManifest(packBase);
     const have = await store.verifiedOnDisk();
     const jobs = uniqueBySha(manifest.files.filter((f) => !have.has(f.sha256))).map((f) => ({
       path: f.path, size: f.size_bytes, sha256: f.sha256,
       src: { kind: 'url', url: packBase + '/' + f.path.split('/').map(encodeURIComponent).join('/') },
     }));
-    const failures = await runAll(jobs, report);
-    const res = await recordInstall(manifest, manifest_sha256, { kind: 'url', base: packBase });
+    const source = { kind: 'url', base: packBase };
+    let failures;
+    try { failures = await runAll(jobs, report); } catch (e) { await keepStopped(manifest, manifest_sha256, source); throw e; }
+    const res = await recordInstall(manifest, manifest_sha256, source);
     return { ...res, failures };
   });
 }
@@ -207,15 +265,15 @@ export async function listRelease(url = './packs.json') {
 
 export const volumeUrl = (idx, v) => `${idx.proxy}/${encodeURIComponent(idx.tag)}/${encodeURIComponent(v.name)}`;
 
-async function fetchRange(url, offset, size, what) {
+function fetchRange(url, offset, size, what) {
   const z = offset + size - 1;
-  const r = await fetch(url, { headers: { Range: `bytes=${offset}-${z}` }, cache: 'no-store' });
-  const cr = r.headers.get('Content-Range') || '';
-  if (r.status !== 206 || !cr.startsWith(`bytes ${offset}-${z}/`)) {
-    if (r.body) r.body.cancel().catch(() => {});
-    throw new Error(`${what}: the download server did not return the requested byte range (HTTP ${r.status})`);
-  }
-  return r.arrayBuffer();
+  return fetchBody(url, { headers: { Range: `bytes=${offset}-${z}` }, cache: 'no-store' }, what, (r) => {
+    const cr = r.headers.get('Content-Range') || '';
+    if (r.status !== 206 || !cr.startsWith(`bytes ${offset}-${z}/`)) {
+      if (r.body) r.body.cancel().catch(() => {});
+      throw new Error(`${what}: the download server did not return the requested byte range (HTTP ${r.status})`);
+    }
+  });
 }
 
 // Install or update a pack from the release: the manifest, then every file this device lacks, each as its byte range
@@ -223,6 +281,7 @@ async function fetchRange(url, offset, size, what) {
 export function installFromRelease(idx, entry, report) {
   return withJobGuards(async () => {
     if (!idx.proxy) throw new Error('this release has no download proxy: use the volume links and Import from Files');
+    report(0, 0, 'manifest.json');
     const [mv, mo, ms] = entry.manifest;
     const buf = await fetchRange(volumeUrl(idx, entry.volumes[mv]), mo, ms, 'manifest.json');
     const sha = await sha256Hex(buf);
@@ -235,8 +294,10 @@ export function installFromRelease(idx, entry, report) {
       return { path: f.path, size: f.size_bytes, sha256: f.sha256,
                src: { kind: 'url', url: volumeUrl(idx, entry.volumes[loc[0]]), offset: loc[1] } };
     });
-    const failures = await runAll(jobs, report);
-    const res = await recordInstall(manifest, sha, { kind: 'release', tag: idx.tag, pack: entry.id });
+    const source = { kind: 'release', tag: idx.tag, pack: entry.id };
+    let failures;
+    try { failures = await runAll(jobs, report); } catch (e) { await keepStopped(manifest, sha, source); throw e; }
+    const res = await recordInstall(manifest, sha, source);
     return { ...res, failures };
   });
 }
@@ -328,10 +389,12 @@ export function importFiles(fileList, report) {
       if (c.size !== f.size_bytes) throw new Error(`${f.path}: ${c.size} bytes, manifest says ${f.size_bytes}`);
       jobs.push({ path: f.path, size: f.size_bytes, sha256: f.sha256, src: { kind: 'file', file: c.file, offset: c.offset } });
     }
-    const failures = await runAll(jobs, report);
     const source = prev && prev.source && prev.source.kind === 'url' && prev.pack_version === manifest.pack_version
       ? prev.source : { kind: 'files' };
-    const res = await recordInstall(manifest, await sha256Hex(manifestBuf), source);
+    const msha = await sha256Hex(manifestBuf);
+    let failures;
+    try { failures = await runAll(jobs, report); } catch (e) { await keepStopped(manifest, msha, source); throw e; }
+    const res = await recordInstall(manifest, msha, source);
     return { ...res, failures, skipped };
   });
 }

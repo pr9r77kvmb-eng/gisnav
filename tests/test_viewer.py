@@ -2,6 +2,8 @@
 console errors, no disclaimer text; packs stored on the device (OPFS) render with the server stopped and the network
 off, after reload and after close/reopen; import from .tar bundle volumes; a missing pack file shows a message,
 never a blank map. No network."""
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -648,8 +650,10 @@ def test_stalled_or_cancelled_download_keeps_old_version(browser, tmp_path):
         assert page.locator("#st-cancel").is_hidden()
         assert page.evaluate("window.gisnav.packio.isBusy()") is False
         assert page.evaluate("window.gisnav.state.manifest.pack_version") == "0.0.1"
-        assert page.evaluate("window.gisnav.store.getPack('fixture-tiny').then((p) => [p.pack_version, !!p.pending])") \
-            == ["0.0.1", False]
+        # the map keeps 0.0.1; the stopped run is recorded as the unfinished update, so its files are kept (review
+        # #147 finding 4)
+        assert page.evaluate("window.gisnav.store.getPack('fixture-tiny').then((p) => [p.pack_version, "
+                             "p.pending && p.pending.pack_version])") == ["0.0.1", "0.0.2"]
         # 2. Cancel during a (long) stall
         page.evaluate("window.gisnav.packio.config.stallMs = 60000")
         page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", b.url)
@@ -669,6 +673,131 @@ def test_stalled_or_cancelled_download_keeps_old_version(browser, tmp_path):
         page.wait_for_function("window.gisnav.state.manifest.pack_version === '0.0.2'", timeout=10000)
         assert stall.hits >= 2
         assert not errors, errors
+        ctx.close()
+
+
+class _Log:
+    """ASGI wrapper: records the path of every GET."""
+
+    def __init__(self, app):
+        self.app, self.paths = app, []
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            self.paths.append(scope["path"])
+        return await self.app(scope, receive, send)
+
+
+def _second_pack(root):
+    """A pack 'second-tiny': the fixture with another id and two changed files (day.json, night.json); returns their
+    sha256 by path."""
+    shutil.copytree(FIXTURE, root)
+    (root / "fixture-tiny").rename(root / "second-tiny")
+    d = root / "second-tiny"
+    m = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+    m["pack_id"] = "second-tiny"
+    sh = {}
+    for f in m["files"]:
+        if f["path"] in ("styles/day.json", "styles/night.json"):
+            p = d / f["path"]
+            p.write_bytes(p.read_bytes() + b"\r\n \r\n")
+            b = p.read_bytes()
+            f["size_bytes"], f["sha256"] = len(b), hashlib.sha256(b).hexdigest()
+            sh[f["path"]] = f["sha256"]
+    m["total_bytes"] = sum(f["size_bytes"] for f in m["files"])
+    (d / "manifest.json").write_text(json.dumps(m, indent=2), encoding="utf-8")
+    return sh
+
+
+def test_stopped_download_keeps_its_files_when_another_pack_is_deleted(browser, tmp_path):
+    """Review #147 finding 4: a stopped first install is recorded as an incomplete pack, so a Delete of another pack
+    (what the storage-full message advises) keeps the files it brought, finished and half-written; the next run fetches
+    only what is still missing."""
+    empty, p1, p2 = tmp_path / "a", tmp_path / "p1", tmp_path / "p2"
+    empty.mkdir()
+    shutil.copytree(FIXTURE, p1)
+    sh = _second_pack(p2)
+    stall = _Stall(serve.create_app(packs_dir=p2), "/styles/day.json")
+    logged = _Log(stall)
+    with Server(serve.create_app(packs_dir=empty)) as a, Server(serve.create_app(packs_dir=p1)) as s1, \
+            Server(logged) as s2:
+        ctx = browser.new_context(viewport={"width": 900, "height": 700})
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(a.url + "/?sw=0")
+        page.wait_for_selector("#packmsg:not([hidden])")
+        store_pack_from_server(page, s1.url)
+        wait_ready(page)
+        on_disk = """async (sh) => { const dir = await window.gisnav.store.blobDir(), o = {};
+            for (const [k, v] of Object.entries(sh)) {
+              try { o[k] = (await (await dir.getFileHandle(v)).getFile()).size; } catch (e) { o[k] = e.name; } }
+            return o; }"""
+        stall.on = True
+        page.evaluate("window.gisnav.packio.config.stallMs = 1500")
+        page.click("#open-storage")
+        page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", s2.url)
+        page.wait_for_selector("#st-stop:not([hidden])", timeout=20000)
+        assert page.inner_text("#st-stop").startswith("Download stopped:")
+        rec = page.evaluate("window.gisnav.store.getPack('second-tiny').then((p) => p && p.missing)")
+        assert rec == ["styles/day.json"], rec
+        before = page.evaluate(on_disk, sh)
+        assert isinstance(before["styles/night.json"], int) and before["styles/night.json"] > 0, before
+        assert isinstance(before["styles/day.json"], int) and before["styles/day.json"] > 0, before   # half written
+        stall.on = False
+        page.click("#close-storage")
+        page.click("#open-storage")                                   # Storage lists the stopped pack as not finished
+        page.wait_for_selector('li[data-pack="second-tiny"]', timeout=10000)
+        assert "incomplete: 1 file(s) missing" in page.inner_text('li[data-pack="second-tiny"]')
+        page.click('li[data-pack="fixture-tiny"] [data-act="delete"]')
+        page.click('li[data-pack="fixture-tiny"] [data-yes]')
+        page.wait_for_function("document.querySelector('#st-log').innerText.includes('Deleted')", timeout=10000)
+        after = page.evaluate(on_disk, sh)
+        assert after == before, (before, after)
+        logged.paths.clear()
+        page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", s2.url)
+        page.wait_for_function("document.querySelector('#st-log').innerText.split('every file checked').length > 2",
+                               timeout=20000)
+        fetched = [x for x in logged.paths if "/styles/" in x or "/tiles/" in x]
+        assert fetched and all(x.endswith("/styles/day.json") for x in fetched), logged.paths
+        assert page.evaluate("window.gisnav.store.getPack('second-tiny').then((p) => p.missing.length)") == 0
+        assert not [e for e in errors if "404" not in e], errors
+        ctx.close()
+
+
+def test_manifest_fetch_stall_stops_with_a_message_and_cancel_works(browser, tmp_path):
+    """Review #147 finding 5: a stalled manifest.json ends after the stall time with the stall message and clears the
+    busy flag; the progress box and Cancel show from the first request, and Cancel (packio.cancel) aborts it."""
+    empty, pb = tmp_path / "a", tmp_path / "b"
+    empty.mkdir()
+    shutil.copytree(FIXTURE, pb)
+    stall = _Stall(serve.create_app(packs_dir=pb), "/manifest.json")
+    with Server(serve.create_app(packs_dir=empty)) as a, Server(stall) as b:
+        ctx = browser.new_context(viewport={"width": 900, "height": 700})
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(a.url + "/?sw=0")
+        page.wait_for_selector("#packmsg:not([hidden])")
+        page.click("#open-storage")
+        stall.on = True
+        try:
+            page.evaluate("window.gisnav.packio.config.stallMs = 1500")
+            page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", b.url)
+            page.wait_for_selector("#st-stop:not([hidden])", timeout=15000)
+            msg = page.inner_text("#st-stop")
+            assert msg.startswith("Download stopped: manifest.json: no data for 2 s"), msg
+            assert page.evaluate("window.gisnav.packio.isBusy()") is False
+            page.evaluate("window.gisnav.packio.config.stallMs = 60000")
+            page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", b.url)
+            page.wait_for_selector("#st-cancel:not([hidden])", timeout=10000)
+            assert page.locator("#st-stop").is_hidden()
+            page.click("#st-cancel")
+            page.wait_for_function("document.querySelector('#st-stop').innerText.startsWith('Download cancelled')",
+                                   timeout=5000)
+            assert page.evaluate("window.gisnav.packio.isBusy()") is False
+            assert page.evaluate("window.gisnav.store.getPack('fixture-tiny')") is None
+        finally:
+            stall.on = False
+        assert not [e for e in errors if "404" not in e], errors
         ctx.close()
 
 
