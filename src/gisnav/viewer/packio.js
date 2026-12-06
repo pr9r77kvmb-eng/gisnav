@@ -27,21 +27,41 @@ function getWorker() {
   return worker;
 }
 
+// stallMs: a download that receives no bytes for this long stops with a StallError (critique 2026-12-05 finding 16);
+// the tests shorten it.
+export const config = { stallMs: 60000 };
+
 function runJob(job, onProgress) {
   const id = ++seq;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject, onProgress });
-    getWorker().postMessage({ id, job });
+    getWorker().postMessage({ id, job: { ...job, stall_ms: config.stallMs } });
   });
 }
 
-let busy = false;
+let busy = false, cancelled = false;
 export const isBusy = () => busy;
+
+// Cancel the running download or import: every job in the worker stops; bytes already copied stay on the
+// device as the start of the next run, and the installed version is never replaced by a partial one (recordInstall
+// runs only after every job has ended without a stop).
+export function cancel() {
+  if (!busy) return false;
+  cancelled = true;
+  for (const id of pending.keys()) getWorker().postMessage({ cancel: id });
+  return true;
+}
+
+// Why a run stopped, for the message: 'stall', 'cancel', 'storage' or null (any other error).
+export function stopKind(err) {
+  const n = err && err.name;
+  return n === 'StallError' ? 'stall' : n === 'AbortError' ? 'cancel' : n === 'QuotaExceededError' ? 'storage' : null;
+}
 
 // Keep the screen on while a long copy runs: iOS suspends a locked Home Screen app mid-download.
 async function withJobGuards(fn) {
   if (busy) throw new Error('another download or import is running');
-  busy = true;
+  busy = true; cancelled = false;
   let lock = null;
   try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not granted */ }
   try {
@@ -77,7 +97,7 @@ async function runAll(jobs, report) {
   let i = 0, failed = null;
   const failures = [];
   async function lane() {
-    while (i < jobs.length && !failed) {
+    while (i < jobs.length && !failed && !cancelled) {
       const j = jobs[i++];
       try {
         await runJob(j, (b) => { done.set(j.sha256, b); report(sum(), total, j.path); });
@@ -86,13 +106,22 @@ async function runAll(jobs, report) {
         report(sum(), total, j.path);
       } catch (e) {
         failures.push(`${j.path}: ${e.message}`);
-        if (e.name === 'QuotaExceededError') failed = new Error('Not enough storage on this device: ' + e.message);
-        if (failures.length >= 20) failed = new Error(failures.slice(0, 5).join('; '));
+        // A stop (stall, Cancel, storage full) ends the whole run: the other files would stall or fail the same way.
+        if (cancelled || e.name === 'AbortError') failed = failed || Object.assign(new Error('cancelled'), { name: 'AbortError' });
+        else if (e.name === 'StallError') {
+          failed = failed || Object.assign(new Error(`the download stopped receiving data (${e.message})`), { name: 'StallError' });
+          cancel();
+        } else if (e.name === 'QuotaExceededError') {
+          failed = failed || Object.assign(new Error('Not enough storage on this device: ' + e.message), { name: 'QuotaExceededError' });
+          cancel();
+        }
+        if (failures.length >= 20) failed = failed || new Error(failures.slice(0, 5).join('; '));
       }
     }
   }
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, jobs.length) }, lane));
   if (failed) throw failed;
+  if (cancelled) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
   return failures;
 }
 

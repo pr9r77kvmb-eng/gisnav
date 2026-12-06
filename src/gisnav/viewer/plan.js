@@ -28,7 +28,10 @@ const M_PER_MI = 1609.344, M_PER_FT = 0.3048;
 
 let ctx = null;
 const P = { on: false, packId: null, packKey: null, graph: null, loading: null, pts: [], legs: [],
-            mode: 'land', dft: DFT_DEFAULT, depth: null, gen: 0, busy: false, failed: null };
+            mode: 'land', dft: DFT_DEFAULT, depth: null, gen: 0, busy: false, failed: null, restoring: null };
+// gen (critique finding 17): every change that makes a running request stale (pack switch, re-route, Clear) bumps it;
+// a request checks it after each await and drops its result if it changed, and a running search stops at its next
+// pause (waterrouting.js opt.cancelled). busy: a leg or re-route is running; taps and Undo wait with a message.
 // packKey: pack id + manifest sha (or version); a pack updated in place gets a new key, so the depth raster, the trail
 // graph and the legs of the old version are dropped (critique 2026-12-05 finding 1). failed: why the last re-route
 // failed (its legs are gone; the taps are kept and the next change re-routes them all, finding 3).
@@ -82,9 +85,9 @@ function depthRaster() {
 const vToFt = (v) => (v >= 251 ? 83 : Math.floor(v / 3.048 + 1e-9));   // cell value -> charted whole feet (251: > 82)
 const near = (a, b) => routing.straight(a, b).dist_m < 1;
 
-async function waterLeg(a, b) {
+async function waterLeg(a, b, gen) {
   const dep = depthRaster();
-  const r = dep ? await WR.routeLeg(dep, [a.lon, a.lat], [b.lon, b.lat], P.dft) : null;
+  const r = dep ? await WR.routeLeg(dep, [a.lon, a.lat], [b.lon, b.lat], P.dft, { cancelled: () => gen !== P.gen }) : null;
   if (!r || !r.coords) {
     return { ...routing.straight(a, b), water: true, noRoute: true, reason: r ? r.reason : 'no depth data',
              pieces: [{ kind: 'none', coords: [[a.lon, a.lat], [b.lon, b.lat]] }], shallow_m: 0 };
@@ -151,27 +154,45 @@ function leg(g, a, b) {
   return routing.straight(a, b);
 }
 
+// The routing text shows before a search starts (critique finding 15): one frame for the page to draw it.
+const frame = () => new Promise((r) => (typeof requestAnimationFrame === 'function' && !document.hidden
+  ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 0)));
+
 export async function add(lon, lat) {
+  if (P.busy) { ctx.status('Still routing ...', 2000); return null; }
   if (P.failed) {                                    // the legs are gone: route every leg again with the new tap
-    if (P.busy) { ctx.status('Still routing ...', 2000); return null; }
     const p = { lon, lat, ele: NaN, snap: null };
     P.pts.push(p);
     await reroute();
     return p;
   }
-  if (waterOn()) {                                   // a water leg takes up to ~2 s: one at a time, in tap order
-    if (P.busy) { ctx.status('Still routing the last leg ...', 2000); return null; }
+  const gen = P.gen;
+  if (waterOn()) {                                   // a water leg takes up to ~3 s: one at a time, in tap order
     const p = { lon, lat, ele: NaN, snap: null };
+    let l = null;
     P.busy = true;
     try {
-      if (P.pts.length) P.legs.push(await waterLeg(P.pts[P.pts.length - 1], p));
-      P.pts.push(p);
-    } finally { P.busy = false; }
+      if (P.pts.length) {
+        render(); await frame();
+        if (gen !== P.gen) return null;
+        l = await waterLeg(P.pts[P.pts.length - 1], p, gen);
+      }
+    } catch (e) {
+      if (gen !== P.gen) return null;                // superseded: the search was stopped
+      P.busy = false; render();
+      throw e;
+    } finally { if (gen === P.gen) P.busy = false; }
+    if (gen !== P.gen) return null;                  // pack switched, re-route or Clear while routing: stale
+    if (l) P.legs.push(l);
+    P.pts.push(p);
     persist();
     render();
     return p;
   }
-  const g = await graph();
+  let g;
+  P.busy = true;                                     // the trail network may still be loading
+  try { g = await graph(); } finally { if (gen === P.gen) P.busy = false; }
+  if (gen !== P.gen) return null;
   const p = point(g, lon, lat);
   if (P.pts.length) P.legs.push(leg(g, P.pts[P.pts.length - 1], p));
   P.pts.push(p);
@@ -181,6 +202,7 @@ export async function add(lon, lat) {
 }
 
 export function undo() {
+  if (P.busy) { ctx.status('Still routing ...', 2000); return; }
   P.pts.pop();
   P.legs.pop();
   persist();
@@ -188,7 +210,9 @@ export function undo() {
   render();
 }
 
+// Clear also stops a running leg or re-route (its result is dropped).
 export function clear() {
+  P.gen++; P.busy = false;
   P.pts = [];
   P.legs = [];
   P.failed = null;
@@ -222,11 +246,12 @@ async function reroute() {
   P.busy = true; render();
   const pts = [], legs = [];
   try {
+    if (taps.length > 1 && waterOn()) await frame();
     for (const [lon, lat] of taps) {
       if (gen !== P.gen) return;
       if (waterOn()) {
         const p = { lon, lat, ele: NaN, snap: null };
-        if (pts.length) legs.push(await waterLeg(pts[pts.length - 1], p));
+        if (pts.length) legs.push(await waterLeg(pts[pts.length - 1], p, gen));
         pts.push(p);
       } else {
         const g = await graph(), p = point(g, lon, lat);
@@ -520,6 +545,7 @@ export async function setOn(on) {
   const $ = ctx.$;
   $('plan').hidden = !on;          // the Plan tab of the Route panel (app.js opens and closes the panel)
   document.body.classList.toggle('planning', on);
+  if (!on && P.depth && !P.busy) P.depth.clear();   // depth tiles released when the planner closes (finding 15)
   if (on && waterOn()) {
     await restore();
   } else if (on) {
@@ -533,11 +559,21 @@ export async function setOn(on) {
   render();
 }
 
-async function restore() {
-  if (P.pts.length) return;
-  let saved = [];
-  try { saved = JSON.parse(localStorage.getItem(key()) || '[]'); } catch (e) { saved = []; }
-  for (const [lon, lat] of saved) await add(lon, lat);
+// The saved taps, once per pack version: a second call while they are being restored (Plan tapped twice while the
+// trail network loads) waits for the first (critique finding 17); a pack switch stops it.
+function restore() {
+  if (P.restoring && P.restoring.gen === P.gen) return P.restoring.p;
+  if (P.pts.length) return Promise.resolve();
+  const gen = P.gen;
+  const p = (async () => {
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem(key()) || '[]'); } catch (e) { saved = []; }
+    for (const [lon, lat] of saved) {
+      if (gen !== P.gen || !(await add(lon, lat))) return;
+    }
+  })().finally(() => { if (P.restoring && P.restoring.p === p) P.restoring = null; });
+  P.restoring = { gen, p };
+  return p;
 }
 
 // id: the pack; ver: its manifest sha256 or version. The same id with a new version (an update installed in place)

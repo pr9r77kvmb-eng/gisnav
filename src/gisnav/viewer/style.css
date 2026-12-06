@@ -141,6 +141,11 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #compass { transform-origin: bottom right; transition: transform .15s ease-out; -webkit-touch-callout: none; user-select: none;
   -webkit-user-select: none; touch-action: manipulation; }
 #compass.big { transform: scale(1.6); }
+/* limits shown, not silent (critique finding 18): the short word under the number (M: needle magnetic, no variation
+   here; no hdg; calibrate; old var), and a grey needle while the heading is stale or uncalibrated */
+#compass .lim { font-size: 10px; font-weight: 700; line-height: 1.1; color: #b71c1c; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
+#compass .lim:empty { display: none; }
+#compass.weak .needle .tip, #compass.weak .needle .tail { fill: #9e9e9e; stroke: #616161; }
 /* speed and course over ground (velocity.js): plain text at the top right, on the Menu button's row (owner,
    2026-12-04); a white halo keeps it readable over the chart */
 #velocity { position: fixed; z-index: 880; right: 10px; top: calc(var(--top) + 10px); min-height: 40px; display: flex;

@@ -218,7 +218,11 @@ function packVersionKey(m, rec) {
   return [m.pack_version, m.created, ...routingFiles].join('|');
 }
 
+// A newer pack selection supersedes an older one still loading (critique finding 17): each await checks loadSeq, so
+// two loadPack runs never interleave their state.
+let loadSeq = 0;
 async function loadPack(where, id, fit) {
+  const seq = ++loadSeq, stale = () => seq !== loadSeq;
   status('Loading ' + id + ' ...');
   hidePackMessage();
   readErrorShown = false;
@@ -229,8 +233,10 @@ async function loadPack(where, id, fit) {
   pref('pack', id);
   if (where === 'device') {
     const rec = await store.getPack(id);
+    if (stale()) return;
     if (!rec) { plan.onPack(id, null); showPackMessage(null, `Pack "${id}" is not on this device.`); status(''); return; }
     const missing = await store.missingFiles(rec, true);
+    if (stale()) return;
     if (missing.length) {
       plan.onPack(id, null);
       status('');
@@ -249,7 +255,9 @@ async function loadPack(where, id, fit) {
     state.packUrl = null;
   } else {
     state.packUrl = new URL(`packs/${encodeURIComponent(id)}`, location.href).href;
-    state.manifest = await getJSON(`${state.packUrl}/manifest.json`);
+    const m = await getJSON(`${state.packUrl}/manifest.json`);
+    if (stale()) return;
+    state.manifest = m;
     plan.onPack(id, packVersionKey(state.manifest, null));
   }
   state.groupOn = {};
@@ -258,6 +266,7 @@ async function loadPack(where, id, fit) {
   state.review = false;
   state.inferred = pref('inferred:' + id) === 'true';
   await loadStyle();
+  if (stale()) return;
   if (fit) {
     const [w, s, e, n] = state.manifest.region.bbox;
     const side = !$('panel').hidden && window.innerWidth > 600 ? $('panel').offsetWidth + 20 : 20;
@@ -280,9 +289,10 @@ async function styleText(entry) {
 }
 
 async function loadStyle() {
-  const m = state.manifest;
+  const m = state.manifest, packId = state.packId;
   const entry = m.styles.find((s) => s.palette === state.palette) || m.styles[0];
   const style = JSON.parse(await styleText(entry));
+  if (state.packId !== packId || state.manifest !== m) return;    // a newer pack selection loads its own style
   if (state.packWhere === 'device') {
     // Every archive the style names must be in the pack: pmtiles would otherwise fall back to a network fetch.
     const prefix = `pmtiles://opfs/${state.packId}/`;
@@ -779,9 +789,33 @@ function log(msg) {
 
 function showProgress(done, total, path) {
   $('st-progress').hidden = false;
+  $('st-stop').hidden = true;
+  $('st-cancel').hidden = !packio.isBusy();
   $('st-bar').max = total || 1;
   $('st-bar').value = done;
   $('st-progress-text').textContent = `${mb(done)} of ${mb(total)}${path ? ' · ' + path : ''}`;
+}
+
+// Why a download or import stopped, in words, shown under the progress bar and in the log (critique finding 16). A
+// stopped run never replaces the installed version (packio.recordInstall runs only after a complete run).
+function stopText(err, what = 'Download') {
+  const kind = packio.stopKind(err);
+  const kept = 'The installed version, if any, is kept';
+  if (kind === 'stall') return `${what} stopped: ${err.message}; check the connection. ${kept}; run it again to continue from where it stopped.`;
+  if (kind === 'cancel') return `${what} cancelled. ${kept}; run it again to continue from where it stopped.`;
+  if (kind === 'storage') return `${what} stopped: ${err.message}. ${kept}; free some space (delete a pack you do not need), then run it again.`;
+  return `${what} failed: ${err.message}. ${kept}; run it again to resume.`;
+}
+let lastStop = null;                       // stopKind of the last stopped run ('cancel' ends Update all packs)
+function showStop(err, what) {
+  const t = stopText(err, what);
+  lastStop = packio.stopKind(err);
+  log(t);
+  $('st-progress').hidden = false;
+  $('st-cancel').hidden = true;
+  $('st-stop').hidden = false;
+  $('st-stop').textContent = t;
+  return t;
 }
 
 async function renderQuota(request) {
@@ -933,7 +967,7 @@ async function downloadRelease(id, idx = null) {
     await finishInstall(res, 'downloaded');
     return res;
   } catch (err) {
-    log('Download failed: ' + err.message + ' (run it again to resume)');
+    showStop(err, 'Download');
     return null;
   }
 }
@@ -1164,14 +1198,18 @@ async function updateEachPack() {
         }
         if (!idx.proxy) { lines.push(`${name}: v${esc(e.version)} online; this release has no download proxy, use Get packs online.`); continue; }
         say(`Updating ${name} to v${esc(e.version)} ...`);
+        lastStop = null;
         const res = await downloadRelease(p.id, idx);
         lines.push(packResultLine(p, res));
+        if (!res && lastStop === 'cancel') { lines.push('Update all packs cancelled; the other packs were not checked.'); break; }
       } else if (src.kind === 'url') {
         const u = await packio.checkUpdate({ ...p, source: src });
         if (u.same) { lines.push(`${name}: up to date (v${esc(p.pack_version)}).`); continue; }
         say(`Updating ${name} to v${esc(u.version)}: ${u.files} changed file(s), ${mb(u.bytes)} ...`);
+        lastStop = null;
         const res = await downloadPack(src.base);
         lines.push(packResultLine(p, res));
+        if (!res && lastStop === 'cancel') { lines.push('Update all packs cancelled; the other packs were not checked.'); break; }
       } else {
         lines.push(`${name}: imported from Files; import the new files to update it.`);
       }
@@ -1198,7 +1236,7 @@ async function downloadPack(packBase) {
     await finishInstall(res, 'downloaded');
     return res;
   } catch (e) {
-    log('Download failed: ' + e.message + ' (run it again to resume)');
+    showStop(e, 'Download');
     return null;
   }
 }
@@ -1211,11 +1249,12 @@ $('st-import').addEventListener('change', async (e) => {
     const res = await packio.importFiles(files, showProgress);
     await finishInstall(res, 'imported');
   } catch (err) {
-    log('Import failed: ' + err.message);
+    showStop(err, 'Import');
   } finally {
     e.target.value = '';
   }
 });
+$('st-cancel').addEventListener('click', () => { if (packio.cancel()) $('st-cancel').hidden = true; });
 $('st-app-check').addEventListener('click', () => checkAppUpdate(true));
 $('st-packs-update').addEventListener('click', () => updateAllPacks().catch((e) => { $('st-packs-msg').textContent = e.message; }));
 $('open-storage').addEventListener('click', openStorage);

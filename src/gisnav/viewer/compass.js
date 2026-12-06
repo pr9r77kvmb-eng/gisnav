@@ -8,9 +8,10 @@
 //
 // Magnetic variation: WMM2025 at epoch 2027.0 (NOAA NCEI / BGS, public domain), computed 2026-12-04 with pygeomag
 // 1.1.0 on a 1-degree grid, lon -84..-72, lat 20..28 (both packs). West negative. Bilinear in between; null outside,
-// where the rose shows magnetic only. The variation changes by about 0.1 degree a year here.
+// where the rose shows magnetic only and says so ("M" under the number, limits()). The variation changes by about 0.1
+// degree a year here; outside the model's validity (2025-2030) the rose says the table is old.
 export const DECL = {
-  lon0: -84, lat0: 20, step: 1,
+  lon0: -84, lat0: 20, step: 1, model: 'WMM2025', epoch: 2027.0, valid: [2025.0, 2030.0],
   rows: [
     [-4.4, -5.1, -5.7, -6.3, -6.9, -7.5, -8.1, -8.6, -9.2, -9.7, -10.3, -10.8, -11.3],
     [-4.6, -5.2, -5.8, -6.4, -7.0, -7.6, -8.2, -8.7, -9.3, -9.8, -10.4, -10.9, -11.3],
@@ -46,6 +47,36 @@ export function headingFrom(e, screenAngle = 0) {
   return null;
 }
 
+// What the rose cannot vouch for, shown on the rose and not only in its title (critique 2026-12-05 finding 18).
+// decl: the variation applied (null outside the table: the needle is magnetic); accuracy: iOS webkitCompassAccuracy
+// (degrees; negative = not calibrated; undefined elsewhere); age: ms since the last heading (null: none yet); since:
+// ms since the rose was turned on; year: decimal year now.
+// Returns {weak, mark, text}: weak greys the needle (no heading for STALE_MS, or accuracy unknown or worse than
+// POOR_DEG); mark: the short word under the number; text: the full sentence (tap and title).
+export const STALE_MS = 3000, POOR_DEG = 20;
+export function limits({ decl = null, accuracy, age = null, since = 0, year = 2027 } = {}) {
+  const out = [];
+  let weak = false, mark = '';
+  if (age == null ? since >= STALE_MS : age >= STALE_MS) {
+    weak = true; mark = 'no hdg';
+    out.push(age == null ? 'No heading from this phone\'s compass.' : `No heading for ${Math.round(age / 1000)} s: the needle is where it was.`);
+  } else if (accuracy != null && (accuracy < 0 || accuracy > POOR_DEG)) {
+    weak = true; mark = 'calibrate';
+    out.push(accuracy < 0 ? 'Compass not calibrated: move the phone in a figure 8 away from metal.'
+      : `Compass accuracy about ${Math.round(accuracy)}°: move the phone in a figure 8 away from metal.`);
+  }
+  if (decl == null) {
+    mark = mark || 'M';
+    out.push(`Needle magnetic: no variation table here (${DECL.model} table covers lon ${DECL.lon0}..${DECL.lon0 + DECL.step * (DECL.rows[0].length - 1)}, lat ${DECL.lat0}..${DECL.lat0 + DECL.step * (DECL.rows.length - 1)}).`);
+  } else if (year < DECL.valid[0] || year > DECL.valid[1]) {
+    mark = mark || 'old var';
+    out.push(`Variation from ${DECL.model} (valid ${DECL.valid[0]}-${DECL.valid[1]}); it drifts about 0.1° a year, so the needle may be off by ${Math.max(1, Math.round(Math.abs(year - DECL.epoch) * 0.1))}° or more.`);
+  }
+  return { weak, mark, text: out.join(' ') };
+}
+export const decimalYear = (ms = Date.now()) => { const d = new Date(ms), y = d.getUTCFullYear();
+  return y + (ms - Date.UTC(y, 0, 1)) / (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)); };
+
 // Smoothed angle: a low-pass on the unit vector, so 359 -> 1 does not swing through 180.
 export function smoother(k = 0.25) {
   let s = null, c = null;
@@ -80,32 +111,45 @@ export const BIG = 1.6;
 export const HOLD_MS = 600;
 
 export function attach(btn, where) {
-  btn.innerHTML = roseSvg() + '<span class="hdg"></span>';
-  const needle = btn.querySelector('.needle'), hdg = btn.querySelector('.hdg');
-  let on = false, smooth = smoother(), frame = 0, last = null;
+  btn.innerHTML = roseSvg() + '<span class="hdg"></span><span class="lim"></span>';
+  const needle = btn.querySelector('.needle'), hdg = btn.querySelector('.hdg'), lim = btn.querySelector('.lim');
+  let on = false, smooth = smoother(), frame = 0, last = null, lastAt = 0, onAt = 0, acc, tick = 0, cur = null;
   const evName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
   const screenAngle = () => (screen.orientation && screen.orientation.angle) || window.orientation || 0;
 
+  function showLimits(d) {
+    const now = Date.now();
+    cur = limits({ decl: d, accuracy: acc, age: last == null ? null : now - lastAt, since: now - onAt, year: decimalYear(now) });
+    btn.classList.toggle('weak', cur.weak);
+    lim.textContent = cur.mark;
+    return cur;
+  }
   function draw() {
     frame = 0;
-    if (last == null) return;
     const p = where();
     const d = p ? declination(p.lat, p.lon) : null;
+    const L = showLimits(d);
+    if (last == null) { if (L.text) btn.title = L.text; return; }
     const t = d == null ? last : norm(last + d);
     needle.setAttribute('transform', `rotate(${norm(360 - t).toFixed(1)})`);
     hdg.textContent = `${String(Math.round(last) % 360).padStart(3, '0')}°M`;
-    btn.title = d == null ? 'Phone heading, magnetic' :
-      `Phone heading ${Math.round(last) % 360}°M, ${Math.round(t) % 360}°T (variation ${Math.abs(d).toFixed(1)}°${d < 0 ? 'W' : 'E'})`;
+    btn.title = (d == null ? `Phone heading ${Math.round(last) % 360}°M` :
+      `Phone heading ${Math.round(last) % 360}°M, ${Math.round(t) % 360}°T (variation ${Math.abs(d).toFixed(1)}°${d < 0 ? 'W' : 'E'})`)
+      + (L.text ? '. ' + L.text : '');
   }
   function onEvent(e) {
     const h = headingFrom(e, screenAngle());
     if (h == null) return;
-    last = smooth(h);
+    last = smooth(h); lastAt = Date.now();
+    acc = e.webkitCompassAccuracy == null ? undefined : e.webkitCompassAccuracy;
     if (!frame) frame = requestAnimationFrame(draw);
   }
   function stop() {
     window.removeEventListener(evName, onEvent);
-    on = false; last = null; smooth = smoother();
+    clearInterval(tick); tick = 0;
+    on = false; last = null; smooth = smoother(); acc = undefined; cur = null;
+    btn.classList.remove('weak');
+    lim.textContent = '';
     btn.setAttribute('aria-pressed', 'false');
     btn.classList.remove('big');
     needle.removeAttribute('transform');
@@ -120,16 +164,17 @@ export function attach(btn, where) {
       if (r !== 'granted') return 'Compass permission was not given.';
     }
     window.addEventListener(evName, onEvent);
-    on = true;
+    on = true; onAt = Date.now();
     btn.setAttribute('aria-pressed', 'true');
     hdg.textContent = '…';
+    tick = setInterval(draw, 1000);     // the limits change without events too (a stalled sensor)
     return null;
   }
-  // tap(): off -> on (small); on -> small / large. Returns a message for the status line, or null.
+  // tap(): off -> on (small); on -> small / large. Returns a message for the status line (the rose's limits, if any), or null.
   function tap() {
     if (!on) return start();
     btn.classList.toggle('big');
-    return Promise.resolve(null);
+    return Promise.resolve(cur && cur.text ? cur.text : null);
   }
   // A long press turns the rose off; the click that ends it is swallowed.
   let timer = 0, held = false;
@@ -141,6 +186,6 @@ export function attach(btn, where) {
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => btn.addEventListener(t, cancel));
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
   const takeHeld = () => { const h = held; held = false; return h; };
-  return { tap, toggle: () => (on ? (stop(), Promise.resolve(null)) : start()), on: () => on, big: () => btn.classList.contains('big'),
+  return { limits: () => cur, tap, toggle: () => (on ? (stop(), Promise.resolve(null)) : start()), on: () => on, big: () => btn.classList.contains('big'),
            stop, takeHeld };
 }

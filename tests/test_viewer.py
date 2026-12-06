@@ -589,6 +589,89 @@ def test_cross_origin_download_and_partial_update_keeps_old_version(browser, tmp
         ctx.close()
 
 
+class _Stall:
+    """ASGI wrapper: while `on`, a GET of a path ending in `suffix` sends its headers and the first half of the body,
+    then sends nothing more until `on` is cleared (a dead connection, as on a boat losing the cell signal)."""
+
+    def __init__(self, app, suffix):
+        self.app, self.suffix, self.on, self.hits = app, suffix, False, 0
+
+    async def __call__(self, scope, receive, send):
+        import asyncio
+        if scope["type"] != "http" or not self.on or not scope["path"].endswith(self.suffix):
+            return await self.app(scope, receive, send)
+        self.hits += 1
+        start, body = None, b""
+
+        async def grab(m):
+            nonlocal start, body
+            if m["type"] == "http.response.start":
+                start = m
+            else:
+                body += m.get("body", b"")
+        await self.app(scope, receive, grab)
+        await send(start)
+        await send({"type": "http.response.body", "body": body[: len(body) // 2], "more_body": True})
+        while self.on:
+            await asyncio.sleep(0.05)
+        await send({"type": "http.response.body", "body": b"", "more_body": False})
+
+
+def test_stalled_or_cancelled_download_keeps_old_version(browser, tmp_path):
+    """Critique 2026-12-05 finding 16: a download that stops receiving bytes ends with a visible message after the
+    stall time (60 s; 1.5 s here), Cancel stops a running one, and neither replaces the complete installed version nor
+    leaves the busy flag set; the next run resumes and completes."""
+    packs_b = tmp_path / "packs-b"
+    shutil.copytree(FIXTURE, packs_b)
+    empty = tmp_path / "packs-a"
+    empty.mkdir()
+    pack_dir = packs_b / "fixture-tiny"
+    stall = _Stall(serve.create_app(packs_dir=packs_b), "/styles/day.json")
+    with Server(serve.create_app(packs_dir=empty)) as a, Server(stall) as b:
+        ctx = browser.new_context(viewport={"width": 900, "height": 700})
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(a.url + "/?sw=0")
+        page.wait_for_selector("#packmsg:not([hidden])")
+        store_pack_from_server(page, b.url)
+        wait_ready(page)
+        assert page.evaluate("window.gisnav.state.manifest.pack_version") == "0.0.1"
+        _bump_fixture(pack_dir, "0.0.2")
+        stall.on = True
+        # 1. stalled: stops by itself with a message, the old version stays in use
+        page.evaluate("window.gisnav.packio.config.stallMs = 1500")
+        page.click("#open-storage")
+        page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", b.url)
+        page.wait_for_selector("#st-stop:not([hidden])", timeout=15000)
+        msg = page.inner_text("#st-stop")
+        assert msg.startswith("Download stopped:") and "no data for 2 s" in msg and "installed version" in msg, msg
+        assert page.locator("#st-cancel").is_hidden()
+        assert page.evaluate("window.gisnav.packio.isBusy()") is False
+        assert page.evaluate("window.gisnav.state.manifest.pack_version") == "0.0.1"
+        assert page.evaluate("window.gisnav.store.getPack('fixture-tiny').then((p) => [p.pack_version, !!p.pending])") \
+            == ["0.0.1", False]
+        # 2. Cancel during a (long) stall
+        page.evaluate("window.gisnav.packio.config.stallMs = 60000")
+        page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", b.url)
+        page.wait_for_selector("#st-cancel:not([hidden])", timeout=15000)
+        assert page.locator("#st-stop").is_hidden()
+        page.click("#st-cancel")
+        page.wait_for_function("document.querySelector('#st-stop').innerText.startsWith('Download cancelled')",
+                               timeout=10000)
+        assert page.evaluate("window.gisnav.packio.isBusy()") is False
+        assert page.evaluate("window.gisnav.state.manifest.pack_version") == "0.0.1"
+        assert "(run it again to resume)" not in page.inner_text("#st-log")
+        # 3. connection back: the next run resumes and completes; the map switches to the new version
+        stall.on = False
+        page.evaluate("(u) => { window.gisnav.downloadFromServer(u); }", b.url)
+        page.wait_for_function("document.querySelector('#st-log').innerText.includes('v0.0.2: downloaded, every file checked')",
+                               timeout=20000)
+        page.wait_for_function("window.gisnav.state.manifest.pack_version === '0.0.2'", timeout=10000)
+        assert stall.hits >= 2
+        assert not errors, errors
+        ctx.close()
+
+
 def _viewer_copy(tmp_path):
     """A copy of the viewer to serve, so a test can publish a new version of it (sw.js BUILD and a shell file)."""
     vdir = tmp_path / "viewer"

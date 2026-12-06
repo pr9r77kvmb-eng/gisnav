@@ -73,7 +73,7 @@
   <h3>Import from Files</h3>
   <p class="small">Pick the pack's .tar files (or its manifest.json and .pmtiles files) all at once.</p>
   <input id="st-import" type="file" multiple accept=".tar,.pmtiles,.json,application/x-tar,application/json,application/octet-stream" aria-label="Import pack files">
-  <div id="st-progress" hidden><progress id="st-bar" max="1" value="0"></progress><div id="st-progress-text" class="small"></div></div>
+  <div id="st-progress" hidden><progress id="st-bar" max="1" value="0"></progress><div id="st-progress-text" class="small"></div><button type="button" id="st-cancel" hidden>Cancel download</button><div id="st-stop" class="small" role="alert" hidden></div></div>
   <div id="st-log" class="small" aria-live="polite"></div>
   <p class="small" id="st-version"></p>
 </section>

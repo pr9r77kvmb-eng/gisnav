@@ -66,16 +66,31 @@ export function cellLonLat(gx, gy, z) {
 // Tile cache over an async getter: getTile(z, x, y) -> Uint8Array(2 x 65536, or more planes) decompressed, or null.
 export const HARD_NONE = 7;                        // fine bottom code of a cell with no hard bottom within 7 cells
 export const CH_FAR = 255;                         // channel plane value of a tile without plane 4 (decision 0047)
+// Bounded (critique 2026-12-05 finding 15: 437 tiles, 105 MB after eight legs): at most `cap` tiles are kept, least
+// recently loaded first out. A leg pins the cache (pin / unpin around routeLeg), so no tile it has loaded is dropped
+// while it runs, however many it needs; the cache is trimmed back to `cap` when the last running leg ends.
+export const DEPTH_CAP = 150;
 export class Depth {
-  constructor(getTile) { this.get = getTile; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; }
+  constructor(getTile, cap = DEPTH_CAP) { this.get = getTile; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
   async load(z, tiles) {
     await Promise.all(tiles.map(async ([x, y]) => {
       const k = this.key(z, x, y);
-      if (!this.c.has(k)) this.c.set(k, await this.get(z, x, y));
+      if (this.c.has(k)) { const t = this.c.get(k); this.c.delete(k); this.c.set(k, t); return; }   // most recent last
+      const t = await this.get(z, x, y);
+      this.c.delete(k); this.c.set(k, t);
     }));
     this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1;
+    if (!this.pins) this.trim();
   }
+  pin() { this.pins++; }
+  unpin() { this.pins = Math.max(0, this.pins - 1); if (!this.pins) this.trim(); }
+  trim() {
+    if (this.c.size <= this.cap) return;
+    for (const k of this.c.keys()) { if (this.c.size <= this.cap) break; this.c.delete(k); }
+    this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.lt = this.bt = this.ht = this.zt = null;
+  }
+  clear() { this.c.clear(); this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.lt = this.bt = this.ht = this.zt = null; }
   // value at global cell (gx, gy) of zoom z; NODATA when the tile is absent or not loaded. The last tile read is kept
   // (most reads fall in the tile of the previous one).
   v(z, gx, gy) {
@@ -160,6 +175,29 @@ export function corridorSpace(coarse) {
 // when the search met a cell outside the space for which out(x, y) is true (could be open), so a failed search with
 // out given and no leak proves that s cannot reach t at all.
 export function astar(open, sp, s, t, maxExp = 2e6, cost = null, out = null) {
+  const g = astarSteps(open, sp, s, t, maxExp, cost, out);
+  for (;;) { const r = g.next(); if (r.done) return r.value; }
+}
+
+// The same search, giving the screen back every SLICE_MS (critique finding 15: a 2-3 s leg froze the page); opt.cancelled()
+// true at a pause stops it with an AbortError (a newer route request superseded this one, finding 17). The pause is a
+// timer task, so drawing, taps and other timers all get their turn (a message-channel pause starved the timers).
+export const SLICE_MS = 50;
+const pause = () => new Promise((r) => setTimeout(r, 0));
+export async function astarAsync(opt, ...args) {
+  const g = astarSteps(...args);
+  let t0 = performance.now();
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+    if (performance.now() - t0 < SLICE_MS) continue;
+    await pause();
+    if (opt.cancelled && opt.cancelled()) throw Object.assign(new Error('superseded'), { name: 'AbortError' });
+    t0 = performance.now();
+  }
+}
+
+function* astarSteps(open, sp, s, t, maxExp = 2e6, cost = null, out = null) {
   const N = sp.N, g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1);
   const closed = new Uint8Array(N), op = new Uint8Array(N);       // 0 unknown, 1 open, 2 blocked
   const cc = cost ? new Float32Array(N) : null;                    // 0 = not computed
@@ -180,6 +218,7 @@ export function astar(open, sp, s, t, maxExp = 2e6, cost = null, out = null) {
     if (i === ti) break;
     closed[i] = 1;
     if (++exp > maxExp) return { path: null, exp, closed, capped: true, leak: true };
+    if (!(exp & 1023)) yield;
     const [x, y] = sp.xy(i), gi = g[i];
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue;
@@ -384,7 +423,7 @@ async function findPath(depth, fa, fb, m, opt, st) {
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
       await depth.load(ZC, ct);
       const cap = st.coarse_capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
-      const c = astar(openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC);
+      const c = await astarAsync(opt, openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC);
       if (c.capped) st.coarse_capped = (st.coarse_capped ?? 0) + 1;
       st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
       if (c.path) { win = w; return c.path; }
@@ -407,13 +446,13 @@ async function findPath(depth, fa, fb, m, opt, st) {
     const t3 = performance.now();
     const sp = corridorSpace(cells);
     const out = opt.window ? null : (x, y) => !depth.c.has(depth.key(ZF, x >> 8, y >> 8)) || m.openF(x, y);
-    const r = astar(m.openF, sp, fa, fb, maxExp, m.costF, out);
+    const r = await astarAsync(opt, m.openF, sp, fa, fb, maxExp, m.costF, out);
     st.fine_ms = (st.fine_ms ?? 0) + performance.now() - t3; st.fine_exp = (st.fine_exp ?? 0) + r.exp; st.corridor_cells = sp.N;
     st.widen = widen;
     if (r.path) return r.path;
     if (out) {
       if (!r.leak) { st.proof = 'start'; return null; }
-      const t6 = performance.now(), rb = astar(m.openF, sp, fb, fa, 1e5, null, out);
+      const t6 = performance.now(), rb = await astarAsync(opt, m.openF, sp, fb, fa, 1e5, null, out);
       st.fine_ms += performance.now() - t6; st.fine_exp += rb.exp;
       if (!rb.path && !rb.capped && !rb.leak) { st.proof = 'end'; return null; }
     }
@@ -442,7 +481,7 @@ async function findPath(depth, fa, fb, m, opt, st) {
   const t5 = performance.now();
   const tl = []; for (let tx = fx0 >> 8; tx <= (fx0 + fw - 1) >> 8; tx++) for (let ty = fy0 >> 8; ty <= (fy0 + fh - 1) >> 8; ty++) tl.push([tx, ty]);
   await depth.load(ZF, tl);
-  const r = astar(m.openF, windowSpace(fx0, fy0, fw, fh), fa, fb, 2e6, m.costF);
+  const r = await astarAsync(opt, m.openF, windowSpace(fx0, fy0, fw, fh), fa, fb, 2e6, m.costF);
   st.window_ms = (st.window_ms ?? 0) + performance.now() - t5; st.window_exp = (st.window_exp ?? 0) + r.exp; st.window_cells = fw * fh;
   return r.path;
 }
@@ -532,7 +571,13 @@ export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0)
 // and inferred stretches as sub-segments, km), reason, stats}. opt.fallback === false skips the least-shallow route (option A
 // only). opt.cost = {a, band, b, r, ...} overrides COST (null: length only); opt.flag === false drops the 0050 thin-
 // margin cost; opt.legacy = true is the 0027 search.
+// opt.cancelled: () => true when the request is stale (the search stops with an AbortError at its next pause).
 export async function routeLeg(depth, a, b, dft, opt = {}) {
+  depth.pin();
+  try { return await routeLegPinned(depth, a, b, dft, opt); } finally { depth.unpin(); }
+}
+
+async function routeLegPinned(depth, a, b, dft, opt) {
   if (opt.legacy) opt = { ...LEGACY, ...opt };
   const nd = need(dft), K = opt.k ?? K_SHALLOW, cm = opt.cost === undefined ? COST : opt.cost;
   const t0 = performance.now(), st = {};
