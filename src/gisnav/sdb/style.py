@@ -1,6 +1,8 @@
 """Generate src/gisnav/style/fragments/sdb.json: the satellite-derived depth layer (decision 0032).
 
-Run: python -m gisnav.sdb.style   (output is committed). Band colours are the chart's (config/depth_bands.yaml).
+Run: python -m gisnav.sdb.style   (output is committed). Band edges are the chart's (config/depth_bands.yaml); the band
+fills are an orange ramp (AREA_FILL), never the chart's blue (critique 2026-12-05 finding 6: at a glance blue bands read
+as charted ones). The viewer applies the same day ramp to packs built before (depthinfo.js INFERRED_AREA_FILL).
 Draw order: band fills above the chart's depth areas and under dredged areas, land and imagery; contours and spot
 depths just under the chart's own.
 
@@ -28,11 +30,27 @@ INK = {"day": "#9a3d00", "night": "#ffad5c"}        # inferred-feature orange (0
 # Contrast (WCAG ratio, tests/test_presets.py): day ink on the shallowest day fills 2.1-3.0 and 5.1 on sand imagery,
 # 6.5 on its white halo; night ink 5.2-10 on every night fill.
 HALO = {"day": "#ffffff", "night": "#101418"}
+# Satellite depth-area fills, one per chart band (shallower = darker), and drying; the day values are the viewer's
+# depthinfo.js INFERRED_AREA_FILL (tests/test_viewer_nav.py). Day ink contrast on them 3.8-6.5 (2.1-4.2 on the blue).
+AREA_FILL = {"day": ["#f2b27a", "#f6c79e", "#f9dbbf", "#fcebdc", "#fef7f0"],
+             "night": ["#4a2e14", "#4f3319", "#54381e", "#593d22", "#5e4226"]}
+AREA_DRYING = {"day": "#d9c3a5", "night": "#3b3226"}
 INFERRED = "gisnav:inferred"
 LEGEND = [{"label": "Orange figures and lines: inferred depth (satellite, Sentinel-2), shown only where the chart has "
                     "no sounding or contour within 250 m", "color": INK["day"]}]
 ATTRIBUTION = ("Satellite depths: estimated from Copernicus Sentinel-2, calibrated with NASA ICESat-2 ATL24; "
                "MLLW from NOAA tide predictions.")
+
+
+def area_fill(palette: str) -> list:
+    """The satellite depth-area fill expression: the chart's band edges (marine.style.depth_fill) in AREA_FILL."""
+    edges = M.bands.depth_config()["edges_ft"]
+    cols = AREA_FILL[palette]
+    assert len(cols) == len(edges)
+    step = ["step", ["coalesce", ["get", "drval1_ft"], 0], cols[0]]
+    for e, c in zip(edges[1:], cols[1:]):
+        step += [e, c]
+    return ["case", ["<", ["coalesce", ["get", "drval1_ft"], 0], edges[0]], AREA_DRYING[palette], step]
 
 
 def layers(palette: str) -> list[dict]:
@@ -56,7 +74,7 @@ def layers(palette: str) -> list[dict]:
     for src, pre in ((SRC, ""), (SRC_HD, "hd-")):
         main = ["in", ["get", "depth_ft"], ["literal", BASE_CONTOURS_FT]]
         out += [
-            lyr("area", "fill", "sdb_area", 100, {"fill-color": M.depth_fill(palette), "fill-antialias": False}),
+            lyr("area", "fill", "sdb_area", 100, {"fill-color": area_fill(palette), "fill-antialias": False}),
             # a halo under each inferred contour so the dark orange reads on the darkest shallow fill and on imagery
             lyr("contour-halo", "line", "sdb_contour", 798,
                 {"line-color": HALO[palette], "line-opacity": 0.75 if not pre else ["case", main, 0.75, 0.4],

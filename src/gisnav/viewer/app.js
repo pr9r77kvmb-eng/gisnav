@@ -83,6 +83,7 @@ map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }),
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 window.gisnav = { map, state, store, packio, tracks, plan, tides, review, loadStyle: () => loadStyle(),
+  loadPack: (where, id, fit) => loadPack(where, id, fit),
                   setImagery: (on) => setImagery(on) };
 
 // Glyphs, sprites and other small pack files of an on-device pack: gisnavpack://<pack id>/<path>.
@@ -209,6 +210,14 @@ function onArchiveReadError(packId, err) {
     'Verify it in Storage, download it again or import its files.'));
 }
 
+// What identifies one version of a pack: the stored manifest's sha256, or (from a pack server) its version, build time
+// and the hashes of its routing files. The route planner keys its depth raster and graph on it (critique finding 1).
+function packVersionKey(m, rec) {
+  if (rec && rec.manifest_sha256) return rec.manifest_sha256;
+  const routingFiles = (m.files || []).filter((f) => f.path.startsWith('routing/')).map((f) => f.sha256);
+  return [m.pack_version, m.created, ...routingFiles].join('|');
+}
+
 async function loadPack(where, id, fit) {
   status('Loading ' + id + ' ...');
   hidePackMessage();
@@ -217,19 +226,20 @@ async function loadPack(where, id, fit) {
   state.packId = id;
   state.packWhere = where;
   state.searchIndex = null;
-  plan.onPack(id);
   pref('pack', id);
   if (where === 'device') {
     const rec = await store.getPack(id);
-    if (!rec) { showPackMessage(null, `Pack "${id}" is not on this device.`); status(''); return; }
+    if (!rec) { plan.onPack(id, null); showPackMessage(null, `Pack "${id}" is not on this device.`); status(''); return; }
     const missing = await store.missingFiles(rec, true);
     if (missing.length) {
+      plan.onPack(id, null);
       status('');
       showPackMessage(rec, `Pack "${rec.name}" is incomplete or unreadable: ${missing.length} file(s) missing ` +
         `(${missing.slice(0, 3).map((f) => f.path).join(', ')}${missing.length > 3 ? ', ...' : ''}).`);
       return;
     }
     state.manifest = rec.manifest;
+    plan.onPack(id, packVersionKey(rec.manifest, rec));
     deviceIndex.set(id, { files: store.packFileIndex(rec) });
     // Register every archive with the pmtiles protocol, backed by its OPFS file.
     for (const f of rec.manifest.files.filter((x) => x.path.endsWith('.pmtiles'))) {
@@ -240,6 +250,7 @@ async function loadPack(where, id, fit) {
   } else {
     state.packUrl = new URL(`packs/${encodeURIComponent(id)}`, location.href).href;
     state.manifest = await getJSON(`${state.packUrl}/manifest.json`);
+    plan.onPack(id, packVersionKey(state.manifest, null));
   }
   state.groupOn = {};
   state.groups = [];
@@ -288,6 +299,8 @@ async function loadStyle() {
   // Groups never drawn, whatever the pack's style says (owner, 2026-12-03: Bottom type is too busy). Packs built
   // before 0043 still carry its layers; the data stays in the pack for routing, only the layers are dropped.
   style.layers = style.layers.filter((l) => !UNDRAWN_GROUPS.has((l.metadata || {})['gisnav:group']));
+  // satellite depth areas in orange, never the chart's blue, in packs built before that rule (critique finding 6)
+  style.layers = style.layers.map(depthinfo.inferredAreaPaint);
   readLayers(style);
   arrange(style);
   $('pack').value = `${state.packWhere}:${state.packId}`;
@@ -467,7 +480,10 @@ map.on('click', (e) => {
   if (!dp && map.getSource('marine')) {
     dp = depthinfo.depareAt(map.querySourceFeatures('marine', { sourceLayer: 'depare' }), e.lngLat.lng, e.lngLat.lat);
   }
-  const band = depthinfo.bandOf(dp);
+  // the chart's finest depth band is in the tiles from BAND_ZOOM: zoomed out, a coarser band would give other words
+  // for the same cell (critique finding 14), so none is used and the readout says to zoom in
+  const bandUnread = !!map.getSource('marine') && map.getZoom() < depthinfo.BAND_ZOOM;
+  const band = bandUnread ? null : depthinfo.bandOf(dp);
   const show = (head) => {
     if (!parts.length && !head) return;
     new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(e.lngLat)
@@ -475,7 +491,7 @@ map.on('click', (e) => {
   };
   if (!plan.hasWater()) { show(''); return; }
   plan.depthAt(e.lngLat.lng, e.lngLat.lat)
-    .then((c) => show(c ? depthinfo.html(depthinfo.describe(c.v, c.code, band), esc) : ''))
+    .then((c) => show(c ? depthinfo.html(depthinfo.describe(c.v, c.code, band, { bandUnread, chartHere: !!depthinfo.bandOf(dp) }), esc) : ''))
     .catch(() => show(''));
 });
 map.on('mousemove', (e) => {
@@ -501,6 +517,40 @@ const own = (() => {
 })();
 const pos = { on: false, watch: null, listeners: new Set() };
 window.gisnav.pos = pos;
+// Fix age (critique 2026-12-05 finding 2): a fix older than FIX_STALE_MS, or any fix after a GPS error or a return to
+// the foreground (iOS stops web-app positions while the phone is locked), draws the dot hollow grey and shows
+// "Last fix m:ss ago" on the map, until the next fix arrives.
+const FIX_STALE_MS = 10000;
+const fixAge = document.createElement('div');
+fixAge.id = 'fixage';
+fixAge.hidden = true;
+fixAge.setAttribute('aria-live', 'polite');
+document.body.appendChild(fixAge);
+own.rx = 0; own.lost = false;            // rx: when the shown fix arrived (ms); lost: error or foreground since then
+const fixAgeText = (ms) => {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return `Last fix ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} ago`;
+};
+function posText(f) {
+  const bits = [`${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}`];
+  if (f.acc) bits.push(`±${Math.round(f.acc)} m`);
+  if (f.sog != null && Number.isFinite(f.sog)) bits.push(velocity.speedText(f.sog, plan.hasWater()));
+  if (Number.isFinite(f.cog)) bits.push(`COG ${String(Math.round(f.cog) % 360).padStart(3, '0')}°T`);   // finding 19
+  return bits.join(' · ');
+}
+function drawFixAge(now = Date.now()) {
+  const f = own.fix;
+  const stale = !!f && (own.lost || now - own.rx > FIX_STALE_MS);
+  own.el.classList.toggle('stale', stale);
+  own.acc.classList.toggle('stale', stale);
+  fixAge.hidden = !stale;
+  const age = stale ? (own.lost ? 'GPS lost · ' : '') + fixAgeText(now - own.rx) : '';
+  fixAge.textContent = age;
+  $('posinfo').textContent = f ? posText(f) + (stale ? ' · ' + age : '') : '';
+  return stale;
+}
+setInterval(() => { if (own.fix) drawFixAge(); }, 1000);
+window.gisnav.drawFixAge = drawFixAge;
 // speed and course over ground (velocity.js); drawn by drawVelocity as plain text at the top right, on the Menu
 // button's row; the GPS button turns it on and off (owner, 2026-12-04: no separate switch)
 const vel = { t: velocity.tracker(), el: document.createElement('div') };
@@ -525,20 +575,17 @@ function showFix(f) {
   own.fix = f;
   if (!f) {
     own.marker.remove(); own.accMarker.remove(); own.shown = false;
-    $('posinfo').textContent = '';
+    own.lost = false; drawFixAge();
     return;
   }
-  own.el.classList.toggle('has-heading', f.cog != null && !Number.isNaN(f.cog));
+  own.rx = Date.now(); own.lost = false;
+  own.el.classList.toggle('has-heading', Number.isFinite(f.cog));
   own.el.querySelector('.arrow').style.transform = `rotate(${f.cog || 0}deg)`;
   own.marker.setLngLat([f.lon, f.lat]);
   own.accMarker.setLngLat([f.lon, f.lat]);
   if (!own.shown) { own.accMarker.addTo(map); own.marker.addTo(map); own.shown = true; }
   drawAcc();
-  const bits = [`${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}`];
-  if (f.acc) bits.push(`±${Math.round(f.acc)} m`);
-  if (f.sog != null) bits.push(velocity.speedText(f.sog, plan.hasWater()));
-  if (f.cog != null) bits.push(`${Math.round(f.cog)}°`);
-  $('posinfo').textContent = bits.join(' · ');
+  drawFixAge();
 }
 
 export function startGps() {
@@ -555,7 +602,10 @@ export function startGps() {
       spd: c.speed != null && !Number.isNaN(c.speed) ? c.speed : null, cog: c.heading ?? null };
     showFix(f);
     for (const fn of pos.listeners) fn(f);
-  }, (err) => status('GPS: ' + err.message, 6000), { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+  }, (err) => {
+    status('GPS: ' + err.message, 6000);
+    own.lost = true; drawFixAge();                     // the dot goes grey at once (finding 2)
+  }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
 }
 export function stopGps() {
   if (tracks.tracking()) tracks.setTracking(false);   // no fixes, no logging
@@ -571,6 +621,7 @@ window.gisnav.startGps = startGps;
 // when the app comes back to the front.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !pos.on || pos.watch == null) return;
+  own.lost = true; drawFixAge();                       // the old dot is not live until a new fix arrives
   navigator.geolocation.clearWatch(pos.watch);
   pos.watch = null;
   startGps();

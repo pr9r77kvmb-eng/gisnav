@@ -21,13 +21,17 @@ const TINT = 'gisnav-plan-tint';
 // Survey-quality (amber: CATZOC C, D, U, GEBCO) and inferred (orange: satellite codes 7, 9) marking: waterrouting.js
 // zocLow / inferredCode (0027 item 3, 0049 question B, 0051)
 const INFERRED_COLOR = '#9a3d00';                   // the inferred-feature orange (gisnav.sdb.style.INK day)
+const NO_PASSAGE_COLOR = '#d50000';                 // a leg with no passage: red dashed straight line
 const M_PER_NM = 1852, DFT_MIN = 3, DFT_MAX = 16, DFT_DEFAULT = 4;
 const SNAP_PX = 30, SNAP_MIN_M = 60, SNAP_MAX_M = 2000;
 const M_PER_MI = 1609.344, M_PER_FT = 0.3048;
 
 let ctx = null;
-const P = { on: false, packId: null, graph: null, loading: null, pts: [], legs: [],
-            mode: 'land', dft: DFT_DEFAULT, depth: null, gen: 0, busy: false };
+const P = { on: false, packId: null, packKey: null, graph: null, loading: null, pts: [], legs: [],
+            mode: 'land', dft: DFT_DEFAULT, depth: null, gen: 0, busy: false, failed: null };
+// packKey: pack id + manifest sha (or version); a pack updated in place gets a new key, so the depth raster, the trail
+// graph and the legs of the old version are dropped (critique 2026-12-05 finding 1). failed: why the last re-route
+// failed (its legs are gone; the taps are kept and the next change re-routes them all, finding 3).
 // pts: [{lon, lat, ele, snap|null}]; legs[i] joins pts[i] and pts[i + 1]. Water legs carry pieces
 // [{kind: 'deep' | 'shoal' | 'off', coords}], shallow_m, shoalest_ft and noRoute.
 
@@ -83,7 +87,7 @@ async function waterLeg(a, b) {
   const r = dep ? await WR.routeLeg(dep, [a.lon, a.lat], [b.lon, b.lat], P.dft) : null;
   if (!r || !r.coords) {
     return { ...routing.straight(a, b), water: true, noRoute: true, reason: r ? r.reason : 'no depth data',
-             pieces: [{ kind: 'off', coords: [[a.lon, a.lat], [b.lon, b.lat]] }], shallow_m: 0 };
+             pieces: [{ kind: 'none', coords: [[a.lon, a.lat], [b.lon, b.lat]] }], shallow_m: 0 };
   }
   const pieces = [], first = r.coords[0], last = r.coords[r.coords.length - 1];
   if (!near(a, { lon: first[0], lat: first[1] })) pieces.push({ kind: 'off', coords: [[a.lon, a.lat], first] });
@@ -102,11 +106,13 @@ async function waterLeg(a, b) {
   }
   // shoalest depth, survey-quality (amber) and inferred (orange) stretches: from the cells the drawn line crosses
   // (waterrouting.js done(): shoalestAlong, and thinRuns per run of cells by code)
+  const km = (k) => (r[k] || 0) * 1000;
   return { coords, dist_m: dist, up_m: 0, down_m: 0, edges: [], water: true, pieces, shallow_m: r.shallow_km * 1000,
-           shoalest_ft: vToFt(r.shoalest), zoc: r.zoc || [], zoc_m: (r.zoc_km || 0) * 1000, inf: r.inf || [],
-           inf_m: (r.inf_km || 0) * 1000, fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
-           hard_m: (r.hard_km || 0) * 1000, hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null,
-           thin: r.thin || [], thin_m: (r.thin_km || 0) * 1000 };
+           shallow_inf_m: km('shallow_inf_km'), shoalest_ft: vToFt(r.shoalest), shoalest_code: r.shoalest_code ?? null,
+           zoc: r.zoc || [], zoc_m: km('zoc_km'), gebco_m: km('gebco_km'), inf: r.inf || [],
+           inf_m: km('inf_km'), fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
+           hard_m: km('hard_km'), hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null,
+           thin: r.thin || [], thin_m: km('thin_km'), thin7_m: km('thin7_km'), loose_m: km('loose_km') };
 }
 
 async function graph() {
@@ -146,6 +152,13 @@ function leg(g, a, b) {
 }
 
 export async function add(lon, lat) {
+  if (P.failed) {                                    // the legs are gone: route every leg again with the new tap
+    if (P.busy) { ctx.status('Still routing ...', 2000); return null; }
+    const p = { lon, lat, ele: NaN, snap: null };
+    P.pts.push(p);
+    await reroute();
+    return p;
+  }
   if (waterOn()) {                                   // a water leg takes up to ~2 s: one at a time, in tap order
     if (P.busy) { ctx.status('Still routing the last leg ...', 2000); return null; }
     const p = { lon, lat, ele: NaN, snap: null };
@@ -171,30 +184,39 @@ export function undo() {
   P.pts.pop();
   P.legs.pop();
   persist();
+  if (P.failed) { reroute(); return; }
   render();
 }
 
 export function clear() {
   P.pts = [];
   P.legs = [];
+  P.failed = null;
   persist();
   render();
 }
 
-export function totals() {
-  let d = 0, up = 0, down = 0, off = 0, shallow = 0, shoalest = Infinity, zoc = 0, inf = 0, hard = 0, hardFt = 0, thin = 0;
-  for (const l of P.legs) {
-    d += l.dist_m; up += l.up_m; down += l.down_m; if (l.offTrail) off += l.dist_m;
-    if (l.water) {
-      shallow += l.shallow_m; zoc += l.zoc_m || 0; inf += l.inf_m || 0; thin += l.thin_m || 0; hard += l.hard_m || 0; hardFt = Math.max(hardFt, l.hard_max_ft || 0);
-      if (l.shoalest_ft != null) shoalest = Math.min(shoalest, l.shoalest_ft);
+// A leg with no passage (noRoute) is left out of every figure (critique finding 8): it is not a route.
+export function totals(legs = P.legs) {
+  const t = { dist_m: 0, up_m: 0, down_m: 0, off_m: 0, shallow_m: 0, shallow_inf_m: 0, shoalest_ft: Infinity,
+              shoalest_code: null, zoc_m: 0, gebco_m: 0, inf_m: 0, thin_m: 0, thin7_m: 0, loose_m: 0, hard_m: 0,
+              hard_max_ft: 0, no_route: [] };
+  legs.forEach((l, i) => {
+    if (l.noRoute) { t.no_route.push(i + 1); return; }
+    t.dist_m += l.dist_m; t.up_m += l.up_m || 0; t.down_m += l.down_m || 0; if (l.offTrail) t.off_m += l.dist_m;
+    if (!l.water) return;
+    for (const k of ['shallow_m', 'shallow_inf_m', 'zoc_m', 'gebco_m', 'inf_m', 'thin_m', 'thin7_m', 'loose_m', 'hard_m']) {
+      t[k] += l[k] || 0;
     }
-  }
-  return { dist_m: d, up_m: up, down_m: down, off_m: off, shallow_m: shallow, shoalest_ft: shoalest, zoc_m: zoc, inf_m: inf,
-           thin_m: thin, hard_m: hard, hard_max_ft: hardFt };
+    t.hard_max_ft = Math.max(t.hard_max_ft, l.hard_max_ft || 0);
+    if (l.shoalest_ft != null && l.shoalest_ft < t.shoalest_ft) { t.shoalest_ft = l.shoalest_ft; t.shoalest_code = l.shoalest_code ?? null; }
+  });
+  return t;
 }
 
-// Re-route every leg from the same taps (mode or slider changed). A newer call supersedes an older one.
+// Re-route every leg from the same taps (mode, slider or pack version changed). A newer call supersedes an older one.
+// On a failure the old legs are dropped, never left on screen under the new setting (critique finding 3): the taps
+// stay, the reason is shown, and the next change (slider, mode, a tap, Undo) routes them all again.
 async function reroute() {
   const gen = ++P.gen, taps = P.pts.map((p) => [p.lon, p.lat]);
   P.busy = true; render();
@@ -213,22 +235,26 @@ async function reroute() {
       }
     }
     if (gen !== P.gen) return;
-    P.pts = pts; P.legs = legs;
+    P.pts = pts; P.legs = legs; P.failed = null;
+  } catch (e) {
+    if (gen !== P.gen) return;
+    P.legs = []; P.failed = (e && (e.message || e.name)) || String(e);
+    ctx.status('Route not recalculated: ' + P.failed, 6000);
   } finally { if (gen === P.gen) { P.busy = false; persist(); render(); } }
 }
 
 export async function setMode(mode) {
   mode = mode === 'water' && hasWater() ? 'water' : 'land';
-  if (mode === P.mode) { render(); return; }
+  if (mode === P.mode && !P.failed) { render(); return; }
   P.mode = mode; pref('mode', mode);
   await reroute();
 }
 
 export async function setDepth(dft) {
   dft = Math.max(DFT_MIN, Math.min(DFT_MAX, Math.round(Number(dft) || DFT_DEFAULT)));
-  if (dft === P.dft) { render(); return; }
+  if (dft === P.dft && !P.failed) { render(); return; }
   P.dft = dft; pref('dft', dft);
-  if (waterOn()) await reroute(); else render();
+  if (waterOn() || P.failed) await reroute(); else render();
 }
 
 export function coords() {
@@ -260,7 +286,8 @@ function features() {
                  geometry: { type: 'LineString', coordinates: [[a[0], a[1]], [b[0], b[1]]] } });
       }
       for (const p of l.pieces) {
-        f.push({ type: 'Feature', properties: { off: p.kind === 'off', shoal: p.kind === 'shoal' },
+        f.push({ type: 'Feature', properties: { off: p.kind === 'off' || p.kind === 'none', none: p.kind === 'none',
+                                                shoal: p.kind === 'shoal' },
                  geometry: { type: 'LineString', coordinates: p.coords.map((c) => [c[0], c[1]]) } });
       }
       continue;
@@ -309,8 +336,9 @@ function ensureLayers() {
   add({ id: 'gisnav-plan-shoal', type: 'line', filter: ['all', line, ['get', 'shoal']],      // charted below the slider
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': '#d50000', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.5, 16, 5] } });
-  add({ id: 'gisnav-plan-off', type: 'line', filter: ['all', line, ['get', 'off']],
-        paint: { 'line-color': '#6a1b9a', 'line-width': 2, 'line-dasharray': [2, 2] } });
+  add({ id: 'gisnav-plan-off', type: 'line', filter: ['all', line, ['get', 'off']],   // no passage: red (finding 8)
+        paint: { 'line-color': ['case', ['coalesce', ['get', 'none'], false], NO_PASSAGE_COLOR, '#6a1b9a'],
+                 'line-width': ['case', ['coalesce', ['get', 'none'], false], 3, 2], 'line-dasharray': [2, 2] } });
   add({ id: 'gisnav-plan-pts', type: 'circle', filter: ['==', ['geometry-type'], 'Point'],
         paint: { 'circle-radius': 9, 'circle-color': ['case', ['get', 'free'], '#9e9e9e', '#6a1b9a'],
                  'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } });
@@ -353,6 +381,7 @@ function render() {
   const n = P.pts.length;
   renderModes();
   if (waterOn()) { renderWater(t, n); return; }
+  if (P.failed) { renderFailed(n); return; }
   $('pl-stats').textContent = n < 2 ? (n ? '1 point. Tap the next one.' : 'Tap the map to add the first point.')
     : `${fmtDist(t.dist_m)} · up ${ft(t.up_m)} ft · down ${ft(t.down_m)} ft · ${n} points`;
   const notes = [];
@@ -380,40 +409,85 @@ function renderModes() {
   $('pl-depth').value = String(P.dft);
   $('pl-depth-v').textContent = `${P.dft} ft`;
   $('pl-help').textContent = water
-    ? 'Tap the water to add points. Each leg keeps to water charted at least as deep as the slider (chart depth, no '
-      + 'tide added); red: charted shallower than the slider; dashed: to the nearest such water, or no passage.'
-      + ' Satellite depths (orange casing) are used with at least 1 ft below the keel by the estimate; yellow dashes:'
-      + ' under 1.5 ft.'
+    ? 'Tap the water to add points. Each leg keeps to water at least as deep as the slider (the charted depth, or'
+      + ' the satellite estimate less 1 ft where the chart has no figure; no tide added). Red: shallower than the'
+      + ' slider; purple dashes: to the nearest such water; red dashes: no passage. Orange edge: over satellite'
+      + ' depths; yellow dashes: little water under the keel by the satellite estimate; amber edge: poorly surveyed.'
       + (hasBottom() ? ' Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes'
                        + ' what counts as deep enough.' : '')
     : 'Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way; grey points '
       + 'are off the network and join with a straight dashed line.';
 }
 
+// Where the shallowest figure comes from, by its plane-1 code (critique finding 5): the headline names it.
+export function sourceWord(code) {
+  if (code === WR.CONF_SDB || code === WR.CONF_SDB_LOOSE) return 'by the satellite estimate';
+  if (code === WR.CONF_GEBCO) return 'by the GEBCO grid';
+  if (code === 8) return "by the owner's depth";
+  if (code != null && code >= 0 && code <= 6) return 'charted';
+  return 'source unknown to this app version';
+}
+
+// Headline and notes of a water route (pure; tests/test_viewer_nav.py). t: totals(); n: points; dft: slider (ft).
+export function waterText(t, n, dft) {
+  const nm = fmtNm;
+  const shoal = Number.isFinite(t.shoalest_ft)
+    ? ` · shallowest ${t.shoalest_ft > 82 ? '> 82' : t.shoalest_ft} ft ${sourceWord(t.shoalest_code)}` : '';
+  let head;
+  if (n < 2) head = n ? '1 point. Tap the next one.' : 'Tap the water to add the first point.';
+  else if (t.no_route.length) {
+    const L = t.no_route, legs = `leg${L.length > 1 ? 's' : ''} ${L.join(', ')}`;
+    head = `No passage on ${legs}` + (t.dist_m > 0 ? ` · other legs ${nm(t.dist_m)}${shoal}` : '');
+  } else head = `${nm(t.dist_m)} · ${n} points${shoal}`;
+  const notes = [];
+  if (t.no_route.length) {
+    notes.push(`No passage on leg${t.no_route.length > 1 ? 's' : ''} ${t.no_route.join(', ')} (${t.reason || 'no route'}): `
+               + 'drawn as a red dashed straight line, left out of the distance; Save and GPX are off until it is moved.');
+  }
+  if (t.shallow_m > 0) {
+    const inf = t.shallow_inf_m || 0;
+    let s = `${nm(t.shallow_m)} shallower than ${dft} ft (red)`;
+    if (inf >= 0.99 * t.shallow_m) s += ', by the satellite estimate, not the chart';
+    else if (inf > 0) s += `, ${nm(inf)} of it by the satellite estimate, not the chart`;
+    notes.push(s + '.');
+  }
+  const zocOnly = t.zoc_m - (t.gebco_m || 0);
+  if (zocOnly > 1) notes.push(`${nm(zocOnly)} over survey zone C, D or U (amber).`);
+  if ((t.gebco_m || 0) > 1) notes.push(`${nm(t.gebco_m)} over the GEBCO global grid, not surveyed for navigation (amber).`);
+  if (t.thin7_m > 0) {
+    notes.push(`${nm(t.thin7_m)} with under 1.5 ft below a ${dft} ft keel by the satellite estimate (yellow dashes; the `
+               + 'router keeps 1 ft in hand there).');
+  }
+  if (t.loose_m > 0) {
+    notes.push(`${nm(t.loose_m)} over satellite estimates outside the model's checked range (yellow dashes; the router `
+               + 'keeps 2 ft in hand there).');
+  }
+  if (t.inf_m > 0) notes.push(`${nm(t.inf_m)} over inferred satellite depths (orange edge).`);
+  if (t.hard_m >= M_PER_NM / 100) notes.push(`${nm(t.hard_m)} over coral or rock with ${t.hard_max_ft} ft or less of water (Allen Coral Atlas).`);
+  return { head, notes };
+}
+
+function renderFailed(n) {
+  const $ = ctx.$;
+  $('pl-stats').textContent = `Route not recalculated: ${P.failed}`;
+  $('pl-legs').textContent = '';
+  $('pl-note').textContent = `The old route was removed: it was not checked${waterOn() ? ` at ${P.dft} ft` : ''}. `
+    + 'Move the slider, switch mode, Undo or tap again to retry.';
+  for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n || P.busy;
+  for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = true;
+  renderTide(n);
+}
+
 function renderWater(t, n) {
   const $ = ctx.$;
-  const shoal = Number.isFinite(t.shoalest_ft) ? ` · shallowest ${t.shoalest_ft > 82 ? '> 82' : t.shoalest_ft} ft` : '';
-  $('pl-stats').textContent = P.busy ? 'Routing ...'
-    : n < 2 ? (n ? '1 point. Tap the next one.' : 'Tap the water to add the first point.')
-      : `${fmtNm(t.dist_m)} · ${n} points${shoal}`;
-  const notes = [];
-  if (t.shallow_m > 0) notes.push(`${fmtNm(t.shallow_m)} charted shallower than ${P.dft} ft (red).`);
-  if (t.zoc_m > 0) notes.push(`${fmtNm(t.zoc_m)} over survey zone C, D or U (amber).`);
-  if (t.thin_m > 0) {
-    notes.push(`${fmtNm(t.thin_m)} with under 1.5 ft below a ${P.dft} ft keel by the satellite estimate (yellow dashes; `
-               + 'routed up to 1 ft).');
-  }
-  if (t.inf_m > 0) notes.push(`${fmtNm(t.inf_m)} over inferred satellite depths (orange; no charted reading within 250 m).`);
-  if (t.hard_m >= M_PER_NM / 100) notes.push(`${fmtNm(t.hard_m)} over coral or rock charted ${t.hard_max_ft} ft or less (Allen Coral Atlas).`);
-  const bad = P.legs.filter((l) => l.noRoute);
-  if (bad.length) {
-    notes.push(`${bad.length} leg${bad.length > 1 ? 's' : ''} with no passage through charted water: straight dashed ` +
-               `line (${bad[0].reason}).`);
-  }
+  if (P.failed && !P.busy) { renderFailed(n); return; }
+  const bad = P.legs.find((l) => l.noRoute);
+  const { head, notes } = waterText({ ...t, reason: bad && bad.reason }, n, P.dft);
+  $('pl-stats').textContent = P.busy ? 'Routing ...' : head;
   $('pl-legs').textContent = '';
   $('pl-note').textContent = notes.join(' ');
   for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n || P.busy;
-  for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = n < 2 || P.busy;
+  for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = n < 2 || P.busy || !!bad;
   renderTide(n);
 }
 
@@ -466,8 +540,12 @@ async function restore() {
   for (const [lon, lat] of saved) await add(lon, lat);
 }
 
-export function onPack(id) {
-  if (id === P.packId) return;
+// id: the pack; ver: its manifest sha256 or version. The same id with a new version (an update installed in place)
+// drops the old depth raster, graph and legs and re-routes from the saved taps (critique finding 1).
+export function onPack(id, ver = null) {
+  const k = `${id}@${ver}`;
+  if (k === P.packKey) return;
+  P.packKey = k; P.failed = null;
   P.packId = id; P.graph = null; P.loading = null; P.pts = []; P.legs = []; P.depth = null; P.gen++; P.busy = false;
   P.mode = pref('mode') === 'water' ? 'water' : 'land';    // used only where the pack has depth data (waterOn)
   P.dft = Math.max(DFT_MIN, Math.min(DFT_MAX, Number(pref('dft')) || DFT_DEFAULT));

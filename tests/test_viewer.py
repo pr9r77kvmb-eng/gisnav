@@ -1174,37 +1174,7 @@ def test_route_planner_water_mode(browser, tmp_path):
     """0027 step 6: a pack with routing/depth.pmtiles offers Land / Water. Water legs keep to water charted at least as
     deep as the slider; with no such passage the least-shallow route is drawn with a red stretch; the slider re-routes;
     mode and slider persist per pack; a pack without the file shows no switch."""
-    import json as _json
-
-    gpd = pytest.importorskip("geopandas", reason="pipeline library (builds the test chart); not in the CI viewer job")
-    pyogrio = pytest.importorskip("pyogrio")
-    from shapely.geometry import box as _box
-
-    from gisnav import manifest as _manifest
-    from gisnav import waterroute as W
-    root = tmp_path / "packs"
-    shutil.copytree(FIXTURE, root)
-    pack = root / "fixture-tiny"
-    # synthetic chart: 12 ft basin around (-80.25, 25.55), its NE quadrant a 3 ft shoal
-    lon0, lat0, d = -80.25, 25.55, 0.02
-    cov = _box(lon0 - d, lat0 - d, lon0 + d, lat0 + d)
-    shoal = _box(lon0, lat0, lon0 + d, lat0 + d)
-    g = tmp_path / "full.gpkg"
-    pyogrio.write_dataframe(gpd.GeoDataFrame({"band": [5]}, geometry=[cov], crs=4326), g, layer="m_covr")
-    pyogrio.write_dataframe(gpd.GeoDataFrame({"drval1_m": [3.6, 0.9]}, geometry=[cov.difference(shoal), shoal],
-                                             crs=4326), g, layer="depare")
-    pyogrio.write_dataframe(gpd.GeoDataFrame({"catzoc": [4]}, geometry=[cov], crs=4326), g, layer="m_qual")  # zone C
-    (pack / "routing").mkdir()
-    W.build(g, list(cov.bounds), pack / W.PACK_PATH, log=lambda *_: None)
-    m = _json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
-    m["format_version"] = "0.2.1"
-    m["routing"] = {"depth": {"file": W.PACK_PATH, "format": W.FORMAT, "fine_zoom": 14, "coarse_zoom": 11,
-                              "sounding_datum": {"MLLW": 1}, "cells_not_mllw": []}}
-    f = pack / W.PACK_PATH
-    m["files"].append({"path": W.PACK_PATH, "size_bytes": f.stat().st_size, "sha256": _manifest.sha256(f)})
-    m["total_bytes"] = sum(x["size_bytes"] for x in m["files"])
-    _manifest.validate(m)
-    (pack / "manifest.json").write_text(_json.dumps(m, indent=2), encoding="utf-8")
+    root, pack = _water_pack(tmp_path)
     _add_tides(pack, int(time.time() * 1000))
     A, B, C = (-80.265, 25.535), (-80.235, 25.535), (-80.24, 25.56)     # B -> C ends inside the 3 ft shoal
     app = serve.create_app(packs_dir=root)
@@ -1226,7 +1196,9 @@ def test_route_planner_water_mode(browser, tmp_path):
         assert not l0.get("noRoute") and l0["shallow_m"] == 0 and l0["shoalest_ft"] == 12
         assert {p["kind"] for p in l0["pieces"]} <= {"deep", "off"}
         assert l1["shallow_m"] > 100 and any(p["kind"] == "shoal" for p in l1["pieces"]) and l1["shoalest_ft"] == 3
-        assert "charted shallower than 4 ft" in page.locator("#pl-note").inner_text()
+        note = page.locator("#pl-note").inner_text()
+        assert "shallower than 4 ft (red)" in note and "satellite" not in note, note
+        assert page.locator("#pl-stats").inner_text().endswith("shallowest 3 ft charted")
         assert " nm (" in page.locator("#pl-stats").inner_text()
         page.click("#pl-save")                                               # a water route is listed in nautical miles
         page.wait_for_function("document.querySelector('#status').innerText.includes('Saved')")
@@ -1268,6 +1240,175 @@ def test_route_planner_water_mode(browser, tmp_path):
         wait_ready(page)
         page.click("#route")
         assert page.locator("#pl-modes").is_hidden()
+        ctx.close()
+
+
+def _water_pack(tmp_path, basin_m=3.6, shoal_m=0.9, version=None):
+    """The fixture pack with a synthetic depth raster (routing/depth.pmtiles): a basin of basin_m (12 ft) around
+    (-80.25, 25.55), its NE quadrant a shoal of shoal_m (3 ft), survey zone C. Called again on the same tmp_path it
+    rebuilds the raster in place and sets pack_version (an update installed in place). Returns (packs root, pack)."""
+    import json as _json
+
+    gpd = pytest.importorskip("geopandas", reason="pipeline library (builds the test chart); not in the CI viewer job")
+    pyogrio = pytest.importorskip("pyogrio")
+    from shapely.geometry import box as _box
+
+    from gisnav import manifest as _manifest
+    from gisnav import waterroute as W
+    root = tmp_path / "packs"
+    pack = root / "fixture-tiny"
+    if not root.exists():
+        shutil.copytree(FIXTURE, root)
+    lon0, lat0, d = -80.25, 25.55, 0.02
+    cov = _box(lon0 - d, lat0 - d, lon0 + d, lat0 + d)
+    shoal = _box(lon0, lat0, lon0 + d, lat0 + d)
+    g = tmp_path / "full.gpkg"
+    g.unlink(missing_ok=True)
+    pyogrio.write_dataframe(gpd.GeoDataFrame({"band": [5]}, geometry=[cov], crs=4326), g, layer="m_covr")
+    pyogrio.write_dataframe(gpd.GeoDataFrame({"drval1_m": [basin_m, shoal_m]}, geometry=[cov.difference(shoal), shoal],
+                                             crs=4326), g, layer="depare")
+    pyogrio.write_dataframe(gpd.GeoDataFrame({"catzoc": [4]}, geometry=[cov], crs=4326), g, layer="m_qual")  # zone C
+    (pack / "routing").mkdir(exist_ok=True)
+    f = pack / W.PACK_PATH
+    f.unlink(missing_ok=True)
+    W.build(g, list(cov.bounds), f, log=lambda *_: None)
+    m = _json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
+    m["format_version"] = max(m["format_version"], "0.2.1")
+    m["routing"] = {**m.get("routing", {}),
+                    "depth": {"file": W.PACK_PATH, "format": W.FORMAT, "fine_zoom": 14, "coarse_zoom": 11,
+                              "sounding_datum": {"MLLW": 1}, "cells_not_mllw": []}}
+    m["files"] = [x for x in m["files"] if x["path"] != W.PACK_PATH]
+    m["files"].append({"path": W.PACK_PATH, "size_bytes": f.stat().st_size, "sha256": _manifest.sha256(f)})
+    m["total_bytes"] = sum(x["size_bytes"] for x in m["files"])
+    if version:
+        m["pack_version"] = version
+    _manifest.validate(m)
+    (pack / "manifest.json").write_text(_json.dumps(m, indent=2), encoding="utf-8")
+    return root, pack
+
+
+def test_route_planner_after_pack_update_failed_reroute_and_no_passage(browser, tmp_path):
+    """Fable app critique 2026-12-05 (pg-run #92), findings 1, 3 and 8.
+    1: a pack updated in place (same id, new raster: 12 ft -> 2 ft) is routed and read on its new depths at once,
+       from the saved taps, without a restart.
+    3: a re-route that fails (depth reads throw, the B11 kind) removes the old route and says so; nothing unhandled.
+    8: a leg with no passage gives a 'No passage on leg N' headline, is left out of the distance, blocks Save / GPX."""
+    root, pack = _water_pack(tmp_path)
+    A, B = (-80.265, 25.535), (-80.235, 25.535)
+    app = serve.create_app(packs_dir=root)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700})
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0")
+        wait_ready(page)
+        page.click("#route")
+        page.click("#pl-water")
+        for p in (A, B):
+            page.evaluate("([x, y]) => window.gisnav.plan.add(x, y)", list(p))
+        st = page.evaluate("window.gisnav.plan._state")
+        assert len(st["legs"]) == 1 and st["legs"][0]["shoalest_ft"] == 12
+        assert page.evaluate("([x, y]) => window.gisnav.plan.depthAt(x, y).then((c) => c.v)", list(A)) == 37
+        # 1: the same pack, rebuilt at 2 ft and reloaded as the app does after an install
+        _water_pack(tmp_path, basin_m=0.6, shoal_m=0.6, version="0.0.2")
+        page.evaluate("window.gisnav.loadPack('server', 'fixture-tiny', false)")
+        page.wait_for_function("""(() => { const s = window.gisnav.plan._state;
+            return !s.busy && s.legs.length === 1 && s.legs[0].shoalest_ft <= 2; })()""", timeout=20000)
+        assert page.evaluate("([x, y]) => window.gisnav.plan.depthAt(x, y).then((c) => c.v)", list(A)) < 10
+        assert page.evaluate("window.gisnav.plan._state.legs[0].shallow_m") > 100
+        assert "shallower than 4 ft (red)" in page.locator("#pl-note").inner_text()
+        # 8: a tap well outside the chart: no passage
+        page.evaluate("([x, y]) => window.gisnav.plan.add(x, y)", [-80.10, 25.62])
+        st = page.evaluate("window.gisnav.plan._state")
+        assert len(st["legs"]) == 2 and st["legs"][1]["noRoute"]
+        head = page.locator("#pl-stats").inner_text()
+        assert head.startswith("No passage on leg 2"), head
+        assert page.evaluate("window.gisnav.plan.totals().dist_m") == pytest.approx(st["legs"][0]["dist_m"])
+        assert page.is_disabled("#pl-save") and page.is_disabled("#pl-gpx")
+        assert page.evaluate("window.gisnav.map.getSource('gisnav-plan').serialize().data.features"
+                             ".some((f) => f.properties.none === true)")
+        page.click("#pl-undo")
+        assert page.is_enabled("#pl-save")
+        # 3: reads fail from now on; the slider moves to 16 ft
+        page.evaluate("""() => { const d = window.gisnav.plan._state.depth; d.c.clear();
+            d.get = async () => { throw new DOMException('test read failure', 'NotReadableError'); }; }""")
+        page.evaluate("""() => { const s = document.querySelector('#pl-depth'); s.value = '16';
+                                  s.dispatchEvent(new Event('change')); }""")
+        page.wait_for_function("window.gisnav.plan._state.dft === 16 && !window.gisnav.plan._state.busy")
+        st = page.evaluate("window.gisnav.plan._state")
+        assert st["legs"] == [] and len(st["pts"]) == 2 and "test read failure" in st["failed"]
+        head = page.locator("#pl-stats").inner_text()
+        assert head.startswith("Route not recalculated: test read failure"), head
+        assert "removed" in page.locator("#pl-note").inner_text()
+        assert page.is_disabled("#pl-save")
+        assert not page.evaluate("window.gisnav.map.getSource('gisnav-plan').serialize().data.features"
+                                 ".some((f) => f.geometry.type === 'LineString')")
+        # reads work again: the next change routes every leg again
+        page.evaluate("() => { const s = window.gisnav.plan._state; s.depth = null; }")
+        page.evaluate("""() => { const s = document.querySelector('#pl-depth'); s.value = '5';
+                                  s.dispatchEvent(new Event('change')); }""")
+        page.wait_for_function("!window.gisnav.plan._state.busy && window.gisnav.plan._state.legs.length === 1")
+        assert page.evaluate("window.gisnav.plan._state.failed") is None
+        assert not [e for e in errors if "404" not in e], errors
+        ctx.close()
+
+
+FAKE_GEO = """window.__geo = { ok: null, err: null };
+const fake = { watchPosition(ok, err) { window.__geo.ok = ok; window.__geo.err = err; return 1; },
+               clearWatch() {}, getCurrentPosition() {} };
+Object.defineProperty(Navigator.prototype, 'geolocation', { get: () => fake, configurable: true });"""
+
+
+def test_position_marker_shows_an_old_or_lost_fix(packs, browser):
+    """Fable app critique findings 2 and 19: after 10 s without a fix, at once on a GPS error and on return to the
+    foreground, the dot is drawn hollow grey and 'Last fix m:ss ago' shows on the map (and in the Menu); a new fix
+    clears it. A stopped phone's NaN heading never prints 'NaN'."""
+    app = serve.create_app(packs_dir=packs)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_init_script(FAKE_GEO)
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0")
+        wait_ready(page)
+        page.evaluate("window.gisnav.startGps()")
+        page.wait_for_function("!!window.__geo.ok")
+        fix = """(h) => window.__geo.ok({ coords: { latitude: 25.53, longitude: -80.27, accuracy: 6, speed: 0,
+                                                    heading: h }, timestamp: Date.now() })"""
+        stale = "document.querySelector('.own').classList.contains('stale')"
+        page.evaluate(fix, None)
+        page.evaluate("(h) => window.__geo.ok({ coords: { latitude: 25.53, longitude: -80.27, accuracy: 6, speed: 0, "
+                      "heading: NaN }, timestamp: Date.now() })")
+        assert not page.evaluate(stale) and page.is_hidden("#fixage")
+        assert "NaN" not in page.locator("#posinfo").text_content()
+        page.evaluate(fix, 112)
+        assert "COG 112°T" in page.locator("#posinfo").text_content()
+        # 11 s later, no fix
+        assert page.evaluate("window.gisnav.drawFixAge(Date.now() + 11000)") is True
+        assert page.evaluate(stale) and page.is_visible("#fixage")
+        assert page.locator("#fixage").inner_text() == "Last fix 0:11 ago"
+        assert "Last fix 0:11 ago" in page.locator("#posinfo").text_content()
+        dot = page.evaluate("getComputedStyle(document.querySelector('.own .dot')).backgroundColor")
+        assert dot == "rgb(255, 255, 255)", dot                                 # hollow, not the live blue
+        page.evaluate(fix, 112)
+        assert not page.evaluate(stale) and page.is_hidden("#fixage")
+        # an error: at once
+        page.evaluate("window.__geo.err({ code: 3, message: 'Timeout expired' })")
+        assert page.evaluate(stale) and page.locator("#fixage").inner_text().startswith("GPS lost · Last fix 0:0")
+        page.evaluate(fix, 112)
+        assert not page.evaluate(stale)
+        # back to the foreground: at once, until the next fix
+        page.evaluate("""() => { Object.defineProperty(document, 'visibilityState', { get: () => 'visible',
+                                                                                   configurable: true });
+                                  document.dispatchEvent(new Event('visibilitychange')); }""")
+        assert page.evaluate(stale) and page.is_visible("#fixage")
+        page.evaluate(fix, 112)
+        assert not page.evaluate(stale) and page.is_hidden("#fixage")
+        if not page.is_visible("#panel"):
+            page.click("#panel-toggle")
+        page.click("#gps")                                                     # GPS off: no marker, no age
+        assert page.is_hidden("#fixage") and page.locator(".own").count() == 0
+        assert not [e for e in errors if "404" not in e], errors
         ctx.close()
 
 

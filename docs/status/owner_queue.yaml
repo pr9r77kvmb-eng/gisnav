@@ -296,3 +296,29 @@ items:
   confidence: medium
   evidence: [docs/decisions/0028-phase3-template-regions.md, docs/decisions/0040-salish-cascades-coastal-mountain-pack.md]
   card: null
+- id: 17
+  date: '2026-12-05'
+  text: 'Wire NMEA / AIS into the viewer? No viewer code connects to the bridge (GET /nmea/status, WebSocket /nmea/ws):
+    position, speed and course come only from the phone (Fable app critique, pg-run #92, finding 12).'
+  default: 'Default: not yet; do it with the NAVSTATION navigation work and fix the bridge faults first.'
+  status: 'Owner 2026-12-05 (box conductor session), answering "4. Wire NMEA/AIS into the viewer? Recommended: not yet.
+    Do it with NAVSTATION''s navigation work, and fix the bridge bugs then": "Yes to all your recommendations." Deferred
+    to the NAVSTATION navigation work. Before wiring, fix the bridge faults of critique finding 13
+    (/data/runner/reports/gisnav-app-critique-fable.md): (1) a reconnect snapshot marks a dead fix fresh
+    (nmea/bridge.py:243, 179-181); (2) AIS targets re-sent stamped now and never expire (bridge.py:228); (3) HDG without
+    variation output as true heading (nmea/sentences.py:178); (4) GGA quality 6, 7, 8 (dead reckoning, manual,
+    simulator) count as a valid fix (bridge.py:140, 174); (5) a void RMC or GLL overwrites the last good position
+    (bridge.py:129-130, 148-149); (6) UDP / TCP settings changed after the first client do nothing while status
+    reports them (bridge.py:258); the UDP listener binds every interface and accepts any sender (bridge.py:39, 309);
+    (7) one TCP line over 64 KiB ends the TCP task for good, status still listening (bridge.py:296); (8) a truncated
+    AIS payload is zero-padded and decodes to a position (nmea/ais.py:58); (9) lenient mode accepts NaN and inf, which
+    the browser''s JSON parser rejects (sentences.py:81). Line numbers as of d41a481.'
+  state: closed
+  blocks: [NMEA / AIS in the viewer (NAVSTATION navigation work)]
+  reversible: 'yes'
+  options: [wire it now, defer to the NAVSTATION navigation work]
+  latest_attempt: null
+  recommendation: defer to the NAVSTATION navigation work; fix the bridge faults first then
+  confidence: high
+  evidence: [/data/runner/reports/gisnav-app-critique-fable.md]
+  card: null

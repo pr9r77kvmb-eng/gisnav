@@ -22,8 +22,12 @@ sections:
       - {label: "Compass rose: red tip points north; the chart stays north-up. The number is the phone's heading (°M).
            Tap to turn on, tap again to enlarge, hold to turn off.",
          compass: true}
-      - {label: "Speed and course over ground (shown while the GPS is on), averaged over the last few seconds; course in °M.",
-         text: {sample: "6.2 kn · COG 112°M", color: "#102038", halo: "#ffffff"}}
+      - {label: "Speed and course over ground (shown while the GPS is on), averaged over the last few seconds; course in
+           degrees true (°T), as the GPS gives it. The compass rose's number stays magnetic.",
+         text: {sample: "6.2 kn · COG 112°T", color: "#102038", halo: "#ffffff"}}
+      - {label: "Your position. Hollow grey with \"Last fix m:ss ago\": no fix for 10 s, a GPS error, or the app just came
+           back to the front; the dot is where you were, not where you are.",
+         text: {sample: "Last fix 0:21 ago", color: "#b71c1c", halo: "#ffffff"}}
 
   - title: Depths
     entries:
@@ -34,6 +38,8 @@ sections:
       - {label: "Inferred sounding: satellite estimate, shown only where the chart has none nearby",
          text: {layer: sdb-spot, sample: "12"}}
       - {label: "Inferred depth contour", line: {layer: sdb-contour, casing: "#ffffff"}}
+      - {label: "Inferred depth area (satellite estimate, same bands as the chart's blue): orange tints, never blue",
+         fill: {layer: sdb-area, color: "#f6c79e"}}
       - {legend: coast-nochart, pattern: inland-hatch}
       - {label: "Lake or river with no depth data (hatched). Blank is not deep.",
          fill: {layer: inland-water-base, color: "#aecbf8", pattern: inland-hatch}, covers: [inland-water-nodata]}
@@ -235,10 +241,14 @@ sections:
   - title: Your routes and tracks
     entries:
       - {label: "Planned route", line: {color: "#6a1b9a", width: 3, casing: "#ffffff"}}
-      - {label: "Route leg shallower than your draft on the chart", line: {color: "#d50000", width: 3}}
-      - {label: "Route leg with under 1.5 ft below the keel by the satellite estimate",
-         line: {color: "#ffd600", width: 3, dash: [1, 1]}}
-      - {label: "Route leg through a poorly surveyed zone (amber edge)", line: {color: "#ff8f00", width: 5, dash: [1.5, 1]}}
+      - {label: "Route leg shallower than your draft (on the chart or by the satellite estimate; the route notes say which)",
+         line: {color: "#d50000", width: 3}}
+      - {label: "Route leg with under 1.5 ft below the keel by the satellite estimate, or over an estimate outside the
+           model's checked range", line: {color: "#ffd600", width: 3, dash: [1, 1]}}
+      - {label: "Route leg over inferred (satellite) depth (orange edge)", line: {color: "#9a3d00", width: 5, dash: [1.5, 1]}}
+      - {label: "Route leg through a poorly surveyed zone, or over the GEBCO global grid (amber edge)",
+         line: {color: "#ff8f00", width: 5, dash: [1.5, 1]}}
       - {label: "Route leg off the water or trail network (drawn straight)", line: {color: "#6a1b9a", width: 2, dash: [2, 2]}}
+      - {label: "Route leg with no passage (straight, left out of the distance)", line: {color: "#d50000", width: 3, dash: [2, 2]}}
       - {label: "Recorded track (each track gets its own colour)", line: {color: "#d81b60", width: 3, casing: "#ffffff"}}
       - {label: "Gap in a recorded track (no fixes)", line: {color: "#d81b60", width: 1.2, dash: [2, 3]}}

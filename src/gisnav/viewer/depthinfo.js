@@ -9,6 +9,8 @@
 // style), a published or owner-measured value in the usual ink. The Data quality colours are retired.
 
 export const CONF_SDB = 7, CONF_OWNER = 8, CONF_SDB_LOOSE = 9, CONF_GEBCO = 10;
+export const KNOWN_MAX = CONF_GEBCO;               // a higher code comes from a newer pack: never read as chart (finding 7)
+export const BAND_ZOOM = 12;                       // marine tiles carry the finest depth band from here (config/marine.yaml)
 export const WIDE_BAND_M = 3, WIDE_TOP_M = 3;       // as gisnav.depthconf: DRVAL2 - DRVAL1 >= 3 m and 0 <= DRVAL1 < 3 m
 export const INFERRED_COLOR = '#9a3d00';            // gisnav.sdb.style.INK day
 const ZOC = { 1: 'A1', 2: 'A2', 3: 'B', 4: 'C', 5: 'D', 6: 'U' };
@@ -57,12 +59,27 @@ export function isWide(band) {
   return band.m1 >= 0 && band.m1 < WIDE_TOP_M && band.m2 - band.m1 >= WIDE_BAND_M - 1e-9;
 }
 
-// v, code: the cell; band: bandOf(DEPARE properties at the point), or null.
-// Returns null where the raster has nothing, else {depth, source, confidence, color}.
-export function describe(v, code, band) {
+// Source of a not-water cell (v 0) by its code (critique finding 20): the zero is not always the chart's.
+function blockedSource(code) {
+  if (code === CONF_SDB || code === CONF_SDB_LOOSE) {
+    return { source: 'inferred: satellite imagery shows land or drying here (Sentinel-2), no chart figure', confidence: 'medium', inferred: true };
+  }
+  if (code === CONF_OWNER) return { source: "owner's observation", confidence: 'high', inferred: false };
+  if (code === CONF_GEBCO) return { source: 'inferred: GEBCO 2026 global grid', confidence: 'low', inferred: true };
+  if (code > KNOWN_MAX) return unknownSource(code);
+  return { source: code >= 1 && code <= 6 ? `chart, survey zone ${ZOC[code]}` : 'chart', confidence: 'high', inferred: false };
+}
+const unknownSource = (code) => ({ source: `source unknown to this app version (code ${code}): update the app`,
+                                   confidence: 'low', inferred: true });
+
+// v, code: the cell; band: bandOf(DEPARE properties at the point), or null; opt.bandUnread: the map is zoomed out past
+// BAND_ZOOM, so the chart's finest depth band was not read (the readout says so rather than change its wording with
+// zoom, critique finding 14); opt.chartHere: a chart depth area of some band lies under the tap (then a pre-0049 code 4
+// or 5 is the chart's, not a satellite depth).
+// Returns null where the raster has nothing, else {depth, source, confidence, inferred}.
+export function describe(v, code, band, opt = {}) {
   if (v == null || v === 255) return null;
-  if (v === 0) return { depth: 'none: land, drying, or blocked by a hazard', source: 'chart', confidence: 'high',
-                        inferred: false };
+  if (v === 0) return { depth: 'none: land, drying, or blocked by a hazard', ...blockedSource(code) };
   const ft = v >= 251 ? null : vToFt(v);
   const d = ft == null ? 'more than 82 ft (25 m)' : `${ft} ft`;
   const bandTxt = band && band.d1 != null && band.d2 != null ? `chart band ${band.d1}-${band.d2} ft` : null;
@@ -74,7 +91,8 @@ export function describe(v, code, band) {
     // 0050: the cell holds the satellite estimate less 1 ft (the router's margin); inside a chart band it may be
     // held at the band's limit, so only the routed value is shown there
     const dd = bandTxt || ft == null ? d : `about ${ft + 1} ft by the satellite estimate (the router counts ${ft} ft)`;
-    return { depth: dd, source: `inferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more), no charted sounding or contour within 250 m${bandTxt ? `, held inside the ${bandTxt}` : ', no chart here'}`,
+    // inside a chart band from 0 ft the estimate may lie next to a published reading (0051 item 3): no 250 m clause
+    return { depth: dd, source: `inferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more)${bandTxt ? `, held inside the ${bandTxt}` : ', no chart here'}`,
              confidence: 'medium', inferred: true };
   }
   if (code === CONF_GEBCO) {
@@ -88,18 +106,32 @@ export function describe(v, code, band) {
     return { depth: dd, source: `inferred: satellite-derived (Sentinel-2) outside the model's checked range, so the router keeps 2 ft in hand and flags the route here${bandTxt ? `; held inside the ${bandTxt}` : ', no chart here'}`,
              confidence: 'low', inferred: true };
   }
-  if (!band && (code === 4 || code === 5)) {
+  if (!band && !opt.chartHere && (code === 4 || code === 5)) {
     return { depth: d, source: 'inferred: satellite-derived (no chart here; Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more)',
              confidence: code === 4 ? 'medium' : 'low', inferred: true };
   }
+  if (code > KNOWN_MAX || code < 0) return { depth: d, ...unknownSource(code) };
   const zoc = ZOC[code] ? `survey zone ${ZOC[code]}` : 'survey quality not stated';
+  const unread = !band && opt.bandUnread ? `; zoom in to ${BAND_ZOOM} or closer for the chart's depth band` : '';
   if (isWide(band) && ft === band.d1) {
     return { depth: `${band.d1} to ${band.d2} ft (the router uses ${band.d1} ft)`,
              source: `chart depth band only, ${zoc}: the depth inside is not known`, confidence: 'low', inferred: false };
   }
   const conf = code === 1 || code === 2 ? 'high' : code === 3 ? 'medium' : 'low';
-  return { depth: band && ft === band.d1 ? `${d} or more (${bandTxt})` : d, source: `chart, ${zoc}`, confidence: conf,
+  return { depth: band && ft === band.d1 ? `${d} or more (${bandTxt})` : d, source: `chart, ${zoc}${unread}`, confidence: conf,
            inferred: false };
+}
+
+// Satellite depth areas (sdb-area, sdb-hd-area) in the orange family, never the chart's own blue (critique finding 6,
+// decision 0049): the same band edges as the chart (config/depth_bands.yaml), shallower = darker. gisnav.sdb.style
+// writes the same expression into new packs; the viewer applies it to packs built before (inferredAreaPaint).
+export const INFERRED_AREA_FILL = ['case', ['<', ['coalesce', ['get', 'drval1_ft'], 0], 0], '#d9c3a5',
+  ['step', ['coalesce', ['get', 'drval1_ft'], 0], '#f2b27a', 3, '#f6c79e', 6, '#f9dbbf', 12, '#fcebdc', 30, '#fef7f0']];
+export const isInferredArea = (l) => !!l && l.type === 'fill' && /^sdb-(hd-)?area$/.test(l.id);
+// A style layer with its fill set to INFERRED_AREA_FILL when it is a satellite depth area, else unchanged.
+export function inferredAreaPaint(l) {
+  if (!isInferredArea(l)) return l;
+  return { ...l, paint: { ...(l.paint || {}), 'fill-color': INFERRED_AREA_FILL } };
 }
 
 // Popup HTML rows for describe()'s result (esc: the app's HTML escaper).

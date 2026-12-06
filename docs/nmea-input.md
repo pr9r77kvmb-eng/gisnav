@@ -130,5 +130,7 @@ The fixture track is a synthetic 10 min loop off Dinner Key (about 23 kn, which 
 Windows firewall: the first run of Python listening on a TCP port or receiving UDP triggers a Windows Defender Firewall prompt: allow **Private networks only**.
 Do not allow public networks. No admin install is needed. Broadcast UDP to the phone also needs the router not to isolate Wi-Fi clients (AP/client isolation off).
 
+Not wired yet: no viewer code connects to the bridge, so position, speed and course come only from the phone. Wiring is deferred to the NAVSTATION navigation work, with the bridge faults of owner queue item 17 fixed first (owner, 2026-12-05).
+
 Bridge for the web viewer: `from gisnav.nmea.bridge import router; app.include_router(router)` gives `GET /nmea/status` and WebSocket `/nmea/ws`
 (options `?udp=10110&tcp=host:port&stale=5`, or env `GISNAV_NMEA_UDP_PORT`, `GISNAV_NMEA_TCP`, `GISNAV_NMEA_STALE_S`). Listeners open on the first client.

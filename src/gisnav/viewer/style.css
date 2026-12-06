@@ -103,6 +103,13 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
   border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 14px solid #1a73e8;
   transform-origin: 5px 23px; display: none; }
 .own.has-heading .arrow { display: block; }
+/* No fix for 10 s, a GPS error or back from the background (critique finding 2): hollow grey dot, no arrow */
+.own.stale .dot { background: #fff; border: 3px solid #757575; left: 3px; top: 3px; }
+.own.stale .arrow { display: none; }
+.acc.stale { background: rgba(117,117,117,.12); border-color: rgba(117,117,117,.5); }
+#fixage { position: fixed; z-index: 880; right: 10px; top: calc(var(--top) + 52px); color: #b71c1c; font-weight: 700;
+  white-space: nowrap; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; pointer-events: none; }
+#fixage[hidden] { display: none; }
 .acc { border-radius: 50%; background: rgba(26,115,232,.15); border: 1px solid rgba(26,115,232,.5);
   pointer-events: none; }
 
@@ -145,6 +152,7 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
   #open-search, #route { left: auto; right: 10px; }
   #open-search { top: calc(var(--top) + 10px); }
   #velocity { right: 84px; }
+  #fixage { right: 84px; }
   #route { top: calc(var(--top) + 58px); }
 }
 

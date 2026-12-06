@@ -1,0 +1,229 @@
+"""Navigation-safety texts and symbols of the viewer (Fable app critique 2026-12-05, pg-run #92; fix pass 1): the
+modules (depthinfo.js, plan.js, waterrouting.js) run in Playwright Chromium on a blank page, as in
+test_route_summary_js.py. The app-level faults (in-place pack update, failed re-route, no-passage leg, fix age) are in
+test_viewer.py.
+
+Findings covered here: 5 (route notes never call satellite estimates charted; the headline names the shallowest
+figure's source), 6 (satellite depth areas orange, not the chart's blue), 7 (an unknown source code never reads as
+chart), 8 (no-passage headline, left out of the distance), 10 (route texts by cause: code 9 at any depth, GEBCO, no 250 m
+clause), 14 (the tap readout says when the band was not read), 20 (a not-water cell names its source)."""
+import colorsys
+import json
+import mimetypes
+
+import pytest
+
+from gisnav import paths
+
+pw = pytest.importorskip("playwright.sync_api")
+VIEWER = paths.REPO / "src" / "gisnav" / "viewer"
+
+PAGE = """<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module">
+import * as DI from './depthinfo.js';
+import * as PL from './plan.js';
+import * as WR from './waterrouting.js';
+window.DI = DI; window.PL = PL; window.WR = WR;
+const ORG = WR.globalCell(-78.5, 25.5, 14).map((v) => (v >> 11) << 11);
+ORG[0] += 1000; ORG[1] += 700;
+function makeDepth(fine) {
+  const val = (gx, gy) => fine(gx - ORG[0], gy - ORG[1]);
+  return new WR.Depth(async (z, x, y) => {
+    const t = new Uint8Array(2 * 65536);
+    for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
+      const k = j * 256 + i;
+      if (z === 14) { const r = val(x * 256 + i, y * 256 + j); t[k] = r[0]; t[65536 + k] = r[1]; continue; }
+      let m = -1;
+      for (let b = 0; b < 8; b++) for (let a = 0; a < 8; a++) {
+        const v = val((x * 256 + i) * 8 + a, (y * 256 + j) * 8 + b)[0]; if (v !== 255 && v > m) m = v;
+      }
+      t[k] = m < 0 ? 255 : m;
+    }
+    return t;
+  });
+}
+const ll = (x, y) => WR.cellLonLat(ORG[0] + x + 0.5, ORG[1] + y + 0.5, 14);
+const box = (x0, y0, x1, y1, f) => (x, y) => (x < x0 || x > x1 || y < y0 || y > y1 ? [0, 0] : f(x, y));
+const WORLDS = {
+  // 12 ft charted water (B) with a 3 ft satellite flat (code 7) across the whole way: red only by the estimate
+  sat_flat: [box(0, 0, 700, 400, (x, y) => [x >= 300 && x <= 320 ? 10 : 37, x >= 300 && x <= 320 ? 7 : 3]), [100, 200], [600, 200], 4],
+  // 38 ft by a loose satellite estimate (code 9) in the middle: flagged for range, not for a thin margin
+  loose_deep: [box(0, 0, 700, 400, (x, y) => [x >= 300 && x <= 340 ? 116 : 60, x >= 300 && x <= 340 ? 9 : 3]), [100, 200], [600, 200], 4],
+  // GEBCO deep water (code 10) in the middle, CATZOC B elsewhere
+  gebco: [box(0, 0, 700, 400, (x, y) => [251, x >= 300 && x <= 340 ? 10 : 3]), [100, 200], [600, 200], 4],
+};
+window.leg = async (name) => {
+  const [fine, a, b, d] = WORLDS[name];
+  const r = await WR.routeLeg(makeDepth(fine), ll(...a), ll(...b), d, { flag: false });
+  return { found: !!r.coords, shallow_km: r.shallow_km, shallow_inf_km: r.shallow_inf_km, shoalest: r.shoalest,
+           shoalest_code: r.shoalest_code, thin_km: r.thin_km, thin7_km: r.thin7_km, loose_km: r.loose_km,
+           zoc_km: r.zoc_km, gebco_km: r.gebco_km, inf_km: r.inf_km };
+};
+window.ready = true;
+</script></body></html>"""
+
+
+@pytest.fixture(scope="module")
+def page():
+    with pw.sync_playwright() as p:
+        br = p.chromium.launch()
+        pg = br.new_page()
+
+        def handler(route):
+            name = route.request.url.split("http://nav.local/", 1)[1]
+            if name == "t.html":
+                return route.fulfill(status=200, body=PAGE, content_type="text/html")
+            f = VIEWER / name
+            if f.exists():
+                return route.fulfill(status=200, body=f.read_bytes(), content_type=mimetypes.guess_type(f.name)[0])
+            route.fulfill(status=404)
+        pg.route("http://nav.local/**", handler)
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto("http://nav.local/t.html")
+        pg.wait_for_function("window.ready === true", timeout=15000)
+        yield pg, errors
+        assert errors == []
+        br.close()
+
+
+def _ev(page, js, arg=None):
+    return page[0].evaluate(js, arg)
+
+
+# ------------------------------------------------------------------------------------------------- tap readout
+
+def test_unknown_source_code_is_never_chart(page):
+    """Finding 7: a plane-1 code this viewer does not know (a newer pack) reads as inferred, low, 'update the app', and
+    the route draws its orange inferred edge there; the known codes keep their meaning."""
+    for code in (11, 12, 42, 200):
+        d = _ev(page, "(c) => window.DI.describe(37, c, null)", code)
+        assert d["inferred"] is True and d["confidence"] == "low", (code, d)
+        assert "chart" not in d["source"] and "update the app" in d["source"], d
+        assert _ev(page, "(c) => window.WR.inferredCode(c)", code) is True
+        assert _ev(page, "(c) => window.DI.describe(0, c, null)", code)["inferred"] is True
+    for code in (1, 2, 3, 4, 5, 6, 8, 10):
+        assert _ev(page, "(c) => window.WR.inferredCode(c)", code) is False, code
+    assert _ev(page, "() => window.DI.describe(37, 3, null)")["source"] == "chart, survey zone B"
+
+
+def test_not_water_cell_names_its_source(page):
+    """Finding 20: a zero cell from the satellite mask is not 'chart, high'."""
+    for code in (7, 9):
+        d = _ev(page, "(c) => window.DI.describe(0, c, null)", code)
+        assert d["inferred"] is True and "satellite" in d["source"] and d["confidence"] != "high", d
+    d = _ev(page, "() => window.DI.describe(0, 4, null)")
+    assert d["inferred"] is False and d["source"] == "chart, survey zone C"
+    assert _ev(page, "() => window.DI.describe(0, 0, null)")["source"] == "chart"
+
+
+def test_tap_readout_says_when_the_band_was_not_read(page):
+    """Finding 14 (wording): zoomed out past the finest band, the readout says the band was not read instead of
+    reading as a plain charted depth; with the band it keeps the band wording."""
+    d = _ev(page, "() => window.DI.describe(1, 5, null, { bandUnread: true, chartHere: true })")
+    assert d["source"].startswith("chart, survey zone D") and "zoom in to 12" in d["source"], d
+    assert d["inferred"] is False
+    d = _ev(page, "() => window.DI.describe(1, 5, null, { bandUnread: true, chartHere: false })")   # pre-0049 raster,
+    assert d["inferred"] is True                                                                     # no chart: satellite
+    band = {"m1": 0, "m2": 5.4, "d1": 0, "d2": 18}
+    d = _ev(page, "(b) => window.DI.describe(1, 5, b, { bandUnread: false })", band)
+    assert "chart depth band only" in d["source"] and "zoom in" not in d["source"]
+    d = _ev(page, "() => window.DI.describe(20, 7, null)")                   # finding 10: no 250 m clause
+    assert "250 m" not in d["source"] and d["inferred"] is True
+
+
+# ------------------------------------------------------------------------------------------------- inferred tint
+
+def _hue(c):
+    r, g, b = (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return colorsys.rgb_to_hls(r, g, b)[0] * 360
+
+
+def _colours(expr):
+    return [x for x in json.dumps(expr).replace('"', " ").split() if x.startswith("#")]
+
+
+def test_satellite_depth_areas_are_orange_not_the_chart_blue(page):
+    """Finding 6: the satellite depth-area fills are an orange ramp on the chart's band edges, in new packs (the
+    generated fragment) and in packs built before (the viewer's override); none is a chart depth colour."""
+    from gisnav.marine import bands
+    from gisnav.sdb import style as SS
+    js = _ev(page, "() => window.DI.INFERRED_AREA_FILL")
+    assert js == SS.area_fill("day")
+    frag = json.loads((paths.REPO / "src" / "gisnav" / "style" / "fragments" / "sdb.json").read_text(encoding="utf-8"))
+    day = {l["id"]: l for l in frag["layers"]}
+    for lid in ("sdb-area", "sdb-hd-area"):
+        assert day[lid]["paint"]["fill-color"] == js
+    d = bands.depth_config()
+    chart = {c.lower() for c in d["day"] + [d["drying"]["day"]]}
+    cols = _colours(js)
+    assert len(cols) == 6 and not chart & {c.lower() for c in cols}
+    assert all(15 <= _hue(c) <= 40 for c in cols), [(c, _hue(c)) for c in cols]     # the orange family
+    out = _ev(page, """() => ['sdb-area', 'sdb-hd-area', 'marine-depare', 'sdb-contour'].map((id) =>
+        window.DI.inferredAreaPaint({ id, type: id === 'sdb-contour' ? 'line' : 'fill', paint: { 'fill-color': '#5d8fc9' } }))""")
+    assert [o["paint"]["fill-color"] == js for o in out] == [True, True, False, False]
+
+
+# ------------------------------------------------------------------------------------------------- route texts
+
+BASE = {"dist_m": 18300, "shallow_m": 0, "shallow_inf_m": 0, "shoalest_ft": 12, "shoalest_code": 3, "zoc_m": 0,
+        "gebco_m": 0, "inf_m": 0, "thin_m": 0, "thin7_m": 0, "loose_m": 0, "hard_m": 0, "hard_max_ft": 0, "no_route": []}
+
+
+def _text(page, n=2, dft=4, **kw):
+    return _ev(page, "([t, n, d]) => window.PL.waterText(t, n, d)", [{**BASE, **kw}, n, dft])
+
+
+def test_route_notes_never_call_satellite_estimates_charted(page):
+    """Finding 5: red over satellite estimates says so; the headline's shallowest figure names its source."""
+    t = _text(page, shallow_m=800, shallow_inf_m=800, shoalest_ft=3, shoalest_code=7)
+    notes = " ".join(t["notes"])
+    assert "charted shallower" not in notes and "shallower than 4 ft (red), by the satellite estimate" in notes, notes
+    assert t["head"].endswith("shallowest 3 ft by the satellite estimate"), t["head"]
+    t = _text(page, shallow_m=800, shallow_inf_m=300, shoalest_ft=2, shoalest_code=4)
+    assert "of it by the satellite estimate" in " ".join(t["notes"]) and t["head"].endswith("shallowest 2 ft charted")
+    assert _text(page, shoalest_code=9)["head"].endswith("by the satellite estimate")
+    assert _text(page, shoalest_code=10)["head"].endswith("by the GEBCO grid")
+    assert _text(page, shoalest_code=8)["head"].endswith("by the owner's depth")
+    assert _text(page, shoalest_code=23)["head"].endswith("source unknown to this app version")
+    t = _text(page, hard_m=2000, hard_max_ft=6)
+    assert "coral or rock with 6 ft or less of water" in " ".join(t["notes"]) and "charted" not in " ".join(t["notes"])
+
+
+def test_route_texts_follow_the_router(page):
+    """Finding 10: code-9 stretches are flagged for the model's range at any depth (not 'under 1.5 ft'); GEBCO is not
+    a survey zone; the inferred note has no 250 m clause."""
+    notes = " ".join(_text(page, loose_m=900, thin_m=900)["notes"])
+    assert "outside the model's checked range" in notes and "under 1.5 ft" not in notes, notes
+    notes = " ".join(_text(page, thin7_m=900, thin_m=900)["notes"])
+    assert "under 1.5 ft below a 4 ft keel by the satellite estimate" in notes and "checked range" not in notes
+    notes = " ".join(_text(page, zoc_m=5000, gebco_m=5000)["notes"])
+    assert "GEBCO global grid" in notes and "survey zone" not in notes, notes
+    notes = " ".join(_text(page, zoc_m=7000, gebco_m=5000)["notes"])
+    assert "1.08 nm (2.00 km) over survey zone C, D or U" in notes and "GEBCO" in notes, notes
+    notes = " ".join(_text(page, inf_m=5000)["notes"])
+    assert "inferred satellite depths" in notes and "250 m" not in notes
+    # and the router gives the figures by cause
+    r = _ev(page, "() => window.leg('loose_deep')")
+    assert r["found"] and r["loose_km"] > 0.3 and r["thin7_km"] == 0 and r["thin_km"] == pytest.approx(r["loose_km"])
+    r = _ev(page, "() => window.leg('gebco')")
+    assert r["found"] and r["gebco_km"] > 0.3 and r["zoc_km"] >= r["gebco_km"] - 1e-9
+
+
+def test_router_reports_red_over_satellite_and_the_shoalest_source(page):
+    """Finding 5 at the router: the red stretch over a code-7 flat is counted as inferred and the shoalest cell's code
+    comes back with it."""
+    r = _ev(page, "() => window.leg('sat_flat')")
+    assert r["found"] and r["shallow_km"] > 0.1
+    assert r["shallow_inf_km"] == pytest.approx(r["shallow_km"], rel=0.15), r
+    assert r["shoalest"] == 10 and r["shoalest_code"] == 7
+
+
+def test_no_passage_leg_headline_and_distance(page):
+    """Finding 8: a leg with no passage gives a 'No passage on leg N' headline and is left out of the distance."""
+    legs = [{"water": True, "dist_m": 2000, "shallow_m": 0, "shoalest_ft": 12, "shoalest_code": 3},
+            {"water": True, "noRoute": True, "dist_m": 25000, "shallow_m": 0, "reason": "no passage through charted water"}]
+    t = _ev(page, "(legs) => window.PL.totals(legs)", legs)
+    assert t["dist_m"] == 2000 and t["no_route"] == [2]
+    w = _ev(page, "([t]) => window.PL.waterText({ ...t, reason: 'x' }, 3, 4)", [t])
+    assert w["head"].startswith("No passage on leg 2") and "1.08 nm" in w["head"], w
+    assert w["notes"][0].startswith("No passage on leg 2 (x)") and "left out of the distance" in w["notes"][0]
