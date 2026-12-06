@@ -440,8 +440,18 @@ export const REPAIRS = 4, REPAIRS_SHALLOW = 4, WIDEN_STEPS = [3, 9, 27];
 // 500 k). The deep search and the least-shallow search each count their own caps (router review 2026-12-05: a capped
 // deep search left the least-shallow one 500 k, and a 124.5 km leg that needs 672 k found no route), so a hopeless
 // long bank crossing costs two scaled searches more than with a flat 500 k (docs/bimini-chub-dog-leg.md).
+// First search (owner item 26, 2026-12-06; decision 0047 note 2): each mode's first coarse search (first window,
+// nothing closed) may run on to coarseCapFirst: + COARSE_EXP_KM per km beyond COARSE_KM, up to COARSE_EXP_FIRST
+// (Bimini - Morgan's Bluff, 141 km, needs 1.11 M in each mode), never under coarseCap. Wider windows and repairs keep
+// coarseCap, and a first search that ran past coarseCap and left its window without a path counts as capped. A search
+// that finishes under coarseCap runs as before. A first search that finds a coarse path past coarseCap opens the fine
+// steps (corridors, flood, repairs at coarseCap) that a capped mode skipped; on the bench that is where the extra time
+// on long legs goes (no-route legs + 0.57 M coarse expansions at most there; the fine steps are not bounded by it).
 export const FINE_EXP = 2e6, COARSE_EXP = 7e5, COARSE_EXP_LONG = 5e5, COARSE_KM = 120, COARSE_EXP_MAX = 2e6;
 export const coarseCap = (km) => Math.min(COARSE_EXP_MAX, COARSE_EXP * Math.max(1, km / COARSE_KM));
+export const COARSE_EXP_KM = 35e3, COARSE_EXP_FIRST = 1.4e6;
+export const coarseCapFirst = (km, top = COARSE_EXP_FIRST) =>
+  Math.max(coarseCap(km), Math.min(top, COARSE_EXP + COARSE_EXP_KM * Math.max(0, km - COARSE_KM)));
 const LEGACY = { cost: null, repairs: 0, widenSteps: [3, 9, 27], window: true, pull: 'plain', coarseMaxExp: 5e5 };
 
 const tilesAround = (coarse) => {                  // fine tiles of a set of coarse cells and their 8 neighbours
@@ -586,15 +596,21 @@ async function findPath(depth, fa, fb, m, opt, st) {
     return ws;
   };
   const coarse = async () => {
-    for (const w of win ? [win] : windows()) {
+    const ws = win ? [win] : windows();
+    for (const w of ws) {
       const t1 = performance.now();
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
       await depth.load(ZC, ct);
-      let cap = capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
+      const base = capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
+      // the mode's first search (first window, nothing closed) may run on to coarseMaxExpFirst (long legs, owner item 26)
+      const first = !win && !capped && !blocked.size && w === ws[0];
+      let cap = first ? Math.max(base, opt.coarseMaxExpFirst ?? base) : base;
       if (w.wide) cap = Math.min(cap, opt.coarseMaxExpWide ?? COARSE_EXP_WIDE);
       const c = await astarAsync(opt, openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC, outC);
       (st.coarse_caps ??= []).push(cap);
-      if (c.capped) { capped++; st.coarse_capped = (st.coarse_capped ?? 0) + 1; }
+      // a first search that ran past the normal cap and left its window without a path counts as capped (no wider
+      // window): with the normal cap it would have stopped there
+      if (c.capped || (!c.path && c.leak && first && c.exp > base)) { capped++; st.coarse_capped = (st.coarse_capped ?? 0) + 1; c.capped = true; }
       st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
       if (c.path) { win = w; return c.path; }
       // the coarse level is the deepest of each block, so every fine route has a coarse one: a coarse search that
@@ -787,7 +803,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   const t0 = performance.now(), st = {};
   if (opt.coarseMaxExp === undefined) {
     const km = lineKm([a, b]);
-    opt = { ...opt, coarseMaxExp: coarseCap(km), coarseMaxExpAfter: km > COARSE_KM ? COARSE_EXP_LONG : undefined };
+    opt = { ...opt, coarseMaxExp: coarseCap(km), coarseMaxExpFirst: coarseCapFirst(km), coarseMaxExpAfter: km > COARSE_KM ? COARSE_EXP_LONG : undefined };
   }
   const vC = (x, y) => depth.v(ZC, x, y), vF = (x, y) => depth.v(ZF, x, y);
   const deepC = (x, y) => { const v = vC(x, y); return v !== NODATA && v >= nd; };

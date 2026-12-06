@@ -247,3 +247,19 @@ def test_coarse_cap_scales_with_leg_length(page):
     assert r[0] == r[1] == 7e5
     assert r[2] == pytest.approx(7e5 * 134.4 / 120)
     assert r[3] == 1.4e6 and r[4] == 2e6 and r[5] == 5e5
+
+
+def test_first_coarse_search_cap_for_long_legs(page):
+    """Owner item 26 (2026-12-06): a mode's first coarse search gets coarseCapFirst: 700 k up to COARSE_KM, then
+    + 35 k per km up to 1.4 M (reached at 140 km; Bimini - Morgan's Bluff, 141 km, needs about 1.11 M in each mode),
+    never under coarseCap, at most 2 M."""
+    pg, errors = page
+    r = pg.evaluate("""async () => { const m = await import('./waterrouting.js');
+      return [10, 120, 124.5, 134.4, 141, 200, 300, 1000].map((k) => [m.coarseCapFirst(k), m.coarseCap(k)]); }""")
+    assert errors == []
+    f = [a for a, _ in r]
+    assert f[0] == f[1] == 7e5
+    assert f[2] == pytest.approx(7e5 + 35e3 * 4.5) and f[3] == pytest.approx(7e5 + 35e3 * 14.4)
+    assert f[4] == f[5] == 1.4e6
+    assert f[6] == pytest.approx(7e5 * 300 / 120) and f[7] == 2e6
+    assert all(a >= b for a, b in r)

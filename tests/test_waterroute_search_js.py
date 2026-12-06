@@ -104,7 +104,7 @@ window.leg = async (name, opt) => {
   return { found: !!r.coords, reason: r.reason ?? null, limit: r.limit ?? null, fallback: !!r.stats.fallback, km: r.coords ? WR.lineKm(r.coords) : 0,
            straight_km: WR.lineKm([a, b]), shallow_km: r.shallow_km, bad, red_cells: red, stats: st,
            first: r.coords ? rel(r.coords[0]) : null, last: r.coords ? rel(r.coords[r.coords.length - 1]) : null,
-           cap: WR.coarseCap(WR.lineKm([a, b])), cap_long: WR.COARSE_EXP_LONG };
+           cap: WR.coarseCap(WR.lineKm([a, b])), cap_first: WR.coarseCapFirst(WR.lineKm([a, b])), cap_long: WR.COARSE_EXP_LONG };
 };
 // Random small worlds (900 x 600 cells: blobs of land, 2 ft and deep water, one-cell walls with and without a gap,
 // speckled shoals) against a flood fill of the whole world with the search's moves. Counts what the router got wrong.
@@ -207,10 +207,12 @@ def test_least_shallow_search_keeps_the_scaled_cap_after_a_capped_deep_search(pa
     assert r["found"] and r["fallback"]
     assert 130 < r["km"] < 133 and 0 < r["shallow_km"] < 0.3
     # the deep search hits its cap in the first window and stops there (a capped search is not repeated in a wider
-    # window, item 4); the least-shallow search starts at the scaled cap again and finds the route
-    assert r["stats"]["coarse_caps"] == [r["cap"], r["cap"]] and r["stats"]["coarse_capped"] == 1
+    # window, item 4); the least-shallow search starts at the scaled cap again and finds the route. Each mode's first
+    # search may run on to the first-search cap (owner item 26: 858 k at 124.5 km)
+    assert r["cap_first"] > r["cap"]
+    assert r["stats"]["coarse_caps"] == [r["cap_first"], r["cap_first"]] and r["stats"]["coarse_capped"] == 1
     r = _leg(page, "cap_ring", {"capSkip": False})
-    assert r["found"] and r["stats"]["coarse_caps"] == [r["cap"], r["cap_long"], r["cap"]]
+    assert r["found"] and r["stats"]["coarse_caps"] == [r["cap_first"], r["cap_long"], r["cap_first"]]
 
 
 def test_each_mode_starts_at_the_scaled_cap(page):
@@ -220,10 +222,33 @@ def test_each_mode_starts_at_the_scaled_cap(page):
     r = _leg(page, "cap_basin", {"capSkip": False})
     assert 127 < r["straight_km"] < 129
     assert not r["found"]
-    assert r["stats"]["coarse_caps"] == [r["cap"], r["cap_long"], r["cap"], r["cap_long"]]
+    assert r["stats"]["coarse_caps"] == [r["cap_first"], r["cap_long"], r["cap_first"], r["cap_long"]]
     assert r["stats"]["coarse_capped"] == 4
     r = _leg(page, "cap_basin")
-    assert not r["found"] and r["stats"]["coarse_caps"] == [r["cap"], r["cap"]]
+    assert not r["found"] and r["stats"]["coarse_caps"] == [r["cap_first"], r["cap_first"]]
+
+
+def test_first_search_runs_on_to_the_first_search_cap(page):
+    """Owner item 26 (2026-12-06): each mode's first coarse search (first window, nothing closed) may run on to
+    coarseMaxExpFirst; the other coarse searches keep coarseMaxExp. cap_ring's least-shallow coarse search needs
+    672 k: with 500 k it gives up, with 500 k and 800 k for the first search it finds the route."""
+    r = _leg(page, "cap_ring", {"coarseMaxExp": 5e5})
+    assert not r["found"] and r["reason"] == "search limit reached"
+    r = _leg(page, "cap_ring", {"coarseMaxExp": 5e5, "coarseMaxExpFirst": 8e5})
+    assert r["found"] and r["fallback"] and 130 < r["km"] < 133
+    assert r["stats"]["coarse_caps"] == [8e5, 8e5] and r["stats"]["coarse_capped"] == 1
+
+
+def test_first_search_past_the_normal_cap_that_leaves_its_window_counts_as_capped(page):
+    """A first search that ran past coarseMaxExp and left its window without a path stops the mode as a capped one
+    does (no wider window), so a long leg with no route costs at most the first-search cap per mode. spit_17's route
+    lies outside the first two windows: with a 2 k cap and 1 M for the first search, one search per mode, as with 2 k
+    alone."""
+    r = _leg(page, "spit_17", {"coarseMaxExp": 2e3, "coarseMaxExpFirst": 1e6})
+    assert not r["found"] and r["reason"] == "search limit reached"
+    assert r["stats"]["coarse_caps"] == [1e6, 1e6] and r["stats"]["coarse_capped"] == 2
+    assert 4e3 < r["stats"]["coarse_exp"] < 1e5
+    assert _leg(page, "spit_17", {"coarseMaxExp": 2e3})["stats"]["coarse_caps"] == [2e3, 2e3]
 
 
 # 2. "No passage" only with a proof; otherwise "search limit reached" (Opus 5, Fable 6)

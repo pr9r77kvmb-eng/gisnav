@@ -473,12 +473,15 @@ items:
   default: 'Default: a router task (viewer only, no pack rebuild) raises the long-leg coarse cap so a 141 km leg gets
     at least 1.4 M, benched against decision 0039''s timing limits (hopeless long legs get slower); the strict xfail
     in tests/test_waterroute_owner_route_cases.py turns into a pass.'
-  status: null
-  state: open
+  status: 'Closed 2026-12-06 (owner: "Fix first, then push"): router change, no pack rebuild. Each search mode''s first
+    coarse search may run on to coarseCapFirst (1.4 M from 140 km; decision 0047 note 2); Bimini -> Morgan''s
+    Bluff found on 0.1.23, 148.68 km, 0.12 km red, on your line; both ways pass. Bench routes found before are unchanged; long
+    legs with no route spent up to 0.57 M more coarse expansions (up to about 0.9 s on the box).'
+  state: closed
   blocks: []
   reversible: 'yes'
   options: [raise the long-leg coarse cap (router task), keep the cap and split long legs by hand]
-  latest_attempt: null
+  latest_attempt: '2026-12-06 pg-run #237: first-search cap'
   recommendation: raise the long-leg coarse cap (router task)
   confidence: medium
   evidence: [tests/test_waterroute_owner_route_cases.py, docs/bimini-chub-dog-leg.md, docs/status/long_jobs.yaml]

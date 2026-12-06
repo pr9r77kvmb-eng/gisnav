@@ -187,3 +187,48 @@ either.
 - 2026-12-06 (router review, fix batch B): COARSE_EXP_LONG now follows a cap in the same search mode only. The deep
   search and the least-shallow search each start at the scaled cap. Record and bench:
   docs/bimini-chub-dog-leg.md "Cap state per search mode"; test: tests/test_waterroute_search_js.py.
+
+## Note 2 (2026-12-06, owner item 26, "Fix first, then push"; PROPOSED; the text above is unchanged)
+- Problem: Bimini -> Morgan's Bluff (141.0 km straight-line, owner line own-bimini-morgans-bluff, pack 0.1.23) said
+  "search limit reached": both coarse searches hit coarseCap (822 k). They need 1.107 M (deep) and 1.113 M
+  (least-shallow) in their first window.
+- Rule: each search mode's first coarse search (first window, nothing closed by a repair) may run on to
+  `coarseCapFirst(km)` = 700 k + 35 k per km beyond 120 km, up to 1.4 M (reached at 140 km), never under coarseCap,
+  at most 2 M. Wider windows and repair searches keep coarseCap. A first search that ran past coarseCap and left
+  its window without a path counts as capped: no wider window, as with coarseCap alone. A search that finishes under
+  coarseCap runs exactly as before (A* stops only on `exp > maxExp`), so legs up to 120 km (and from 240 km, where the
+  two caps meet) are unchanged.
+- Limits (independent review 2026-12-06):
+  - Per leg, a route can change where a mode's first search used to hit coarseCap: a deep search that now finishes
+    gives a deep route where the least-shallow fallback drew red. None of the bench legs or route cases changed.
+  - The extra coarse work is bounded (first-search cap less coarseCap, up to 583 k per mode at 140 km), but a first
+    search that finds a coarse path past coarseCap opens the fine steps a capped mode skipped (corridors up to 2 M
+    each, the flood fill, repairs). No-route bench legs did not reach them; a long no-route leg whose optimistic coarse
+    path exists would.
+  - Repair coarse searches keep coarseCap, so on a rescued leg they hit it (Morgan's Bluff, deep mode: 821 k spent,
+    no repair) and the mode goes on to widen.
+- Rejected: the same scaling for every coarse search (35 k/km to 2 M). Each corridor repair re-ran a 1.1 M search, and
+  wider windows ran to 2 M. Legs with no route went to 4.0-8.6 M expansions (Gun Cay - Great Harbour Cay 3.35 -> 8.62 M,
+  9-13 s on the box). Keeping only the repairs on the old cap still left two legs at 4.8-5.1 M and the p95 over
+  0039 criterion 5.
+  A leg-level retry with a larger budget repeats the first pass's work. The extension is the same retry without the
+  repeat.
+- Bench (Chromium, routebench, defaults, cold cache per leg; the box loaded by niced batch jobs, load 10-15, so
+  absolute times run about 1.5-2 x a quiet box): the 15 Bahamas place legs (bench places of 0039) and Morgan's Bluff
+  both ways, at 4, 6 and 12 ft, HEAD (60b2c68) and the change alternating in one session.
+  - Expansions (exact): every found route identical (km, red, expansions). Changed only: legs over 120 km with no
+    route: Bimini entrance / Gun Cay - Nassau 2.37-2.44 -> 2.80 M (4, 6 ft), Mackie Shoal - Nassau 1.71 -> 2.28 / 2.19 M
+    (4 / 6 ft), and at 12 ft +0.18-0.36 M. Gun Cay - Great Harbour Cay unchanged (3.30-5.14 M).
+  - Time, median of 3 paired runs: no-route legs +0.0-0.9 s (largest Mackie Shoal - Nassau 4 ft, 1.03 -> 1.90 s).
+    Over 2 s: +1 leg at 4 ft (Gun Cay - Nassau 1.67 -> 2.08 s) and at 6 ft (Bimini entrance - Nassau 1.92 -> 2.12 s),
+    none at 12 ft. Over 3 s: unchanged, so the place set's p95 is unchanged. 0039 criterion 5 (p95 <= max(3 s, base);
+    over 2 s <= base + 2) holds.
+  - Bimini -> Morgan's Bluff: 4 ft found, 148.68 km, 0.12 km red, 3.5-5.0 s (before: "search limit reached" after
+    0.85-1.5 s); 6 ft 150.99 km, 0.67 km red; 12 ft 214.68 km, 11.79 km red (before: not found). Like Morgan's Bluff ->
+    Bimini (unchanged: 148.84 km, 6.6-8.5 s on the loaded box, 4.7 s at load 2.5), it is over 3 s.
+- What would change it: a long leg that needs more than 1.4 M in its first window, or a wider window after a first
+  search that passed coarseCap; a route lost to the "counts as capped" rule; legs over 3 s on the iPhone, or a long
+  no-route leg that spends seconds in the fine steps (then the extension needs its own fine budget).
+- Tests: tests/test_waterrouting_js.py test_first_coarse_search_cap_for_long_legs; tests/test_waterroute_search_js.py
+  test_first_search_runs_on_to_the_first_search_cap, ..._counts_as_capped; the Morgan's Bluff case in
+  tests/test_waterroute_owner_route_cases.py (no longer xfail).

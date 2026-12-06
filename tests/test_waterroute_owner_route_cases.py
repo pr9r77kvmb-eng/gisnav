@@ -157,8 +157,9 @@ def test_owner_bimini_chub_cay_follows_the_red_line():
 # On the 0.1.23 pack (routing0123, pg-run #190), 2026-12-06: Morgan's Bluff -> Bimini 148.84 km, 0.16 km red, max
 # offset 323 / 342 m, ratio 1.003: passes. Bimini -> Morgan's Bluff still "search limit reached": the two coarse searches
 # hit their scaled cap (coarseCap(141.0 km) = 822 k each, 1.64 M expansions in all); with coarseMaxExp 1.4 M it finds
-# 148.68 km, 0.12 km red, every criterion met (1.0 M: still capped). A router setting, not the pack: strict xfail
-# until the long-leg cap changes (owner item 26).
+# 148.68 km, 0.12 km red, every criterion met (1.0 M: still capped). A router setting, not the pack (owner item 26).
+# Since 2026-12-06 each mode's first coarse search may run on to coarseCapFirst (1.4 M at 141 km; the deep and
+# least-shallow searches need 1.107 M and 1.113 M): found, 148.68 km, 0.12 km red, both ways pass.
 MB_GPX = paths.REPO / "tests" / "fixtures" / "owner-route-morgans-bluff-bimini-20261206.gpx"
 MB_ID = "own-bimini-morgans-bluff"
 MB_PACK = (0, 1, 23)
@@ -186,10 +187,6 @@ def test_morgans_bluff_owner_line_matches_the_gpx():
         assert check(line, line) == []                              # the criteria pass on the line itself
 
 
-MB_CAP_XFAIL = pytest.mark.xfail(strict=True, reason="long-leg coarse search cap: coarseCap(141 km) = 822 k is hit "
-                                 "in both modes (search limit reached); a 1.4 M cap finds the owner's line (owner item 26)")
-
-
 def _pack_version():
     v = json.loads((paths.PACKS / "bahamas" / "manifest.json").read_text(encoding="utf-8"))["pack_version"]
     return tuple(int(x) for x in v.split("."))
@@ -197,8 +194,7 @@ def _pack_version():
 
 @pytest.mark.pack
 @built
-@pytest.mark.parametrize("way", [pytest.param("bimini-to-morgans-bluff", marks=MB_CAP_XFAIL),
-                                 "morgans-bluff-to-bimini"])
+@pytest.mark.parametrize("way", ["bimini-to-morgans-bluff", "morgans-bluff-to-bimini"])
 def test_owner_bimini_morgans_bluff_follows_the_owner_line(way):
     """Bimini - Morgan's Bluff at 4 ft on the pack, both ways (the owner asked Bimini to Morgan's Bluff and drew it the
     other way), between the line's own ends: found, within MAX_OFFSET_M of the owner's line and back, LEN_RATIO of its
