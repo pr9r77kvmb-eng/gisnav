@@ -1466,13 +1466,19 @@ def test_position_marker_shows_an_old_or_lost_fix(packs, browser):
         assert "NaN" not in page.locator("#posinfo").text_content()
         page.evaluate(fix, 112)
         assert "COG 112°T" in page.locator("#posinfo").text_content()
-        # 11 s later, no fix
-        assert page.evaluate("window.gisnav.drawFixAge(Date.now() + 11000)") is True
-        assert page.evaluate(stale) and page.is_visible("#fixage")
-        assert page.locator("#fixage").inner_text() == "Last fix 0:11 ago"
-        assert "Last fix 0:11 ago" in page.locator("#posinfo").text_content()
-        dot = page.evaluate("getComputedStyle(document.querySelector('.own .dot')).backgroundColor")
-        assert dot == "rgb(255, 255, 255)", dot                                 # hollow, not the live blue
+        # 11 s later, no fix. Drawn and read in one evaluate: the app's 1 s ticker redraws with the real clock (fresh
+        # fix, not stale), so on a loaded machine it can fire between separate Playwright calls.
+        got = page.evaluate("""() => {
+            const ret = window.gisnav.drawFixAge(Date.now() + 11000), fa = document.querySelector('#fixage');
+            return { ret, stale: document.querySelector('.own').classList.contains('stale'),
+                     shown: fa.checkVisibility(), text: fa.innerText,
+                     pos: document.querySelector('#posinfo').textContent,
+                     dot: getComputedStyle(document.querySelector('.own .dot')).backgroundColor };
+        }""")
+        assert got["ret"] is True and got["stale"] and got["shown"], got
+        assert got["text"] == "Last fix 0:11 ago", got
+        assert "Last fix 0:11 ago" in got["pos"], got
+        assert got["dot"] == "rgb(255, 255, 255)", got                         # hollow, not the live blue
         page.evaluate(fix, 112)
         assert not page.evaluate(stale) and page.is_hidden("#fixage")
         # an error: at once

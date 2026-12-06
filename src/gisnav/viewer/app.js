@@ -869,7 +869,11 @@ async function renderQuota(request) {
   return q;
 }
 
+// Calls can overlap (a finished download re-renders while the user opens the screen): only the latest one fills the
+// list, cleared after its last await, so the buttons are never listed twice.
+let storageRender = 0;
 async function renderStorage() {
+  const gen = ++storageRender;
   const shell = (await caches.keys().catch(() => [])).filter((k) => k.startsWith('gisnav-shell-')).join(', ');
   $('st-version').textContent = `Viewer: ${shell || 'not stored offline yet'}. Packs and tracks are stored only on this device.`;
   $('st-tabnote').hidden = !IOS_TAB;
@@ -877,9 +881,10 @@ async function renderStorage() {
   renderAppUpdateMsg();
   await renderQuota(false);
   const ul = $('st-packs');
-  ul.innerHTML = '';
   let packs = [];
   try { packs = store.opfsSupported() ? await store.listPacks() : []; } catch (e) { log('Storage: ' + e.message); }
+  if (gen !== storageRender) return;
+  ul.innerHTML = '';
   if (!store.opfsSupported()) ul.innerHTML = '<li>This browser cannot store packs (no Origin Private File System).</li>';
   else if (!packs.length) ul.innerHTML = '<li class="small">None yet.</li>';
   for (const p of packs) {
