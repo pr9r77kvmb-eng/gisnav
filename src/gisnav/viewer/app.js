@@ -570,20 +570,30 @@ window.gisnav.pos = pos;
 // Fix age (critique 2026-12-05 finding 2): a fix older than FIX_STALE_MS, or any fix after a GPS error or a return to
 // the foreground (iOS stops web-app positions while the phone is locked), draws the dot hollow grey and shows
 // "Last fix m:ss ago" on the map, until the next fix arrives.
-const FIX_STALE_MS = 10000;
+// The age counts from the fix's own time (p.timestamp), not from its arrival (review #147 finding 2): on resume a phone
+// can hand over its last known position, which must not draw live. Clock skew: p.timestamp and Date.now() come from
+// the same device clock in a browser, but a GPS-time stamp can run ahead; a stamp more than FIX_SKEW_MS in the future is
+// not trusted and the arrival time is used, a stamp up to that far ahead counts as now. An old stamp is always trusted:
+// an error in that direction only draws the dot stale, the safe side.
+const FIX_STALE_MS = 10000, FIX_SKEW_MS = 5000;
+function fixTime(stamp, now) {
+  if (!Number.isFinite(stamp) || stamp > now + FIX_SKEW_MS) return now;
+  return Math.min(stamp, now);
+}
 const fixAge = document.createElement('div');
 fixAge.id = 'fixage';
 fixAge.hidden = true;
 fixAge.setAttribute('aria-live', 'polite');
 document.body.appendChild(fixAge);
-own.rx = 0; own.lost = false;            // rx: when the shown fix arrived (ms); lost: error or foreground since then
+own.rx = 0; own.lost = false;            // rx: when the shown fix was taken (ms, fixTime); lost: error or foreground since then
 const fixAgeText = (ms) => {
   const t = Math.max(0, Math.floor(ms / 1000));
   return `Last fix ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} ago`;
 };
-function posText(f) {
+function posText(f, stale) {
   const bits = [`${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}`];
   if (f.acc) bits.push(`±${Math.round(f.acc)} m`);
+  if (stale) return bits.join(' · ');             // an old fix's speed and course are not live (review #147 finding 2)
   if (f.sog != null && Number.isFinite(f.sog)) bits.push(velocity.speedText(f.sog, plan.hasWater()));
   if (Number.isFinite(f.cog)) bits.push(`COG ${String(Math.round(f.cog) % 360).padStart(3, '0')}°T`);   // finding 19
   return bits.join(' · ');
@@ -596,11 +606,12 @@ function drawFixAge(now = Date.now()) {
   fixAge.hidden = !stale;
   const age = stale ? (own.lost ? 'GPS lost · ' : '') + fixAgeText(now - own.rx) : '';
   fixAge.textContent = age;
-  $('posinfo').textContent = f ? posText(f) + (stale ? ' · ' + age : '') : '';
+  $('posinfo').textContent = f ? posText(f, stale) + (stale ? ' · ' + age : '') : '';
   return stale;
 }
 setInterval(() => { if (own.fix) drawFixAge(); }, 1000);
 window.gisnav.drawFixAge = drawFixAge;
+window.gisnav.fixTime = fixTime;
 // speed and course over ground (velocity.js); drawn by drawVelocity as plain text at the top right, on the Menu
 // button's row; the GPS button turns it on and off (owner, 2026-12-04: no separate switch)
 const vel = { t: velocity.tracker(), el: document.createElement('div') };
@@ -628,7 +639,9 @@ function showFix(f) {
     own.lost = false; drawFixAge();
     return;
   }
-  own.rx = Date.now(); own.lost = false;
+  const now = Date.now();
+  own.rx = fixTime(f.t, now);
+  if (now - own.rx <= FIX_STALE_MS) own.lost = false;   // an already old fix does not clear 'GPS lost'
   own.el.classList.toggle('has-heading', Number.isFinite(f.cog));
   own.el.querySelector('.arrow').style.transform = `rotate(${f.cog || 0}deg)`;
   own.marker.setLngLat([f.lon, f.lat]);
@@ -647,7 +660,7 @@ export function startGps() {
   pref('gps', 'on');
   pos.watch = navigator.geolocation.watchPosition((p) => {
     const c = p.coords;
-    const f = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, t: p.timestamp || Date.now(),
+    const f = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, t: Number(p.timestamp) || Date.now(),
       sog: c.speed != null && !Number.isNaN(c.speed) ? c.speed * 1.943844 : null,
       spd: c.speed != null && !Number.isNaN(c.speed) ? c.speed : null, cog: c.heading ?? null };
     showFix(f);

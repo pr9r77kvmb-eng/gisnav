@@ -1493,6 +1493,28 @@ def test_position_marker_shows_an_old_or_lost_fix(packs, browser):
         assert page.evaluate(stale) and page.is_visible("#fixage")
         page.evaluate(fix, 112)
         assert not page.evaluate(stale) and page.is_hidden("#fixage")
+        # review #147 finding 2: a fix stamped 5 min ago (a phone's last known position on resume) draws stale with
+        # the 'Last fix' label, its speed and course are not shown as live, and it does not clear 'GPS lost'
+        old = ("(a) => window.__geo.ok({ coords: { latitude: 25.53, longitude: -80.27, accuracy: 6, speed: 3, "
+               "heading: 90 }, timestamp: Date.now() - a })")
+        page.evaluate(old, 300000)
+        got = page.evaluate("() => ({ stale: " + stale + ", fa: document.querySelector('#fixage').innerText, "
+                            "pos: document.querySelector('#posinfo').textContent })")
+        assert got["stale"] and got["fa"].startswith("Last fix 5:0"), got
+        assert "mph" not in got["pos"] and " kn" not in got["pos"] and "COG" not in got["pos"], got
+        assert "Last fix 5:0" in got["pos"], got
+        page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+        page.evaluate(old, 300000)
+        assert page.evaluate(stale) and page.locator("#fixage").inner_text().startswith("GPS lost · Last fix 5:0")
+        page.evaluate(fix, 112)                                                # a fresh fix clears it
+        assert not page.evaluate(stale) and page.is_hidden("#fixage")
+        # clock skew: a stamp a minute ahead is not trusted (arrival time used), a stamp 3 s ahead counts as now
+        assert page.evaluate("window.gisnav.fixTime(1e6 + 60000, 1e6)") == 1e6
+        assert page.evaluate("window.gisnav.fixTime(1e6 + 3000, 1e6)") == 1e6
+        assert page.evaluate("window.gisnav.fixTime(1e6 - 300000, 1e6)") == 1e6 - 300000
+        assert page.evaluate("window.gisnav.fixTime(undefined, 1e6)") == 1e6
+        page.evaluate(old, -60000)
+        assert not page.evaluate(stale) and "COG 090°T" in page.locator("#posinfo").text_content()
         if not page.is_visible("#panel"):
             page.click("#panel-toggle")
         page.click("#gps")                                                     # GPS off: no marker, no age
