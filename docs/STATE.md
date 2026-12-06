@@ -1,6 +1,6 @@
 # State (overwritten, never appended; history is in git)
 
-Updated 2026-12-04. Reader: the owner and the next session.
+Updated 2026-12-05. Reader: the owner and the next session.
 
 ## Where things stand
 - Router work from the 2026-12-04 handoff is done (decision 0051 PROPOSED, owner answers recorded, items 1-6):
@@ -15,6 +15,10 @@ Updated 2026-12-04. Reader: the owner and the next session.
 - Route case Cat Cay - Bimini: bounded by the owner's own line (49.2 km) since 7943537 (owner).
 - Bimini - Chub Cay dog leg fixed (docs/bimini-chub-dog-leg.md): rt-bimini-chub-bank rebuilt on the owner's red line;
   route case tests/test_waterroute_owner_route_cases.py. Bahamas 0.1.22 released on data-2026.12 (owner, 2026-12-05: "Push").
+- GEBCO gap (0051 amendment 2026-12-05, owner: "Open along owner lines"): deepwater.bridge opens the 500 m gap along
+  the owner's channel lines and passages only. Code and tests are in; the rasters are not rebuilt (long job
+  routing0123:bahamas, held for the 128 GB RAM). On today's raster only the two Haulover passages bridge; the cut
+  lines stop 2-4 km short of deep water (owner item 18).
 - Releases: see the release commits after this file's date; South Florida 0.1.26 (passages), Bahamas 0.1.21 (0051
   rebuild, jobs sdbgrid0122 .. bundle0122) and 0.1.22 (Bimini - Chub Cay line) on data-2026.12. Jobs pack0121, bundle0121 and channels0121 are held and
   superseded by 0122: do not release them.
@@ -43,6 +47,7 @@ Source `docs/status/owner_queue.yaml`; the block is rendered by the shared runne
 2. 2026-12-01 Releases: a new pack or pack version needs bundle, release-index with a new tag, the owner's upload, a packs.json commit and a push (docs/release-packs.md). Every release step after the commit is the owner's. Default: nothing is uploaded or pushed; new bundles wait in packs/_dist. Recommended: release when a pack changes, as data-YYYY.MM
 13. 2026-12-05 Dense brush drawn in Canada (review pg-run #79, finding 3; /data/runner/reports/gisnav-salish-build-review-fable.md). Decision 0040 D6 and config/vegetation.yaml say no dense brush outside CONUS, but the LANDFIRE EVC window returns real classes over Canada (0.17 % of cells north of 49 N in the brush range 240-299), and vegetation/build.py:256 has no TCC no-data test, so shrubland polygons are drawn in Canada. Default: keep D6 as written: add `& (cc != 255)` to the shrub rule (no brush where TCC has no data, i.e. outside CONUS), with a test; applied before the salish vegetation layer is accepted. Recommended: keep D6 (mask brush outside CONUS); the amendment would change a 0040 statement and the source line
 15. 2026-12-05 NAIP catalogue query has no retry (review pg-run #79, finding 5): imagery/stac.py _post makes one attempt (120 s timeout); latest_items crawls every NAIP year (about 30 requests) and runs twice per plan (footprints and items, separate caches). One HTTP error fails salish-imagery-store before the first block and nothing is cached. (The 2026-12-05 --plan-only run cached the footprints, so the store run crawls once more for the item list.) Default: three tries with a pause in _post, and the footprint cache built from the item cache so the crawl runs once; with a mocked test. Recommended: retry and single crawl
+18. 2026-12-05 GEBCO bridge (0051 amendment 2026-12-05, "Open along owner lines"): only the two Haulover passages reach GEBCO deep water. None of the 44 owner-channel lines does: 14 cut lines (Adderley, Conch, Highborne, Nassau east and 10 more) end in routed water 2.0 to 4.2 km short of it, and a straight extension would cross 0.8 to 2.4 km of no data; Nassau west entrance ends 338 m short. So the Tongue of the Ocean, Exuma Sound and the Providence Channels stay cut off from Nassau, the Exumas, Eleuthera and Abaco. Extend the cut lines to deep water? Default: nothing is extended; only the lines as the owner drew them bridge (Bimini and West End). Recommended: the owner extends the cuts on the review page (the bank edge is unsurveyed, a straight extension is a guess); straight extensions shown for approval are the quicker second choice
 4. 2026-12-01 iPhone test: the new UI (Menu, Find, Route), the rebuilt packs, a Get packs online download (after the hosting steps), and the Phase 3 packs with imagery on Lake Powell and Emerald Bay. Default: untested on the phone; desktop tests only. Recommended: owner tests on the phone and reports issues here
 7. 2026-12-01 State agency access points: none found for UT, AZ, CA or NV (0028 Consequences). Default: left open; revisit when a state publishes a free layer. Recommended: leave open
 14. 2026-12-05 Repair drop, #58 class (review pg-run #79, finding 4): vegetation/__init__.py tile_input (one explode, keep Polygon) and vegetation/build.py minus_water (one get_parts) still drop a repaired polygon whose repair is a collection holding a MultiPolygon; same pattern in build.py _contour_tiled. Not triggered by today's salish data (19,912 water polygons repair to Polygons/MultiPolygons only); shown on synthetic input. Default: a shared "polygon parts of anything" helper (get_parts until no collection is left, keep polygons) used in all three places and in clip_box, with the two synthetic cases as tests; no pack rebuild. Recommended: shared helper and tests (code-only, silent loss otherwise)

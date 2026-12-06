@@ -77,3 +77,44 @@ and with Imagery on that is marine-overscale (1100), which the viewer keeps unde
 - A Bahamas rebuild is needed: sdb routing, depthconf, bottom, channels, pack, bundle.
 - tests/test_depthconf.py, test_inferred.py and test_waterrouting_js.py cover rules 2 and 3 and the flag.
 - The route cases are re-run on the rebuilt rasters.
+
+## Amendment (owner, 2026-12-05, box conductor session): the GEBCO gap opens along the owner's lines
+The text above is unchanged.
+- Asked: item 5 filled GEBCO deep water so that routes could cross between banks, but its second condition keeps
+  every deep cell more than 500 m from any cell with a value, so no route can reach the deep water from a bank
+  (router verification 2026-12-05, finding 3: on the shipped raster the Great Bahama Bank and the Tongue of the Ocean
+  are separate components). Options put: open the gap along the owner's lines; open it where GEBCO deepens steadily
+  from a routed cell of 5 m or more; or keep it and say that a crossing needs a tap on each side.
+- The owner answered: "Open along owner lines".
+- Rule (gisnav.deepwater.bridge, run after the item 5 fill):
+  - Lines: the owner-channel lines of curated/bahamas-channels-owner.geojson (0048; caution lines and waypoints are
+    not routed) and the passages of curated/passages.geojson, each with the corridor the owner lift already uses
+    (15 m either side, cell centres).
+  - A run of no-data cells along a line is bridged when routed water lies at one end and GEBCO deep water at the
+    other. Runs between two banks, between two deep basins, ending at land or at the end of the line stay closed.
+  - The cells that open are the no-data cells of that stretch's corridor that no published figure touches: depth area,
+    dredged area, charted land or unsurveyed area, depth contour, a sounding or a hazard in the cell or its 8
+    neighbours, the pack's OSM land mask, and the owner's own shoal, drying, coral and caution warnings. A cell with
+    a value never changes (published depths win; the 3 x 3 hazard rule holds).
+  - Value: the shoaler of the two ends, and never deeper than the line's own depth where it states one. Plane-1 code
+    8 (owner), as for every cell that holds a depth on the owner's word. The map does not change.
+  - All or nothing: where a hazard, land or a warning cuts the corridor's full width, the run opens no cell and the
+    build report lists it (bridge_blocked).
+  - Away from the owner's lines the 500 m gap stays closed.
+- Measured 2026-12-05 on the box's depth-filled.pmtiles (0.1.22 chain; bridge only, nothing written, 7 s, 0.3 GB):
+  46 lines, 6 runs bridged, 1,567 cells in 7 tiles, none blocked. All 6 are on the two passages: Haulover Inlet -
+  Bimini (503, 520 and 525 m) and Haulover Inlet - West End (762, 792 and 777 m). So the Florida Straits join the
+  Bimini bank and the bank at West End.
+- Not yet met: none of the 44 owner-channel lines reaches GEBCO deep water.
+  - 14 cut lines end in routed water 2.0 to 4.2 km short of it (Adderley 2.4 km, Conch 2.2 km, Highborne 2.6 km,
+    Nassau east entrance 2.5 km); a straight extension would cross 0.8 to 2.4 km of no data.
+  - Nassau harbour west entrance ends inside the gap, 338 m short.
+  - Tongue of the Ocean, Exuma Sound and the Providence Channels therefore stay cut off from the Great Bahama Bank,
+    Nassau, the Exumas, Eleuthera and Abaco until those lines reach deep water. Extending a line past where the owner
+    drew it is the owner's call (owner queue item 18).
+- Tap text: a bridged cell reads as the owner's (code 8) with the bank end's depth. The owner vouched for the line,
+  not for that depth.
+- Needs the Bahamas routing rebuild (depthconf, bottom, channels routing; then pack and bundle): long job
+  routing0123:bahamas, held.
+- Tests: tests/test_deepwater_bridge.py (synthetic bank, gap and basin: the JS router crosses only with the line and
+  inside its corridor; hazards and land stay closed; no other cell changes).

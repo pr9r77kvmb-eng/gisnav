@@ -322,3 +322,28 @@ items:
   confidence: high
   evidence: [/data/runner/reports/gisnav-app-critique-fable.md]
   card: null
+- id: 18
+  date: '2026-12-05'
+  text: 'GEBCO bridge (0051 amendment 2026-12-05, "Open along owner lines"): only the two Haulover passages reach
+    GEBCO deep water. None of the 44 owner-channel lines does: 14 cut lines (Adderley, Conch, Highborne, Nassau
+    east and 10 more) end in routed water 2.0 to 4.2 km short of it, and a straight extension would cross 0.8 to
+    2.4 km of no data; Nassau west entrance ends 338 m short. So the Tongue of the Ocean, Exuma Sound and the Providence
+    Channels stay cut off from Nassau, the Exumas, Eleuthera and Abaco. Extend the cut lines to deep water?'
+  default: 'Default: nothing is extended; only the lines as the owner drew them bridge (Bimini and West End).'
+  status: null
+  state: open
+  blocks:
+  - routes between the banks and Tongue of the Ocean, Exuma Sound and the Providence Channels
+  reversible: 'yes'
+  options:
+  - the owner extends the cut lines seaward on the review page
+  - extend the 15 cut lines straight seaward to GEBCO deep water and show the owner each extension before the rebuild
+  - leave them
+  latest_attempt: null
+  recommendation: the owner extends the cuts on the review page (the bank edge is unsurveyed, a straight extension
+    is a guess); straight extensions shown for approval are the quicker second choice
+  confidence: medium
+  evidence:
+  - docs/decisions/0051-router-uses-inferred-depth-where-the-chart-is-no-help.md
+  - src/gisnav/deepwater.py
+  card: null

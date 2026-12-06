@@ -203,11 +203,11 @@ def _owner_rows(feats: list[dict] | None = None, owner: dict | None = None) -> l
     return rows
 
 
-def owner_lines(feats: list[dict] | None = None, owner: dict | None = None):
-    """GeoDataFrame EPSG:3857 (v, id, line, geometry = corridor OWNER_BUF_M ground metres either side) of the owner
-    lines with a depth, for the lift over satellite-only water."""
+def _corridors(rows: list[dict]):
+    """GeoDataFrame EPSG:3857 (v, id, line, geometry = corridor OWNER_BUF_M ground metres either side) of line rows
+    (v, id, geometry EPSG:4326)."""
     import geopandas as gpd
-    rows = [r for r in _owner_rows(feats, owner) if r["geometry"].geom_type in ("LineString", "MultiLineString")]
+    rows = [r for r in rows if r["geometry"].geom_type in ("LineString", "MultiLineString")]
     if not rows:
         return gpd.GeoDataFrame({"v": [], "id": [], "line": []}, geometry=[], crs=3857)
     d = gpd.GeoDataFrame(rows, crs=4326)
@@ -216,6 +216,29 @@ def owner_lines(feats: list[dict] | None = None, owner: dict | None = None):
     d["line"] = d.geometry.values
     d["geometry"] = [q.buffer(OWNER_BUF_M / np.cos(np.radians(la))) for q, la in zip(d["line"].values, lat)]
     return d.reset_index(drop=True)
+
+
+def owner_lines(feats: list[dict] | None = None, owner: dict | None = None):
+    """GeoDataFrame EPSG:3857 (v, id, line, geometry = corridor OWNER_BUF_M ground metres either side) of the owner
+    lines with a depth, for the lift over satellite-only water."""
+    return _corridors(_owner_rows(feats, owner))
+
+
+def bridge_lines(bbox, owner: dict | None = None, passages: Path | None = None):
+    """GeoDataFrame EPSG:3857 (v, id, line, corridor) of the owner's vetted lines in bbox, with or without a depth,
+    for the deep-water bridge (deepwater.bridge; 0051 amendment 2026-12-05): the owner-channel lines of the Channels
+    file (channels.owner_rows; caution lines and waypoints are not routed) and the offshore passages
+    (channels.passage_rows). v = the line's own depth (owner_value), DEEP where it states none."""
+    from . import channels as C
+    from .waterroute import DEEP
+    rows = []
+    for r in C.owner_rows(bbox, owner)[0] + C.passage_rows(bbox, **({} if passages is None else {"path": passages})):
+        if r["kind"] not in ("owner-channel", "passage"):
+            continue
+        v = owner_value({"kind": r["kind"], "depth_ft": r["depth_ft"]})
+        rows.append({"v": DEEP if v is None else v, "id": r.get("owner_id") or r.get("name"),
+                     "geometry": r["geometry"]})
+    return _corridors(rows)
 
 
 WARN_KINDS = ("shoal", "drying-flats", "caution-channel", "coral-heads")   # the owner's own warnings
@@ -467,12 +490,14 @@ class SdbRoute:
 # ---------------------------------------------------------------- routing pass
 
 def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | None = None, src: Path | None = None,
-                  enc: Path | None = None, lines=None, full: Path | None = None, bbox=None, warn=None) -> dict:
+                  enc: Path | None = None, lines=None, full: Path | None = None, bbox=None, warn=None,
+                  blines=None) -> dict:
     """data/work/<region>/waterroute/depth-filled.pmtiles: waterroute.depth_source(filled=False) (or src) with the
     fill rule applied in every z14 tile a wide band touches, then the owner lift (owner_tile, lift) along every owner
     line with a depth, against the ENC-only raster enc (default waterroute.work_files()[0]; the lift is skipped
     without it) and outside the owner's warnings (warn, default owner_warnings() in the Bahamas); z11 tiles above a
-    changed tile are derived again."""
+    changed tile are derived again. In deepwater.REGIONS the GEBCO deep water is filled last and bridged to the
+    banks along the owner's vetted lines (blines, default bridge_lines(bbox))."""
     from pmtiles.reader import MmapSource, Reader, all_tiles
     from pmtiles.tile import zxy_to_tileid
     from pmtiles.writer import Writer
@@ -528,10 +553,13 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
     # owner depths over satellite-only water (owner_tile, lift)
     lines = (owner_lines() if region_id == "bahamas" else None) if lines is None else lines
     st.update(lift_tiles=0, cells_lift=0, cells_lift_speck=0, km2_lift=0.0)
-    if lines is not None and len(lines) and enc.exists():
+    from . import deepwater
+    gebco = region_id in deepwater.REGIONS and deepwater.GEBCO.exists()
+    if gebco or (lines is not None and len(lines) and enc.exists()):       # the published mask of lift and bridge
         inp["depcnt"] = load_contours(full, bbox)
         inp["osm_land"] = load_mask_land(region_id, bbox)
         inp["owner_warn"] = (owner_warnings() if region_id == "bahamas" else None) if warn is None else warn
+    if lines is not None and len(lines) and enc.exists():
         er = W.Raster(enc)
         base = dict(tiles)                       # specks are judged on the values before the lift
 
@@ -570,9 +598,10 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
     elif lines is not None and len(lines):
         log(f"  owner lift skipped: no ENC-only raster {enc}")
     # deep water between the banks (decision 0051 item 5): GEBCO, far from every published or inferred depth
-    from . import deepwater
-    if region_id in deepwater.REGIONS and deepwater.GEBCO.exists():
+    # then the gap is bridged along the owner's vetted lines only (amendment 2026-12-05)
+    if gebco:
         st.update(deepwater.apply(tiles, changed, log))
+        st.update(deepwater.bridge(tiles, changed, bridge_lines(bbox) if blines is None else blines, inp, log))
     f = 2 ** (W.Z_FINE - W.Z_COARSE)
     for cx, cy in {(x // f, y // f) for x, y in changed}:
         fine = {}
@@ -589,10 +618,11 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
     meta = dict(meta)
     meta["filled"] = W.FILL_NOTE
     if st.get("gebco_cells"):
-        from . import deepwater
         meta["gebco"] = (f"cells without any value where the GEBCO 2026 grid reads {deepwater.DEEP_M:g} m or deeper "
                          f"and nothing shallower, nor any routing value, lies within {deepwater.CLEAR_M:g} m: deeper "
                          f"than 25 m, plane-1 code {deepwater.CONF_GEBCO} (decision 0051)")
+    if st.get("bridge_cells"):
+        meta["gebco_bridge"] = deepwater.BRIDGE_NOTE
     tmp = out.with_suffix(".tmp")
     with tmp.open("wb") as fh:
         w = Writer(fh)
