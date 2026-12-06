@@ -72,7 +72,7 @@ Defaults taken while the owner is away; status stays PROPOSED.
    gisnav-plan-thin, #ffd600), distinct from red (shallower than the slider) and the orange inferred casing, with the
    note "x nm with under 1.5 ft below a D ft keel by the satellite estimate (yellow dashes; routed up to 1 ft)". Rasters merged before 0049 (codes 4 / 5)
    are not flagged. The tap readout of a code-7 cell outside chart bands reads "about N + 1 ft by the satellite
-   estimate (the router counts N ft)".
+   estimate (routed depth N ft)" (wording: review #147 Q1, owner 2026-12-06).
 3. Known channels carry no hard-bottom cost (new, found on the east Andros case): inside a channel cell (0047 plane
    4 = 0; on the coarse level a block holding one) the 0044 coral / rock term is off. Along the owner's line
    Staniard Creek - Fresh Creek the Allen Coral Atlas maps coral or rock under 5.8 km of 18.35, in water near the

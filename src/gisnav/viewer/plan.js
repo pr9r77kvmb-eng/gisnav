@@ -443,8 +443,8 @@ function renderModes() {
   $('pl-depth').value = String(P.dft);
   $('pl-depth-v').textContent = `${P.dft} ft`;
   $('pl-help').textContent = water
-    ? 'Tap the water to add points. Each leg keeps to water at least as deep as the slider (the charted depth, or'
-      + ' the satellite estimate less 1 ft where the chart has no figure; no tide added). Red: shallower than the'
+    ? 'Tap the water to add points. Each leg keeps to water whose routed depth is at least the slider (the charted'
+      + ' depth, or the satellite estimate less 1-2 ft where the chart has no figure; no tide added). Red: shallower than the'
       + ' slider; purple dashes: to the nearest such water; red dashes: no passage, or none found. Orange edge: over satellite'
       + ' depths; yellow dashes: little water under the keel by the satellite estimate; amber edge: poorly surveyed.'
       + (hasBottom() ? ' Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes'
@@ -453,9 +453,12 @@ function renderModes() {
       + 'are off the network and join with a straight dashed line.';
 }
 
-// Where the shallowest figure comes from, by its plane-1 code (critique finding 5): the headline names it.
+// Where the shallowest figure comes from, by its plane-1 code (critique finding 5): the headline names it. A satellite
+// cell holds the routed depth, the estimate less its margin (1 ft code 7, 2 ft code 9; waterrouting.js), so the
+// headline calls it that, as the tap readout does (review #147 Q1, owner 2026-12-06: "Say 'routed depth'").
 export function sourceWord(code) {
-  if (code === WR.CONF_SDB || code === WR.CONF_SDB_LOOSE) return 'by the satellite estimate';
+  if (code === WR.CONF_SDB) return 'routed depth (satellite less 1 ft)';
+  if (code === WR.CONF_SDB_LOOSE) return 'routed depth (satellite less 2 ft)';
   if (code === WR.CONF_GEBCO) return 'by the GEBCO grid';
   if (code === 8) return "by the owner's depth";
   if (code != null && code >= 0 && code <= 6) return 'charted';
@@ -488,8 +491,8 @@ export function waterText(t, n, dft) {
   if (t.shallow_m > 0) {
     const inf = t.shallow_inf_m || 0;
     let s = `${nm(t.shallow_m)} shallower than ${dft} ft (red)`;
-    if (inf >= 0.99 * t.shallow_m) s += ', by the satellite estimate, not the chart';
-    else if (inf > 0) s += `, ${nm(inf)} of it by the satellite estimate, not the chart`;
+    if (inf >= 0.99 * t.shallow_m) s += ', by the routed depth over satellite depths, not the chart';
+    else if (inf > 0) s += `, ${nm(inf)} of it by the routed depth over satellite depths, not the chart`;
     notes.push(s + '.');
   }
   const zocOnly = t.zoc_m - (t.gebco_m || 0);

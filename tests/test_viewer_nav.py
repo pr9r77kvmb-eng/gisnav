@@ -191,11 +191,12 @@ def test_route_notes_never_call_satellite_estimates_charted(page):
     """Finding 5: red over satellite estimates says so; the headline's shallowest figure names its source."""
     t = _text(page, shallow_m=800, shallow_inf_m=800, shoalest_ft=3, shoalest_code=7)
     notes = " ".join(t["notes"])
-    assert "charted shallower" not in notes and "shallower than 4 ft (red), by the satellite estimate" in notes, notes
-    assert t["head"].endswith("shallowest 3 ft by the satellite estimate"), t["head"]
+    assert "charted shallower" not in notes and "shallower than 4 ft (red), by the routed depth over satellite" in notes, notes
+    assert t["head"].endswith("shallowest 3 ft routed depth (satellite less 1 ft)"), t["head"]
+    assert "satellite estimate" not in t["head"] + notes, (t, "Q1: route texts show the routed value, not the estimate")
     t = _text(page, shallow_m=800, shallow_inf_m=300, shoalest_ft=2, shoalest_code=4)
-    assert "of it by the satellite estimate" in " ".join(t["notes"]) and t["head"].endswith("shallowest 2 ft charted")
-    assert _text(page, shoalest_code=9)["head"].endswith("by the satellite estimate")
+    assert "of it by the routed depth over satellite depths" in " ".join(t["notes"]) and t["head"].endswith("shallowest 2 ft charted")
+    assert _text(page, shoalest_code=9)["head"].endswith("routed depth (satellite less 2 ft)")
     assert _text(page, shoalest_code=10)["head"].endswith("by the GEBCO grid")
     assert _text(page, shoalest_code=8)["head"].endswith("by the owner's depth")
     assert _text(page, shoalest_code=23)["head"].endswith("source unknown to this app version")

@@ -100,6 +100,13 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
   border: none; background: transparent; color: #222; cursor: pointer; z-index: 1;
 }
 @media (min-width: 601px) { #inspect { left: auto; right: 10px; bottom: 30px; width: 400px; border-radius: 8px; border: 1px solid var(--panel-border); } }
+/* Phones, portrait and landscape (review #147 Q2, owner 2026-12-06: "Move/shrink it"): the card sits above the bottom
+   row of map controls, so the compass rose and the scale bars stay in view; --bar-h is that row's measured height
+   (app.js barHeight; it grows with the rose's heading lines and its enlarged size). Desktop is unchanged. */
+@media (max-width: 600px), (max-height: 500px) {
+  #inspect { bottom: var(--bar-h, 0px); padding-bottom: 0; border-radius: 10px; }
+  #inspect .inspect { max-height: calc(40vh - var(--bar-h, 0px) / 2); max-height: calc(40dvh - var(--bar-h, 0px) / 2); }
+}
 .inspect-pin { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #d32f2f; background: rgba(255,255,255,.5);
   box-shadow: 0 0 0 2px #fff; pointer-events: none; }
 .inspect { max-height: 40vh; max-height: 40dvh; overflow: auto; padding: 10px 12px 8px; -webkit-overflow-scrolling: touch; }

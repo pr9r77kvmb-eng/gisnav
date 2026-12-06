@@ -95,7 +95,7 @@ export function describe(v, code, band, opt = {}) {
   if (code === CONF_SDB) {
     // 0050: the cell holds the satellite estimate less 1 ft (the router's margin); inside a chart band it may be
     // held at the band's limit, so only the routed value is shown there
-    const dd = bandTxt || ft == null || unreadChart ? d : `about ${ft + 1} ft by the satellite estimate (the router counts ${ft} ft)`;
+    const dd = bandTxt || ft == null || unreadChart ? d : `about ${ft + 1} ft by the satellite estimate (routed depth ${ft} ft)`;
     // inside a chart band from 0 ft the estimate may lie next to a published reading (0051 item 3): no 250 m clause
     return { depth: dd, source: `inferred: satellite-derived (Sentinel-2; typical error 0.3-0.5 m, 1 point in 10 off by 1.5 m or more)${bandTxt ? `, held inside the ${bandTxt}` : unreadChart ? zoomIn : ', no chart here'}`,
              confidence: 'medium', inferred: true };
@@ -107,7 +107,7 @@ export function describe(v, code, band, opt = {}) {
   if (code === CONF_SDB_LOOSE) {
     // 0051: the satellite estimate where the model's routing check could not vouch for the pixel; the router counts
     // it 2 ft shallower and flags every stretch over it
-    const dd = bandTxt || ft == null || unreadChart ? d : `about ${ft + 2} ft by the satellite estimate (the router counts ${ft} ft)`;
+    const dd = bandTxt || ft == null || unreadChart ? d : `about ${ft + 2} ft by the satellite estimate (routed depth ${ft} ft)`;
     return { depth: dd, source: `inferred: satellite-derived (Sentinel-2) outside the model's checked range, so the router keeps 2 ft in hand and flags the route here${bandTxt ? `; held inside the ${bandTxt}` : unreadChart ? zoomIn : ', no chart here'}`,
              confidence: 'low', inferred: true };
   }

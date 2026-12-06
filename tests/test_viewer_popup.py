@@ -186,3 +186,59 @@ def test_tap_outside_only_closes(packs, pwi):
         assert not errors, errors
         ctx.close()
         br.close()
+
+
+PHONES = [(360, 640), (390, 844), (414, 896), (640, 360), (844, 390), (896, 414)]
+RECTS = """() => { const r = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+  return { card: r(document.getElementById('inspect')), compass: r(document.getElementById('compass')),
+           scales: [...document.querySelectorAll('.maplibregl-ctrl-scale')].map(r) }; }"""
+
+
+def _overlap(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def test_tap_card_leaves_compass_and_scale_bars_visible(packs, pwi):
+    """Review #147 Q2 (owner, 2026-12-06: "Move/shrink it"): on a phone, portrait and landscape, the open tap card
+    covers neither the compass rose nor the scale bars, also when the card is tall or the rose enlarged; the desktop
+    card stays at the lower right, 30 px up."""
+    app = serve.create_app(packs_dir=packs)
+    with Server(app) as srv:
+        br = pwi.chromium.launch(args=CHROMIUM_ARGS)
+        for w, h in PHONES + [(1280, 800)]:
+            ctx = br.new_context(viewport={"width": w, "height": h})
+            page = ctx.new_page()
+            errors = watch_console(page)
+            page.goto(srv.url + "/?sw=0")
+            wait_ready(page)
+            page.evaluate("window.gisnav.map.jumpTo({center: [-80.25, 25.555], zoom: 12})")
+            wait_ready(page)
+            xy = page.evaluate("(() => { const p = window.gisnav.map.project([-80.27, 25.53]); return [p.x, p.y]; })()")
+            page.mouse.click(*xy)
+            card = page.locator("#inspect")
+            card.wait_for(state="visible", timeout=5000)
+            g = page.evaluate(RECTS)
+            assert len(g["scales"]) == 2
+            if w == 1280:                                                    # desktop: unchanged
+                assert g["card"][3] == pytest.approx(h - 30, abs=1) and g["card"][2] == pytest.approx(w - 10, abs=1)
+                ctx.close()
+                continue
+            assert not _overlap(g["card"], g["compass"]), (w, h, g)
+            assert not any(_overlap(g["card"], s) for s in g["scales"]), (w, h, g)
+            # the rose enlarged before the tap (a tap on it closes the card) lifts the card with it; a tall card
+            # grows upwards and scrolls inside
+            page.keyboard.press("Escape")
+            page.evaluate("document.getElementById('compass').classList.add('big')")
+            page.wait_for_timeout(400)
+            xy = page.evaluate("(() => { const p = window.gisnav.map.project([-80.27, 25.53]); return [p.x, p.y]; })()")
+            page.mouse.click(*xy)                                            # the first card panned the map
+            card.wait_for(state="visible", timeout=5000)
+            page.evaluate("document.querySelector('#inspect-body > .inspect').insertAdjacentHTML('beforeend', "
+                          "'<p>line</p>'.repeat(60))")
+            g = page.evaluate(RECTS)
+            assert g["card"][1] >= 0 and g["card"][3] - g["card"][1] <= 0.4 * h + 2, (w, h, g)
+            assert not _overlap(g["card"], g["compass"]), ("big rose", w, h, g)
+            assert not any(_overlap(g["card"], s) for s in g["scales"]), (w, h, g)
+            assert not errors, errors
+            ctx.close()
+        br.close()

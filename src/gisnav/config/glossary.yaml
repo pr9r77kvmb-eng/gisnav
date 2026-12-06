@@ -244,7 +244,7 @@ sections:
   - title: Your routes and tracks
     entries:
       - {label: "Planned route", line: {color: "#6a1b9a", width: 3, casing: "#ffffff"}}
-      - {label: "Route leg shallower than your draft (on the chart or by the satellite estimate; the route notes say which)",
+      - {label: "Route leg shallower than your draft (by the charted depth, or by the routed depth over satellite depths; the route notes say which)",
          line: {color: "#d50000", width: 3}}
       - {label: "Route leg with under 1.5 ft below the keel by the satellite estimate, or over an estimate outside the
            model's checked range", line: {color: "#ffd600", width: 3, dash: [1, 1]}}

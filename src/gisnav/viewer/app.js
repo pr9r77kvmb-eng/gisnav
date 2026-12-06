@@ -474,8 +474,17 @@ function closeInspect() {
   if (inspectPin) { inspectPin.remove(); inspectPin = null; }
   return true;
 }
+// Height of the bottom row of map controls (scale bars, compass rose, attribution) from the window's bottom edge: the
+// tap card sits above it on a phone (style.css --bar-h; review #147 Q2). Rects, so the enlarged rose counts too.
+function barHeight() {
+  const tops = [...document.querySelectorAll('.maplibregl-ctrl-bottom-left > *, .maplibregl-ctrl-bottom-right > *, #compass')]
+    .map((el) => el.getBoundingClientRect()).filter((b) => b.height > 0).map((b) => b.top);
+  const h = tops.length ? Math.max(0, Math.ceil(window.innerHeight - Math.min(...tops)) + 4) : 0;
+  document.documentElement.style.setProperty('--bar-h', `${h}px`);
+}
 function openInspect(lngLat, body) {
   inspectAt = lngLat;
+  barHeight();
   $('inspect-body').innerHTML = body;
   $('inspect').hidden = false;
   $('inspect-body').firstElementChild.scrollTop = 0;
@@ -1385,6 +1394,11 @@ $('compass').addEventListener('click', () => {
 map.addControl({ onAdd: () => { const w = document.createElement('div'); w.className = 'maplibregl-ctrl compass-ctrl';
   w.appendChild($('compass')); return w; }, onRemove: () => {} }, 'bottom-right');
 window.gisnav.compass = compass;
+// the card follows the control row while it is open: the rose gains heading lines or is enlarged, the window turns
+const barObs = new ResizeObserver(barHeight);
+document.querySelectorAll('.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right').forEach((el) => barObs.observe(el));
+$('compass').addEventListener('transitionend', barHeight);
+window.addEventListener('resize', barHeight);
 
 // Speed and course over ground (owner, 2026-12-04: "Add COG and the velocity feature"; "plain text in top right of
 // screen in line with menu button"; the GPS button is its switch): shown while the GPS has a recent fix, averaged (velocity.js); the course in degrees true in every pack, as the phone's GPS gives it (owner, 2026-12-04: "True everywhere"; the rose stays magnetic, the phone compass's own value).
