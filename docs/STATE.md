@@ -28,16 +28,18 @@ Updated 2026-12-06. Reader: the owner and the next session.
 - Route case Cat Cay - Bimini: bounded by the owner's own line (49.2 km) since 7943537 (owner).
 - Bimini - Chub Cay dog leg fixed (docs/bimini-chub-dog-leg.md): rt-bimini-chub-bank rebuilt on the owner's red line;
   route case tests/test_waterroute_owner_route_cases.py. Bahamas 0.1.22 released on data-2026.12 (owner, 2026-12-05: "Push").
-- Bimini - Morgan's Bluff (owner, 2026-12-06: "add this route to the Bahamas router"): the owner's GPX is owner line
-  own-bimini-morgans-bluff (no depth; scripts/oneoff/owner_route_morgans_bluff_2026_12_06.py) and a two-way route case
-  that skips until the 0.1.23 pack. It reaches the router only through routing0123:bahamas, which now runs `channels
-  build` before `channels routing`. On 0.1.22, without the line: Morgan's Bluff -> Bimini runs up to 12 km off the
-  line; Bimini -> Morgan's Bluff is not found (search limit; found when split at Russell Light). If the reverse still
-  fails on 0.1.23, it is the long-leg search cap (docs/bimini-chub-dog-leg.md), not the line.
+- Bahamas 0.1.23 built on the box 2026-12-06 (routing0123:bahamas + assemble + bundle, pg-run #190, peak 2.53 GB
+  under a 20 GB cap; per-step peaks in docs/status/long_jobs.yaml): packs/_dist/bahamas-0.1.23/bahamas-0.1.23-1of1.tar
+  and bundle.json. Not released (0014; owner item 2). GEBCO bridge as the dry run said: 47 lines, 6 runs, 1,567 cells,
+  none blocked.
+- Bimini - Morgan's Bluff (owner, 2026-12-06: "add this route to the Bahamas router"): owner line
+  own-bimini-morgans-bluff (scripts/oneoff/owner_route_morgans_bluff_2026_12_06.py), in the 0.1.23 pack. Morgan's
+  Bluff -> Bimini follows it (148.84 km, max offset 342 m; on 0.1.22 151.06 km, 12 km off). Bimini -> Morgan's Bluff is
+  still "search limit reached" (long-leg coarse cap, 822 k at 141 km; a 1.4 M cap finds the line): strict xfail in
+  tests/test_waterroute_owner_route_cases.py, owner item 26. Other Bahamas route cases unchanged (no re-baseline).
 - GEBCO gap (0051 amendment 2026-12-05, owner: "Open along owner lines"): deepwater.bridge opens the 500 m gap along
-  the owner's channel lines and passages only. Code and tests are in; the rasters are not rebuilt (long job
-  routing0123:bahamas, held for the 128 GB RAM). On today's raster only the two Haulover passages bridge; the cut
-  lines stop 2-4 km short of deep water (owner item 18).
+  the owner's channel lines and passages only; in the rasters since 0.1.23. Only the two Haulover passages bridge; the
+  cut lines stop 2-4 km short of deep water (owner item 18).
 - Releases: see the release commits after this file's date; South Florida 0.1.26 (passages), Bahamas 0.1.21 (0051
   rebuild, jobs sdbgrid0122 .. bundle0122) and 0.1.22 (Bimini - Chub Cay line) on data-2026.12. Jobs pack0121, bundle0121 and channels0121 are held and
   superseded by 0122: do not release them.
@@ -78,6 +80,7 @@ Source `docs/status/owner_queue.yaml`; the block is rendered by the shared runne
 23. 2026-12-05 South Florida satellite depths (0052, question e): 10 m run. It reads about 4 x the 20 m bytes per tile (20 m: 2.04 GB for all 11 tiles). Default: 20 m everywhere; 10 m only for tiles the owner names (suggested: Biscayne Bay 17RNJ, upper Keys 17RNH), added to regions.yaml south-florida rules.sdb.tiles_10m. Recommended: 20 m first; decide 10 m after the fit report
 24. 2026-12-05 South Florida satellite depths (0052, question f): tiles that fail the 0032 gate, likely in turbid water (Florida Bay, Ten Thousand Islands, the Gulf side). Default: no depths there and no routing-only exceptions (the Bahamas exceptions were validated by the owner per tile). Recommended: no depths on failed tiles
 25. 2026-12-05 South Florida satellite depths (0052, question g): datum. The Bahamas shift one mean tide level per MGRS tile. Over the 229 South Florida stations MTL - MLLW runs 0.07-0.68 m (median 0.25 m, 10-90 % 0.13-0.44 m): Keys channels and Florida Bay lowest, the Gulf coast highest. Default: one value if the spread is under 0.1 m, else the nearest station's: the spread is 0.61 m, so each pixel takes its nearest station's value (regions.yaml south-florida rules.sdb.z0: pixel). Recommended: nearest station per pixel
+26. 2026-12-06 Bimini -> Morgan's Bluff on the 0.1.23 pack: Morgan's Bluff -> Bimini follows your line (148.8 km, at most 342 m off it; on 0.1.22 up to 12 km off), but Bimini -> Morgan's Bluff still says "search limit reached". The pack is right: the router's coarse search cap for a 141 km leg (822 k expansions) runs out in that direction; with 1.4 M it finds 148.7 km on your line (1.0 M is not enough). On the water today: tap a via point (e.g. Russell Light) to split the leg, or route it the other way round. Default: a router task (viewer only, no pack rebuild) raises the long-leg coarse cap so a 141 km leg gets at least 1.4 M, benched against decision 0039's timing limits (hopeless long legs get slower); the strict xfail in tests/test_waterroute_owner_route_cases.py turns into a pass. Recommended: raise the long-leg coarse cap (router task)
 Default taken / closed:
 1. 2026-12-01 Land layer tiling loss: the land layer uses the GDAL MVT writer with its default buffer and unoriented polygons, so OSM land cover may lose parts the way vegetation did (0030). Queue a check and, if needed, the fix? Default: a screening task runs a coverage test like the one in 0030; if it shows a loss, the same fix (orient the polygons, BUFFER 0 for fills) goes in with packs rebuilt only on the owner's release. Recommended: queue the check and fix (no pack rebuild without the owner) Closed 2026-12-02: coverage check found no loss, no 0030 fix (26ebed0).
 3. 2026-12-01 Great Bahama Bank depth from imagery (0027 ruling): own SDB from Sentinel-2 calibrated with NASA ICESat-2 ATL24 (free Earthdata login: the owner signs up). Work is in progress on branch bahamas-sdb (worktree .claude/worktrees/bahamas-sdb, decisions 0032-0036, its own handoff docs/handoff-bahamas-sdb.md), not on main; that worktree has uncommitted changes. Default: the bahamas-sdb branch carries this; main is unchanged until the owner merges it. Recommended: finish on bahamas-sdb, then merge into main by the owner's word Closed: bahamas-sdb merged into main; Bahamas SDB shipped in 0.1.x packs.

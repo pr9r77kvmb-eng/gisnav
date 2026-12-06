@@ -149,28 +149,20 @@ def test_owner_bimini_chub_cay_follows_the_red_line():
 # Owner, 2026-12-06: "add this route to the Bahamas router for Bimini to Morgan's bluff", with the GPX drawn in the web
 # viewer (14 points, Morgan's Bluff to Bimini), kept as drawn in tests/fixtures/ and added to the owner channel lines as
 # own-bimini-morgans-bluff (scripts/oneoff/owner_route_morgans_bluff_2026_12_06.py). The line reaches the router only
-# through the rebuild (channels build + routing, depthconf bridge), so the case runs on the 0.1.23 pack and later.
+# through the rebuild (channels build + routing, depthconf bridge): the case fails on a pack older than 0.1.23.
 # Pilot on the 0.1.22 pack (without the line), 2026-12-06: Morgan's Bluff -> Bimini found, 151.1 km, 0.16 km red, but
 # up to 12.0 km off the owner's line; Bimini -> Morgan's Bluff not found ("search limit reached"; found when split at
 # Russell Light). Criteria as the Bimini - Chub case, with the owner's line as the reference (positions exact, no
 # georeferencing error); the line itself: 148.6 km, 1.6 km within 250 m of an ENC cell edge, no axis leg.
+# On the 0.1.23 pack (routing0123, pg-run #190), 2026-12-06: Morgan's Bluff -> Bimini 148.84 km, 0.16 km red, max
+# offset 323 / 342 m, ratio 1.003: passes. Bimini -> Morgan's Bluff still "search limit reached": the two coarse searches
+# hit their scaled cap (coarseCap(141.0 km) = 822 k each, 1.64 M expansions in all); with coarseMaxExp 1.4 M it finds
+# 148.68 km, 0.12 km red, every criterion met (1.0 M: still capped). A router setting, not the pack: strict xfail
+# until the long-leg cap changes (owner item 26).
 MB_GPX = paths.REPO / "tests" / "fixtures" / "owner-route-morgans-bluff-bimini-20261206.gpx"
 MB_ID = "own-bimini-morgans-bluff"
 MB_PACK = (0, 1, 23)
 MB_KM_MAX = 156.0        # 1.05 x the line's 148.6 km
-
-
-def _pack_version():
-    try:
-        v = json.loads((paths.PACKS / "bahamas" / "manifest.json").read_text(encoding="utf-8"))["pack_version"]
-        return tuple(int(x) for x in v.split("."))
-    except (OSError, ValueError, KeyError):
-        return None
-
-
-mb_pack = pytest.mark.skipif((_pack_version() or (0,)) < MB_PACK,
-                             reason="waits for the 0.1.23 Bahamas pack (routing0123 rebuild with the owner line "
-                                    "own-bimini-morgans-bluff); built pack is " + ".".join(map(str, _pack_version() or ())))
 
 
 def _mb_line():
@@ -194,16 +186,26 @@ def test_morgans_bluff_owner_line_matches_the_gpx():
         assert check(line, line) == []                              # the criteria pass on the line itself
 
 
+MB_CAP_XFAIL = pytest.mark.xfail(strict=True, reason="long-leg coarse search cap: coarseCap(141 km) = 822 k is hit "
+                                 "in both modes (search limit reached); a 1.4 M cap finds the owner's line (owner item 26)")
+
+
+def _pack_version():
+    v = json.loads((paths.PACKS / "bahamas" / "manifest.json").read_text(encoding="utf-8"))["pack_version"]
+    return tuple(int(x) for x in v.split("."))
+
+
 @pytest.mark.pack
 @built
-@mb_pack
-@pytest.mark.parametrize("way", ["bimini-to-morgans-bluff", "morgans-bluff-to-bimini"])
+@pytest.mark.parametrize("way", [pytest.param("bimini-to-morgans-bluff", marks=MB_CAP_XFAIL),
+                                 "morgans-bluff-to-bimini"])
 def test_owner_bimini_morgans_bluff_follows_the_owner_line(way):
     """Bimini - Morgan's Bluff at 4 ft on the pack, both ways (the owner asked Bimini to Morgan's Bluff and drew it the
     other way), between the line's own ends: found, within MAX_OFFSET_M of the owner's line and back, LEN_RATIO of its
     length, no axis leg over AXIS_MAX_KM, at most COVR_MAX_KM along ENC cell edges, at most MB_KM_MAX, under 0.5 km
     drawn red."""
     from gisnav import routebench as RB
+    assert _pack_version() >= MB_PACK, "the owner line reaches the router from the 0.1.23 pack on: rebuild the pack"
     line = _mb_line()
     leg = (line[-1], line[0]) if way == "bimini-to-morgans-bluff" else (line[0], line[-1])
     r = RB.run_legs([leg], DFT, RASTER, {})[0]

@@ -216,13 +216,12 @@ jobs:
     needs: [pack0125:south-florida]
 
   # Bahamas routing rasters with the GEBCO bridge along the owner's lines (0051 amendment 2026-12-05; owner: "Open
-  # along owner lines"). HELD for the 128 GB RAM (owner upgrade pending): the box has about 6 GB free while the CFD runs.
+  # along owner lines"). RAN 2026-12-06 on the box (owner: "run routing0123 now"), pg-run #190, with assemble and bundle.
   - id: routing0123:bahamas
     kind: shell
     where: wsl
     cmd: conda run -n gisnav --no-capture-output python -m gisnav.depthconf routing --region bahamas && conda run -n gisnav --no-capture-output python -m gisnav.bottom routing && conda run -n gisnav --no-capture-output python -m gisnav.channels build --region bahamas && conda run -n gisnav --no-capture-output python -m gisnav.channels routing --region bahamas
-    held: true
-    note: 'HELD - waits for the 128 GB RAM. depth-filled (wide-band fill, owner lift, GEBCO fill, then the bridge), depth-bottom, depth-channels. Sizing: the depthconf step took 444 s in the 0.1.22 chain (depth-filled-report.json); its peak memory was never measured (it holds every tile, 92,754 of them new GEBCO tiles, plus the satellite mosaic blocks); the bridge alone measured 7 s and 0.3 GB. Expect bridge_runs 6, bridge_cells 1,567 and no bridge_blocked in depth-filled-report.json (dry run 2026-12-05). channels build added 2026-12-06: channels routing reads channels.gpkg, so the owner line own-bimini-morgans-bluff (owner, 2026-12-06) reaches the channel plane and the drawn layer only through it; depthconf reads the curated file itself (bridge_lines; expect bridge_lines one more than before, no new bridge run: the line crosses no no-data cell on 0.1.22). Then pack assemble and bundle (0.1.22 -> 0.1.23) and the route cases (test_waterroute_owner_route_cases.py, the Bimini - Morgan''s Bluff case skips below 0.1.23); release stays with the owner (0014)'
+    note: 'RAN 2026-12-06 on the box as pg-run #190 (exit 0, 439 s; /data/runner/tasks/190), in one systemd scope capped at 20 GB (MemoryMax=20G, no swap), nice 10, followed by pack assemble and bundle: Bahamas 0.1.22 -> 0.1.23 (packs/_dist/bahamas-0.1.23). Peak memory measured by scripts/peak.py (largest single process; joblib workers of bottom and channels count one by one, not summed; the scope cap bounds the sum): depthconf routing 2.53 GB, 367 s; bottom routing 0.47 GB, 38 s; channels build 0.12 GB, 1 s; channels routing 0.47 GB, 22 s; assemble 0.53 GB, 5 s; bundle 0.02 GB, 1 s. The 128 GB RAM hold was not needed. depth-filled-report.json as expected from the 2026-12-05 dry run: bridge_lines 47 (46 + own-bimini-morgans-bluff), bridge_runs 6, bridge_cells 1,567 in 7 tiles, bridge_blocked none. Route cases: tests/test_waterroute_owner_route_cases.py (Bimini -> Morgan''s Bluff a strict xfail on the long-leg coarse cap, owner item 26). Release stays with the owner (0014)'
 
   # Phase 5 salish-cascades full build on the box (decision 0040; owner 2026-12-05 "Queue it"). Sizing and the basis of
   # each estimate: docs/phase5-lessons.md "Full build on the box". where: wsl = Linux; on the box they run in the main

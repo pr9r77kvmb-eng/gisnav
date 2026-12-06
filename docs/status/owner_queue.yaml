@@ -463,3 +463,23 @@ items:
   confidence: medium
   evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md, src/gisnav/sdb/grid.py]
   card: null
+- id: 26
+  date: '2026-12-06'
+  text: 'Bimini -> Morgan''s Bluff on the 0.1.23 pack: Morgan''s Bluff -> Bimini follows your line (148.8 km, at most
+    342 m off it; on 0.1.22 up to 12 km off), but Bimini -> Morgan''s Bluff still says "search limit reached". The
+    pack is right: the router''s coarse search cap for a 141 km leg (822 k expansions) runs out in that direction;
+    with 1.4 M it finds 148.7 km on your line (1.0 M is not enough). On the water today: tap a via point (e.g. Russell
+    Light) to split the leg, or route it the other way round.'
+  default: 'Default: a router task (viewer only, no pack rebuild) raises the long-leg coarse cap so a 141 km leg gets
+    at least 1.4 M, benched against decision 0039''s timing limits (hopeless long legs get slower); the strict xfail
+    in tests/test_waterroute_owner_route_cases.py turns into a pass.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [raise the long-leg coarse cap (router task), keep the cap and split long legs by hand]
+  latest_attempt: null
+  recommendation: raise the long-leg coarse cap (router task)
+  confidence: medium
+  evidence: [tests/test_waterroute_owner_route_cases.py, docs/bimini-chub-dog-leg.md, docs/status/long_jobs.yaml]
+  card: null
