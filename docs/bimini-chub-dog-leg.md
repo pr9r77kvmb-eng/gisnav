@@ -102,6 +102,17 @@ Results:
     to the 4 ft search failing at the fine level (widen 27: 1.75 M expansions) before the least-shallow search finds
     the route.
 
+## Cap state per search mode (2026-12-06, router review fix batch B)
+- Problem (both reviews, proven on synthetic legs of 124.5 and 128 km): the "later searches get 500 k" rule counted
+  caps for the whole leg. A deep search that hit its cap left the least-shallow search 500 k from its first window,
+  so a leg whose least-shallow coarse search needs 672 k (under its 726 k cap) was "no passage through charted water".
+- Change: `findPath` counts the caps of its own mode. Each mode gets the scaled cap once, then 500 k.
+- Test: `tests/test_waterroute_search_js.py` (the two review legs).
+- Bench (Bahamas, 15 place legs and 6 case legs, at 4, 6 and 12 ft, Chromium on the box, HEAD and the change in one
+  session): no route changed. The hopeless long legs (to Nassau, Gun Cay - Great Harbour Cay) spend 0.36-0.72 M more
+  coarse expansions and go from 1.5-1.7 s to 1.8-2.1 s; legs over 2 s go from 4 to 6 at 4 and 6 ft and from 5 to 7 at
+  12 ft, which is the most decision 0039 allows (base + 2).
+
 ## Left open
 - Owner question: should the router hold the red line without the owner line? That needs a cost change (a pull
   term, cost rising with distance from a channel, is a different design from today's band); the search

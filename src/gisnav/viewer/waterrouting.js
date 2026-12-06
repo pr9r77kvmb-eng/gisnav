@@ -389,8 +389,10 @@ export const REPAIRS = 4, REPAIRS_SHALLOW = 4, WIDEN_STEPS = [3, 9, 27];
 // Expansion caps: fine search per corridor (0039); coarse search (decision 0047): COARSE_EXP on legs up to COARSE_KM
 // straight-line km (Miami - Florida Bay needs about 600 k); beyond, in proportion to the leg's length, at most
 // COARSE_EXP_MAX (2026-12-05: Bimini - Chub Cay, 134 km, needs about 615 k without the owner line and gets 784 k). Once
-// a long leg's coarse search hits its cap, its later coarse searches get COARSE_EXP_LONG (0039's 500 k): a hopeless
-// long bank crossing costs one scaled search more than with a flat 500 k (docs/bimini-chub-dog-leg.md).
+// a long leg's coarse search hits its cap, its later coarse searches in the same mode get COARSE_EXP_LONG (0039's
+// 500 k). The deep search and the least-shallow search each count their own caps (router review 2026-12-05: a capped
+// deep search left the least-shallow one 500 k, and a 124.5 km leg that needs 672 k found no route), so a hopeless
+// long bank crossing costs two scaled searches more than with a flat 500 k (docs/bimini-chub-dog-leg.md).
 export const FINE_EXP = 2e6, COARSE_EXP = 7e5, COARSE_EXP_LONG = 5e5, COARSE_KM = 120, COARSE_EXP_MAX = 2e6;
 export const coarseCap = (km) => Math.min(COARSE_EXP_MAX, COARSE_EXP * Math.max(1, km / COARSE_KM));
 const LEGACY = { cost: null, repairs: 0, widenSteps: [3, 9, 27], window: true, pull: 'plain', coarseMaxExp: 5e5 };
@@ -416,15 +418,16 @@ async function findPath(depth, fa, fb, m, opt, st) {
   const blocked = new Set(), bk = (x, y) => x * 4194304 + y;
   const openC = (x, y) => m.openC(x, y) && !blocked.has(bk(x, y));
   const A = [fa[0] >> 3, fa[1] >> 3], B = [fb[0] >> 3, fb[1] >> 3];
-  let win = null;
+  let win = null, capped = 0;                       // caps hit by this search mode (router review 2026-12-05)
   const coarse = async () => {
     for (const w of win ? [win] : [coarseWindow(fa, fb, PAD), coarseWindow(fa, fb, 4 * PAD)]) {
       const t1 = performance.now();
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
       await depth.load(ZC, ct);
-      const cap = st.coarse_capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
+      const cap = capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
       const c = await astarAsync(opt, openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC);
-      if (c.capped) st.coarse_capped = (st.coarse_capped ?? 0) + 1;
+      (st.coarse_caps ??= []).push(cap);
+      if (c.capped) { capped++; st.coarse_capped = (st.coarse_capped ?? 0) + 1; }
       st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
       if (c.path) { win = w; return c.path; }
     }

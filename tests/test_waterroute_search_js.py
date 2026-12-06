@@ -1,0 +1,120 @@
+"""Water-search fixes of the router review (2026-12-05; reports router-verify-opus / -fable, fix batch B): the viewer's
+water router (src/gisnav/viewer/waterrouting.js) in Playwright Chromium on the reviews' procedural worlds. Each world
+is a function of the fine cell, relative to an origin that straddles z14 and z11 tile edges; the coarse level is the
+deepest of each 8 x 8 block, as the pipeline builds it. Every route is audited cell by cell under the drawn line."""
+import mimetypes
+
+import pytest
+
+from gisnav import paths
+
+pw = pytest.importorskip("playwright.sync_api")
+VIEWER = paths.REPO / "src" / "gisnav" / "viewer"
+
+PAGE = """<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module">
+import * as WR from './waterrouting.js';
+const ORG0 = (lat) => { const o = WR.globalCell(-78.5, lat, 14).map((v) => (v >> 11) << 11); o[0] += 1000; o[1] += 700; return o; };
+// fine(x, y) -> value, origin-relative; uniform: every 8 x 8 block holds one value (the coarse tile reads one cell)
+function makeDepth(fine, ORG, uniform) {
+  const val = (gx, gy) => fine(gx - ORG[0], gy - ORG[1]);
+  return new WR.Depth(async (z, x, y) => {
+    const t = new Uint8Array(2 * 65536);
+    for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
+      const k = j * 256 + i;
+      if (z === 14) { t[k] = val(x * 256 + i, y * 256 + j); continue; }
+      const X = (x * 256 + i) * 8, Y = (y * 256 + j) * 8;
+      if (uniform) { t[k] = val(X, Y); continue; }
+      let m = -1;
+      for (let b = 0; b < 8; b++) for (let a = 0; a < 8; a++) { const v = val(X + a, Y + b); if (v !== 255 && v > m) m = v; }
+      t[k] = m < 0 ? 255 : m;
+    }
+    return t;
+  });
+}
+const blocks = (f) => (x, y) => f(x >> 3, y >> 3);     // a world given per coarse block
+// name: {fine, a, b (fine cells), d (ft), uniform, lat}
+const WORLDS = {
+  // Fable e2: a 124.5 km leg; the end sits in a deep pocket behind a shallow ring 2 coarse cells wide
+  cap_ring: { uniform: true, a: [804, 804], b: [12804, 8804], d: 4, fine: blocks((X, Y) => {
+    if (X < 0 || X > 1700 || Y < 0 || Y > 1200) return 0;
+    const r = Math.max(Math.abs(X - 1600), Math.abs(Y - 1100)); return r >= 6 && r < 8 ? 5 : 30; }) },
+  // Opus exp_cap_trace: a 128 km leg; a big deep basin round the start that does not reach the deep end pocket
+  cap_basin: { uniform: true, a: [804, 804], b: [11284, 11284], d: 4, fine: blocks((X, Y) => {
+    if (Math.abs(X - 1410) < 20 && Math.abs(Y - 1410) < 20) return 100;
+    return X >= 50 && X < 1050 && Y >= 50 && Y < 1050 ? 100 : 5; }) },
+};
+window.leg = async (name, opt) => {
+  const w = WORLDS[name], ORG = ORG0(w.lat ?? 25.5), depth = makeDepth(w.fine, ORG, w.uniform);
+  const ll = ([x, y]) => WR.cellLonLat(ORG[0] + x + 0.5, ORG[1] + y + 0.5, 14);
+  const rel = (c) => { const g = WR.globalCell(c[0], c[1], 14); return [g[0] - ORG[0], g[1] - ORG[1]]; };
+  const a = ll(w.a), b = ll(w.b), nd = WR.need(w.d);
+  const r = await WR.routeLeg(depth, a, b, w.d, opt || {});
+  // audit: every cell under the drawn pieces (deep pieces: >= need; red pieces: charted water)
+  let bad = 0, red = 0;
+  for (const p of r.pieces) for (let i = 1; i < p.coords.length; i++) {
+    WR.walk((x, y) => { const v = w.fine(x, y); if (v === 255 || v < 1 || (!p.shallow && v < nd)) bad++; if (v < nd) red++; return true; },
+            rel(p.coords[i - 1]), rel(p.coords[i]));
+  }
+  const st = {}; for (const [k, v] of Object.entries(r.stats)) if (typeof v !== 'object' || k === 'coarse_caps') st[k] = v;
+  return { found: !!r.coords, reason: r.reason ?? null, fallback: !!r.stats.fallback, km: r.coords ? WR.lineKm(r.coords) : 0,
+           straight_km: WR.lineKm([a, b]), shallow_km: r.shallow_km, bad, red_cells: red, stats: st,
+           first: r.coords ? rel(r.coords[0]) : null, last: r.coords ? rel(r.coords[r.coords.length - 1]) : null,
+           cap: WR.coarseCap(WR.lineKm([a, b])), cap_long: WR.COARSE_EXP_LONG };
+};
+window.ready = true;
+</script></body></html>"""
+
+
+@pytest.fixture(scope="module")
+def page():
+    with pw.sync_playwright() as p:
+        br = p.chromium.launch()
+        pg = br.new_page()
+
+        def handler(route):
+            name = route.request.url.split("http://ws.local/", 1)[1]
+            if name == "t.html":
+                return route.fulfill(status=200, body=PAGE, content_type="text/html")
+            f = VIEWER / name
+            if f.exists():
+                return route.fulfill(status=200, body=f.read_bytes(), content_type=mimetypes.guess_type(f.name)[0])
+            route.fulfill(status=404)
+        pg.route("http://ws.local/**", handler)
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto("http://ws.local/t.html")
+        pg.wait_for_function("window.ready === true", timeout=15000)
+        yield pg, errors
+        br.close()
+
+
+def _leg(page, name, opt=None):
+    pg, errors = page
+    r = pg.evaluate("([n, o]) => window.leg(n, o)", [name, opt or {}])
+    assert errors == []
+    assert r["bad"] == 0
+    return r
+
+
+# 1. Cap state per search mode (Opus 5, Fable 2)
+
+def test_least_shallow_search_keeps_the_scaled_cap_after_a_capped_deep_search(page):
+    """Fable e2: 124.5 km, scaled cap 726 k. The deep coarse search hits its cap in both windows; the least-shallow
+    coarse search needs 672 k. With one cap counter for the leg it got 500 k and the leg was 'no passage through
+    charted water'; with a counter per mode it is found (131.1 km, 0.15 km red)."""
+    r = _leg(page, "cap_ring")
+    assert 124 < r["straight_km"] < 125 and 7.2e5 < r["cap"] < 7.3e5
+    assert r["found"] and r["fallback"]
+    assert 130 < r["km"] < 133 and 0 < r["shallow_km"] < 0.3
+    caps = r["stats"]["coarse_caps"]
+    assert caps[:3] == [r["cap"], r["cap_long"], r["cap"]]
+
+
+def test_each_mode_starts_at_the_scaled_cap(page):
+    """Opus exp_cap_trace: 128 km, every coarse search hits its cap. The caps used were scaled, 500 k, 500 k, 500 k;
+    now each mode gets the scaled cap once, then 500 k."""
+    r = _leg(page, "cap_basin")
+    assert 127 < r["straight_km"] < 129
+    assert not r["found"]
+    assert r["stats"]["coarse_caps"] == [r["cap"], r["cap_long"], r["cap"], r["cap_long"]]
+    assert r["stats"]["coarse_capped"] == 4

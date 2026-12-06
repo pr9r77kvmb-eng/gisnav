@@ -184,3 +184,6 @@ either.
   784 k). A long leg whose coarse search hits that cap gets 500 k (COARSE_EXP_LONG) for its later coarse searches.
   Record: docs/bimini-chub-dog-leg.md "Long-leg search limit"; test: tests/test_waterrouting_js.py
   test_coarse_cap_scales_with_leg_length.
+- 2026-12-06 (router review, fix batch B): COARSE_EXP_LONG now follows a cap in the same search mode only. The deep
+  search and the least-shallow search each start at the scaled cap. Record and bench:
+  docs/bimini-chub-dog-leg.md "Cap state per search mode"; test: tests/test_waterroute_search_js.py.
