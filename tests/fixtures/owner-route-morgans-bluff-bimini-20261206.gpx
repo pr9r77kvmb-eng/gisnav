@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="gisnav web viewer" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gisnav="urn:gisnav:gpx:1">
+  <metadata><name>Route 2026-12-06 1244</name><time>2026-12-06T17:44:34.520Z</time></metadata>
+  <trk>
+    <name>Route 2026-12-06 1244</name>
+    <extensions>
+      <gisnav:tide datum="MLLW" source="NOAA CO-OPS predictions">
+        <gisnav:sample time="2026-12-06T17:44:34.520Z" lat="25.17939" lon="-78.030028" station="TEC4613" name="Fresh Creek, Andros Island" distance_m="54753" height_m="0.070" height_ft="0.2" trend="rising" next_time="2026-12-06T23:08:00.000Z" next_height_m="0.664"/>
+      </gisnav:tide>
+    </extensions>
+    <trkseg>
+      <trkpt lat="25.1793903" lon="-78.0300285"></trkpt>
+      <trkpt lat="25.1894756" lon="-78.0312792"></trkpt>
+      <trkpt lat="25.1993134" lon="-78.0446640"></trkpt>
+      <trkpt lat="25.2266691" lon="-78.0527325"></trkpt>
+      <trkpt lat="25.2342144" lon="-78.0529726"></trkpt>
+      <trkpt lat="25.2531738" lon="-78.0686277"></trkpt>
+      <trkpt lat="25.2707804" lon="-78.0813237"></trkpt>
+      <trkpt lat="25.3034084" lon="-78.0974585"></trkpt>
+      <trkpt lat="25.3432673" lon="-78.1184649"></trkpt>
+      <trkpt lat="25.3642164" lon="-78.1198566"></trkpt>
+      <trkpt lat="25.3705994" lon="-78.1349177"></trkpt>
+      <trkpt lat="25.3909900" lon="-78.1804242"></trkpt>
+      <trkpt lat="25.4771155" lon="-78.4320656"></trkpt>
+      <trkpt lat="25.6857748" lon="-79.3154412"></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

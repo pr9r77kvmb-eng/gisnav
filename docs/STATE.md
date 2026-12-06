@@ -28,6 +28,12 @@ Updated 2026-12-06. Reader: the owner and the next session.
 - Route case Cat Cay - Bimini: bounded by the owner's own line (49.2 km) since 7943537 (owner).
 - Bimini - Chub Cay dog leg fixed (docs/bimini-chub-dog-leg.md): rt-bimini-chub-bank rebuilt on the owner's red line;
   route case tests/test_waterroute_owner_route_cases.py. Bahamas 0.1.22 released on data-2026.12 (owner, 2026-12-05: "Push").
+- Bimini - Morgan's Bluff (owner, 2026-12-06: "add this route to the Bahamas router"): the owner's GPX is owner line
+  own-bimini-morgans-bluff (no depth; scripts/oneoff/owner_route_morgans_bluff_2026_12_06.py) and a two-way route case
+  that skips until the 0.1.23 pack. It reaches the router only through routing0123:bahamas, which now runs `channels
+  build` before `channels routing`. On 0.1.22, without the line: Morgan's Bluff -> Bimini runs up to 12 km off the
+  line; Bimini -> Morgan's Bluff is not found (search limit; found when split at Russell Light). If the reverse still
+  fails on 0.1.23, it is the long-leg search cap (docs/bimini-chub-dog-leg.md), not the line.
 - GEBCO gap (0051 amendment 2026-12-05, owner: "Open along owner lines"): deepwater.bridge opens the 500 m gap along
   the owner's channel lines and passages only. Code and tests are in; the rasters are not rebuilt (long job
   routing0123:bahamas, held for the 128 GB RAM). On today's raster only the two Haulover passages bridge; the cut

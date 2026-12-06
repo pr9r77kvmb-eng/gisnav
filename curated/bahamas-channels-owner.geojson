@@ -102,6 +102,20 @@
    "edited": [
     "rt-bimini-chub-bank"
    ]
+  },
+  {
+   "file": "owner GPX 2026-12-06 (Bimini - Morgan's Bluff, drawn in the web viewer)",
+   "exported": "2026-12-06T17:44:34.520Z",
+   "candidates_build": null,
+   "imported": "2026-12-06",
+   "accepted": 0,
+   "rejected": 0,
+   "drawn": 1,
+   "deleted": 0,
+   "notes": 0,
+   "withdrawn": 0,
+   "older_skipped": 0,
+   "stale_skipped": 0
   }
  ],
  "confirmed_candidates": [
@@ -3080,6 +3094,86 @@
     "edited": false,
     "updated": "2026-12-04T00:15:07.186Z",
     "imported": "2026-12-03"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "own-bimini-morgans-bluff",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -78.030029,
+      25.17939
+     ],
+     [
+      -78.031279,
+      25.189476
+     ],
+     [
+      -78.044664,
+      25.199313
+     ],
+     [
+      -78.052733,
+      25.226669
+     ],
+     [
+      -78.052973,
+      25.234214
+     ],
+     [
+      -78.068628,
+      25.253174
+     ],
+     [
+      -78.081324,
+      25.27078
+     ],
+     [
+      -78.097459,
+      25.303408
+     ],
+     [
+      -78.118465,
+      25.343267
+     ],
+     [
+      -78.119857,
+      25.364216
+     ],
+     [
+      -78.134918,
+      25.370599
+     ],
+     [
+      -78.180424,
+      25.39099
+     ],
+     [
+      -78.432066,
+      25.477116
+     ],
+     [
+      -79.315441,
+      25.685775
+     ]
+    ]
+   },
+   "properties": {
+    "id": "own-bimini-morgans-bluff",
+    "kind": "owner-channel",
+    "name": "Bimini - Morgan's Bluff across the Great Bahama Bank",
+    "note": "Owner, 2026-12-06: \"add this route to the Bahamas router for Bimini to Morgan's bluff\". Drawn by the owner in the web viewer (GPX \"Route 2026-12-06 1244\", 14 points, Morgan's Bluff to Bimini; tests/fixtures/owner-route-morgans-bluff-bimini-20261206.gpx), positions as drawn. No depth stated. On the 0.1.22 routing raster: no land, hazard or no-data cell on the line; 0.5 km under 4 ft in short spots.",
+    "depth_ft": null,
+    "depth_m": null,
+    "source": "owner",
+    "confidence": "owner",
+    "from_candidate": null,
+    "candidate_source": null,
+    "edited": true,
+    "updated": "2026-12-06T17:44:34.520Z",
+    "imported": "2026-12-06"
    }
   },
   {
