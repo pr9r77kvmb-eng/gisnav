@@ -185,3 +185,31 @@ def test_constants_follow_decision_0036():
     assert (C.ZMIN, C.ZMAX, C.BLOCK_Z) == (15, 15, 13)
     assert C.DETAIL_M == 6.0 and C.RATIO == O.RATIO and C.MIN_AGREE == 0.3 and C.GATE_SIG == 2.0
     assert C.GROW_M == O.CLOUD_GROW_M
+
+
+def test_pack_index_matches_pmtiles_reader(tmp_path, monkeypatch):
+    """The per-process tile-index cache returns the same bytes as pmtiles' Reader.get, through leaf directories,
+    runs of identical tiles and misses, and reopens a rewritten file."""
+    from pmtiles.reader import MmapSource, Reader
+    from gisnav.imagery import composite as C
+    from gisnav.imagery import tiles as T
+    rng = np.random.default_rng(1)
+    blobs = {}
+    for x in range(200):
+        for y in range(200):                  # ~32,000 sparse entries of random size: forces leaf directories
+            if rng.random() < 0.8:
+                blobs[(15, 9000 + x, 14000 + y)] = (b"same" if (x + y) % 7 == 0
+                                                    else rng.bytes(int(rng.integers(1, 300))))
+    f = tmp_path / "a.pmtiles"
+    T.write_pmtiles(f, blobs, "WEBP", [-80, 20, -79, 21], {})
+    monkeypatch.setattr(C._PackIndex, "LEAVES", 2)    # exercise eviction
+    ix = C.pack_index(f)
+    assert ix.h["leaf_directory_length"] > 0
+    with open(f, "rb") as fh:
+        rd = Reader(MmapSource(fh))
+        for x, y in rng.integers(-2, 202, (300, 2)).tolist() + [(0, 0), (199, 199)]:
+            assert ix.get(15, 9000 + x, 14000 + y) == rd.get(15, 9000 + x, 14000 + y)
+    assert C.pack_index(f) is ix
+    T.write_pmtiles(f, {(15, 1, 1): b"new"}, "WEBP", [-80, 20, -79, 21], {})
+    ix2 = C.pack_index(f)
+    assert ix2 is not ix and ix2.get(15, 1, 1) == b"new" and ix2.get(15, 9000, 14000) is None

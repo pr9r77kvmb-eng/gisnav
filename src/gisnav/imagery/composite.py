@@ -219,11 +219,69 @@ def read_mosaic(x: int, y: int) -> np.ndarray:
     return np.ascontiguousarray(np.moveaxis(a, 0, -1))
 
 
+class _PackIndex:
+    """A pmtiles archive opened once per process: header parsed once, directories deserialised once each (root kept,
+    leaves in a small LRU). pmtiles.reader.Reader.get re-parses the header and every directory on its way down on
+    each call, which was 54 % of the composite's CPU time (task #42). Same lookup as Reader.get, so same bytes."""
+
+    LEAVES = 64                             # leaf directories kept per archive; blocks run in order, leaves are local
+
+    def __init__(self, f: Path):
+        import mmap
+        from pmtiles.tile import deserialize_header
+        with open(f, "rb") as fh:
+            self.mm = mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ)
+        self.h = deserialize_header(self.mm[0:127])
+        self.root = self._dir(self.h["root_offset"], self.h["root_length"])
+        self.leaves: dict[tuple[int, int], list] = {}
+
+    def _dir(self, off: int, length: int) -> list:
+        from pmtiles.tile import deserialize_directory
+        return deserialize_directory(self.mm[off:off + length])
+
+    def _leaf(self, off: int, length: int) -> list:
+        k = (off, length)
+        d = self.leaves.pop(k, None)
+        if d is None:
+            d = self._dir(off, length)
+            if len(self.leaves) >= self.LEAVES:
+                self.leaves.pop(next(iter(self.leaves)))
+        self.leaves[k] = d                  # (re)insert last: dict order is the LRU order
+        return d
+
+    def get(self, z: int, x: int, y: int) -> bytes | None:
+        from pmtiles.tile import find_tile, zxy_to_tileid
+        tid = zxy_to_tileid(z, x, y)
+        h, d = self.h, self.root
+        for _ in range(4):                  # pmtiles max depth, as Reader.get
+            e = find_tile(d, tid)
+            if not e:
+                return None
+            if e.run_length:
+                return self.mm[h["tile_data_offset"] + e.offset:h["tile_data_offset"] + e.offset + e.length]
+            d = self._leaf(h["leaf_directory_offset"] + e.offset, e.length)
+        return None
+
+
+_PACKS: dict[tuple, _PackIndex] = {}
+
+
+def pack_index(f: Path) -> _PackIndex:
+    """The process's _PackIndex of `f`; reopened if the file changed (size or mtime) or after a fork (pid)."""
+    st = f.stat()
+    k = (str(f), os.getpid(), st.st_size, st.st_mtime_ns)
+    ix = _PACKS.get(k)
+    if ix is None:
+        for old in [o for o in _PACKS if o[0] == k[0]]:
+            del _PACKS[old]
+        ix = _PACKS[k] = _PackIndex(f)
+    return ix
+
+
 def read_pack_z15(layer: str, x: int, y: int) -> np.ndarray | None:
     """(N, N, 4) uint8 of z13 block (x, y) from the pack's z15 tiles of `layer`; None if the file or the tiles are
     missing."""
     from PIL import Image
-    from pmtiles.reader import MmapSource, Reader
     f = paths.pack(REGION) / "tiles" / f"{layer}.pmtiles"
     if not f.exists():
         return None
@@ -231,15 +289,14 @@ def read_pack_z15(layer: str, x: int, y: int) -> np.ndarray | None:
     x0, y0 = x << (ZMAX - BLOCK_Z), y << (ZMAX - BLOCK_Z)
     out = np.zeros((N, N, 4), np.uint8)
     hit = 0
-    with open(f, "rb") as fh:
-        rd = Reader(MmapSource(fh))
-        for j in range(k):
-            for i in range(k):
-                blob = rd.get(ZMAX, x0 + i, y0 + j)
-                if blob:
-                    out[j * 256:(j + 1) * 256, i * 256:(i + 1) * 256] = np.asarray(
-                        Image.open(io.BytesIO(blob)).convert("RGBA"))
-                    hit += 1
+    rd = pack_index(f)
+    for j in range(k):
+        for i in range(k):
+            blob = rd.get(ZMAX, x0 + i, y0 + j)
+            if blob:
+                out[j * 256:(j + 1) * 256, i * 256:(i + 1) * 256] = np.asarray(
+                    Image.open(io.BytesIO(blob)).convert("RGBA"))
+                hit += 1
     return out if hit and out[..., 3].any() else None
 
 
