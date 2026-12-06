@@ -1,8 +1,13 @@
 # State (overwritten, never appended; history is in git)
 
-Updated 2026-12-05. Reader: the owner and the next session.
+Updated 2026-12-06. Reader: the owner and the next session.
 
 ## Where things stand
+- Bahamas 10 m satellite depths refreshed on the box 2026-12-06 after the 10 m reflectance rebuild (pg-run #179, 7
+  tiles): fit, grid, check and estimate-gate at 10 m re-run. Every pixel of the old rasters is unchanged; the only new
+  depths (629 km2: 17QRG, 17RRJ, 18RTQ one block each, 17RRH three) are deep water outside the shallow mask, which the
+  layers and the router drop (checked block by block), so `sdb layers` .. bundle would rebuild 0.1.22's content: no
+  new pack. Old outputs and the comparison: data/work/bahamas/sdb/before-10m-2026-12-06.
 - South Florida satellite depths (decision 0052 PROPOSED; owner 2026-12-05). Done:
   - the Bahamas method runs per region (regions.yaml `rules.sdb`; `--region` on every `python -m gisnav.sdb`
     command; the Bahamas are unchanged, tests/test_sdb_regions.py);

@@ -41,6 +41,8 @@ tiles alone reads dark deep water as 2.9 m where the tile models and the nationa
 
 Speed: reflectances are integers, so many pixels share one feature triple; the models are run once per distinct
 triple (`unique_features`), which gives the same numbers as running them on every pixel.
+Memory: the prediction runs in row strips (STRIP_PX), each with its own distinct triples, so a 10 m tile (121 M
+pixels) fits in about 4 GB; per pixel the numbers are those of the whole tile at once.
 """
 from __future__ import annotations
 
@@ -70,6 +72,7 @@ ROUTE_ONLY = settings(REGION).route_only                    # ("17RPJ", "17RQL")
 # screenshots, so it routes as a tile through its gate, at both resolutions.
 OWNER_GATE = settings(REGION).owner_gate                    # ("17RQK",)
 Z0_STEP = 32                        # z0 = pixel: the nearest-station value is looked up every 32 pixels (640 m at 20 m)
+STRIP_PX = 8_000_000                # predict_tile works in row strips of about this many pixels (a 10 m tile: 121 M)
 
 
 def routes(code: str, row: dict) -> bool:
@@ -375,6 +378,22 @@ def unique_features(B, G, R, N) -> tuple[np.ndarray, np.ndarray]:
     return f, inv
 
 
+def _predict(B, G, R, N, mdl: dict, pooled: dict | None, step: int = 2_000_000):
+    """Estimate, routing depth (m below the sea surface) and in-range flag per pixel, the models run once per distinct
+    feature triple (unique_features); pooled: the shoalest of the tile model and the pooled model."""
+    fu, inv = unique_features(B, G, R, N)
+    du = np.empty(len(fu), np.float32)
+    qu = np.empty(len(fu), np.float32)
+    for i in range(0, len(fu), step):
+        f = fu[i:i + step]
+        du[i:i + step] = mdl["median"].predict(f)
+        qu[i:i + step] = mdl["route"].predict(f)
+        if pooled is not None:                         # shoalest of the tile model and the pooled model
+            du[i:i + step] = np.minimum(du[i:i + step], pooled["median"].predict(f))
+            qu[i:i + step] = np.minimum(qu[i:i + step], pooled["route"].predict(f))
+    return du[inv], qu[inv], model.in_range(fu, mdl["range"])[inv]
+
+
 def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict | None = None,
                  res: int = 20, out_path: Path | None = None, soundings: np.ndarray | None = None) -> dict:
     """Write one tile's depth raster (bands in the module docstring). soundings (chart_soundings): apply the second
@@ -400,34 +419,37 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
     wat = valid & model.water(G, N)
     out = np.full(B.shape, NODATA, np.int16)
     out[valid] = 0
-    idx = np.flatnonzero(wat)
-    step = 2_000_000
-    fu, inv = unique_features(B.flat[idx], G.flat[idx], R.flat[idx], N.flat[idx])
-    du = np.empty(len(fu), np.float32)
-    qu = np.empty(len(fu), np.float32)
-    for i in range(0, len(fu), step):
-        f = fu[i:i + step]
-        du[i:i + step] = mdl["median"].predict(f)
-        qu[i:i + step] = mdl["route"].predict(f)
-        if pooled is not None:                         # shoalest of the tile model and the pooled model
-            du[i:i + step] = np.minimum(du[i:i + step], pooled["median"].predict(f))
-            qu[i:i + step] = np.minimum(qu[i:i + step], pooled["route"].predict(f))
-    d, q, inr = du[inv], qu[inv], model.in_range(fu, mdl["range"])[inv]
-    del inv
-    q = np.minimum(q, d)                               # the routing depth never exceeds the best estimate
-    if np.ndim(z0):                                     # z0 = pixel: one value per pixel (z0_grid)
-        z0 = np.asarray(z0, np.float32).flat[idx]
-    out.flat[idx] = np.clip(np.rint((d - z0) * 100.0), 1, CAP_CM).astype(np.int16)
-    # despeckle: lesser of the pixel and the 3 x 3 median of the water around it
-    med = median_filter(np.where(wat, out, CAP_CM).astype(np.int16), size=3, mode="nearest")
-    out[wat] = np.minimum(out[wat], med[wat])
-    few = wat & (nsc < MIN_SCENES)
-    conf = np.where(wat, zoc, 0).astype(np.int16)
-    conf[few] = ZOC["near"]
     route = np.full(B.shape, NODATA, np.int16)
     if routing:
         route[valid] = 0
-        route.flat[idx] = np.where(inr, np.clip(np.rint((q - z0) * 100.0), 1, CAP_CM), NODATA).astype(np.int16)
+    z0a = np.asarray(z0, np.float32) if np.ndim(z0) else None     # z0 = pixel: one value per pixel (z0_grid)
+    n_wat = n_out = 0
+    rows = max(1, STRIP_PX // B.shape[1])
+    for r0 in range(0, B.shape[0], rows):              # row strips: the same numbers as the whole tile at once
+        sl = slice(r0, r0 + rows)
+        idx = np.flatnonzero(wat[sl])
+        if not len(idx):
+            continue
+        d, q, inr = _predict(*(a[sl].ravel()[idx] for a in (B, G, R, N)), mdl, pooled)
+        q = np.minimum(q, d)                           # the routing depth never exceeds the best estimate
+        zz = z0a[sl].ravel()[idx] if z0a is not None else z0
+        o = out[sl]                                    # views: contiguous whole rows
+        o.flat[idx] = np.clip(np.rint((d - zz) * 100.0), 1, CAP_CM).astype(np.int16)
+        if routing:
+            rt = route[sl]
+            rt.flat[idx] = np.where(inr, np.clip(np.rint((q - zz) * 100.0), 1, CAP_CM), NODATA).astype(np.int16)
+        n_wat += len(idx)
+        n_out += int((~inr).sum())
+        del d, q, inr, idx
+    zw = z0a[wat] if z0a is not None else z0           # the shift over the water pixels, for the report
+    # despeckle: lesser of the pixel and the 3 x 3 median of the water around it
+    med = median_filter(np.where(wat, out, CAP_CM).astype(np.int16), size=3, mode="nearest")
+    out[wat] = np.minimum(out[wat], med[wat])
+    del med
+    few = wat & (nsc < MIN_SCENES)
+    conf = np.where(wat, zoc, 0).astype(np.int16)
+    conf[few] = ZOC["near"]
+    if routing:
         route[few] = NODATA
         ok = route > 0
         route[ok] = np.minimum(route[ok], out[ok])
@@ -449,13 +471,13 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
     rw = route[wat]
     return {"code": code, "res_m": res, "water_km2": round(float(wat.sum()) * km2, 1),
             "dry_km2": round(float((valid & ~wat).sum()) * km2, 1), "zoc": zoc,
-            "z0_m": round(float(np.median(z0)), 3) if np.size(z0) else None,
-            **({"z0_range_m": [round(float(np.min(z0)), 3), round(float(np.max(z0)), 3)]}
-               if np.ndim(z0) and np.size(z0) else {}),
+            "z0_m": round(float(np.median(zw)), 3) if np.size(zw) else None,
+            **({"z0_range_m": [round(float(np.min(zw)), 3), round(float(np.max(zw)), 3)]}
+               if np.ndim(zw) and np.size(zw) else {}),
             "depth_pct_m": [round(float(v) / 100, 2) for v in np.percentile(w, [5, 25, 50, 75, 95])] if len(w) else [],
             "at_cap_share": round(float((w >= CAP_CM).mean()), 4) if len(w) else None,
             "few_scenes_share": round(float(few.sum() / max(1, wat.sum())), 4),
-            "out_of_range_share": round(float((~inr).mean()), 4) if len(inr) else None,
+            "out_of_range_share": round(n_out / n_wat, 4) if n_wat else None,
             "routing_km2": round(float((rw > 0).sum()) * km2, 1),
             "route_minus_median_m": round(float(np.median((rw[rw > 0].astype(np.float32) - w[rw > 0]) / 100)), 2)
             if (rw > 0).any() else None,
