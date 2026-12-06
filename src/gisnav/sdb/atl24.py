@@ -11,7 +11,9 @@ sea surface), class_ph (40 bathymetry, 41 sea surface), confidence, delta_time, 
 The photons are a calibration and validation set only; nothing of them ships in a pack. Raw zips are not kept. Kept:
 bins of BIN_M metres along track per beam (median position and heights of the bathymetry photons with confidence at
 least MIN_CONF), in data/raw/icesat2-atl24/bins/<cell>/<track>-<date>.csv.gz, one file per pass and cell (an empty
-file marks a pass with no bathymetry, so reruns do not ask again).
+file marks a pass with no bathymetry, so reruns do not ask again; only a real zip answer is cached: any other reply
+leaves the cell open for the next run, files are written under a temporary name and renamed, and a file cut short
+is removed and fetched again).
 
 Work units are CELL-degree cells that touch the shallow mask; each request is cut to the mask's bounds inside the
 cell. Per cell and track up to N_DATES passes with data (dates tried from the newest and oldest inwards, at most
@@ -123,6 +125,37 @@ def order(dates: list[str]) -> list[str]:
     return out
 
 
+def _rows(f: Path) -> int | None:
+    """Bins in a stored pass file, or None when it cannot be read whole (cut short by a killed run)."""
+    import gzip
+    try:
+        if f.stat().st_size == 0:
+            return None
+        with gzip.open(f, "rt") as g:
+            return max(0, sum(1 for _ in g) - 1)
+    except (OSError, EOFError, UnicodeDecodeError):
+        return None
+
+
+def _parse(raw: bytes):
+    """A photon reply -> bins (DataFrame, None when the pass has no bathymetry) and the granule name. Only a real zip
+    is an answer; anything else (an HTML error page) raises zipfile.BadZipFile, a retryable fault."""
+    import pandas as pd
+    z = zipfile.ZipFile(io.BytesIO(raw))
+    parts = [pd.read_csv(z.open(n)) for n in z.namelist() if n.endswith(".csv")]
+    df = pd.concat(parts) if parts else None
+    if df is None or not len(df):
+        return None, ""
+    return reduce(df), str(df.file_name.iloc[0]).split(".h5")[0]
+
+
+def _write(out, f: Path) -> None:
+    """Write the pass file under a temporary name and rename, so a killed run never leaves half a file."""
+    tmp = f.with_name(f.name + ".tmp")
+    out.to_csv(tmp, index=False, compression="gzip")
+    tmp.replace(f)
+
+
 def fetch_cell(cid: str, box, log=print) -> dict:
     import pandas as pd
     cdir = root() / "bins" / cid
@@ -132,31 +165,30 @@ def fetch_cell(cid: str, box, log=print) -> dict:
     cdir.mkdir(parents=True, exist_ok=True)
     q = f"minx={box[0]}&miny={box[1]}&maxx={box[2]}&maxy={box[3]}"
     tracks = json.loads(_get(f"{API}/icesat2/getTracks?{q}&outputFormat=json"))["output"]["track"]
-    res = {"cell": cid, "box": list(box), "tracks": {}, "bytes": 0, "bins": 0}
+    res = {"cell": cid, "box": list(box), "tracks": {}, "bytes": 0, "bins": 0, "errors": []}
     for t in tracks:
         got, tried = 0, 0
         for d in order(track_dates(t)):
             if got >= N_DATES or tried >= MAX_TRIES:
                 break
             f = cdir / f"{t}-{d}.csv.gz"
-            if f.exists():
-                n = max(0, sum(1 for _ in __import__("gzip").open(f, "rt")) - 1)
-            else:
+            n = _rows(f) if f.exists() else None
+            if f.exists() and n is None:
+                log(f"  {cid}: {f.name} is cut short; removed, asking again")
+                f.unlink()
+            if n is None:
                 tried += 1
                 raw = _get(f"{API}/icesat2/atl24?date={d}&{q}&trackId={t}&outputFormat=zip&client=gisnav-offline-pipeline")
                 res["bytes"] += len(raw)
-                a, gran = None, ""
                 try:
-                    z = zipfile.ZipFile(io.BytesIO(raw))
-                    parts = [pd.read_csv(z.open(n)) for n in z.namelist() if n.endswith(".csv")]
-                    df = pd.concat(parts) if parts else None
-                    if df is not None and len(df):
-                        gran = str(df.file_name.iloc[0]).split(".h5")[0]
-                        a = reduce(df)
-                except zipfile.BadZipFile:
-                    pass
+                    a, gran = _parse(raw)
+                except zipfile.BadZipFile:                  # not an answer: no file, the cell stays open for a rerun
+                    log(f"  {cid}: track {t} {d}: reply is not a zip ({len(raw)} bytes, starts "
+                        f"{raw[:40]!r}); will ask again on the next run")
+                    res["errors"].append([t, d])
+                    continue
                 out = (a if a is not None else pd.DataFrame(columns=COLS)).assign(granule=gran)
-                out.to_csv(f, index=False)
+                _write(out, f)                              # an empty file = a real empty answer: no bathymetry
                 n = len(out)
                 fetch.log_download(SOURCE_ID, f"{API}/icesat2/atl24?date={d}&trackId={t}&{q}", len(raw), "rest-query",
                                    region(), f"ATL24 photons cell {cid}: {n} bins kept")
@@ -164,7 +196,11 @@ def fetch_cell(cid: str, box, log=print) -> dict:
                 got += 1
                 res["bins"] += n
             res["tracks"].setdefault(str(t), []).append([d, n])
-    done.write_text(json.dumps(res), encoding="utf-8", newline="\n")
+    if res["errors"]:
+        log(f"  {cid}: {len(res['errors'])} replies were not answers; cell left open (no done.json)")
+    else:
+        del res["errors"]
+        done.write_text(json.dumps(res), encoding="utf-8", newline="\n")
     log(f"  {cid}: {len(tracks)} tracks, {res['bins']:,} bins, {res['bytes'] / 1e6:.0f} MB")
     return res
 
@@ -182,23 +218,29 @@ def build(only: list[str] | None = None, workers: int = 3, log=print) -> dict:
         cs = [c for c in cs if c[0] in only]
     log(f"ATL24: {len(cs)} cells of {CELL} deg")
     tot = {"cells": 0, "bins": 0, "bytes": 0}
+    open_ = 0
     with cf.ThreadPoolExecutor(min(workers, 3)) as ex:          # a public API: at most 3 requests at a time
         for r in ex.map(lambda c: fetch_cell(c[0], c[1], log), cs):
             tot["cells"] += 1
             tot["bins"] += r["bins"]
             tot["bytes"] += r["bytes"]
+            open_ += bool(r.get("errors"))
     log(f"ATL24: {tot['cells']} cells, {tot['bins']:,} bins, {tot['bytes'] / 1e9:.2f} GB transferred this run")
+    if open_:                                       # review #153 finding 6: a fault is not "no bathymetry"
+        raise SystemExit(f"ATL24 incomplete: {open_} cells had replies that were not answers; rerun atl24")
     return tot
 
 
-def load(bbox=None):
-    """All bins as one DataFrame (columns COLS + track, date, cell), optionally inside a lon/lat box."""
+def load(bbox=None, log=print):
+    """All bins as one DataFrame (columns COLS + track, date, cell), optionally inside a lon/lat box. Files that
+    cannot be read are skipped and counted (rerun atl24 to fetch them again)."""
     import pandas as pd
-    rows = []
+    rows, bad = [], []
     for f in sorted((root() / "bins").glob("*/*.csv.gz")):
         try:
             a = pd.read_csv(f)
         except Exception:
+            bad.append(f"{f.parent.name}/{f.name}")
             continue
         if not len(a):
             continue
@@ -207,4 +249,6 @@ def load(bbox=None):
         if bbox is not None:
             a = a[(a.lon >= bbox[0]) & (a.lon <= bbox[2]) & (a.lat >= bbox[1]) & (a.lat <= bbox[3])]
         rows.append(a)
+    if bad:
+        log(f"ATL24: {len(bad)} bin files unreadable, skipped (rerun atl24): {' '.join(bad[:10])}")
     return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame(columns=COLS + ["track", "date", "cell"])

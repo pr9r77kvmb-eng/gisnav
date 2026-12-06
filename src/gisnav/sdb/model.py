@@ -309,6 +309,14 @@ EST_RANGE_M = (1.0, 3.0)        # 0050 item 3: estimate depths the false-open ra
 FT_M = 0.3048
 
 
+def estimate_gate_path(res: int = 20) -> Path:
+    """out/sdb/estimate-false-open-{res}m.json for the Bahamas (the file decision 0050 cites), other regions
+    estimate-false-open-<region>-{res}m.json, so one region's run never overwrites another's evidence."""
+    r = region()
+    tag = "" if r == "bahamas" else f"{r}-"
+    return paths.REPO / "out" / "sdb" / f"estimate-false-open-{tag}{res}m.json"
+
+
 def estimate_false_open(res: int = 20, open_ft: float = 1.0, flag_ft: float = 1.5) -> dict:
     """Per tile, on the held-out samples (heldout.csv.gz: leave-one-track-out for tile models, leave-one-tile-out for
     the pooled one), the false-open rate of the displayed estimate (the median model) as the router uses it since
@@ -353,8 +361,8 @@ def estimate_false_open(res: int = 20, open_ft: float = 1.0, flag_ft: float = 1.
                                    "false_open_1ft": round(float(np.mean(allm.y < allm.pred - a)), 4) if len(allm) else None,
                                    "false_open_1_5ft": round(float(np.mean(allm.y < allm.pred - b)), 4) if len(allm) else None},
            "tiles": rows}
-    o = paths.REPO / "out" / "sdb"
-    o.mkdir(parents=True, exist_ok=True)
-    (o / f"estimate-false-open-{res}m.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
+    o = estimate_gate_path(res)
+    o.parent.mkdir(parents=True, exist_ok=True)
+    o.write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
     return out
 

@@ -115,7 +115,7 @@ def test_shallow_mask_default_limit_is_still_20_ft():
     assert inspect.signature(shallow.build_mask).parameters["depth_m"].default == shallow.SHALLOW_M == 20 * 0.3048
 
 
-def test_reflectance_guard_stops_over_20_gb():
+def test_reflectance_guard_stops_over_20_gb(data):
     p = {"tiles": {"A": {"bytes": int(6e9)}, "B": {"bytes": int(15e9)}}}
     assert refl.guard(p, ["A"], 20) == int(6e9)
     assert refl.guard(p, ["B"], 20) == int(15e9)

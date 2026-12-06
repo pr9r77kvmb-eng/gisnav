@@ -9,7 +9,7 @@ A 1024 px block of the 10 m plan is the 512 px block with the same index at the 
 
 10 m mode (`res=10`, the priority tiles of the owner's request of 2026-12-01, P10M): the same scenes and blocks read
 at full resolution, SCL repeated 2 x 2, output sdb/refl10/<code>.tif at 10 m. Four times the bytes: `size()` adds up
-the block tables first (budget guard, 20 GB).
+the block tables first; `guard()` estimates the tiles still to read (budget guard, 20 GB).
 
 Composite: per pixel and band the median of the scenes that see it clear (SCL not in s2.CLOUD_SCL); where every scene
 with data is flagged (SCL calls bright shallow sand cloud), the median of all of them. Output per tile
@@ -70,15 +70,37 @@ def plan(log=print) -> dict:
 
 
 LIMIT_BYTES = int(20e9)          # CLAUDE.md budget guard: stop and ask before any single download over 20 GB
+# Bytes read per byte of the plan's TCI + SCL block tables, measured on finished runs (the tiles' .json "bytes"):
+# 20 m: bahamas 46 tiles 9.67 GB read for 14.20 GB planned (0.68), south-florida `size` 2.04 for 2.95 GB (0.69);
+# 10 m: bahamas 15 tiles 16.98 GB read for 6.22 GB planned (2.73). Rounded up about 10 % so the guard stays on the
+# high side; 20 m keeps 1.0 (the guard as it was).
+READ_PER_PLAN = {20: 1.0, 10: 3.0}
+
+
+def current(code: str, row: dict, res: int = 20) -> bool:
+    """True when the tile's output is on disk and was made from this plan row (same scenes and blocks):
+    composite_tile returns it without reading anything."""
+    dst = tile_path(code, res)
+    stats_f = dst.with_suffix(".json")
+    if not (dst.exists() and stats_f.exists()):
+        return False
+    try:
+        old = json.loads(stats_f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (old.get("scenes") == [s["id"] for s in row["scenes"]]
+            and old.get("blocks") == [list(b) for b in row["blocks"]])
 
 
 def guard(p: dict, codes, res: int = 20) -> int:
-    """Planned read bytes for these tiles, from the plan's TCI + SCL block bytes: the 20 m run reads less than that
-    (south-florida 2026-12-05: plan 2.95 GB, `size` 2.04 GB at 20 m), the 10 m run about 4 x the 20 m reads.
-    Raises over LIMIT_BYTES."""
-    b = sum(p["tiles"][c]["bytes"] for c in codes) * (1 if res == 20 else 4)
+    """Estimated read bytes for the tiles of this run still to make (tiles already current on disk read nothing):
+    the plan's TCI + SCL block bytes x READ_PER_PLAN[res]. Raises SystemExit over LIMIT_BYTES, naming the estimate."""
+    todo = [c for c in codes if not current(c, p["tiles"][c], res)]
+    b = int(sum(p["tiles"][c]["bytes"] for c in todo) * READ_PER_PLAN[res])
     if b > LIMIT_BYTES:
-        raise SystemExit(f"reflectance read about {b / 1e9:.1f} GB is over the 20 GB guard: ask the owner")
+        raise SystemExit(f"reflectance at {res} m: {len(todo)} of {len(codes)} tiles to read, about {b / 1e9:.1f} GB "
+                         f"(plan bytes x {READ_PER_PLAN[res]}), over the {LIMIT_BYTES / 1e9:.0f} GB guard: ask the "
+                         f"owner, or run fewer tiles with --tiles")
     return b
 
 
@@ -160,10 +182,8 @@ def composite_tile(code: str, row: dict, workers: int = 6, log=print, res: int =
     dst = tile_path(code, res)
     stats_f = dst.with_suffix(".json")
     key = {"scenes": [s["id"] for s in row["scenes"]], "blocks": [list(b) for b in row["blocks"]]}
-    if dst.exists() and stats_f.exists():
-        old = json.loads(stats_f.read_text(encoding="utf-8"))
-        if all(old.get(k) == v for k, v in key.items()):
-            return old
+    if current(code, row, res):
+        return json.loads(stats_f.read_text(encoding="utf-8"))
     t0 = time.time()
     with _ITEM_LOCK:
         sub = [0.0 if offset_applied(s["id"]) else 1000.0 for s in row["scenes"]]
@@ -245,4 +265,8 @@ def build(tiles: list[str] | None = None, workers: int = 6, log=print, res: int 
                 log(f"  {c}: attempt {attempt + 1} failed: {type(e).__name__}: {e}")
                 time.sleep(20)
     log(f"reflectance: {len(out)}/{len(codes)} tiles, {sum(v['bytes'] for v in out.values()) / 1e9:.2f} GB read")
+    missing = [c for c in codes if c not in out]
+    if missing:                                     # the fit must not run on part of the tiles (review #153 finding 5)
+        raise SystemExit(f"reflectance incomplete: {len(missing)} of {len(codes)} tiles failed three times: "
+                         f"{' '.join(missing)}; rerun refl (finished tiles are kept)")
     return out
