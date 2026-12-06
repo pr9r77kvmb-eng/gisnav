@@ -102,12 +102,32 @@ App code only (`viewer/waterrouting.js`, `viewer/plan.js`); packs are unchanged.
 
   The route chains `own-bimini-morgans-bluff` (148.6 km) and `rt-andros-town-nicholls` (55.9 km); their ends lie
   4.5 km apart round the north of Andros.
-- The land end point: the screenshot's point 2 is drawn on land. The app snaps an end point to charted water within
+- The end point: the screenshot's point 2 looks drawn on land (the owner says it is in water, see below). The app snaps an end point to charted water within
   500 m, as before; that was not the failure (the message would have been "no charted water within 500 m of end").
   The failure was the coarse cap: both modes used their 1.4 M in the first window. One finding: a tap at
   (-77.78, 24.72) snaps into a pocket of water closed off on the raster and correctly says "no passage through
   charted water"; a tap 0.7 km to the north-east routes. A point 12 km further south (-77.75, 24.62) still ends in a search
   limit: no channel line runs there.
+- Owner correction (2026-12-06, after the build): "Both points on the Bimini to Andros route were in water,
+  accessible by boat of 4 foot draft on the route(s) (more or less) I gave you." So the tracks are ground truth for
+  passage at 4 ft, and the result above is not yet right. Open work, not done here. First findings on pack 0.1.23:
+  - The pack does not open the tracks end to end. Cell by cell along the lines as drawn, closed at 4 ft (under
+    13 dm): `own-bimini-morgans-bluff` 79 of 21,529 cells in 16 runs, `rt-andros-town-nicholls` 195 of 8,604 cells in
+    31 runs (at 3 ft: 20 and 101 cells). The runs are short (at most 22 cells, about 190 m) and nearly all are
+    satellite estimates (plane-1 codes 7 and 9, values 1-12 dm), e.g. (-79.2681, 25.6746) to (-79.2692, 25.6748)
+    10-12 dm; (-77.9790, 25.1229) to (-77.9799, 25.1238) 5-12 dm; (-77.9358, 25.0399) to (-77.9360, 25.0411)
+    10-12 dm; (-77.9949, 25.1411) to (-77.9953, 25.1412) 1-4 dm. One is charted: 2 cells of 1 dm, CATZOC D, on the
+    ENC cell edge at (-78.1667, 25.3848).
+  - The route's red at 4 ft (0.76 km): 0.07 km east of Bimini near (-79.26, 25.675), satellite cells of 11-12 dm;
+    0.02 km on the same ENC cell edge at -78.1667; 0.66 km in the approach to Andros Town between
+    (-77.7963, 24.7547) and (-77.7742, 24.7335), satellite cells of 8-12 dm next to owner-depth cells of 13 dm
+    (code 8). At 3 ft: 0.43 km of satellite cells of 4-9 dm between (-78.1667, 25.3714) and (-78.1376, 25.3507),
+    where the route has left the owner line, and 0.29 km at Andros Town.
+  - Not explained: red stretches there run over many cells the pack holds at 13 dm (owner depth), which are open at
+    3 and 4 ft. Either the marking takes in neighbouring cells or it is wrong; it errs to the careful side.
+  - The pocket at (-77.78, 24.72): if the owner's point 2 is there, the raster closes water the owner has been
+    through; a data or snap error to trace, not a true "no passage". The tapped coordinates are not recorded.
+  - Still to do: route both taps at 3 and 4 ft along the tracks with no red where they run (owner item 30).
 - Cost: a leg with no route takes longer before it says so (bench legs, node: +0.05 to +1.3 s). Two bench legs that ended in a
   search limit are now found, both through shoal water and drawn red where below the slider: Morgan's Bluff ->
   Bimini at 12 ft and Bimini -> Morgan's Bluff at 16 ft.

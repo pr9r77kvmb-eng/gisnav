@@ -547,3 +547,27 @@ items:
   confidence: medium
   evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md]
   card: null
+- id: 30
+  date: '2026-12-06'
+  text: 'Bimini -> Andros at 3 and 4 ft (owner, 2026-12-06: "Both points on the Bimini to Andros route were in water,
+    accessible by boat of 4 foot draft on the route(s) (more or less) I gave you"). #245 makes the leg route (210 km)
+    but up to 4.5 km off your tracks and with 0.76 km drawn red at 4 ft. Found so far on pack 0.1.23: your tracks are
+    closed at 4 ft in short runs (79 cells on Bimini - Morgan''s Bluff, 195 on Andros Town - Nicholls, at most 190 m
+    each), nearly all satellite estimates of 1-12 dm; the red is in the approach to Andros Town (0.66 km), east of
+    Bimini (0.07 km) and on an ENC cell edge at -78.1667. Needed from you: the two points as tapped (or tap them
+    again and send the GPX), since the screenshot does not give them to better than a km.'
+  default: 'Default: a follow-up task traces each closed run and the pocket near (-77.78, 24.72) to its source,
+    makes owner tracks open at the depth the owner states along their whole length (a pack change, so a PROPOSED
+    decision and a rebuild), keeps the route on the tracks, and sets the regression case at both taps, 3 and 4 ft,
+    no red along the tracks. Published depths still win (hard rule): a charted figure that closes a track is
+    reported to you, not overridden.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [queue the follow-up task, accept the route as it is]
+  latest_attempt: '2026-12-06 pg-run #245: leg routes through the known-channel search; tracks checked cell by cell'
+  recommendation: queue the follow-up task
+  confidence: medium
+  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md, tests/test_waterroute_owner_route_cases.py]
+  card: null
