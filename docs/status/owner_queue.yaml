@@ -555,7 +555,10 @@ items:
     closed at 4 ft in short runs (79 cells on Bimini - Morgan''s Bluff, 195 on Andros Town - Nicholls, at most 190 m
     each), nearly all satellite estimates of 1-12 dm; the red is in the approach to Andros Town (0.66 km), east of
     Bimini (0.07 km) and on an ENC cell edge at -78.1667. Needed from you: the two points as tapped (or tap them
-    again and send the GPX), since the screenshot does not give them to better than a km.'
+    again and send the GPX), since the screenshot does not give them to better than a km. Owner, same day: "The points
+    I tapped are not exactly 4 ft, they may well be deeper. In fact I know they are, point 2 is the entrance to Andros
+    town channel." So 4 ft is a lower bound, and the case must end at the channel entrance; the pack holds 13 dm
+    (4.3 ft, owner depth) and satellite cells of 8-12 dm in that approach, which the follow-up has to trace.'
   default: 'Default: a follow-up task traces each closed run and the pocket near (-77.78, 24.72) to its source,
     makes owner tracks open at the depth the owner states along their whole length (a pack change, so a PROPOSED
     decision and a rebuild), keeps the route on the tracks, and sets the regression case at both taps, 3 and 4 ft,
