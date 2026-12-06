@@ -54,3 +54,4 @@
 | 0050 | [Routes use the satellite depth the map shows (amends 0032; builds 0049)](0050-routes-use-the-satellite-depth-the-map-shows.md) | PROPOSED | 2026-12-03 |
 | 0051 | [The router uses inferred depth where the chart is no help (amends 0032, 0049, 0050)](0051-router-uses-inferred-depth-where-the-chart-is-no-help.md) | PROPOSED | 2026-12-04 |
 | 0052 | [South Florida: satellite-inferred depths by the Bahamas method (builds 0032, 0049, 0050, 0051)](0052-south-florida-satellite-derived-depths.md) | PROPOSED | 2026-12-05 |
+| 0053 | [Water router: Stop while a leg routes, a memory ceiling per leg, the search along known channels (amends 0027, 0039, 0047)](0053-router-stop-memory-ceiling-known-channel-search.md) | PROPOSED | 2026-12-06 |

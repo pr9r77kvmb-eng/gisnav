@@ -261,3 +261,18 @@ def test_search_limit_leg_is_not_called_no_passage(page):
     assert w["head"].startswith("No passage on leg 3 · No route found on leg 1"), w
     assert w["notes"][0].startswith("No passage on leg 3 (no passage through charted water)")
     assert w["notes"][1].startswith("No route found on leg 1") and w["notes"][1].endswith("Drawn the same way.")
+
+
+def test_leg_over_the_memory_ceiling_says_too_long(page):
+    """Decision 0053: a leg the router did not search because it would pass its memory ceiling (mem) reads 'Too long',
+    with the advice to add a point between; it is neither 'No passage' nor a search that gave up, and it is left
+    out of the distance like them."""
+    legs = [{"water": True, "dist_m": 2000, "shallow_m": 0, "shoalest_ft": 12, "shoalest_code": 3},
+            {"water": True, "noRoute": True, "limit": True, "mem": True, "dist_m": 783000, "shallow_m": 0,
+             "reason": "leg too long for this device: add a point between"}]
+    t = _ev(page, "(legs) => window.PL.totals(legs)", legs)
+    assert t["no_route"] == [2] and t["mem"] == [2] and t["limit"] == [] and t["dist_m"] == 2000
+    w = _ev(page, "([t]) => window.PL.waterText(t, 3, 4)", [t])
+    assert w["head"].startswith("Too long: leg 2") and "No passage" not in w["head"] and "No route found" not in w["head"], w
+    assert len(w["notes"]) == 1 and w["notes"][0].startswith("Leg 2 too long for this device to search in one piece"), w
+    assert "add a point between" in w["notes"][0] and "left out of the distance" in w["notes"][0]

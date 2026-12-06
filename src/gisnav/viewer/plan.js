@@ -32,7 +32,8 @@ const P = { on: false, packId: null, packKey: null, graph: null, loading: null, 
             pending: null };
 // gen (critique finding 17): every change that makes a running request stale (pack switch, re-route, Clear) bumps it;
 // a request checks it after each await and drops its result if it changed, and a running search stops at its next
-// pause (waterrouting.js opt.cancelled). busy: a leg or re-route is running; taps and Undo wait with a message.
+// pause (waterrouting.js opt.cancelled). busy: a leg or re-route is running; a tap waits with a message; Stop, Undo
+// and Clear end it (stop(), undo(), clear()); Save and GPX stay off until the route is whole.
 // packKey: pack id + manifest sha (or version); a pack updated in place gets a new key, so the depth raster, the trail
 // graph and the legs of the old version are dropped (critique 2026-12-05 finding 1). failed: why the last re-route
 // failed (its legs are gone; the taps are kept and the next change re-routes them all, finding 3).
@@ -93,7 +94,7 @@ async function waterLeg(a, b, gen) {
   const r = dep ? await WR.routeLeg(dep, [a.lon, a.lat], [b.lon, b.lat], P.dft, { cancelled: () => gen !== P.gen }) : null;
   if (!r || !r.coords) {
     return { ...routing.straight(a, b), water: true, noRoute: true, reason: r ? r.reason : 'no depth data',
-             limit: !!(r && r.limit),
+             limit: !!(r && r.limit), mem: !!(r && r.mem),
              pieces: [{ kind: 'none', coords: [[a.lon, a.lat], [b.lon, b.lat]] }], shallow_m: 0 };
   }
   const pieces = [], first = r.coords[0], last = r.coords[r.coords.length - 1];
@@ -163,7 +164,7 @@ const frame = () => new Promise((r) => (typeof requestAnimationFrame === 'functi
   ? requestAnimationFrame(() => setTimeout(r, 0)) : setTimeout(r, 0)));
 
 export async function add(lon, lat) {
-  if (P.busy) { ctx.status('Still routing ...', 2000); return null; }
+  if (P.busy) { ctx.status('Still routing ... Stop ends it.', 2500); return null; }
   if (P.failed) {                                    // the legs are gone: route every leg again with the new tap
     const p = { lon, lat, ele: NaN, snap: null };
     P.pts.push(p);
@@ -206,12 +207,30 @@ export async function add(lon, lat) {
   return p;
 }
 
+// Stop what is routing (the Stop button; owner 2026-12-06). The search ends at its next pause (waterrouting.js
+// SLICE_MS) and its result is dropped, as with Clear.
+// - A tap whose leg is routing: the tap is dropped; points, legs and the saved list stay as they were before it.
+// - A re-route (slider, mode, restore): the taps stay, without legs, in the "Route not recalculated" state (the old
+//   legs were not checked at the new setting); the next change routes them again.
+export function stop() {
+  if (!P.busy) return false;
+  const tap = !!P.pending;
+  P.gen++; P.busy = false; P.pending = null;
+  if (!tap) { P.legs = []; P.failed = 'stopped'; persist(); }
+  render();
+  ctx.status(tap ? 'Stopped: the point was not added.' : 'Stopped.', 3000);
+  return true;
+}
+
+// Undo takes the last point off. While that point's leg is still routing it is the same as Stop. During a re-route
+// the last tap goes and the rest are routed again.
 export function undo() {
-  if (P.busy) { ctx.status('Still routing ...', 2000); return; }
+  if (P.busy && P.pending) { stop(); return; }
+  const again = P.busy || P.failed;
   P.pts.pop();
   P.legs.pop();
   persist();
-  if (P.failed) { reroute(); return; }
+  if (again) { reroute(); return; }
   render();
 }
 
@@ -226,13 +245,14 @@ export function clear() {
 }
 
 // A leg with no passage (noRoute) is left out of every figure (critique finding 8): it is not a route. limit lists
-// the legs where the search gave up without ruling a route out (router review 2026-12-05); no_route holds them too.
+// the legs where the search gave up without ruling a route out (router review 2026-12-05); mem those too long for
+// the router's memory ceiling (decision 0053); no_route holds them all.
 export function totals(legs = P.legs) {
   const t = { dist_m: 0, up_m: 0, down_m: 0, off_m: 0, shallow_m: 0, shallow_inf_m: 0, shoalest_ft: Infinity,
               shoalest_code: null, zoc_m: 0, gebco_m: 0, inf_m: 0, thin_m: 0, thin7_m: 0, loose_m: 0, hard_m: 0,
-              hard_max_ft: 0, no_route: [], limit: [] };
+              hard_max_ft: 0, no_route: [], limit: [], mem: [] };
   legs.forEach((l, i) => {
-    if (l.noRoute) { t.no_route.push(i + 1); if (l.limit) t.limit.push(i + 1); return; }
+    if (l.noRoute) { t.no_route.push(i + 1); if (l.mem) t.mem.push(i + 1); else if (l.limit) t.limit.push(i + 1); return; }
     t.dist_m += l.dist_m; t.up_m += l.up_m || 0; t.down_m += l.down_m || 0; if (l.offTrail) t.off_m += l.dist_m;
     if (!l.water) return;
     for (const k of ['shallow_m', 'shallow_inf_m', 'zoc_m', 'gebco_m', 'inf_m', 'thin_m', 'thin7_m', 'loose_m', 'hard_m']) {
@@ -414,6 +434,7 @@ function render() {
   const t = totals();
   const n = P.pts.length;
   renderModes();
+  $('pl-stop').hidden = !P.busy;
   if (waterOn()) { renderWater(t, n); return; }
   if (P.failed) { renderFailed(n); return; }
   $('pl-stats').textContent = n < 2 ? (n ? '1 point. Tap the next one.' : 'Tap the map to add the first point.')
@@ -426,7 +447,7 @@ function render() {
   for (const l of P.legs) for (const nm of (P.graph ? routing.legNames(P.graph, l) : [])) if (names[names.length - 1] !== nm) names.push(nm);
   $('pl-legs').textContent = names.length ? 'Via ' + names.slice(0, 12).join(' → ') + (names.length > 12 ? ' ...' : '') : '';
   $('pl-note').textContent = notes.join(' ');
-  for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n;
+  for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n && !P.busy;
   for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = n < 2;
   renderTide(0);
 }
@@ -473,12 +494,13 @@ export function waterText(t, n, dft) {
   let head;
   // "No passage" only where the search ruled a route out; where it gave up, "No route found" (router review
   // 2026-12-05: a search limit read as a fact)
-  const lim = t.limit || [], none = t.no_route.filter((i) => !lim.includes(i));
+  const lim = t.limit || [], mem = t.mem || [], none = t.no_route.filter((i) => !lim.includes(i) && !mem.includes(i));
   const legsOf = (L) => `leg${L.length > 1 ? 's' : ''} ${L.join(', ')}`;
   const drawn = 'drawn as a red dashed straight line, left out of the distance; Save and GPX are off until it is moved.';
   if (n < 2) head = n ? '1 point. Tap the next one.' : 'Tap the water to add the first point.';
   else if (t.no_route.length) {
-    head = [none.length ? `No passage on ${legsOf(none)}` : '', lim.length ? `No route found on ${legsOf(lim)}` : '']
+    head = [none.length ? `No passage on ${legsOf(none)}` : '', lim.length ? `No route found on ${legsOf(lim)}` : '',
+            mem.length ? `Too long: ${legsOf(mem)}` : '']
       .filter(Boolean).join(' · ') + (t.dist_m > 0 ? ` · other legs ${nm(t.dist_m)}${shoal}` : '');
   } else head = `${nm(t.dist_m)} · ${n} points${shoal}`;
   const notes = [];
@@ -487,6 +509,11 @@ export function waterText(t, n, dft) {
     notes.push(`No route found on ${legsOf(lim)} (search limit reached): the search stopped before it found a way or `
                + 'ruled one out. Add a point between and each part is searched on its own. '
                + (none.length ? 'Drawn the same way.' : drawn[0].toUpperCase() + drawn.slice(1)));
+  }
+  if (mem.length) {                                  // decision 0053: over the router's memory ceiling, not searched
+    notes.push(`${legsOf(mem)[0].toUpperCase() + legsOf(mem).slice(1)} too long for this device to search in one piece: `
+               + 'add a point between and each part is searched on its own. '
+               + (none.length || lim.length ? 'Drawn the same way.' : drawn[0].toUpperCase() + drawn.slice(1)));
   }
   if (t.shallow_m > 0) {
     const inf = t.shallow_inf_m || 0;
@@ -517,7 +544,7 @@ function renderFailed(n) {
   $('pl-legs').textContent = '';
   $('pl-note').textContent = `The old route was removed: it was not checked${waterOn() ? ` at ${P.dft} ft` : ''}. `
     + 'Move the slider, switch mode, Undo or tap again to retry.';
-  for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n || P.busy;
+  for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n && !P.busy;   // both end a running search
   for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = true;
   renderTide(n);
 }
@@ -530,7 +557,7 @@ function renderWater(t, n) {
   $('pl-stats').textContent = P.busy ? 'Routing ...' : head;
   $('pl-legs').textContent = '';
   $('pl-note').textContent = notes.join(' ');
-  for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n || P.busy;
+  for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n && !P.busy;   // both end a running search
   for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = n < 2 || P.busy || !!bad;
   renderTide(n);
 }
@@ -633,6 +660,7 @@ export async function init(c) {
   map.on('style.load', () => { ensureLayers(); render(); });
   ensureLayers();
   $('pl-undo').addEventListener('click', undo);
+  $('pl-stop').addEventListener('click', stop);
   $('pl-land').addEventListener('click', () => setMode('land'));
   $('pl-water').addEventListener('click', () => setMode('water'));
   $('pl-depth').addEventListener('input', (e) => { $('pl-depth-v').textContent = `${e.target.value} ft`; });

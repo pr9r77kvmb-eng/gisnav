@@ -38,6 +38,15 @@
 // Satellite estimates outside the model's routable mask (decision 0051, owner 2026-12-04): plane-1 code 9 cells hold
 // the estimate less 2.0 ft (gisnav.sdb.layers SAT_LOOSE_MARGIN_FT); every open code-9 cell is flagged, whatever the
 // slider.
+// Memory (decision 0053): a leg may hold MEM_MAX bytes (tiles in the cache and search state, counted by Mem); a
+// search keeps state for at most SEARCH_CELLS cells, in pages given out as it reaches them. A leg that would pass
+// either ends with MEM_REASON (limit, mem), never with a path it did not finish. The search itself expands the cells
+// of the search before 0053 in the same order (typed heap, ties by push order, Float32 costs), so every leg inside
+// the ceiling comes out the same.
+// Known-channel search (decision 0053, owner 2026-12-06): a leg whose open search ran out in both modes ("search
+// limit reached") is searched once more on the coarse level inside the water round the pack's channel cells
+// (findPath: coarseBand), so owner lines and charted channels that meet or come close chain into one route. The
+// fine steps, the depth test and the red marking are those of every route.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
@@ -74,26 +83,36 @@ export const CH_FAR = 255;                         // channel plane value of a t
 // while it runs, however many it needs; the cache is trimmed back to `cap` when the last running leg ends.
 export const DEPTH_CAP = 150;
 export class Depth {
-  constructor(getTile, cap = DEPTH_CAP) { this.get = getTile; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; }
+  constructor(getTile, cap = DEPTH_CAP) { this.get = getTile; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
+  // bytes: the tiles held (decision 0053: they count against a leg's memory ceiling); tmax: the largest tile seen
+  // (a 5-plane tile until then), the estimate for a tile not loaded yet
+  put(k, t) {
+    const o = this.c.get(k); if (o) this.bytes -= o.length;
+    this.c.delete(k); this.c.set(k, t);
+    if (t) { this.bytes += t.length; if (t.length > this.tmax) this.tmax = t.length; }
+  }
   async load(z, tiles) {
     await Promise.all(tiles.map(async ([x, y]) => {
       const k = this.key(z, x, y);
-      if (this.c.has(k)) { const t = this.c.get(k); this.c.delete(k); this.c.set(k, t); return; }   // most recent last
+      if (this.c.has(k)) { this.put(k, this.c.get(k)); return; }   // most recent last
       const t = await this.get(z, x, y);
-      this.c.delete(k); this.c.set(k, t);
+      this.put(k, t);
     }));
     this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1;
     if (!this.pins) this.trim();
   }
+  // tiles of `tiles` that are not held yet
+  missing(z, tiles) { let n = 0; for (const [x, y] of tiles) if (!this.c.has(this.key(z, x, y))) n++; return n; }
   pin() { this.pins++; }
   unpin() { this.pins = Math.max(0, this.pins - 1); if (!this.pins) this.trim(); }
+  drop(k) { const o = this.c.get(k); if (o) this.bytes -= o.length; this.c.delete(k); }
   trim() {
     if (this.c.size <= this.cap) return;
-    for (const k of this.c.keys()) { if (this.c.size <= this.cap) break; this.c.delete(k); }
+    for (const k of [...this.c.keys()]) { if (this.c.size <= this.cap) break; this.drop(k); }
     this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.lt = this.bt = this.ht = this.zt = null;
   }
-  clear() { this.c.clear(); this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.lt = this.bt = this.ht = this.zt = null; }
+  clear() { this.c.clear(); this.bytes = 0; this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.lt = this.bt = this.ht = this.zt = null; }
   // value at global cell (gx, gy) of zoom z; NODATA when the tile is absent or not loaded. The last tile read is kept
   // (most reads fall in the tile of the previous one).
   v(z, gx, gy) {
@@ -130,16 +149,91 @@ export class Depth {
   }
 }
 
-class Heap {   // binary min-heap of (key, id)
-  constructor() { this.k = []; this.i = []; }
-  get size() { return this.k.length; }
+// Memory ceiling of one leg (decision 0053). MEM_MAX bytes hold everything a leg's search keeps at one time: the
+// depth tiles held (Depth.bytes), the search state (SEARCH_BYTES a cell: g Float32, came Int32, cost Float32, state
+// and closed Uint8), the heap, the corridor grid, the flood fill's labels and the clearance blocks. A step that
+// would pass it stops the leg with a MemLimit error. routeLeg then searches the leg once more from an empty tile
+// cache if tiles of earlier legs were held (never dropping tiles in mid-search: the flood fill, the clearance
+// term and the edge tests read tiles the leg did not ask for), and else returns "leg too long for this device: add
+// a point between" (limit and mem set), never a part route.
+// SEARCH_CELLS: the most cells one search holds state for. A window or corridor with more cells is searched through
+// a paged space (pagedWindowSpace, corridorSpace): state only for the 16 x 16 pages (corridor: 8 x 8 blocks) the
+// search reaches, the same expansions in the same order, so the same path as a search over the whole space.
+export const MEM_MAX = 256e6, SEARCH_CELLS = 6e6, SEARCH_BYTES = 14, PAGED_START = 1 << 20;
+export const MEM_REASON = 'leg too long for this device: add a point between';
+const memErr = () => Object.assign(new Error(MEM_REASON), { name: 'MemLimit' });
+const abortErr = () => Object.assign(new Error('superseded'), { name: 'AbortError' });
+export class Mem {
+  constructor(depth, max = MEM_MAX, cells = SEARCH_CELLS) {
+    this.depth = depth; this.max = max; this.cells = cells; this.peak = 0;
+    this.n = 0; this.g = this.came = this.op = this.cc = null;      // the search arrays, kept from search to search
+    this.closed = [0, 0]; this.heap = 0; this.cor = 0; this.pt = 0; this.flood = 0; this.clear = 0; this.band = 0;
+  }
+  bytes() {
+    return (this.depth ? this.depth.bytes : 0) + this.n * (SEARCH_BYTES - 1) + this.closed[0] + this.closed[1]
+      + this.heap + this.cor + this.pt + this.flood + this.clear + this.band;
+  }
+  // more: bytes about to be taken
+  check(more = 0) {
+    const b = this.bytes() + more;
+    if (b > this.max) throw memErr();
+    if (b > this.peak) this.peak = b;
+  }
+  // state arrays for a search over n cells (zeroed state; g, came and cost are valid only where the state says so)
+  arrays(n) {
+    if (n > this.n) {
+      this.g = this.came = this.op = this.cc = null; this.n = 0;     // the old ones go before the new ones come
+      this.check(n * (SEARCH_BYTES - 1) + n);
+      this.g = new Float32Array(n); this.came = new Int32Array(n); this.op = new Uint8Array(n); this.cc = new Float32Array(n);
+      this.n = n;
+    } else this.op.fill(0, 0, n);
+    this.closed = [this.closed[1], n]; this.heap = 0;
+    this.check();
+    return this;
+  }
+  // a paged search needs state for n cells (more than it has): longer arrays, contents kept, one array at a time
+  grow(n) {
+    const o = this.n;
+    this.check((n - o) * SEARCH_BYTES + 4 * o);
+    for (const k of ['g', 'came', 'op', 'cc']) { const a = new this[k].constructor(n); a.set(this[k].subarray(0, o)); this[k] = a; }
+    this.n = n; this.closed[1] = n;
+    this.check();
+  }
+}
+// Load tiles under the leg's ceiling: tiles not held yet are counted at Depth.tmax before they load; a batch that
+// may not fit by that estimate loads in parts of 16 tiles, each checked first, so the ceiling is never passed.
+async function loadMem(depth, z, tiles, opt) {
+  const mem = opt.mem;
+  if (!mem) { await depth.load(z, tiles); return; }
+  const fits = (ts) => mem.bytes() + depth.missing(z, ts) * depth.tmax <= mem.max;
+  if (fits(tiles)) await depth.load(z, tiles);
+  else {
+    for (let i = 0; i < tiles.length; i += 16) {
+      const part = tiles.slice(i, i + 16);
+      mem.check(depth.missing(z, part) * depth.tmax);
+      await depth.load(z, part);
+      if (opt.cancelled && opt.cancelled()) throw abortErr();
+    }
+  }
+  mem.check();
+  if (opt.cancelled && opt.cancelled()) throw abortErr();
+}
+
+class Heap {   // binary min-heap of (key, id); equal keys leave in an order set by the pushes alone
+  constructor(mem = null) { this.k = new Float64Array(4096); this.i = new Int32Array(4096); this.n = 0; this.mem = mem; }
+  get size() { return this.n; }
   push(key, id) {
-    const k = this.k, ii = this.i; let n = k.length; k.push(key); ii.push(id);
+    let n = this.n++;
+    if (n === this.k.length) {
+      if (this.mem) { this.mem.heap = 12 * 2 * n; this.mem.check(12 * n); }
+      const k2 = new Float64Array(2 * n), i2 = new Int32Array(2 * n); k2.set(this.k); i2.set(this.i); this.k = k2; this.i = i2;
+    }
+    const k = this.k, ii = this.i;
     while (n > 0) { const p = (n - 1) >> 1; if (k[p] <= key) break; k[n] = k[p]; ii[n] = ii[p]; n = p; }
     k[n] = key; ii[n] = id;
   }
   pop() {
-    const k = this.k, ii = this.i, top = ii[0], lk = k.pop(), li = ii.pop(), m = k.length;
+    const k = this.k, ii = this.i, top = ii[0], m = --this.n, lk = k[m], li = ii[m];
     if (m) {
       let n = 0;
       for (;;) {
@@ -154,40 +248,127 @@ class Heap {   // binary min-heap of (key, id)
   }
 }
 
-// Cell spaces for A*: idx(x, y) -> 0..N-1 or -1 (outside), xy(i) -> [x, y].
+// Cell spaces for A*: N cells of state; idx(x, y) -> 0..N-1 or -1 (outside), xy(i) -> [x, y]; nb(i, J) writes the
+// ids of the 8 neighbours of cell i (-1 outside; order: dy -1, 0, 1, dx -1, 0, 1 within) to J[0..7] and the cell's
+// x, y to J[8], J[9]. A paged space gives state to a cell when it is first asked for; with none left it sets `full`
+// and the search stops (astarSteps: mem).
+const NDX = [-1, 0, 1, -1, 1, -1, 0, 1], NDY = [-1, -1, -1, 0, 0, 1, 1, 1];
 export function windowSpace(x0, y0, w, h) {
-  return { N: w * h, idx: (x, y) => (x < x0 || y < y0 || x >= x0 + w || y >= y0 + h) ? -1 : (y - y0) * w + (x - x0),
-           xy: (i) => [x0 + i % w, y0 + ((i / w) | 0)] };
+  const idx = (x, y) => (x < x0 || y < y0 || x >= x0 + w || y >= y0 + h) ? -1 : (y - y0) * w + (x - x0);
+  return { N: w * h, idx, xy: (i) => [x0 + i % w, y0 + ((i / w) | 0)],
+    nb: (i, J) => {
+      const X = i % w, Y = (i / w) | 0, x = x0 + X, y = y0 + Y;
+      J[8] = x; J[9] = y;
+      if (X > 0 && Y > 0 && X < w - 1 && Y < h - 1) {
+        J[0] = i - w - 1; J[1] = i - w; J[2] = i - w + 1; J[3] = i - 1; J[4] = i + 1; J[5] = i + w - 1; J[6] = i + w; J[7] = i + w + 1;
+      } else for (let k = 0; k < 8; k++) J[k] = idx(x + NDX[k], y + NDY[k]);
+    } };
 }
 
-// Fine cells of a set of coarse cells only (memory ~ corridor size, not its bounding box).
-export function corridorSpace(coarse) {
+// The same window with state for at most maxCells cells, in 16 x 16 pages given out as the search reaches them
+// (memory ~ the cells the search touches, not the window).
+export function pagedWindowSpace(x0, y0, w, h, maxCells) {
+  const bw = (w + 15) >> 4, bh = (h + 15) >> 4, cap = Math.max(1, Math.min(bw * bh, Math.floor(maxCells / 256)));
+  const pt = new Int32Array(bw * bh).fill(-1), pg = new Int32Array(cap);       // block -> page, page -> block
+  let np = 0;
+  const sp = { N: cap * 256, paged: true, ps: 256, full: false, bytes: 4 * (bw * bh + cap), pages: () => np };
+  const idx = sp.idx = (x, y) => {
+    const X = x - x0, Y = y - y0;
+    if (X < 0 || Y < 0 || X >= w || Y >= h) return -1;
+    const b = (Y >> 4) * bw + (X >> 4); let p = pt[b];
+    if (p < 0) { if (np === cap) { sp.full = true; return -1; } p = pt[b] = np; pg[np++] = b; }
+    return (p << 8) | ((Y & 15) << 4) | (X & 15);
+  };
+  sp.xy = (i) => { const b = pg[i >> 8]; return [x0 + (b % bw) * 16 + (i & 15), y0 + ((b / bw) | 0) * 16 + ((i >> 4) & 15)]; };
+  sp.nb = (i, J) => {
+    const b = pg[i >> 8], u = i & 15, v = (i >> 4) & 15, X = (b % bw) * 16 + u, Y = ((b / bw) | 0) * 16 + v, x = x0 + X, y = y0 + Y;
+    J[8] = x; J[9] = y;
+    if (u > 0 && v > 0 && u < 15 && v < 15 && X < w - 1 && Y < h - 1) {
+      J[0] = i - 17; J[1] = i - 16; J[2] = i - 15; J[3] = i - 1; J[4] = i + 1; J[5] = i + 15; J[6] = i + 16; J[7] = i + 17;
+    } else for (let k = 0; k < 8; k++) J[k] = idx(x + NDX[k], y + NDY[k]);
+  };
+  return sp;
+}
+
+// Coarse cells within `widen` cells (a square) of a coarse path, as a grid over their bounding box:
+// {mx, my, cw, ch, cid: Int32Array (-1 outside the corridor, -2 inside), count}.
+export function corridorGrid(cp, widen) {
   let mx = Infinity, my = Infinity, Mx = -Infinity, My = -Infinity;
-  for (const [x, y] of coarse) { mx = Math.min(mx, x); my = Math.min(my, y); Mx = Math.max(Mx, x); My = Math.max(My, y); }
-  const cw = Mx - mx + 1, ch = My - my + 1, cid = new Int32Array(cw * ch).fill(-1), cx = [], cy = [];
-  for (const [x, y] of coarse) { const k = (y - my) * cw + (x - mx); if (cid[k] < 0) { cid[k] = cx.length; cx.push(x); cy.push(y); } }
-  return { N: cx.length * F * F,
-    idx: (x, y) => { const X = x >> 3, Y = y >> 3; if (X < mx || Y < my || X > Mx || Y > My) return -1;
-                     const c = cid[(Y - my) * cw + (X - mx)]; return c < 0 ? -1 : c * 64 + (y & 7) * 8 + (x & 7); },
-    xy: (i) => { const c = i >> 6, r = i & 63; return [cx[c] * F + (r & 7), cy[c] * F + (r >> 3)]; } };
+  for (const [x, y] of cp) { if (x < mx) mx = x; if (y < my) my = y; if (x > Mx) Mx = x; if (y > My) My = y; }
+  mx -= widen; my -= widen; Mx += widen; My += widen;
+  const cw = Mx - mx + 1, ch = My - my + 1, cid = new Int32Array(cw * ch).fill(-1);
+  // squares round every path cell = the path cells spread along the rows, then along the columns
+  const row = new Uint8Array(cw * ch), run = new Int32Array(Math.max(cw, ch) + 1);
+  for (const [x, y] of cp) row[(y - my) * cw + (x - mx)] = 1;
+  for (let y = 0; y < ch; y++) {                    // rows: a cell is set where a path cell lies within widen of it
+    const o = y * cw; run[0] = 0;
+    for (let x = 0; x < cw; x++) run[x + 1] = run[x] + row[o + x];
+    for (let x = 0; x < cw; x++) row[o + x] = run[Math.min(cw, x + widen + 1)] - run[Math.max(0, x - widen)] > 0 ? 1 : 0;
+  }
+  let count = 0;
+  for (let x = 0; x < cw; x++) {
+    run[0] = 0;
+    for (let y = 0; y < ch; y++) run[y + 1] = run[y] + row[y * cw + x];
+    for (let y = 0; y < ch; y++) if (run[Math.min(ch, y + widen + 1)] - run[Math.max(0, y - widen)] > 0) { cid[y * cw + x] = -2; count++; }
+  }
+  return { mx, my, cw, ch, cid, count };
+}
+
+// Fine cells of a set of coarse cells only (a list [[X, Y], ...] or a corridorGrid): state for at most maxCells fine
+// cells, in blocks of one coarse cell (8 x 8) given out as the search reaches them (memory ~ the blocks touched, not
+// the corridor or its bounding box). block(X, Y): the block of a coarse cell, -1 if none was given out.
+export function corridorSpace(coarse, maxCells = Infinity) {
+  let G = coarse;
+  if (Array.isArray(coarse)) {
+    let mx = Infinity, my = Infinity, Mx = -Infinity, My = -Infinity;
+    for (const [x, y] of coarse) { mx = Math.min(mx, x); my = Math.min(my, y); Mx = Math.max(Mx, x); My = Math.max(My, y); }
+    const cw = Mx - mx + 1, ch = My - my + 1, cid = new Int32Array(cw * ch).fill(-1);
+    let count = 0;
+    for (const [x, y] of coarse) { const k = (y - my) * cw + (x - mx); if (cid[k] === -1) { cid[k] = -2; count++; } }
+    G = { mx, my, cw, ch, cid, count };
+  }
+  const { mx, my, cw, ch, cid } = G, cap = Math.max(1, Math.min(G.count, Math.floor(maxCells / 64)));
+  const at = new Int32Array(cap);                    // block -> grid cell
+  let nb_ = 0;
+  const sp = { N: cap * 64, paged: true, ps: 64, full: false, bytes: 4 * cap, pages: () => nb_, grid: G };
+  const idx = sp.idx = (x, y) => {
+    const X = (x >> 3) - mx, Y = (y >> 3) - my; if (X < 0 || Y < 0 || X >= cw || Y >= ch) return -1;
+    const k = Y * cw + X; let c = cid[k];
+    if (c < 0) { if (c === -1) return -1; if (nb_ === cap) { sp.full = true; return -1; } c = cid[k] = nb_; at[nb_++] = k; }
+    return c * 64 + (y & 7) * 8 + (x & 7);
+  };
+  sp.has = (X, Y) => { X -= mx; Y -= my; return X >= 0 && Y >= 0 && X < cw && Y < ch && cid[Y * cw + X] !== -1; };
+  sp.block = (X, Y) => { X -= mx; Y -= my; return X >= 0 && Y >= 0 && X < cw && Y < ch ? Math.max(-1, cid[Y * cw + X]) : -1; };
+  sp.xy = (i) => { const k = at[i >> 6], r = i & 63; return [(mx + k % cw) * F + (r & 7), (my + ((k / cw) | 0)) * F + (r >> 3)]; };
+  sp.nb = (i, J) => {
+    const k = at[i >> 6], u = i & 7, v = (i >> 3) & 7, x = (mx + k % cw) * F + u, y = (my + ((k / cw) | 0)) * F + v;
+    J[8] = x; J[9] = y;
+    if (u > 0 && v > 0 && u < 7 && v < 7) {
+      J[0] = i - 9; J[1] = i - 8; J[2] = i - 7; J[3] = i - 1; J[4] = i + 1; J[5] = i + 7; J[6] = i + 8; J[7] = i + 9;
+    } else for (let n = 0; n < 8; n++) J[n] = idx(x + NDX[n], y + NDY[n]);
+  };
+  return sp;
 }
 
 // 8-connected A*, no corner cutting, octile heuristic, over a cell space. cost(x, y) >= 1 multiplies the step
 // length into a cell (default 1; cached per cell). Returns {path: [[gx, gy]...] | null, exp, closed, capped, leak}:
 // closed marks every expanded cell (a failed search that was not capped has expanded all it can reach); leak is set
 // when the search met a cell outside the space for which out(x, y) is true (could be open), so a failed search with
-// out given and no leak proves that s cannot reach t at all.
+// out given and no leak proves that s cannot reach t at all. mem: true when a paged space ran out of state (capped
+// is set too; nothing is known).
 export function astar(open, sp, s, t, maxExp = 2e6, cost = null, out = null) {
   const g = astarSteps(open, sp, s, t, maxExp, cost, out);
   for (;;) { const r = g.next(); if (r.done) return r.value; }
 }
 
 // The same search, giving the screen back every SLICE_MS (critique finding 15: a 2-3 s leg froze the page); opt.cancelled()
-// true at a pause stops it with an AbortError (a newer route request superseded this one, finding 17). The pause is a
-// timer task, so drawing, taps and other timers all get their turn (a message-channel pause starved the timers).
+// true at a pause stops it with an AbortError (a newer route request superseded this one, finding 17; Undo, Clear or
+// Stop in the planner). The pause is a timer task, so drawing, taps and other timers all get their turn (a
+// message-channel pause starved the timers). opt.mem: the leg's Mem (state arrays and ceiling).
 export const SLICE_MS = 50;
 const pause = () => new Promise((r) => setTimeout(r, 0));
 export async function astarAsync(opt, ...args) {
+  if (opt.mem) { while (args.length < 7) args.push(undefined); args[7] = opt.mem; }
   const g = astarSteps(...args);
   let t0 = performance.now();
   for (;;) {
@@ -195,25 +376,46 @@ export async function astarAsync(opt, ...args) {
     if (r.done) return r.value;
     if (performance.now() - t0 < SLICE_MS) continue;
     await pause();
-    if (opt.cancelled && opt.cancelled()) throw Object.assign(new Error('superseded'), { name: 'AbortError' });
+    if (opt.cancelled && opt.cancelled()) throw abortErr();
     t0 = performance.now();
   }
 }
 
-function* astarSteps(open, sp, s, t, maxExp = 2e6, cost = null, out = null) {
-  const N = sp.N, g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1);
-  const closed = new Uint8Array(N), op = new Uint8Array(N);       // 0 unknown, 1 open, 2 blocked
-  const cc = cost ? new Float32Array(N) : null;                    // 0 = not computed
-  const cof = (j, x, y) => { if (!cc) return 1; if (!cc[j]) cc[j] = cost(x, y); return cc[j]; };
-  let leak = false;
-  const ok = (x, y) => {
-    const i = sp.idx(x, y); if (i < 0) { if (out && !leak && out(x, y)) leak = true; return false; }
-    if (!op[i]) op[i] = open(x, y) ? 1 : 2; return op[i] === 1;
+// State of a cell (one byte): 1 open, 2 blocked (neither: not looked at yet), 4 reached (g and came hold values),
+// 8 cost computed. With it the arrays need no fill and can serve search after search (Mem.arrays).
+// The order of the pushes is the 2026-12-05 router's (neighbours by dy, then dx), and g and the cell costs are held
+// as Float32 as they were, so every search expands the same cells in the same order and returns the same path.
+export function* astarSteps(open, sp, s, t, maxExp = 2e6, cost = null, out = null, mem = null) {
+  // a paged space starts with state for PAGED_START cells (or what the leg's arrays already hold) and grows by
+  // doubling, up to its N, as pages are given out
+  const N = sp.N;
+  let n = sp.paged ? Math.min(N, Math.max(mem ? mem.n : 0, PAGED_START)) : N, g, came, op, cc;
+  if (mem) { mem.pt = sp.bytes ?? 0; mem.arrays(n); g = mem.g; came = mem.came; op = mem.op; cc = cost ? mem.cc : null; }
+  else { g = new Float32Array(n); came = new Int32Array(n); op = new Uint8Array(n); cc = cost ? new Float32Array(n) : null; }
+  let closed = new Uint8Array(n);
+  const grow = () => {
+    const o = n; n = Math.min(N, Math.max(2 * n, sp.pages() * sp.ps));
+    if (mem) { mem.grow(n); g = mem.g; came = mem.came; op = mem.op; cc = cost ? mem.cc : null; }
+    else {
+      const big = (a) => { const b = new a.constructor(n); b.set(a.subarray(0, o)); return b; };
+      g = big(g); came = big(came); op = big(op); if (cc) cc = big(cc);
+    }
+    const c2 = new Uint8Array(n); c2.set(closed); closed = c2;
   };
-  if (!ok(s[0], s[1]) || !ok(t[0], t[1])) return { path: null, exp: 0, closed, capped: false, leak: true };
-  const hf = (x, y) => { const dx = Math.abs(x - t[0]), dy = Math.abs(y - t[1]); return Math.max(dx, dy) + (SQ2 - 1) * Math.min(dx, dy); };
-  const si = sp.idx(s[0], s[1]), ti = sp.idx(t[0], t[1]);
-  const heap = new Heap(); g[si] = 0; heap.push(hf(s[0], s[1]), si);
+  const nb = sp.nb ?? ((i, J) => { const [x, y] = sp.xy(i); J[8] = x; J[9] = y; for (let k = 0; k < 8; k++) J[k] = sp.idx(x + NDX[k], y + NDY[k]); });
+  let leak = false;
+  const end = (x, y) => {
+    const i = sp.idx(x, y); if (i < 0) return -1;
+    if (i >= n) grow();
+    if (!(op[i] & 3)) op[i] |= open(x, y) ? 1 : 2; return op[i] & 1 ? i : -1;
+  };
+  const si = end(s[0], s[1]), ti = si < 0 ? -1 : end(t[0], t[1]);
+  if (sp.full) return { path: null, exp: 0, closed, capped: true, leak: true, mem: true };
+  if (si < 0 || ti < 0) return { path: null, exp: 0, closed, capped: false, leak: true };
+  const tx = t[0], ty = t[1];
+  const hf = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return Math.max(dx, dy) + (SQ2 - 1) * Math.min(dx, dy); };
+  const heap = new Heap(mem); g[si] = 0; op[si] |= 4; heap.push(hf(s[0], s[1]), si);
+  const J = new Int32Array(10), O = new Uint8Array(8);
   let exp = 0;
   while (heap.size) {
     const i = heap.pop();
@@ -222,18 +424,30 @@ function* astarSteps(open, sp, s, t, maxExp = 2e6, cost = null, out = null) {
     closed[i] = 1;
     if (++exp > maxExp) return { path: null, exp, closed, capped: true, leak: true };
     if (!(exp & 1023)) yield;
-    const [x, y] = sp.xy(i), gi = g[i];
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      if (!dx && !dy) continue;
-      const nx = x + dx, ny = y + dy;
-      if (!ok(nx, ny)) continue;
-      if (dx && dy && !(ok(x + dx, y) && ok(x, y + dy))) continue;
-      const j = sp.idx(nx, ny); if (closed[j]) continue;
-      const ng = gi + (dx && dy ? SQ2 : 1) * cof(j, nx, ny);
-      if (ng < g[j]) { g[j] = ng; came[j] = i; heap.push(ng + hf(nx, ny), j); }
+    nb(i, J);
+    if (sp.paged && sp.pages() * sp.ps > n) grow();
+    const x = J[8], y = J[9], gi = g[i];
+    for (let k = 0; k < 8; k++) {
+      const j = J[k];
+      if (j < 0) { O[k] = 0; if (out && !leak && out(x + NDX[k], y + NDY[k])) leak = true; continue; }
+      let o = op[j];
+      if (!(o & 3)) { o |= open(x + NDX[k], y + NDY[k]) ? 1 : 2; op[j] = o; }
+      O[k] = o & 1;
+    }
+    if (sp.full) return { path: null, exp, closed, capped: true, leak: true, mem: true };
+    for (let k = 0; k < 8; k++) {
+      if (!O[k]) continue;
+      const diag = k === 0 || k === 2 || k === 5 || k === 7;
+      if (diag && !(O[k < 3 ? 1 : 6] && O[k === 0 || k === 5 ? 3 : 4])) continue;
+      const j = J[k]; if (closed[j]) continue;
+      const nx = x + NDX[k], ny = y + NDY[k];
+      let c = 1;
+      if (cc) { if (!(op[j] & 8)) { cc[j] = cost(nx, ny); op[j] |= 8; } c = cc[j]; }
+      const ng = gi + (diag ? SQ2 : 1) * c;
+      if (!(op[j] & 4) || ng < g[j]) { g[j] = ng; op[j] |= 4; came[j] = i; heap.push(ng + hf(nx, ny), j); }
     }
   }
-  if (came[ti] < 0 && si !== ti) return { path: null, exp, closed, capped: false, leak };
+  if (si !== ti && !(op[ti] & 4)) return { path: null, exp, closed, capped: false, leak };
   const path = []; for (let i = ti; ; i = came[i]) { path.push(sp.xy(i)); if (i === si) break; }
   return { path: path.reverse(), exp, closed, capped: false, leak };
 }
@@ -301,8 +515,11 @@ export function stringPull(open, path, cost = null) {
 // Clearance (decision 0039): distance in cells from an open cell to the nearest closed one (adjacent 1, half steps), capped at
 // r + 1 (r <= 7). Computed per 8 x 8 fine block with a 2-3 chamfer over the block and its 8 neighbours (24 x 24), from
 // the loaded tiles (cells of tiles not loaded count as closed). ok(v) is the open test on a cell value.
+export const CLEAR_BYTES = 340;
 export class Clearance {
-  constructor(depth, ok, r) { this.depth = depth; this.ok = ok; this.r = Math.max(1, Math.min(7, r)); this.d = new Map(); this.m = new Map(); this.w = new Uint8Array(576); }
+  constructor(depth, ok, r, mem = null) { this.depth = depth; this.ok = ok; this.r = Math.max(1, Math.min(7, r)); this.d = new Map(); this.m = new Map(); this.w = new Uint8Array(576); this.mem = mem; if (mem) mem.clear = 0; }
+  // CLEAR_BYTES for each block kept (64 flags or distances and its map entry); checked every 1024 blocks
+  count() { const mem = this.mem; if (mem) { mem.clear += CLEAR_BYTES; if (!((this.d.size + this.m.size) & 1023)) mem.check(); } }
   mask(bx, by) {                                   // 64 open flags of a block
     const k = bx * 4194304 + by;
     let a = this.m.get(k);
@@ -313,7 +530,7 @@ export class Clearance {
       const ox = (bx & 31) * 8, oy = (by & 31) * 8;
       for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) a[v * 8 + u] = this.ok(t[(oy + v) * T + ox + u]) ? 1 : 0;
     }
-    this.m.set(k, a);
+    this.m.set(k, a); this.count();
     return a;
   }
   block(bx, by) {
@@ -345,7 +562,7 @@ export class Clearance {
       }
       for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) o[v * 8 + u] = Math.min(cap, w[(8 + v) * 24 + 8 + u]);
     }
-    this.d.set(k, o);
+    this.d.set(k, o); this.count();
     return o;
   }
   dist(x, y) { return this.block(x >> 3, y >> 3)[(y & 7) * 8 + (x & 7)] / 2; }
@@ -392,6 +609,12 @@ export function snap(open, water, c, r) {
   return best;
 }
 
+// cells of the bounding box of a list of cells, `pad` cells wider on every side
+const boxCells = (cells, pad) => {
+  let mx = Infinity, my = Infinity, Mx = -Infinity, My = -Infinity;
+  for (const [x, y] of cells) { if (x < mx) mx = x; if (y < my) my = y; if (x > Mx) Mx = x; if (y > My) My = y; }
+  return (Mx - mx + 1 + 2 * pad) * (My - my + 1 + 2 * pad);
+};
 const tilesOf = (cells) => { const s = new Map(); for (const [x, y] of cells) s.set(`${x >> 8},${y >> 8}`, [x >> 8, y >> 8]); return [...s.values()]; };
 export const K_SHALLOW = 20;
 // Distances on the ground (router review 2026-12-05, Fable finding 9): a fine cell is 8.66 m at lat 25 and 6.33 m at
@@ -454,13 +677,16 @@ export const coarseCapFirst = (km, top = COARSE_EXP_FIRST) =>
   Math.max(coarseCap(km), Math.min(top, COARSE_EXP + COARSE_EXP_KM * Math.max(0, km - COARSE_KM)));
 const LEGACY = { cost: null, repairs: 0, widenSteps: [3, 9, 27], window: true, pull: 'plain', coarseMaxExp: 5e5 };
 
-const tilesAround = (coarse) => {                  // fine tiles of a set of coarse cells and their 8 neighbours
-  const s = new Map();
-  for (const [x, y] of coarse) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    const tx = ((x + dx) * F) >> 8, ty = ((y + dy) * F) >> 8; s.set(`${tx},${ty}`, [tx, ty]);
+// Fine tiles of a corridor grid's cells (ring = 1: and of their 8 neighbours, which the clearance term reads)
+function gridTiles(G, ring) {
+  const s = new Map(), { mx, my, cw, ch, cid } = G, add = (tx, ty) => { const k = tx * 16384 + ty; if (!s.has(k)) s.set(k, [tx, ty]); };
+  for (let Y = 0; Y < ch; Y++) for (let X = 0; X < cw; X++) {
+    if (cid[Y * cw + X] === -1) continue;
+    const x = mx + X, y = my + Y, tx0 = (x - ring) >> 5, tx1 = (x + ring) >> 5, ty0 = (y - ring) >> 5, ty1 = (y + ring) >> 5;
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) add(tx, ty);
   }
   return [...s.values()];
-};
+}
 
 // Last resort on the fine level (router review 2026-12-05, fix batch B item 4): a flood fill from both end cells at
 // once over the cells where okv(value) holds, with the search's own moves (8 neighbours, no corner cutting), the
@@ -473,7 +699,8 @@ const tilesAround = (coarse) => {                  // fine tiles of a set of coa
 export const FLOOD_CELLS = 2e6, FLOOD_TILES = 128;
 async function flood(depth, okv, fa, fb, opt, st) {
   const t0 = performance.now(), cap = opt.floodCells ?? FLOOD_CELLS, maxTiles = opt.floodTiles ?? FLOOD_TILES;
-  const recs = new Map();                          // fine tile -> {t: depth plane or null, L: labels, tx, ty}
+  const recs = new Map(), mem = opt.mem ?? null;   // fine tile -> {t: depth plane or null, L: labels, tx, ty}
+  if (mem) mem.flood = 0;
   let lk = -1, lr = null, loads = 0, met = false, proof = 0, capped = false, tslice = performance.now(), mx = [], my = [];
   const rec = (tx, ty) => {
     const k = tx * 16384 + ty; if (k === lk) return lr;
@@ -481,7 +708,7 @@ async function flood(depth, okv, fa, fb, opt, st) {
     if (!r) {
       const sk = depth.key(ZF, tx, ty);
       r = depth.c.has(sk) ? { t: depth.c.get(sk), L: new Uint8Array(T * T), tx, ty } : null;
-      if (r) recs.set(k, r);
+      if (r) { recs.set(k, r); if (mem) { mem.flood += T * T; mem.check(); } }
     }
     lk = k; lr = r; return r;
   };
@@ -494,7 +721,7 @@ async function flood(depth, okv, fa, fb, opt, st) {
   };
   const need = new Map(), want = (x, y) => need.set((x >> 8) * 16384 + (y >> 8), [x >> 8, y >> 8]);
   const n = [0, 1, 1], fx = [null, [fa[0]], [fb[0]]], fy = [null, [fa[1]], [fb[1]]], px = [null, [], []], py = [null, [], []];
-  if (state(fa[0], fa[1]) === 5 || state(fb[0], fb[1]) === 5) await depth.load(ZF, tilesOf([fa, fb]));
+  if (state(fa[0], fa[1]) === 5 || state(fb[0], fb[1]) === 5) await loadMem(depth, ZF, tilesOf([fa, fb]), opt);
   lk = -1;
   if (fa[0] === fb[0] && fa[1] === fb[1]) met = true;
   else if (state(fa[0], fa[1]) !== 4 || state(fb[0], fb[1]) !== 4) capped = true;      // an end is not open: no claim
@@ -506,7 +733,7 @@ async function flood(depth, okv, fa, fb, opt, st) {
     if (load) {                                    // a side waits at tiles not loaded: load them, grow from there again
       if (loads + need.size > maxTiles) { capped = true; break; }
       loads += need.size;
-      await depth.load(ZF, [...need.values()]);
+      await loadMem(depth, ZF, [...need.values()], opt);
       need.clear(); lk = -1;
       for (let s = 1; s <= 2; s++) { for (let i = 0; i < px[s].length; i++) { fx[s].push(px[s][i]); fy[s].push(py[s][i]); } px[s] = []; py[s] = []; }
     }
@@ -533,7 +760,7 @@ async function flood(depth, okv, fa, fb, opt, st) {
     if (n[1] + n[2] >= cap) capped = !met;
     if (performance.now() - tslice >= SLICE_MS) {
       await pause();
-      if (opt.cancelled && opt.cancelled()) throw Object.assign(new Error('superseded'), { name: 'AbortError' });
+      if (opt.cancelled && opt.cancelled()) throw abortErr();
       tslice = performance.now();
     }
   }
@@ -549,6 +776,7 @@ async function flood(depth, okv, fa, fb, opt, st) {
     // blocks neither side has flooded yet (independent review 2026-12-06)
     for (let i = 0; i < mx.length; i++) for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) out.cells.push([(mx[i] + ex) >> 3, (my[i] + ey) >> 3]);
   }
+  if (mem) mem.flood = 0;                           // the labels go with this call
   st.flood = met ? 'met' : proof ? 'proof' : 'capped';
   st.flood_cells = (st.flood_cells ?? 0) + n[1] + n[2]; st.flood_tiles = (st.flood_tiles ?? 0) + loads;
   st.flood_ms = (st.flood_ms ?? 0) + performance.now() - t0;
@@ -579,6 +807,36 @@ async function flood(depth, okv, fa, fb, opt, st) {
 // it means the search gave up (a cap, the window's edge, the corridor steps), which routeLeg reports as a search
 // limit. opt.flood === false, opt.window3 === false and opt.capSkip === false switch the 2026-12-06 steps off (tests).
 export const COARSE_WIN_CELLS = 4e6, COARSE_EXP_WIDE = 3e5;
+// Known-channel search: BAND_GAP coarse cells either side of a channel block (48 = 3.3 km at lat 25: owner lines
+// whose ends are up to 6.6 km apart chain), BAND_END cells round each end point (200 = 13.8 km to reach a channel).
+export const BAND_GAP = 48, BAND_END = 200;
+// 1 for the coarse cells of window w the known-channel search may use: open cells within `gap` steps (8 neighbours,
+// through open cells) of an open block holding a channel cell, and every cell within `end` cells of a or b.
+export function bandMask(depth, w, open, a, b, gap, end) {
+  const { cx0, cy0, cw, ch } = w, n = cw * ch, mask = new Uint8Array(n);
+  let q = new Int32Array(n), h = 0, t = 0;
+  for (let Y = 0; Y < ch; Y++) for (let X = 0; X < cw; X++) {
+    if (depth.ch(ZC, cx0 + X, cy0 + Y) === 0 && open(cx0 + X, cy0 + Y)) { mask[Y * cw + X] = 1; q[t++] = Y * cw + X; }
+  }
+  for (let step = 0; step < gap && h < t; step++) {
+    for (const e = t; h < e; h++) {
+      const i = q[h], X = i % cw, Y = (i / cw) | 0;
+      for (let k = 0; k < 8; k++) {
+        const nx = X + NDX[k], ny = Y + NDY[k]; if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+        const j = ny * cw + nx; if (mask[j]) continue;
+        if (open(cx0 + nx, cy0 + ny)) { mask[j] = 1; q[t++] = j; } else mask[j] = 2;      // 2: looked at, closed
+      }
+    }
+  }
+  q = null;
+  for (const [px, py] of [a, b]) {
+    for (let dy = -end; dy <= end; dy++) for (let dx = -end; dx <= end; dx++) {
+      const X = px - cx0 + dx, Y = py - cy0 + dy;
+      if (X >= 0 && Y >= 0 && X < cw && Y < ch && dx * dx + dy * dy <= end * end) mask[Y * cw + X] = 1;
+    }
+  }
+  return mask;
+}
 async function findPath(depth, fa, fb, m, opt, st) {
   const PAD = opt.pad ?? 48, steps = opt.widenSteps ?? WIDEN_STEPS;
   const blocked = new Set(), bk = (x, y) => x * 4194304 + y;
@@ -595,18 +853,50 @@ async function findPath(depth, fa, fb, m, opt, st) {
     }
     return ws;
   };
+  // Known-channel search (opt.bandOnly, set by routeLeg alone when the open search of a leg ran out, owner 2026-12-06): the
+  // coarse search may use only the water within BAND_GAP coarse cells of a block holding a channel cell (reached
+  // through open cells, so lines whose ends lie up to 2 x BAND_GAP apart join) and within BAND_END cells of the two
+  // end points. That space is thin, so the search is cheap and follows the chain of known channels and owner lines;
+  // the fine steps then run as always in the corridor of its path. It proves nothing when it fails.
+  let bandW = null, bandM = null;
+  const coarseBand = async () => {
+    const t1 = performance.now(), lim = opt.mem ? opt.mem.cells : SEARCH_CELLS;
+    if (!bandW) for (const k of [4, 1]) { const w = coarseWindow(fa, fb, k * PAD); if (w.cw * w.ch <= lim) { bandW = w; break; } }
+    const w = bandW; if (!w) return null;
+    if (!bandM) {
+      const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
+      await loadMem(depth, ZC, ct, opt);
+      if (opt.mem) { opt.mem.band = 0; opt.mem.check(5 * w.cw * w.ch); }
+      bandM = bandMask(depth, w, m.openC, A, B, opt.bandGap ?? BAND_GAP, opt.bandEnd ?? BAND_END);
+      if (opt.mem) opt.mem.band = w.cw * w.ch;
+      if (opt.cancelled && opt.cancelled()) throw abortErr();
+    }
+    const mask = bandM, cap = opt.coarseMaxExp ?? COARSE_EXP;
+    const c = await astarAsync(opt, (x, y) => mask[(y - w.cy0) * w.cw + (x - w.cx0)] === 1 && openC(x, y),
+                               windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC, null);
+    st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
+    st.band_exp = (st.band_exp ?? 0) + c.exp; (st.band_caps ??= []).push(cap);   // coarse_caps: the open search's
+    if (c.path) win = w;
+    return c.path;
+  };
   const coarse = async () => {
+    if (opt.bandOnly) return coarseBand();
     const ws = win ? [win] : windows();
     for (const w of ws) {
       const t1 = performance.now();
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
-      await depth.load(ZC, ct);
+      await loadMem(depth, ZC, ct, opt);
       const base = capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
       // the mode's first search (first window, nothing closed) may run on to coarseMaxExpFirst (long legs, owner item 26)
       const first = !win && !capped && !blocked.size && w === ws[0];
       let cap = first ? Math.max(base, opt.coarseMaxExpFirst ?? base) : base;
       if (w.wide) cap = Math.min(cap, opt.coarseMaxExpWide ?? COARSE_EXP_WIDE);
-      const c = await astarAsync(opt, openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC, outC);
+      // a window with more cells than one search may hold state for is searched page by page (decision 0053)
+      const big = !!opt.mem && w.cw * w.ch > opt.mem.cells;
+      const spc = big ? pagedWindowSpace(w.cx0, w.cy0, w.cw, w.ch, opt.mem.cells) : windowSpace(w.cx0, w.cy0, w.cw, w.ch);
+      const c = await astarAsync(opt, openC, spc, A, B, cap, m.costC, outC);
+      if (big) st.paged = (st.paged ?? 0) + 1;
+      if (c.mem) throw memErr();
       (st.coarse_caps ??= []).push(cap);
       // a first search that ran past the normal cap and left its window without a path counts as capped (no wider
       // window): with the normal cap it would have stopped there
@@ -630,28 +920,31 @@ async function findPath(depth, fa, fb, m, opt, st) {
   // fine search inside cp widened by `widen` coarse cells
   const corridor = async (cp, widen, cost = m.costF) => {
     const t2 = performance.now();
-    const cor = new Map();
-    for (const [x, y] of cp) for (let dy = -widen; dy <= widen; dy++) for (let dx = -widen; dx <= widen; dx++) cor.set(bk(x + dx, y + dy), [x + dx, y + dy]);
-    const cells = [...cor.values()];
-    await depth.load(ZF, cost ? tilesAround(cells) : tilesOf(cells.map(([x, y]) => [x * F, y * F])));
+    const mem = opt.mem ?? null;
+    if (mem) { mem.cor = 0; mem.check(5 * boxCells(cp, widen)); }
+    const G = corridorGrid(cp, widen);
+    if (mem) mem.cor = 4 * G.cw * G.ch;
+    await loadMem(depth, ZF, gridTiles(G, cost ? 1 : 0), opt);
     st.load2_ms = (st.load2_ms ?? 0) + performance.now() - t2;
     const t3 = performance.now();
-    const sp = corridorSpace(cells);
+    const sp = corridorSpace(G, mem ? mem.cells : Infinity);
     const r = await astarAsync(opt, m.openF, sp, fa, fb, maxExp, cost, out);
-    st.fine_ms = (st.fine_ms ?? 0) + performance.now() - t3; st.fine_exp = (st.fine_exp ?? 0) + r.exp; st.corridor_cells = sp.N;
+    st.fine_ms = (st.fine_ms ?? 0) + performance.now() - t3; st.fine_exp = (st.fine_exp ?? 0) + r.exp; st.corridor_cells = G.count * F * F;
     st.widen = widen;
-    return { r, sp, cor };
+    if (r.mem) throw memErr();
+    return { r, sp };
   };
   let hit = null, flooded = !!opt.window || opt.flood === false || !m.okv;
   for (let si = 0; si < steps.length; si++) {
     if (si > 0 && hit) break;                       // a route is known to exist: its own corridor below, not a wider one
     const widen = steps[si];
-    const { r, sp, cor } = await corridor(cpath, widen);
+    const { r, sp } = await corridor(cpath, widen);
     if (r.path) return r.path;
     if (out) {
       if (!r.leak) { st.proof = 'start'; return null; }
       const t6 = performance.now(), rb = await astarAsync(opt, m.openF, sp, fb, fa, 1e5, null, out);
       st.fine_ms += performance.now() - t6; st.fine_exp += rb.exp;
+      if (rb.mem) throw memErr();
       if (!rb.path && !rb.capped && !rb.leak) { st.proof = 'end'; return null; }
     }
     if (!flooded && (m.floodFirst || si === steps.length - 1)) {
@@ -661,13 +954,13 @@ async function findPath(depth, fa, fb, m, opt, st) {
       if (f.met) hit = f;
     }
     if (si === 0 && repairs > 0 && !r.capped && r.exp > 0 && (rbudget -= r.exp) > 0) {
-      const reached = (X, Y) => { for (let k = 0; k < 64; k++) { const i = sp.idx(X * F + (k & 7), Y * F + (k >> 3)); if (i >= 0 && r.closed[i]) return true; } return false; };
+      const reached = (X, Y) => { const c = sp.block(X, Y); if (c < 0) return false; for (let k = 0; k < 64; k++) if (r.closed[c * 64 + k]) return true; return false; };
       const kc = cpath.findIndex(([X, Y]) => !reached(X, Y));
       if (kc > 0) {
         const [X0, Y0] = cpath[kc], nb = blocked.size;
         for (let dy = -widen; dy <= widen; dy++) for (let dx = -widen; dx <= widen; dx++) {
           const X = X0 + dx, Y = Y0 + dy;
-          if (cor.has(bk(X, Y)) && !reached(X, Y) && !(X === B[0] && Y === B[1])) blocked.add(bk(X, Y));
+          if (sp.has(X, Y) && !reached(X, Y) && !(X === B[0] && Y === B[1])) blocked.add(bk(X, Y));
         }
         repairs--; st.repairs = (st.repairs ?? 0) + 1;
         const c2 = blocked.size > nb && cpath.some(([X, Y]) => blocked.has(bk(X, Y))) ? await coarse() : null;
@@ -679,7 +972,9 @@ async function findPath(depth, fa, fb, m, opt, st) {
   if (hit) {
     // the shortest way through the cells the flood reached (length only), then the usual search in its corridor
     const t7 = performance.now();
-    const r2 = await astarAsync(opt, m.openF, corridorSpace(hit.cells), fa, fb, Number.MAX_SAFE_INTEGER, null);   // bounded by the flooded blocks
+    if (opt.mem) { opt.mem.cor = 0; opt.mem.check(4 * boxCells(hit.cells, 0)); opt.mem.cor = 4 * boxCells(hit.cells, 0); }
+    const r2 = await astarAsync(opt, m.openF, corridorSpace(hit.cells, opt.mem ? opt.mem.cells : Infinity), fa, fb, Number.MAX_SAFE_INTEGER, null);   // bounded by the flooded blocks
+    if (r2.mem) throw memErr();
     st.flood_exp = r2.exp; st.flood_ms += performance.now() - t7;
     if (r2.path) {
       const cp = [];
@@ -697,7 +992,7 @@ async function findPath(depth, fa, fb, m, opt, st) {
   if (fw * fh > (opt.maxWindow ?? 16e6)) return null;
   const t5 = performance.now();
   const tl = []; for (let tx = fx0 >> 8; tx <= (fx0 + fw - 1) >> 8; tx++) for (let ty = fy0 >> 8; ty <= (fy0 + fh - 1) >> 8; ty++) tl.push([tx, ty]);
-  await depth.load(ZF, tl);
+  await loadMem(depth, ZF, tl, opt);
   const r = await astarAsync(opt, m.openF, windowSpace(fx0, fy0, fw, fh), fa, fb, 2e6, m.costF);
   st.window_ms = (st.window_ms ?? 0) + performance.now() - t5; st.window_exp = (st.window_exp ?? 0) + r.exp; st.window_cells = fw * fh;
   return r.path;
@@ -794,13 +1089,32 @@ export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0)
 // opt.cancelled: () => true when the request is stale (the search stops with an AbortError at its next pause).
 export async function routeLeg(depth, a, b, dft, opt = {}) {
   depth.pin();
-  try { return await routeLegPinned(depth, a, b, dft, opt); } finally { depth.unpin(); }
+  const st = {}, t0 = performance.now();
+  // the leg's memory ceiling (decision 0053); opt.mem === false: none (benches of the old behaviour)
+  const mem = opt.mem === false ? null : new Mem(depth, opt.memMax ?? MEM_MAX, opt.searchCells ?? SEARCH_CELLS);
+  const held = depth.c.size;                       // tiles of earlier legs
+  let st2 = st, mem2 = mem;
+  try {
+    try { return await routeLegPinned(depth, a, b, dft, { ...opt, mem }, st, t0); }
+    catch (e) {
+      if (!e || e.name !== 'MemLimit') throw e;
+      // over the ceiling with tiles of earlier legs held, and no other leg running: once more from an empty cache
+      if (!held || depth.pins !== 1) throw e;
+      depth.clear();
+      mem.g = mem.came = mem.op = mem.cc = null; mem.n = 0;          // the first try's arrays go before the retry's come
+      st2 = { cold_retry: true }; mem2 = new Mem(depth, mem.max, mem.cells);
+      return await routeLegPinned(depth, a, b, dft, { ...opt, mem: mem2 }, st2, t0);
+    }
+  } catch (e) {
+    if (!e || e.name !== 'MemLimit') throw e;
+    st2.mem_limit = true; st2.total_ms = performance.now() - t0;
+    return { coords: null, pieces: [], shallow_km: 0, reason: MEM_REASON, limit: true, mem: true, stats: st2 };
+  } finally { if (mem2) { st2.mem_peak = Math.max(mem.peak, mem2.peak); st2.tile_bytes = depth.bytes; } depth.unpin(); }
 }
 
-async function routeLegPinned(depth, a, b, dft, opt) {
+async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   if (opt.legacy) opt = { ...LEGACY, ...opt };
   const nd = need(dft), K = opt.k ?? K_SHALLOW, cm = opt.cost === undefined ? COST : opt.cost;
-  const t0 = performance.now(), st = {};
   if (opt.coarseMaxExp === undefined) {
     const km = lineKm([a, b]);
     opt = { ...opt, coarseMaxExp: coarseCap(km), coarseMaxExpFirst: coarseCapFirst(km), coarseMaxExpAfter: km > COARSE_KM ? COARSE_EXP_LONG : undefined };
@@ -813,7 +1127,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   const fa0 = globalCell(a[0], a[1], ZF), fb0 = globalCell(b[0], b[1], ZF);
   const LA = latCells(a[1], cm), LB = latCells(b[1], cm), LM = latCells((a[1] + b[1]) / 2, cm);
   st.snap_cells = [LA.sn, LB.sn]; st.clear_cells = LM.r; st.channel_cells = LM.cr;
-  await depth.load(ZF, tilesOf([[fa0, LA.sn], [fb0, LB.sn]].flatMap(([[x, y], n]) => [[x - n, y - n], [x + n, y - n], [x - n, y + n], [x + n, y + n]])));
+  await loadMem(depth, ZF, tilesOf([[fa0, LA.sn], [fb0, LB.sn]].flatMap(([[x, y], n]) => [[x - n, y - n], [x + n, y - n], [x - n, y + n], [x + n, y + n]])), opt);
   st.load1_ms = performance.now() - t0;
   // cell costs (0039): depth term on both levels (coarse value = deepest of its block), clearance on the fine level
   const dterm = (v) => (v >= nd ? 1 + (cm ? cm.a * Math.min(1, Math.max(0, (nd + cm.band - v) / cm.band)) : 0) : K);
@@ -852,7 +1166,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   const fF = FP ? (x, y) => (flagged(x, y) ? FP : 0) : () => 0;
   const model = (okv) => {
     if (!cm) return { costC: null, costF: null };
-    const clr = cm.b > 0 ? new Clearance(depth, okv, LM.r) : null, R = clr ? clr.r : 1;
+    const clr = cm.b > 0 ? new Clearance(depth, okv, LM.r, opt.mem ?? null) : null, R = clr ? clr.r : 1;
     if (!H) return { costC: (x, y) => dterm(vC(x, y)) * chC(x, y),
                      costF: (x, y) => (dterm(vF(x, y)) + fF(x, y) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y) };
     return { costC: (x, y) => { const v = vC(x, y); return (dterm(v) + hC(x, y, v)) * chC(x, y); },
@@ -889,29 +1203,52 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   // A: water at least d all the way
   const fa = snap(deepF, waterF, fa0, LA.sn), fb = snap(deepF, waterF, fb0, LB.sn);
   let reason, limit = false;                       // limit: no route found and none ruled out (router review 2026-12-05)
+  let limA = false;
+  const modeA = () => { const mc = model((v) => v !== NODATA && v >= nd); costF = mc.costF;
+    return { openC: deepC, openF: deepF, okv: (v) => v !== NODATA && v >= nd, floodFirst: true, ...mc }; };
   if (fa && fb) {
-    const mc = model((v) => v !== NODATA && v >= nd); costF = mc.costF;
-    const p = await findPath(depth, fa, fb, { openC: deepC, openF: deepF, okv: (v) => v !== NODATA && v >= nd, floodFirst: true, ...mc }, opt, st);
+    const p = await findPath(depth, fa, fb, modeA(), opt, st);
     if (p) return done(p, false);
     reason = st.proof ? `no passage at ${dft} ft` : `search limit reached at ${dft} ft`;
-    limit = !st.proof;
+    limit = limA = !st.proof;
   } else reason = `no water at ${dft} ft within 500 m of ${!fa ? 'start' : 'end'}`;
   if (opt.fallback === false) { st.total_ms = performance.now() - t0; return { coords: null, pieces: [], shallow_km: 0, reason, limit, stats: st }; }
   // B (0027 amendment 1): least-shallow route through any charted water
   st.fallback = true; st.deep_fine_exp = st.fine_exp ?? 0; st.deep_fine_ms = st.fine_ms ?? 0; st.deep_proof = st.proof;
   st.proof = undefined; limit = false;
   const sa = snap(waterF, waterF, fa0, LA.sn), sb = snap(waterF, waterF, fb0, LB.sn);
-  if (sa && sb) {
-    const mc = cm ? model((v) => v !== NODATA && v >= 1)
+  const modeB = () => { const mc = cm ? model((v) => v !== NODATA && v >= 1)
       : { costC: (x, y) => dterm(vC(x, y)), costF: (x, y) => dterm(vF(x, y)) };
     costF = mc.costF;
-    const p = await findPath(depth, sa, sb, { openC: waterC, openF: waterF, okv: (v) => v !== NODATA && v >= 1, ...mc },
-                             { ...opt, repairs: opt.repairsShallow ?? (opt.legacy ? 0 : REPAIRS_SHALLOW),
-                               maxExp: opt.maxExpShallow ?? opt.maxExp }, st);
+    return { openC: waterC, openF: waterF, okv: (v) => v !== NODATA && v >= 1, ...mc }; };
+  const optB = { ...opt, repairs: opt.repairsShallow ?? (opt.legacy ? 0 : REPAIRS_SHALLOW), maxExp: opt.maxExpShallow ?? opt.maxExp };
+  if (sa && sb) {
+    const p = await findPath(depth, sa, sb, modeB(), optB, st);
     if (p) return done(p, true);
     reason = st.proof ? 'no passage through charted water' : 'search limit reached';
     limit = !st.proof;
   } else reason = `no charted water within 500 m of ${!sa ? 'start' : 'end'}`;
+  // Known channels (owner 2026-12-06: "There are multiple owner drawn tracks that together allow for easy computation
+  // of this route"): the open search ran out in both modes and ruled nothing out. Search again along the pack's
+  // channel cells (findPath: coarseBand), deep first, then least-shallow. A leg the open search finds is never
+  // searched this way, so its route does not change. opt.band === false: off.
+  if (limit && C && !opt.legacy && opt.band !== false) {
+    st.band = true;
+    // the corridor of a channel path is not widened (steps 9 and 27 load some hundred tiles on a 200 km leg)
+    const one = { bandOnly: true, widenSteps: [(opt.widenSteps ?? WIDEN_STEPS)[0]] };
+    const tb = performance.now();
+    if (limA && fa && fb) {
+      st.proof = undefined;
+      const p = await findPath(depth, fa, fb, modeA(), { ...opt, ...one }, st);
+      st.band_ms = performance.now() - tb;
+      if (p) { st.fallback = false; return done(p, false); }
+    }
+    st.proof = undefined;
+    const p = await findPath(depth, sa, sb, modeB(), { ...optB, ...one }, st);
+    st.band_ms = performance.now() - tb;
+    if (p) { st.fallback = true; return done(p, true); }
+    if (st.proof) { reason = 'no passage through charted water'; limit = false; }
+  }
   st.total_ms = performance.now() - t0;
   return { coords: null, pieces: [], shallow_km: 0, reason, limit, stats: st };
 }

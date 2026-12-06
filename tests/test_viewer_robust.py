@@ -111,7 +111,7 @@ def test_depth_cache_is_bounded_and_a_running_leg_keeps_its_tiles(page):
 
 def test_routing_gives_the_screen_back_and_stops_when_superseded(page):
     r = _ev(page, """async () => {
-      window.W = 18000;                                                  // a long leg: about a second of search
+      window.W = 18000;                                                  // a long leg: some hundred ms of search
       const dep = makeDepth(10000);
       await WR.routeLeg(dep, ll(20, 30), ll(17950, 1400), 4);          // tiles loaded: the rest is search
       let ticks = 0, gap = 0, last = performance.now();
@@ -125,7 +125,7 @@ def test_routing_gives_the_screen_back_and_stops_when_superseded(page):
       try { await WR.routeLeg(dep, ll(20, 30), ll(2950, 1400), 4, { cancelled: () => true }); } catch (e) { err = e.name; }
       return { ms, ticks, gap, found: !!res.coords, err, pins: dep.pins };
     }""")
-    assert r["found"] and r["ms"] > 400, r           # long enough to have frozen the page before
+    assert r["found"] and r["ms"] > 250, r           # long enough to have frozen the page (0.42 s since 0053)
     assert r["ticks"] >= 5 and r["gap"] < 0.5 * r["ms"], r      # timers ran all through the search
     assert r["err"] == "AbortError" and r["pins"] == 0, r
 
@@ -229,7 +229,7 @@ def test_planner_read_error_during_restore_shows_the_route_incomplete(page):
     _saved4(page)
     r = _ev(page, """async () => {
       const P = PL._state, k = 'gisnav:plan:' + P.packId;
-      window.delay = 5; let err = null;
+      window.delay = 40; let err = null;      // slow reads: the restore is still loading tiles at 60 ms
       const run = PL.setOn(true).catch((e) => { err = e.name; });
       await new Promise((r) => setTimeout(r, 60));
       window.readFail = true; await run; window.readFail = false;
@@ -267,6 +267,106 @@ def test_planner_clear_stops_a_running_leg(page):
       return { res, pts: P.pts.length, busy: P.busy, next: !!next };
     }""")
     assert r == {"res": None, "pts": 1, "busy": False, "next": True}, r
+
+
+# ------------------------------------------------------------------------------------------------ pg-run #245: stop a running leg
+
+_LONG = """
+      const P = PL._state, k = 'gisnav:plan:' + P.packId, shot = () => ({ busy: P.busy, stats: $('pl-stats').textContent,
+        stopHidden: $('pl-stop').hidden, undoOff: $('pl-undo').disabled, clearOff: $('pl-clear').disabled,
+        saveOff: $('pl-save').disabled });
+      window.W = 18000;                                  // a 155 km leg: a second or more of search
+      await PL.setOn(true);
+      await PL.add(...ll(20, 30));
+      const saved0 = localStorage.getItem(k);
+      let landed = 0; const run = PL.add(...ll(17950, 1400)).then((p) => { landed++; return p; });
+      await new Promise((r) => setTimeout(r, 200));
+      const during = shot(), t0 = performance.now();
+"""
+_LONG_END = """
+      const now = shot(), res = await run, ms = performance.now() - t0;
+      await new Promise((r) => setTimeout(r, 400));      // nothing lands later
+      window.W = 3000;
+      return { during, now, res, ms, pts: P.pts.length, legs: P.legs.length, pending: P.pending, failed: P.failed,
+               busy: P.busy, same: localStorage.getItem(k) === saved0, pins: P.depth ? P.depth.pins : 0, after: shot(),
+               said: window.statuses[window.statuses.length - 1] };
+"""
+
+
+@pytest.mark.parametrize("how", ["$('pl-stop').click()", "$('pl-undo').click()", "PL.stop()"])
+def test_planner_stop_and_undo_end_a_running_leg_and_leave_the_plan_as_it_was(page, how):
+    """Owner, 2026-12-06: a running leg can be stopped. While the leg routes, Stop shows and Undo and Clear are on.
+    Stop (and Undo: the tap being routed is the last point) ends the search within half a second; the tap is not
+    added, points, legs and the saved list are what they were, and nothing lands afterwards."""
+    _reset(page)
+    r = _ev(page, "async () => {" + _LONG + how + ";" + _LONG_END + "}")
+    d, now = r["during"], r["now"]
+    assert d["busy"] and d["stats"] == "Routing ..." and not d["stopHidden"] and not d["undoOff"] and not d["clearOff"], r
+    assert d["saveOff"], r                               # Save and GPX stay off while the route is not whole
+    assert not now["busy"] and now["stopHidden"] and now["stats"] != "Routing ...", r      # the sheet resets at once
+    assert r["res"] is None and r["ms"] < 500, r         # the search ended at its next pause
+    assert r["pts"] == 1 and r["legs"] == 0 and r["pending"] is None and r["failed"] is None and not r["busy"], r
+    assert r["same"] and r["pins"] == 0 and r["said"].startswith("Stopped"), r
+    assert r["after"] == now, r                          # no late result changed the sheet
+
+
+def test_planner_clear_button_ends_a_running_leg(page):
+    """Clear is on while a leg routes and ends it: no points, no legs, and the search stops within half a second."""
+    _reset(page)
+    r = _ev(page, "async () => {" + _LONG + "$('pl-clear').click();" + _LONG_END + "}")
+    assert r["during"]["busy"] and not r["during"]["clearOff"], r
+    assert r["res"] is None and r["ms"] < 500 and r["pts"] == 0 and r["legs"] == 0 and not r["busy"], r
+    assert r["now"]["stopHidden"] and r["pins"] == 0, r
+
+
+def test_planner_stop_during_a_reroute_keeps_the_taps_without_legs(page):
+    """Stop while the slider change re-routes: every tap is kept and saved, the legs (not checked at the new depth)
+    are gone, the sheet says the route was not recalculated, and the next change routes them all."""
+    _reset(page)
+    r = _ev(page, """async () => {
+      const P = PL._state, k = 'gisnav:plan:' + P.packId;
+      await PL.setOn(true);
+      for (const [x, y] of [[100, 200], [600, 250], [2900, 1300]]) await PL.add(...ll(x, y));
+      const legs0 = P.legs.length;
+      P.depth.clear(); window.delay = 30;
+      const re = PL.setDepth(6);
+      await new Promise((r) => setTimeout(r, 40));
+      const busy = P.busy, pending = P.pending, shown = !$('pl-stop').hidden;
+      $('pl-stop').click();
+      const mid = { busy: P.busy, pts: P.pts.length, legs: P.legs.length, failed: P.failed, head: $('pl-stats').textContent,
+                    saved: JSON.parse(localStorage.getItem(k)).length, saveOff: $('pl-save').disabled };
+      await re; await new Promise((r) => setTimeout(r, 200));
+      const late = { pts: P.pts.length, legs: P.legs.length, failed: P.failed };
+      window.delay = 0;
+      await PL.setDepth(8);
+      return { legs0, busy, pending, shown, mid, late, pts: P.pts.length, legs: P.legs.length, failed: P.failed, dft: P.dft };
+    }""")
+    assert r["legs0"] == 2 and r["busy"] and r["pending"] is None and r["shown"], r
+    assert r["mid"] == {"busy": False, "pts": 3, "legs": 0, "failed": "stopped", "saved": 3, "saveOff": True,
+                        "head": "Route not recalculated: stopped"}, r
+    assert r["late"] == {"pts": 3, "legs": 0, "failed": "stopped"}, r
+    assert r["pts"] == 3 and r["legs"] == 2 and r["failed"] is None and r["dft"] == 8, r
+
+
+def test_planner_undo_during_a_reroute_drops_the_last_tap_and_routes_the_rest(page):
+    _reset(page)
+    r = _ev(page, """async () => {
+      const P = PL._state, k = 'gisnav:plan:' + P.packId;
+      await PL.setOn(true);
+      for (const [x, y] of [[100, 200], [600, 250], [2900, 1300]]) await PL.add(...ll(x, y));
+      P.depth.clear(); window.delay = 30;
+      const re = PL.setDepth(6);
+      await new Promise((r) => setTimeout(r, 40));
+      const busy = P.busy;
+      $('pl-undo').click();
+      const saved = JSON.parse(localStorage.getItem(k)).length;
+      await re;
+      await new Promise((r) => { const f = () => (P.busy ? setTimeout(f, 20) : r()); f(); });
+      window.delay = 0;
+      return { busy, saved, pts: P.pts.length, legs: P.legs.length, failed: P.failed, dft: P.dft,
+               savedEnd: JSON.parse(localStorage.getItem(k)).length };
+    }""")
+    assert r == {"busy": True, "saved": 2, "pts": 2, "legs": 1, "failed": None, "dft": 6, "savedEnd": 2}, r
 
 
 # ------------------------------------------------------------------------------------------------ finding 18

@@ -232,3 +232,7 @@ either.
 - Tests: tests/test_waterrouting_js.py test_first_coarse_search_cap_for_long_legs; tests/test_waterroute_search_js.py
   test_first_search_runs_on_to_the_first_search_cap, ..._counts_as_capped; the Morgan's Bluff case in
   tests/test_waterroute_owner_route_cases.py (no longer xfail).
+
+## Note 3 (2026-12-06, pg-run #245; PROPOSED; the text above is unchanged)
+- Decision 0053 adds a search along the channel cells for legs whose search ran out under the caps of note 2 (the
+  caps themselves are unchanged), and a memory ceiling per leg.

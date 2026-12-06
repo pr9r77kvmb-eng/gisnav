@@ -278,6 +278,7 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #routes header .seg { max-width: 240px; }
 #routes p { margin: 6px 0; }
 #pl-stats { font-weight: 600; }
+#routes #pl-stop { border-color: #d50000; color: #d50000; font-weight: 600; }   /* shown while a leg routes */
 #routes .row { flex-wrap: wrap; gap: 6px; }
 #routes button { font: inherit; color: inherit; background: transparent; min-height: 40px; padding: 0 12px;
   border: 1px solid var(--panel-border); border-radius: 5px; }

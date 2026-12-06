@@ -486,3 +486,64 @@ items:
   confidence: medium
   evidence: [tests/test_waterroute_owner_route_cases.py, docs/bimini-chub-dog-leg.md, docs/status/long_jobs.yaml]
   card: null
+- id: 27
+  date: '2026-12-06'
+  text: 'Router memory ceiling (decision 0053): one leg may hold 256 MB of tiles and search state; over it the leg
+    ends "leg too long for this device: add a point between" instead of growing until the tab reloads. Measured on
+    the box in headless WebKit and Chromium, not on the iPhone: the browser grows by about twice what the leg holds
+    (Bimini -> Morgan''s Bluff at 4 ft, whole app: WebKit +245 MB where it was +785 MB before). The iPhone figure
+    behind 256 MB (a tab is reloaded somewhere above about 1.5 GB) comes from WebKit bug reports and is unverified.
+    Phone check asked: route Bimini -> Morgan''s Bluff at 4 ft and Bimini -> Andros Town at 3 ft on the iPhone; say
+    if the page reloads or the route comes back.'
+  default: 'Default: 256 MB stays. If the phone reloads on either leg, lower it to 200 MB (legs over about 230 km
+    of route then ask for a point between).'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [256 MB, 200 MB, another figure after the phone check]
+  latest_attempt: '2026-12-06 pg-run #245: ceiling built and measured in headless browsers'
+  recommendation: 256 MB, then the phone check
+  confidence: medium
+  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md, tests/test_waterroute_memory_js.py]
+  card: null
+- id: 28
+  date: '2026-12-06'
+  text: 'A "road" network for the banks (owner, 2026-12-06: "it maps a ''road'' network in troughs/areas where depth
+    is shallow (less than 15feet). This allows routes to find connectors easily minimizing exposure to shallow
+    patches yet allowing passage over the generally shallow banks in an efficient way taking into account the draft
+    limit set by the slider"). Not built in #245: the network has to be made from the depth raster when the pack is
+    built (troughs traced, each edge tagged with its least depth) and shipped in the pack, which is a pack format
+    change and a rebuild; #245 allowed neither. What #245 does instead: a leg whose search runs out is searched
+    again inside the water round the channel lines the pack already has (owner lines, charted channels), which
+    routes Bimini -> Andros Town at 3 ft. It does not help where no line runs.'
+  default: 'Default: queue a design-and-pilot task (Fable): trace the network offline on the Bahamas raster, measure
+    its size, the load time and the memory on the phone, route the bench legs on it and compare with today''s
+    routes; a PROPOSED decision with the numbers, no release.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [queue the design-and-pilot task, keep the known-channel search only]
+  latest_attempt: null
+  recommendation: queue the design-and-pilot task
+  confidence: medium
+  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md]
+  card: null
+- id: 29
+  date: '2026-12-06'
+  text: 'Router speed (decision 0053): long legs are about a quarter faster with every bench route unchanged, but
+    still take 2.5-7 s (Bimini - Morgan''s Bluff). The time left is the number of cells the two searches open
+    (2.7-3.0 M coarse and 1.6-4.1 M fine on those legs, about 1 microsecond each); opening fewer cells changes which
+    route comes out on some legs, so it needs your word and a re-baseline of the route cases.'
+  default: 'Default: no further speed work now; the road network task (item 28) is the place to cut the search.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [leave as is, allow route-changing speed-ups with a re-baseline]
+  latest_attempt: '2026-12-06 pg-run #245: same expansions, less work per cell'
+  recommendation: leave as is
+  confidence: medium
+  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md]
+  card: null
