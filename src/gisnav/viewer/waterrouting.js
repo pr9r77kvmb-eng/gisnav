@@ -5,6 +5,7 @@
 // Search per leg: A* on the coarse level (optimistic corridor), then A* on the fine level inside the coarse path
 // widened by 3 coarse cells; a corridor the fine level cannot cross is repaired (the coarse cells it proved
 // unreachable are closed and the coarse search runs again), then widened in steps (9, 27); no full-window search.
+// Distances (end point snap, clearance, channel band) are ground distances at the leg's latitude (latCells).
 // Where the coarse level misleads (a wall or shoal thinner than a block, a flat of scattered deep cells), a capped
 // flood fill on the fine level proves there is no route or finds that one exists (findPath, router review 2026-12-05).
 // Cost (decision 0039): each cell costs its step length x (1 + depth term + clearance term): water within BAND dm of
@@ -393,7 +394,22 @@ export function snap(open, water, c, r) {
 
 const tilesOf = (cells) => { const s = new Map(); for (const [x, y] of cells) s.set(`${x >> 8},${y >> 8}`, [x >> 8, y >> 8]); return [...s.values()]; };
 export const K_SHALLOW = 20;
-const SN = 60;                                     // endpoint snap radius in fine cells (about 500 m)
+// Distances on the ground (router review 2026-12-05, Fable finding 9): a fine cell is 8.66 m at lat 25 and 6.33 m at
+// lat 48.5, so cell counts shrink with latitude (the "500 m" snap was 380 m there). The end point snap is SNAP_M
+// (520 m: the 60 cells it has always been at lat 25, so no leg there changes; the texts round it to 500 m);
+// the clearance radius (COST.r) and the channel band (CHANNEL.cr) are cell counts at REF_LAT, where the decisions
+// measured them (0039: 4 cells, about 35 m; 0047: 32 cells, about 280 m), scaled to the leg's latitude and rounded
+// to whole cells (both planes count whole cells). Limits of the tile format: the clearance radius is at most 7
+// cells (35 m up to lat 58) and the channel plane stops at CH_RANGE cells, so the band's fade ends there (at lat
+// 48.5: full to 44 cells, 280 m; fading out at 64 cells, 405 m, not 560 m).
+export const SNAP_M = 520, REF_LAT = 25, CH_RANGE = 64;
+export const cellM = (lat) => 40075016.686 * Math.cos(lat * Math.PI / 180) / (T * 2 ** ZF);
+export function latCells(lat, cm = COST) {
+  const k = cellM(REF_LAT) / cellM(lat);
+  return { sn: Math.max(1, Math.round(SNAP_M / cellM(lat))),
+           r: Math.max(1, Math.min(7, Math.round((cm?.r ?? COST.r) * k))),
+           cr: Math.max(1, Math.min(CH_RANGE, Math.round((cm?.cr ?? CHANNEL.cr) * k))) };
+}
 
 // Coarse window: bbox of the endpoints + pad coarse cells (48 = about 3.3 km).
 function coarseWindow(fa, fb, pad) {
@@ -776,7 +792,9 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   const waterC = (x, y) => { const v = vC(x, y); return v !== NODATA && v >= 1; };
   const waterF = (x, y) => { const v = vF(x, y); return v !== NODATA && v >= 1; };
   const fa0 = globalCell(a[0], a[1], ZF), fb0 = globalCell(b[0], b[1], ZF);
-  await depth.load(ZF, tilesOf([fa0, fb0].flatMap(([x, y]) => [[x - SN, y - SN], [x + SN, y - SN], [x - SN, y + SN], [x + SN, y + SN]])));
+  const LA = latCells(a[1], cm), LB = latCells(b[1], cm), LM = latCells((a[1] + b[1]) / 2, cm);
+  st.snap_cells = [LA.sn, LB.sn]; st.clear_cells = LM.r; st.channel_cells = LM.cr;
+  await depth.load(ZF, tilesOf([[fa0, LA.sn], [fb0, LB.sn]].flatMap(([[x, y], n]) => [[x - n, y - n], [x + n, y - n], [x - n, y + n], [x + n, y + n]])));
   st.load1_ms = performance.now() - t0;
   // cell costs (0039): depth term on both levels (coarse value = deepest of its block), clearance on the fine level
   const dterm = (v) => (v >= nd ? 1 + (cm ? cm.a * Math.min(1, Math.max(0, (nd + cm.band - v) / cm.band)) : 0) : K);
@@ -784,7 +802,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   const H = cm && opt.hard !== false ? (cm.h ?? 0) : 0, HR = H ? (cm.hr ?? 0) : 0, M = cm?.m ?? 0;
   const hFull = cm?.full ?? HARD.full, hFade = Math.max(hFull + 1, cm?.fade ?? HARD.fade);
   const hw = (v) => (v < nd ? 1 : Math.min(1, Math.max(0, (nd + hFade - v) / (hFade - hFull))));
-  const C = cm && opt.channels !== false ? (cm.c ?? 0) : 0, CR = Math.max(1, cm?.cr ?? CHANNEL.cr), CRC = Math.max(1, CR / F);
+  const C = cm && opt.channels !== false ? (cm.c ?? 0) : 0, CR = LM.cr, CRC = Math.max(1, CR / F);
   const hF = (x, y, v) => {
     const c = depth.b(ZF, x, y); if (c === HARD_NONE) return 0;
     if (C && depth.ch(ZF, x, y) === 0) return 0;      // in a known channel (0050 amendment)
@@ -799,9 +817,11 @@ async function routeLegPinned(depth, a, b, dft, opt) {
     const n = depth.b(ZC, x, y, 2), r = depth.b(ZC, x, y, 3); return n || r ? (H * n + HR * r) / 64 * hw(v) : 0;
   };
   // channels (0047): factor 1 + C x w, w = 1 within CR cells of a channel (0 in one), fading to 0 at 2 CR
-  const chw = (d, r) => (d === 0 ? 0 : Math.min(1, Math.max(0, (2 * r - d) / r)));
-  const chF = C ? (x, y) => 1 + C * chw(depth.ch(ZF, x, y), CR) : () => 1;
-  const chC = C ? (x, y) => 1 + C * chw(depth.ch(ZC, x, y), CRC) : () => 1;
+  // (e: where the fade ends, 2 r or the plane's range)
+  const chw = (d, r, e) => (d === 0 || d >= e ? 0 : Math.min(1, (e - d) / Math.max(e - r, 1e-9)));
+  const CE = Math.min(2 * CR, CH_RANGE), CEC = Math.min(2 * CRC, CH_RANGE / F);
+  const chF = C ? (x, y) => 1 + C * chw(depth.ch(ZF, x, y), CR, CE) : () => 1;
+  const chC = C ? (x, y) => 1 + C * chw(depth.ch(ZC, x, y), CRC, CEC) : () => 1;
   // thin margin on satellite depths (0050): open, code 7, estimate - 1.5 ft < d
   const fMax = flagMax(dft), FP = cm && opt.flag !== false ? (cm.f ?? 0) : 0;
   const flagged = (x, y) => {
@@ -813,7 +833,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   const fF = FP ? (x, y) => (flagged(x, y) ? FP : 0) : () => 0;
   const model = (okv) => {
     if (!cm) return { costC: null, costF: null };
-    const clr = cm.b > 0 ? new Clearance(depth, okv, cm.r) : null, R = clr ? clr.r : 1;
+    const clr = cm.b > 0 ? new Clearance(depth, okv, LM.r) : null, R = clr ? clr.r : 1;
     if (!H) return { costC: (x, y) => dterm(vC(x, y)) * chC(x, y),
                      costF: (x, y) => (dterm(vF(x, y)) + fF(x, y) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y) };
     return { costC: (x, y) => { const v = vC(x, y); return (dterm(v) + hC(x, y, v)) * chC(x, y); },
@@ -848,7 +868,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
              zoc: zr.segs, zoc_km: zr.km, gebco_km: gr.km, inf: ir.segs, inf_km: ir.km, raw: path, stats: st };
   };
   // A: water at least d all the way
-  const fa = snap(deepF, waterF, fa0, SN), fb = snap(deepF, waterF, fb0, SN);
+  const fa = snap(deepF, waterF, fa0, LA.sn), fb = snap(deepF, waterF, fb0, LB.sn);
   let reason, limit = false;                       // limit: no route found and none ruled out (router review 2026-12-05)
   if (fa && fb) {
     const mc = model((v) => v !== NODATA && v >= nd); costF = mc.costF;
@@ -861,7 +881,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   // B (0027 amendment 1): least-shallow route through any charted water
   st.fallback = true; st.deep_fine_exp = st.fine_exp ?? 0; st.deep_fine_ms = st.fine_ms ?? 0; st.deep_proof = st.proof;
   st.proof = undefined; limit = false;
-  const sa = snap(waterF, waterF, fa0, SN), sb = snap(waterF, waterF, fb0, SN);
+  const sa = snap(waterF, waterF, fa0, LA.sn), sb = snap(waterF, waterF, fb0, LB.sn);
   if (sa && sb) {
     const mc = cm ? model((v) => v !== NODATA && v >= 1)
       : { costC: (x, y) => dterm(vC(x, y)), costF: (x, y) => dterm(vF(x, y)) };

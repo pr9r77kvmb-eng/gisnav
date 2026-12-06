@@ -163,3 +163,26 @@ the box, HEAD and the change in one session; times vary by about 20 % between ru
        Bimini entrance - Great Harbour Cay at 4, 6 and 12 ft, 0.73, 0.25 and 0.77 km of 157-162; Bimini entrance -
        Mackie Shoal at 12 ft, 0.16 km). Cause, not new: the smoothing treats cells of tiles not loaded as closed, and the shorter deep search loads fewer tiles
        off the corridor. So a route's smoothing depends on what the tile cache holds. Not fixed here.
+4. Distances on the ground (Fable finding 9; also amends 0047 item 3). The end point snap, the clearance radius of
+   item 1 and the channel band of 0047 were cell counts, and a fine cell is 8.66 m at lat 25 but 6.33 m at lat 48.5
+   (salish-cascades), where the snap was 380 m, the clearance 25 m and the band 203 m. They now keep the ground
+   distance they have at lat 25, scaled to the leg's latitude and rounded to whole cells (`latCells`):
+   | | lat 25 | lat 48.5 |
+   |---|---|---|
+   | End point snap, 520 m (the texts say 500 m) | 60 cells | 82 cells |
+   | Clearance, 34.6 m | 4 cells | 5 cells (31.7 m) |
+   | Channel band, 277 m | 32 cells | 44 cells (279 m) |
+   - The snap is set to 520 m, not 500 m: it has always been 60 cells at lat 25. At a true 500 m (58 cells) ten
+     bench legs from Crandon Marina, a point on land 59-60 cells from 4 ft water, turned from deep to red.
+   - Bench: no route and no expansion count changes on the 234 legs (all between lat 24.7 and 26.6; the band grows to
+     33 cells north of lat 26.9).
+   - Limits kept, with the reason:
+     - Clearance is at most 7 cells (the 24 x 24 cell window of its distance transform), so 35 m holds up to lat 58.
+     - The channel plane counts at most 64 cells. At lat 48.5 the band is full to 280 m but fades out at 64 cells
+       (405 m), not at twice the band (560 m). A full fade needs a wider range or ground units in the plane: a pack
+       format change.
+   - Not changed (reported only): the hard-bottom margin of 0044 (3 cells; no pack north of lat 28 has the plane);
+     the coarse windows (48 and 192 coarse cells: 3.3 and 13 km at lat 25, 2.4 and 9.7 km at lat 48.5; the third
+     window of item 3 covers the difference); the coarse cap, which counts expansions per straight-line km (a leg
+     at lat 48.5 has 1.87 times the cells of the same leg at lat 25); the hazard ring of the raster (3 x 3 cells, set
+     by the pipeline).

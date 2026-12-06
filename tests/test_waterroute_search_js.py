@@ -73,7 +73,13 @@ const WORLDS = {
     : Y >= 214 && Y <= 216 && X < 550 ? 0 : 30)) },
   // Opus exp_window2: a land wall 2 coarse cells thick reaching 14.6 km either side of the line
   wall_thick: { uniform: true, a: [360, 4000], b: [456, 4000], d: 4, fine: (x, y) => (x >= 400 && x < 416 && y >= 4000 - 1680 && y < 4000 + 1680 ? 0 : 120) },
+  // a tap on land, water from W cells east of it: at lat 48.5 (salish-cascades) a cell is 6.33 m, at 25.5 8.62 m
+  lat48_in: { lat: 48.5, a: [0, 300], b: [300, 300], d: 4, fine: (x) => (x >= 70 ? 60 : 0) },
+  lat48_out: { lat: 48.5, a: [0, 300], b: [300, 300], d: 4, fine: (x) => (x >= 85 ? 60 : 0) },
+  lat25_in: { a: [0, 300], b: [300, 300], d: 4, fine: (x) => (x >= 60 ? 60 : 0) },
+  lat25_out: { a: [0, 300], b: [300, 300], d: 4, fine: (x) => (x >= 62 ? 60 : 0) },
 };
+window.latCells = (lat) => WR.latCells(lat);
 function speck(x, y, bar) {
   if (x < 0 || x > 1200 || y < 0 || y > 700) return 0;
   if (x < 300 || x > 900) return 30;
@@ -94,7 +100,7 @@ window.leg = async (name, opt) => {
     WR.walk((x, y) => { const v = w.fine(x, y); if (v === 255 || v < 1 || (!p.shallow && v < nd)) bad++; if (v < nd) red++; return true; },
             rel(p.coords[i - 1]), rel(p.coords[i]));
   }
-  const st = {}; for (const [k, v] of Object.entries(r.stats)) if (typeof v !== 'object' || k === 'coarse_caps') st[k] = v;
+  const st = {}; for (const [k, v] of Object.entries(r.stats)) if (typeof v !== 'object' || k === 'coarse_caps' || k === 'snap_cells') st[k] = v;
   return { found: !!r.coords, reason: r.reason ?? null, limit: r.limit ?? null, fallback: !!r.stats.fallback, km: r.coords ? WR.lineKm(r.coords) : 0,
            straight_km: WR.lineKm([a, b]), shallow_km: r.shallow_km, bad, red_cells: red, stats: st,
            first: r.coords ? rel(r.coords[0]) : null, last: r.coords ? rel(r.coords[r.coords.length - 1]) : null,
@@ -316,6 +322,35 @@ def test_thick_wall_longer_than_the_second_window_is_rounded(page):
     assert r["found"] and not r["fallback"] and r["red_cells"] == 0
     assert 29 < r["km"] < 30.5
     assert not _leg(page, "wall_thick", {"window3": False})["found"]
+
+
+# 5. Ground distances at the leg's latitude (Fable 9)
+
+def test_cell_counts_follow_the_latitude(page):
+    """A fine cell is 8.66 m at lat 25 and 6.33 m at lat 48.5. Snap, clearance and channel band keep the ground
+    distances they have at lat 25 (60, 4 and 32 cells: 520 m, 34.6 m, 277 m): 82 / 5 / 44 cells at lat 48.5 (they
+    were 60 / 4 / 32 everywhere: 380 m, 25 m and 203 m at 48.5). Limits of the tile format: clearance at most 7
+    cells, channel band at most the plane's 64."""
+    pg, _ = page
+    assert pg.evaluate("window.latCells(25)") == {"sn": 60, "r": 4, "cr": 32}
+    assert pg.evaluate("window.latCells(27)") == {"sn": 61, "r": 4, "cr": 33}
+    assert pg.evaluate("window.latCells(48.5)") == {"sn": 82, "r": 5, "cr": 44}
+    assert pg.evaluate("window.latCells(0)") == {"sn": 54, "r": 4, "cr": 29}
+    assert pg.evaluate("window.latCells(65)") == {"sn": 129, "r": 7, "cr": 64}
+
+
+def test_snap_radius_is_a_ground_distance(page):
+    """At lat 48.5 water 70 cells (443 m) from the tap is in reach (60 cells, 380 m, was the limit) and water 85
+    cells away (538 m) is not; at lat 25.5 the limit stays 60 cells."""
+    r = _leg(page, "lat48_in")
+    assert r["found"] and r["first"] == [70, 300]
+    assert r["stats"]["snap_cells"] == [82, 82] and r["stats"]["clear_cells"] == 5 and r["stats"]["channel_cells"] == 44
+    r = _leg(page, "lat48_out")
+    assert not r["found"] and r["reason"] == "no charted water within 500 m of start" and r["limit"] is False
+    r = _leg(page, "lat25_in")
+    assert r["found"] and r["first"] == [60, 300] and r["stats"]["snap_cells"] == [60, 60]
+    assert r["stats"]["clear_cells"] == 4 and r["stats"]["channel_cells"] == 32
+    assert not _leg(page, "lat25_out")["found"]
 
 
 def test_python_pilot_snap_is_the_nearest_within_a_disc():
