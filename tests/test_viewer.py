@@ -202,8 +202,8 @@ def test_viewer_renders_fixture_over_https(packs, tls_cert, browser):
         xy = page.evaluate("(() => { const p = window.gisnav.map.project([-80.27, 25.53]); return [p.x, p.y]; })()")
         box = page.locator("#map").bounding_box()
         page.mouse.click(box["x"] + xy[0], box["y"] + xy[1])
-        popup = page.locator(".maplibregl-popup-content")
-        popup.wait_for(timeout=5000)
+        popup = page.locator("#inspect")
+        popup.wait_for(state="visible", timeout=5000)
         assert "Rock A" in popup.inner_text() and "not for navigation" not in popup.inner_text().lower()
         assert not errors, errors
         ctx.close()
@@ -1176,7 +1176,7 @@ def test_route_planner_follows_trails_and_matches_scipy(packs, browser, tmp_path
         xy = page.evaluate("(() => { const p = window.gisnav.map.project([-80.28, 25.54]); return [p.x, p.y]; })()")
         page.mouse.click(xy[0], xy[1])
         page.wait_for_function("window.gisnav.plan._state.pts.length === 1")
-        assert page.locator(".maplibregl-popup").count() == 0
+        assert page.locator("#inspect").is_hidden()
         page.evaluate("window.gisnav.plan.add(-80.255, 25.55)")
         got = page.evaluate("window.gisnav.plan.totals()")
         assert abs(got["dist_m"] - want) < 1.5, (got, want)

@@ -134,11 +134,12 @@ export function inferredAreaPaint(l) {
   return { ...l, paint: { ...(l.paint || {}), 'fill-color': INFERRED_AREA_FILL } };
 }
 
-// Popup HTML rows for describe()'s result (esc: the app's HTML escaper).
+// Pop-up HTML for describe()'s result (esc: the app's HTML escaper): "Depth here" and the depth on one line, the source
+// and confidence on a smaller second line (owner, 2026-12-05: a compact pop-up).
 export function html(info, esc) {
   if (!info) return '';
   const ink = info.inferred ? ` class="inferred" style="color:${INFERRED_COLOR};font-weight:600"` : '';
-  return `<h3>Depth here</h3><table class="summary" data-summary="depth"${info.inferred ? ' data-inferred="1"' : ''}>` +
-    `<tr><td>Depth</td><td${ink}>${esc(info.depth)}</td></tr>` +
-    `<tr><td>Source</td><td${ink}>${esc(info.source)}</td></tr><tr><td>Confidence</td><td>${esc(info.confidence)}</td></tr></table>`;
+  return `<div class="depth" data-summary="depth"${info.inferred ? ' data-inferred="1"' : ''}>` +
+    `<div class="line"><b>Depth here</b> <span${ink}>${esc(info.depth)}</span></div>` +
+    `<div class="sub"><span${ink}>${esc(info.source)}</span> · ${esc(info.confidence)} confidence</div></div>`;
 }

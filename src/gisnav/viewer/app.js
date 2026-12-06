@@ -11,6 +11,7 @@ import * as plan from './plan.js';
 import * as tides from './tides.js';
 import * as review from './review.js';
 import * as depthinfo from './depthinfo.js';
+import * as popup from './popup.js';
 import * as compass from './compass.js';
 import * as velocity from './velocity.js';
 
@@ -460,7 +461,44 @@ map.getCanvas().addEventListener('webglcontextlost', () => {
 
 // ----------------------------------------------------------------------------------------------- tap-to-inspect
 
+// Tap card (owner, 2026-12-05): a compact card (popup.js) at the bottom, a pin on the tapped point. While it is open,
+// a tap anywhere outside it only closes it; the next tap opens the card of what is under it. A drag or pinch is not a
+// tap: it moves the map and leaves the card open (the pin moves with its point), so the skipper can look around the
+// tapped spot without losing the card. The 48 px cross and Escape close it too.
+let inspectAt = null, inspectGen = 0, inspectPin = null;
+function closeInspect() {
+  if (!inspectAt) return false;
+  inspectAt = null;
+  $('inspect').hidden = true;
+  $('inspect-body').innerHTML = '';
+  if (inspectPin) { inspectPin.remove(); inspectPin = null; }
+  return true;
+}
+function openInspect(lngLat, body) {
+  inspectAt = lngLat;
+  $('inspect-body').innerHTML = body;
+  $('inspect').hidden = false;
+  $('inspect-body').firstElementChild.scrollTop = 0;
+  const pin = document.createElement('div');
+  pin.className = 'inspect-pin';
+  inspectPin = new maplibregl.Marker({ element: pin }).setLngLat(lngLat).addTo(map);
+  // keep the tapped point in view above the card (the opening tap may move the map; the closing tap never does)
+  const card = $('inspect').getBoundingClientRect(), box = map.getContainer().getBoundingClientRect();
+  const pt = map.project(lngLat), y = box.top + pt.y, x = box.left + pt.x;
+  const covered = y > card.top - 24 && x > card.left - 12 && x < card.right + 12;
+  if (covered) map.panBy([0, y - Math.max(box.top + 60, card.top / 2)], { duration: 250 });
+}
+$('inspect-close').addEventListener('click', closeInspect);
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeInspect(); });
+// a press on the page outside the card and outside the map canvas (a button, the compass) closes it too; the map
+// canvas is left to the click handler below, so a drag or pinch there does not close it
+document.addEventListener('pointerdown', (ev) => {
+  if (!inspectAt || $('inspect').contains(ev.target) || ev.target === map.getCanvas()) return;
+  closeInspect();
+}, true);
+
 map.on('click', (e) => {
+  if (closeInspect()) return;                        // the closing tap does nothing else (no point, no pick)
   if (review.active()) { review.tap(e); return; }   // channel review: taps pick, draw or move (review.js)
   if (plan.active()) {   // route planning: a tap adds a point instead of inspecting features
     plan.add(e.lngLat.lng, e.lngLat.lat).catch((err) => status('Route: ' + err.message, 6000));
@@ -469,24 +507,25 @@ map.on('click', (e) => {
   const p = e.point, r = 8;
   const feats = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]]);
   const seen = new Set();
-  const parts = [];
+  const list = [], extra = {};
   for (const f of feats) {
     if (!f.layer || f.layer.type === 'background') continue;
     const key = `${f.source}|${f.sourceLayer}|${f.id}|${JSON.stringify(f.properties)}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const rows = Object.entries(f.properties).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
-    const sum = padus.summary(f.sourceLayer, f.properties);
-    if (sum) {
-      // Ownership first, in words; the raw PAD-US fields stay below for reference.
-      parts.unshift(`<h3>${esc(f.properties.name || 'Protected area')}</h3><table class="summary" data-summary="padus">` +
-        sum.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</table>');
+    const it = { sourceLayer: f.sourceLayer || f.source, layerId: f.layer.id, properties: f.properties };
+    const sum = padus.summary(f.sourceLayer, f.properties);    // ownership in words (owner item O3)
+    if (sum && sum.length) {
+      const d = popup.describe(it.sourceLayer, it.properties, it.layerId);
+      if (d) extra[d.text] = sum;
     }
-    parts.push(`<h3>${esc(f.sourceLayer || f.source)} <span class="small">(${esc(f.layer.id)})</span></h3><table>${rows}</table>`);
-    if (parts.length >= 12) break;
+    list.push(it);
+    if (list.length >= 60) break;
   }
-  // depth here, with its source and confidence (decision 0049), from the pack's routing raster
-  let dp = (feats.find((f) => f.sourceLayer === 'depare') || {}).properties;
+  // depth here, with its source and confidence (decision 0049), from the pack's routing raster. The chart's depth
+  // area is the one under the tapped point itself, not the first in the tap box: near a band edge that picked the
+  // neighbouring band and dropped the "or more (chart band ...)" words (owner screenshot 2026-12-05: "0 ft")
+  let dp = (map.queryRenderedFeatures(p).find((f) => f.sourceLayer === 'depare') || {}).properties;
   if (!dp && map.getSource('marine')) {
     dp = depthinfo.depareAt(map.querySourceFeatures('marine', { sourceLayer: 'depare' }), e.lngLat.lng, e.lngLat.lat);
   }
@@ -494,10 +533,11 @@ map.on('click', (e) => {
   // for the same cell (critique finding 14), so none is used and the readout says to zoom in
   const bandUnread = !!map.getSource('marine') && map.getZoom() < depthinfo.BAND_ZOOM;
   const band = bandUnread ? null : depthinfo.bandOf(dp);
+  const gen = ++inspectGen;
   const show = (head) => {
-    if (!parts.length && !head) return;
-    new maplibregl.Popup({ maxWidth: '320px' }).setLngLat(e.lngLat)
-      .setHTML(`<div class="inspect">${head}${parts.join('')}</div>`).addTo(map);
+    if (gen !== inspectGen || inspectAt) return;   // a later tap came first, or a card is already open
+    const body = popup.html(head, list, esc, extra);
+    if (body) openInspect(e.lngLat, body);
   };
   if (!plan.hasWater()) { show(''); return; }
   plan.depthAt(e.lngLat.lng, e.lngLat.lat)

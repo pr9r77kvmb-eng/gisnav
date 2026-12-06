@@ -78,7 +78,6 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #lastrow button { flex: 1 1 0; min-width: 0; }
 .row.switches > label.switch { width: auto; flex: 0 1 auto; }
 #imagery-row[hidden], #inferred-row[hidden], #inferred-note[hidden] { display: none; }
-.inspect table.summary td:first-child { font-weight: 600; }
 
 #status {
   position: fixed; z-index: 950; left: 50%; transform: translateX(-50%);
@@ -87,11 +86,37 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 }
 #status:empty { display: none; }
 
-/* Inspect popup */
-.maplibregl-popup-content { max-height: 50vh; overflow: auto; padding: 8px 10px; font-size: 12px; }
-.inspect h3 { font-size: 12px; margin: 6px 0 2px; }
-.inspect h3:first-child { margin-top: 0; }
-.inspect table { border-collapse: collapse; }
+/* Tap card (owner, 2026-12-05): compact, a bottom sheet of at most 40 % of the screen that scrolls inside (on a wide
+   screen a card at the lower right, as #routes); a pin marks the tapped point, which the map keeps clear of the card.
+   The close cross is a 44 px target that stays put while the list scrolls. Raw attributes behind "Details". */
+#inspect {
+  position: fixed; z-index: 945; left: 0; right: 0; bottom: 0; font-size: 15px; line-height: 1.3;
+  background: #fff; color: #111; border-top: 1px solid var(--panel-border); box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.25);
+  padding-bottom: env(safe-area-inset-bottom); border-radius: 10px 10px 0 0;
+}
+#inspect[hidden] { display: none; }
+#inspect-close {
+  position: absolute; top: 0; right: 0; width: 48px; height: 48px; font-size: 30px; line-height: 1; padding: 0;
+  border: none; background: transparent; color: #222; cursor: pointer; z-index: 1;
+}
+@media (min-width: 601px) { #inspect { left: auto; right: 10px; bottom: 30px; width: 400px; border-radius: 8px; border: 1px solid var(--panel-border); } }
+.inspect-pin { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #d32f2f; background: rgba(255,255,255,.5);
+  box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+.inspect { max-height: 40vh; max-height: 40dvh; overflow: auto; padding: 10px 12px 8px; -webkit-overflow-scrolling: touch; }
+.inspect > :first-child { margin-right: 40px; min-height: 28px; }
+.inspect li > .line { display: inline; }
+.inspect .depth { padding-bottom: 6px; border-bottom: 1px solid #ddd; margin-bottom: 4px; }
+.inspect .sub { font-size: 14px; color: #444; }
+.inspect .n { font-weight: 400; color: #555; }
+.inspect ul.feats { list-style: none; margin: 0; padding: 0; }
+.inspect ul.feats li { padding: 4px 0; border-bottom: 1px solid #eee; }
+.inspect details > summary { font-size: 13px; color: #2a5d9f; cursor: pointer; padding: 2px 0; }
+.inspect details:not([open]) > summary { display: inline-block; }
+.inspect li > details { display: inline-block; margin-left: 4px; }
+.inspect li > details[open] { display: block; margin-left: 0; }
+.inspect .srcs { font-size: 11px; color: #666; padding-top: 4px; }
+.inspect details.more > summary { font-size: 11px; color: #666; }
+.inspect table { border-collapse: collapse; font-size: 12px; margin: 2px 0 4px; }
 .inspect td { padding: 1px 6px 1px 0; vertical-align: top; word-break: break-word; }
 .inspect td:first-child { font-weight: 600; white-space: nowrap; }
 
