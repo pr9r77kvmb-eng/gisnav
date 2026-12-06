@@ -200,10 +200,14 @@ def _burn(geoms, bounds, n, ny):
                      dtype="uint8") > 0
 
 
-def sdb_cover(bounds, n, ny):
-    """Cells (on this grid) where an accepted satellite routing depth exists (Bahamas SDB, sdb.layers.Mosaic), read
-    per z9 block at z13 and reduced by `any`. None when the region has no SDB."""
+def sdb_cover(bounds, n, ny, region_id: str | None = None):
+    """Cells (on this grid) where an accepted satellite routing depth exists (the region's SDB, sdb.layers.Mosaic),
+    read per z9 block at z13 and reduced by `any`."""
+    from . import sdb
     from .sdb import grid, layers as L
+    if region_id:
+        with sdb.using(region_id):
+            return sdb_cover(bounds, n, ny)
     mos = L.Mosaic()
     out = np.zeros((ny, n), bool)
     from rasterio.transform import from_bounds
@@ -222,12 +226,21 @@ def sdb_cover(bounds, n, ny):
     return out
 
 
+def has_sdb(region_id: str) -> bool:
+    """The region has satellite depths (regions.yaml rules.sdb) and at least one depth raster built."""
+    from . import sdb
+    if region_id not in sdb.REGIONS:
+        return False
+    w = paths.DATA / "work" / region_id / "sdb"             # no mkdir (grid.workdir would make the folders)
+    return any(p for d in ("depth", "depth10", "depth-route") if (w / d).is_dir()
+               for p in (w / d).glob("*.tif") if not p.stem.endswith(".tmp"))
+
+
 def report(region_id: str, cell_m: float = 100.0, log=print, sdb: bool | None = None) -> dict:
     """Area (km2) where inferred depths may appear under owner question A (no published reading within 250 m) and
     under the current extent (no band 3+ chart coverage), on a grid of about cell_m."""
     import pyogrio
     from .regions import get
-    from .sdb import layers as L
     t0 = time.time()
     bbox = get(region_id).box.bbox
     full = paths.work(region_id, "marine") / "marine-full.gpkg"
@@ -259,9 +272,15 @@ def report(region_id: str, cell_m: float = 100.0, log=print, sdb: bool | None = 
           "charted_under_18m_km2": area(charted_water & (lo < 1800)),
           "charted_under_18m_missing_km2": area(charted_water & (lo < 1800) & miss),
           "wide_bands_km2": area(in_wide), "wide_bands_missing_km2": area(in_wide & miss)}
-    use_sdb = (region_id == L.REGION) if sdb is None else sdb
+    # by band width and depth (south-florida sizing, 2026-12-05): narrow = a charted depth area that is not wide
+    narrow = charted_water & ~in_wide
+    sh = lo < 1800
+    st.update({"narrow_bands_km2": area(narrow), "narrow_bands_missing_km2": area(narrow & miss),
+               "wide_bands_under_18m_missing_km2": area(in_wide & sh & miss),
+               "narrow_bands_under_18m_missing_km2": area(narrow & sh & miss)})
+    use_sdb = has_sdb(region_id) if sdb is None else sdb
     if use_sdb:
-        s = sdb_cover(bounds, n, ny)
+        s = sdb_cover(bounds, n, ny, region_id)
         rule_a = s & miss & (~covered | charted_water)
         st["sdb"] = {"sdb_km2": area(s),
                      "current_extent_km2": area(s & ~covered),

@@ -63,7 +63,7 @@ from typing import NamedTuple
 import numpy as np
 
 from .. import paths
-from . import REGION, grid
+from . import grid, region, settings, use
 
 LAYER = "depth-sdb"
 Z_BLOCK, Z_RES = 9, 13
@@ -100,7 +100,7 @@ class Prod(NamedTuple):
     def tile_cfg(self) -> dict:
         """TILE_CFG at this product's max zoom, with the region's compaction settings (0041) applied."""
         from ..imagery import compaction
-        return compaction.tile_cfg(REGION, self.layer, {**TILE_CFG, "maxzoom": self.z_res})
+        return compaction.tile_cfg(region(), self.layer, {**TILE_CFG, "maxzoom": self.z_res})
 
 
 BASE = Prod(LAYER, 20, Z_BLOCK, Z_RES, tuple(CONTOURS_FT), tuple(SPOT_LATTICE), 11)
@@ -110,7 +110,7 @@ PRODUCTS = (BASE, HD)
 
 
 def workdir() -> Path:
-    return paths.work(REGION, "sdb")
+    return paths.work(region(), "sdb")
 
 
 def _edges_ft() -> list[float]:
@@ -162,7 +162,7 @@ class Mosaic:
         for res, d in dirs.items():
             self.tiles[res] = []
             for p in sorted(d.glob("*.tif"), reverse=True):
-                if p.stem.endswith(".tmp") or (res == "route" and p.stem not in grid.ROUTE_ONLY):
+                if p.stem.endswith(".tmp") or (res == "route" and p.stem not in settings().route_only):
                     continue
                 with rasterio.open(p) as ds:
                     self.tiles[res].append((p, shapely.box(*transform_bounds(ds.crs, 3857, *ds.bounds, densify_pts=21))))
@@ -174,7 +174,7 @@ class Mosaic:
             if f.exists():
                 self.gate |= {(res, c) for c, r in json.loads(f.read_text(encoding="utf-8"))["tiles"].items()
                               if grid.routes(c, r)}
-        sh = pyogrio.read_dataframe(paths.mask_gpkg(REGION), layer="shallow")
+        sh = pyogrio.read_dataframe(paths.mask_gpkg(region()), layer="shallow")
         self.mask = gpd.GeoSeries(sh.geometry, crs=4326).explode(index_parts=False).to_crs(3857).reset_index(drop=True)
         self.mask.sindex
 
@@ -439,9 +439,10 @@ class InferredRule:
     """The 0049 rule on SDB grids (gisnav.inferred): published readings, charted depth areas and ENC coverage of the
     region, loaded once."""
 
-    def __init__(self, region_id: str = REGION):
+    def __init__(self, region_id: str | None = None):
         import geopandas as gpd
         from .. import inferred as I
+        region_id = region_id or region()
         self.I = I
         full = paths.work(region_id, "marine") / "marine-full.gpkg"
         bbox = paths_bbox()
@@ -547,7 +548,7 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print, rule: In
                            f"the viewer under {SAT_FLAG_MARGIN_FT:g} ft below the keel), at most {ROUTE_CAP_FT} ft; "
                            f"plane-1 code {CONF_SDB}; outside the routable mask (decision 0051) the estimate less "
                            f"{SAT_LOOSE_MARGIN_FT:g} ft, code {CONF_SDB_LOOSE}, always flagged; routing-only tiles "
-                           f"{', '.join(grid.ROUTE_ONLY)} (0051)"})
+                           f"{', '.join(settings().route_only) or 'none'} (0051)"})
     tmp.replace(out)
     st.update(fine_tiles=sum(1 for k_ in blobs if k_[0] == zf), coarse_tiles=len(coarse), file_bytes=out.stat().st_size,
               sdb_km2=round(st["sdb_cells"] * (2 * np.pi * R / (256 << zf) * np.cos(np.radians(24.3))) ** 2 / 1e6, 0))
@@ -557,7 +558,7 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print, rule: In
 
 def paths_bbox() -> list[float]:
     from ..regions import get
-    return get(REGION).box.bbox
+    return get(region()).box.bbox
 
 
 # ---------------------------------------------------------------- build
@@ -569,7 +570,7 @@ def enc_cover(min_band: int | None = None):
     min_band = waterroute.MIN_BAND if min_band is None else min_band
     import pyogrio
     import shapely
-    f = paths.work(REGION, "marine") / "marine-full.gpkg"
+    f = paths.work(region(), "marine") / "marine-full.gpkg"
     if not f.exists() or "m_covr" not in set(pyogrio.list_layers(f)[:, 0]):
         return None
     g = pyogrio.read_dataframe(f, layer="m_covr")
@@ -605,7 +606,7 @@ def manifest_part(outs: dict) -> dict:
     from . import atl24, model, refl
     grans = sorted({f.name.split("-", 1)[1][:4] for f in (atl24.root() / "bins").glob("*/*.csv.gz")})
     today = dt.date.today().isoformat()
-    s2e = s2.source_entry(s2.plan(cache_only=True, job=refl.JOB))
+    s2e = s2.source_entry(s2.plan(cache_only=True, job=refl.job()))
     src = [s2e,
            {"id": atl24.SOURCE_ID, "name": "NASA ICESat-2 ATL24 along-track coastal and nearshore bathymetry "
                                              "(NSIDC DAAC), read through the OpenAltimetry API",
@@ -623,8 +624,7 @@ def manifest_part(outs: dict) -> dict:
             "minzoom": TILE_CFG["minzoom"], "maxzoom": prod.z_res, "bounds": LT.bounds(out),
             "sources": [s["id"] for s in src], "vector_layers": LT.vector_layer_names(out),
             "description": ("Satellite-derived depths at 10 m around Andros, Bimini, the Berry Islands, Grand Bahama "
-                            "and the Abacos" if hd else "Satellite-derived depths over the imagery water (to GEBCO "
-                            "18 m)") + f": depth bands, contours at {cz} ft" + (" and every foot to 12 ft from z14"
+                            "and the Abacos" if hd else f"Satellite-derived depths over the {settings().water}") + f": depth bands, contours at {cz} ft" + (" and every foot to 12 ft from z14"
                             if hd else "") + " and spot depths in feet below MLLW, estimated from the Sentinel-2 "
                             f"{prod.res} m reflectance median with a model calibrated on ICESat-2 ATL24 laser depths; "
                             f"depths of {grid.CAP_CM / 100:g} m or more read as {grid.CAP_CM / 100:g} m. Decision 0032.",
@@ -653,10 +653,11 @@ _W: dict = {}
 def _job(arg):
     """One block in a worker process: read the mosaic, keep the depths the 0049 rule allows (readings missing;
     inside chart coverage only in a charted depth area, held within its limits), trace the vectors."""
-    name, x, y = arg
+    rid, name, x, y = arg
     prod = next(p for p in PRODUCTS if p.layer == name)
-    if "mos" not in _W:
-        _W["mos"], _W["rule"] = Mosaic(), InferredRule()
+    if _W.get("region") != rid:                 # a worker process starts on the default region (spawn on Windows)
+        use(rid)
+        _W.update(region=rid, mos=Mosaic(), rule=InferredRule())
     r = _W["mos"].read(x, y, prod)
     if r is None:
         return {}
@@ -679,7 +680,7 @@ def build(log=print, blocks=None, out_pm: Path | None = None, prod: Prod = BASE,
     gp.unlink(missing_ok=True)
     names, n = set(), {"sdb_area": 0, "sdb_contour": 0, "sdb_spot": 0}
     with cf.ProcessPoolExecutor(max(1, min(workers, len(bl)))) as ex:
-        for i, vec in enumerate(ex.map(_job, [(prod.layer, x, y) for x, y in bl])):
+        for i, vec in enumerate(ex.map(_job, [(region(), prod.layer, x, y) for x, y in bl])):
             for k, g in vec.items():
                 if "mz" in g.columns:
                     first = 11 if k == "sdb_contour" else None
@@ -700,7 +701,7 @@ def build(log=print, blocks=None, out_pm: Path | None = None, prod: Prod = BASE,
         base, _, z = name.partition("__z")
         mz = int(z) if z else (TILE_CFG["minzoom"] if base == "sdb_area" else 11)
         conf[name] = {"target_name": base, "minzoom": mz, "maxzoom": prod.z_res}
-    out = out_pm or (paths.pack(REGION) / "tiles" / f"{prod.layer}.pmtiles")
+    out = out_pm or (paths.pack(region()) / "tiles" / f"{prod.layer}.pmtiles")
     LT.gdal_pmtiles(gp, out, conf, f"Satellite-derived depths, {prod.res} m (Sentinel-2, calibrated with ICESat-2 "
                     "ATL24).", log, name=prod.layer, tile_cfg=prod.tile_cfg)
     return {"features": n, "pmtiles_bytes": out.stat().st_size, "blocks": len(bl), "seconds": round(time.time() - t0, 1)}
@@ -714,7 +715,7 @@ def retile(log=print) -> dict:
     res = {}
     for prod in PRODUCTS:
         gp, conf_p = gpkg_path(prod), gpkg_path(prod).with_suffix(".conf.json")
-        out = paths.pack(REGION) / "tiles" / f"{prod.layer}.pmtiles"
+        out = paths.pack(region()) / "tiles" / f"{prod.layer}.pmtiles"
         if not gp.exists() or not conf_p.exists():
             log(f"sdb retile: {prod.layer} skipped, no {gp.name} (run python -m gisnav.sdb layers)")
             continue
@@ -735,16 +736,16 @@ def build_all(log=print, routing: bool = True, workers: int = 6) -> dict:
     log(f"sdb layers: {len(mos.tiles[20])} depth tiles at 20 m, {len(mos.tiles[10])} at 10 m")
     res, outs = {}, {}
     for prod in PRODUCTS:
-        out = paths.pack(REGION) / "tiles" / f"{prod.layer}.pmtiles"
+        out = paths.pack(region()) / "tiles" / f"{prod.layer}.pmtiles"
         if not mos.tiles[prod.res]:
             out.unlink(missing_ok=True)
             continue
         res[prod.layer] = build(log, mos.blocks(prod), prod=prod, workers=workers)
         outs[prod] = out
     if routing:
-        enc, _ = W.work_files(REGION)
+        enc, _ = W.work_files(region())
         res["routing"] = merge_routing(mos, mos.blocks(BASE, every=True), enc,
-                                       paths.work(REGION, "waterroute") / "depth-merged.pmtiles", log)
+                                       paths.work(region(), "waterroute") / "depth-merged.pmtiles", log)
     manifest_part(outs)
     res["seconds"] = round(time.time() - t0, 1)
     (workdir() / "layers-report.json").write_text(json.dumps(res, indent=1), encoding="utf-8", newline="\n")
@@ -757,10 +758,10 @@ def routing_only(log=print) -> dict:
     (its routing note) from the products already built."""
     from .. import waterroute as W
     mos = Mosaic()
-    enc, _ = W.work_files(REGION)
-    st = merge_routing(mos, mos.blocks(BASE, every=True), enc, paths.work(REGION, "waterroute") / "depth-merged.pmtiles",
+    enc, _ = W.work_files(region())
+    st = merge_routing(mos, mos.blocks(BASE, every=True), enc, paths.work(region(), "waterroute") / "depth-merged.pmtiles",
                        log)
-    outs = {prod: paths.pack(REGION) / "tiles" / f"{prod.layer}.pmtiles" for prod in PRODUCTS}
+    outs = {prod: paths.pack(region()) / "tiles" / f"{prod.layer}.pmtiles" for prod in PRODUCTS}
     manifest_part({k: v for k, v in outs.items() if v.exists()})
     return st
 

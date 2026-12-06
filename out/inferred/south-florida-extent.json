@@ -1,0 +1,19 @@
+{
+ "region": "south-florida",
+ "cell_m": 100.0,
+ "rule": "no published sounding, depth contour or dredged area within 0.25 km",
+ "readings": 89612,
+ "chart_cover_km2": 71678.5,
+ "charted_water_km2": 55320.8,
+ "charted_water_missing_km2": 41924.5,
+ "charted_under_18m_km2": 22422.0,
+ "charted_under_18m_missing_km2": 12722.0,
+ "wide_bands_km2": 138.4,
+ "wide_bands_missing_km2": 33.9,
+ "narrow_bands_km2": 55182.5,
+ "narrow_bands_missing_km2": 41890.6,
+ "wide_bands_under_18m_missing_km2": 33.9,
+ "narrow_bands_under_18m_missing_km2": 12688.1,
+ "sdb": null,
+ "seconds": 8.5
+}

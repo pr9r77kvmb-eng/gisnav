@@ -46,7 +46,7 @@ Map data in these packs (attribution for each layer is shown in the map's footer
 - OpenStreetMap data, ODbL 1.0: (c) OpenStreetMap contributors.
 - Contains modified Copernicus Sentinel data (Sentinel-2), under the Copernicus data legal notice.
 - GEBCO grid: public domain; GEBCO Compilation Group (2026) GEBCO 2026 Grid.
-- Bahamas satellite depths: our own estimate from Copernicus Sentinel-2 data, calibrated with NASA ICESat-2 ATL24
+- Bahamas and South Florida satellite depths: our own estimate from Copernicus Sentinel-2 data, calibrated with NASA ICESat-2 ATL24
   (doi:10.5067/ATLAS/ATL24.003; no ICESat-2 data is in the pack); tide levels from NOAA CO-OPS predictions.
 - State public records: Florida Fish and Wildlife Conservation Commission, South Florida Water Management District,
   Idaho Department of Fish and Game, Wyoming Game and Fish Department.

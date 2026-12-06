@@ -16,6 +16,9 @@ A tile whose verdict is fail or no-data is not written.
 Datum: the model predicts depth below the mean sea surface (ICESat-2 sea surface, EGM2008). MLLW = that minus Z0,
 the height of mean tide level above MLLW at the tile centre, interpolated (inverse distance, the 3 nearest) from the
 pack's NOAA tide stations (routing/tides.json: the mean of each station's predicted highs and lows, 2026-2031).
+That is rules.sdb.z0 = tile (bahamas). z0 = pixel (south-florida, decision 0052 question g default: MTL - MLLW spans
+0.07-0.68 m over its 229 stations, Florida Bay to the Atlantic side of the Keys): each pixel takes the value of its
+nearest station (`z0_grid`, on a lattice of Z0_STEP pixels).
 
 A tile with its own model takes, pixel by pixel, the lesser of its model's depth and the pooled model's (both
 bands). A tile model has only seen the depths ICESat-2 sampled in that tile: Cay Sal's had nothing under 6 m and
@@ -46,7 +49,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import paths
-from . import REGION, model, refl
+from . import REGION, model, refl, region, settings
 
 CAP_CM = 1500
 NODATA = -32768
@@ -58,23 +61,25 @@ MIN_SCENES = 2                      # a pixel seen clear by one scene has no med
 # "Yes, routing only" for the Bimini tile; 17RQL (Little Bahama Bank N) after the owner validated its satellite bands
 # on annotated screenshots (2026-12-04, chat: "all validated except for B on Grand Cays. move that point sw 5 meters
 # and call it good enough"; docs/screenshots/owner-validate).
-ROUTE_ONLY = ("17RPJ", "17RQL")
+# The Bahamas lists live in regions.yaml (bahamas rules.sdb.route_only, owner_gate); settings() gives any region's.
+ROUTE_ONLY = settings(REGION).route_only                    # ("17RPJ", "17RQL")
 # Owner-validated routing gate (decision 0051 item 6): 17RQK (Little Bahama Bank, West End - Great Sale) is drawn but
 # missed its routing gate (2.3 % false-open at 3 ft against 2 %); the owner validated its satellite bands on the same
 # screenshots, so it routes as a tile through its gate, at both resolutions.
-OWNER_GATE = ("17RQK",)
+OWNER_GATE = settings(REGION).owner_gate                    # ("17RQK",)
+Z0_STEP = 32                        # z0 = pixel: the nearest-station value is looked up every 32 pixels (640 m at 20 m)
 
 
 def routes(code: str, row: dict) -> bool:
     """The tile gives routing depths: through its 0032 routing gate, or owner-validated (OWNER_GATE)."""
-    return bool(row.get("routing")) or code in OWNER_GATE
+    return bool(row.get("routing")) or code in settings().owner_gate
 
 
 RANK = {"pass": 0, "near": 1, "fail": 2, "no-data": 3}
 
 
 def workdir(res: int = 20) -> Path:
-    p = paths.work(REGION, "sdb") / ("depth" if res == 20 else f"depth{res}")
+    p = paths.work(region(), "sdb") / ("depth" if res == 20 else f"depth{res}")
     p.mkdir(parents=True, exist_ok=True)
     return p
 
@@ -84,7 +89,7 @@ def tile_path(code: str, res: int = 20) -> Path:
 
 
 def route_only_path(code: str) -> Path:
-    p = paths.work(REGION, "sdb") / "depth-route"
+    p = paths.work(region(), "sdb") / "depth-route"
     p.mkdir(parents=True, exist_ok=True)
     return p / f"{code}.tif"
 
@@ -96,7 +101,7 @@ def use_hd(v10: str, v20: str | None) -> bool:
 
 def station_z0() -> list[tuple[float, float, float]]:
     """(lon, lat, mean tide level above MLLW in m) per tide station of the pack."""
-    for f in (paths.work(REGION, "tides") / "tides.json", paths.pack(REGION) / "routing" / "tides.json"):
+    for f in (paths.work(region(), "tides") / "tides.json", paths.pack(region()) / "routing" / "tides.json"):
         if f.exists():
             d = json.loads(f.read_text(encoding="utf-8"))
             return [(s["lon"], s["lat"], float(np.mean(s["h"])) / 1000.0) for s in d["stations"] if s.get("h")]
@@ -114,6 +119,25 @@ def z0_at(lon: float, lat: float, stations=None) -> float:
     return float((a[k, 2] * w).sum() / w.sum())
 
 
+def z0_grid(transform, crs, shape: tuple[int, int], stations, step: int = Z0_STEP) -> np.ndarray:
+    """float32 (h, w): the mean tide level above MLLW of the nearest station, per pixel (looked up every `step`
+    pixels at the lattice cell's centre, repeated over the cell). Z0_DEFAULT_M without stations."""
+    from pyproj import Transformer
+    h, w = shape
+    if not stations:
+        return np.full(shape, Z0_DEFAULT_M, np.float32)
+    rows, cols = np.arange(0, h, step) + step / 2, np.arange(0, w, step) + step / 2
+    cc, rr = np.meshgrid(cols, rows)
+    t = transform
+    x, y = t.c + cc.ravel() * t.a + rr.ravel() * t.b, t.f + cc.ravel() * t.d + rr.ravel() * t.e
+    lon, lat = Transformer.from_crs(crs, 4326, always_xy=True).transform(np.asarray(x), np.asarray(y))
+    a = np.asarray(stations, np.float64)
+    k = np.cos(np.radians(np.asarray(lat)))[:, None]
+    d = np.hypot((a[None, :, 0] - np.asarray(lon)[:, None]) * k, a[None, :, 1] - np.asarray(lat)[:, None])
+    z = a[np.argmin(d, axis=1), 2].reshape(len(rows), len(cols)).astype(np.float32)
+    return z.repeat(step, axis=0).repeat(step, axis=1)[:h, :w]
+
+
 def unique_features(B, G, R, N) -> tuple[np.ndarray, np.ndarray]:
     """(features of the distinct pixels, index of each pixel into them): model.features(B, G, R, N) == f[inv]."""
     n = np.asarray(N, np.int64)
@@ -123,7 +147,7 @@ def unique_features(B, G, R, N) -> tuple[np.ndarray, np.ndarray]:
     return f, inv
 
 
-def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, pooled: dict | None = None,
+def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict | None = None,
                  res: int = 20, out_path: Path | None = None) -> dict:
     import geopandas as gpd
     import pyogrio
@@ -138,7 +162,7 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, poole
         prof, tr, crs = ds.profile, ds.transform, ds.crs
         bb = transform_bounds(crs, 4326, *ds.bounds)
     valid = B > 0
-    land = pyogrio.read_dataframe(paths.mask_gpkg(REGION), layer="land", bbox=bb)
+    land = pyogrio.read_dataframe(paths.mask_gpkg(region()), layer="land", bbox=bb)
     if len(land):
         lm = rasterize(((g, 1) for g in gpd.GeoSeries(land.geometry, crs=4326).to_crs(crs).values), out_shape=B.shape,
                        transform=tr, fill=0, dtype="uint8").astype(bool)
@@ -161,6 +185,8 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, poole
     d, q, inr = du[inv], qu[inv], model.in_range(fu, mdl["range"])[inv]
     del inv
     q = np.minimum(q, d)                               # the routing depth never exceeds the best estimate
+    if np.ndim(z0):                                     # z0 = pixel: one value per pixel (z0_grid)
+        z0 = np.asarray(z0, np.float32).flat[idx]
     out.flat[idx] = np.clip(np.rint((d - z0) * 100.0), 1, CAP_CM).astype(np.int16)
     # despeckle: lesser of the pixel and the 3 x 3 median of the water around it
     med = median_filter(np.where(wat, out, CAP_CM).astype(np.int16), size=3, mode="nearest")
@@ -186,7 +212,10 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, poole
     w = out[wat]
     rw = route[wat]
     return {"code": code, "res_m": res, "water_km2": round(float(wat.sum()) * km2, 1),
-            "dry_km2": round(float((valid & ~wat).sum()) * km2, 1), "z0_m": round(z0, 3), "zoc": zoc,
+            "dry_km2": round(float((valid & ~wat).sum()) * km2, 1), "zoc": zoc,
+            "z0_m": round(float(np.median(z0)), 3) if np.size(z0) else None,
+            **({"z0_range_m": [round(float(np.min(z0)), 3), round(float(np.max(z0)), 3)]}
+               if np.ndim(z0) and np.size(z0) else {}),
             "depth_pct_m": [round(float(v) / 100, 2) for v in np.percentile(w, [5, 25, 50, 75, 95])] if len(w) else [],
             "at_cap_share": round(float((w >= CAP_CM).mean()), 4) if len(w) else None,
             "few_scenes_share": round(float(few.sum() / max(1, wat.sum())), 4),
@@ -195,6 +224,20 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0: float, routing: bool, poole
             "route_minus_median_m": round(float(np.median((rw[rw > 0].astype(np.float32) - w[rw > 0]) / 100)), 2)
             if (rw > 0).any() else None,
             "seconds": round(time.time() - t0, 1)}
+
+
+def tile_z0(code: str, res: int, stations):
+    """The MLLW shift of a tile: one value at its centre (rules.sdb.z0 = tile, 3 nearest stations) or a per-pixel
+    grid of the nearest station's value (z0 = pixel)."""
+    import rasterio
+    from rasterio.warp import transform_bounds
+    with rasterio.open(refl.tile_path(code, res)) as ds:
+        if settings().z0 == "pixel":
+            if not stations:                            # a flat default would hide a 0.6 m datum spread
+                raise RuntimeError(f"{region()}: no tide stations (tides.json) for the per-pixel MLLW shift")
+            return z0_grid(ds.transform, ds.crs, (ds.height, ds.width), stations)
+        bb = transform_bounds(ds.crs, 4326, *ds.bounds)
+    return z0_at((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, stations)
 
 
 def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int = 20) -> dict:
@@ -215,21 +258,19 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int 
     for code, row in sorted(rep["tiles"].items()):
         if tiles and code not in tiles:
             continue
-        if (res == 20 and code in ROUTE_ONLY and row["verdict"] not in ZOC and row["model"] == "local"
+        if (res == 20 and code in settings().route_only and row["verdict"] not in ZOC and row["model"] == "local"
                 and (row.get("route_gate") or {}).get("ok")):
             with rasterio.open(refl.tile_path(code, res)) as ds:
                 bb = transform_bounds(ds.crs, 4326, *ds.bounds)
-            r = predict_tile(code, models[code], ZOC["near"], z0_at((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, st),
-                             True, guard, res, route_only_path(code))
+            r = predict_tile(code, models[code], ZOC["near"], tile_z0(code, res, st), True, guard, res,
+                             route_only_path(code))
             log(f"  {code}: {row['verdict']}, routing only (0051): routing {r['routing_km2']:,.0f} km2, "
                 f"{r['seconds']:.0f}s")
         if row["verdict"] not in ZOC or (res != 20 and not use_hd(row["verdict"], v20.get(code))):
             tile_path(code, res).unlink(missing_ok=True)
             log(f"  {code}: {row['verdict']}" + (f" (20 m: {v20.get(code)})" if res != 20 else "") + ", no depth raster")
             continue
-        with rasterio.open(refl.tile_path(code, res)) as ds:
-            bb = transform_bounds(ds.crs, 4326, *ds.bounds)
-        z0 = z0_at((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, st)
+        z0 = tile_z0(code, res, st)
         mdl = models[code] if row["model"] == "local" else models["pooled"]
         if res != 20 and row["model"] != "local":       # a 10 m tile on the 15-tile pool alone: not drawn
             tile_path(code, res).unlink(missing_ok=True)

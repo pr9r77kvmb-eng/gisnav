@@ -1,4 +1,4 @@
-"""ICESat-2 ATL24 bathymetry photons over the Bahamas shallow mask, reduced to along-track bins (decision 0032).
+"""ICESat-2 ATL24 bathymetry photons over the region's shallow mask, reduced to along-track bins (decision 0032).
 
 Source: NASA ATL24 (ATLAS/ICESat-2 L3A Along Track Coastal and Nearshore Bathymetry), read through the NSIDC / NASA
 OpenAltimetry public API, which needs no account (tested 2026-12-01):
@@ -31,7 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import fetch, paths
-from . import REGION
+from . import region, settings
 
 API = "https://openaltimetry.earthdatacloud.nasa.gov/data/api"
 SOURCE_ID = "icesat2-atl24"
@@ -46,7 +46,12 @@ COLS = ["beam", "k", "lon", "lat", "ortho_h", "surface_h", "sd", "n", "t", "tvu"
 
 
 def root() -> Path:
-    return paths.raw(SOURCE_ID)
+    """data/raw/icesat2-atl24 (bahamas), or its rules.sdb.atl24_dir sub-folder: a 0.5 degree cell is fetched once
+    per region (done.json), so regions whose masks share a cell keep separate bins."""
+    sub = settings().atl24_dir
+    p = paths.raw(SOURCE_ID) / sub if sub else paths.raw(SOURCE_ID)
+    p.mkdir(parents=True, exist_ok=True)
+    return p
 
 
 def _get(url: str, timeout: int = 600) -> bytes:
@@ -154,7 +159,7 @@ def fetch_cell(cid: str, box, log=print) -> dict:
                 out.to_csv(f, index=False)
                 n = len(out)
                 fetch.log_download(SOURCE_ID, f"{API}/icesat2/atl24?date={d}&trackId={t}&{q}", len(raw), "rest-query",
-                                   REGION, f"ATL24 photons cell {cid}: {n} bins kept")
+                                   region(), f"ATL24 photons cell {cid}: {n} bins kept")
             if n:
                 got += 1
                 res["bins"] += n
@@ -165,11 +170,10 @@ def fetch_cell(cid: str, box, log=print) -> dict:
 
 
 def mask():
-    """Where depths are wanted: the imagery water (to the 18 m GEBCO cap) of decision 0021."""
-    import pyogrio
-    import shapely
-    g = pyogrio.read_dataframe(paths.mask_gpkg(REGION), layer="shallow")
-    return shapely.union_all(g.geometry.values)
+    """Where depths are wanted: layer `shallow` of the region's mask (bahamas: the imagery water to the 18 m GEBCO cap
+    of decision 0021; south-florida: water charted shallower than 18 m, sdb.mask)."""
+    from . import mask as M
+    return M.load()
 
 
 def build(only: list[str] | None = None, workers: int = 3, log=print) -> dict:

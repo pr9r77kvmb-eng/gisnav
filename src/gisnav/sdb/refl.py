@@ -30,20 +30,60 @@ import numpy as np
 
 from .. import fetch, paths
 from ..imagery import s2
-from . import REGION
+from . import REGION, region, settings
 
 BANDS = ("B02", "B03", "B04", "B08")
-JOB = s2.Job(region=REGION, name="-national")
+JOB = s2.Job(region=REGION, name=settings(REGION).s2_job)      # the Bahamas plan ("-national"); job() for any region
 SOURCE_ID = "sentinel-2"
 ITEM = "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/"
 OVR_BS = 512
-# Andros; Bimini; Berry Islands; Grand Bahama and Little Bahama Bank; Abacos (owner, 2026-12-01)
-P10M = ("17RQH", "17RRH", "17QRG", "17QRF", "17RPJ", "17RPH", "17RQJ", "17RRJ", "18RTP", "17RPK", "17RQK", "17RQL",
-        "17RPL", "18RTQ", "18RTR")
+# the Bahamas 10 m tiles (regions.yaml bahamas rules.sdb.tiles_10m; owner, 2026-12-01); settings().tiles_10m per region
+P10M = settings(REGION).tiles_10m
+
+
+def job() -> s2.Job:
+    """The Sentinel-2 scene plan of the current region (rules.sdb.s2_job)."""
+    return s2.Job(region=region(), name=settings().s2_job)
+
+
+def plan(log=print) -> dict:
+    """The current region's scene plan. Bahamas: the imagery composite's plan, which must exist (imagery.bahamas).
+    A region whose shallow mask comes from the charts (south-florida) plans its own scenes over that mask on the
+    first call (STAC search and COG header reads only; cached in s2-plan-<region><s2_job>.json)."""
+    try:
+        p = s2.plan(log, cache_only=True, job=job())
+    except RuntimeError:
+        if settings().mask != "enc":
+            raise
+        p = None
+    if settings().mask != "enc":
+        return p
+    from . import mask
+    m = mask.load()
+    if p is not None:                                   # a plan made on another mask (rebuilt, other cap) is stale
+        km2 = s2._km2(m)
+        if abs(km2 - p["mask_km2"]) > 0.01 * p["mask_km2"]:
+            raise RuntimeError(f"scene plan made on a {p['mask_km2']:,.0f} km2 mask, the shallow mask is now "
+                               f"{km2:,.0f} km2: delete s2-plan-{p['region']}{p['name']}.json and plan again")
+        return p
+    return s2.plan(log, job=job(), mask=m)
+
+
+LIMIT_BYTES = int(20e9)          # CLAUDE.md budget guard: stop and ask before any single download over 20 GB
+
+
+def guard(p: dict, codes, res: int = 20) -> int:
+    """Planned read bytes for these tiles, from the plan's TCI + SCL block bytes: the 20 m run reads less than that
+    (south-florida 2026-12-05: plan 2.95 GB, `size` 2.04 GB at 20 m), the 10 m run about 4 x the 20 m reads.
+    Raises over LIMIT_BYTES."""
+    b = sum(p["tiles"][c]["bytes"] for c in codes) * (1 if res == 20 else 4)
+    if b > LIMIT_BYTES:
+        raise SystemExit(f"reflectance read about {b / 1e9:.1f} GB is over the 20 GB guard: ask the owner")
+    return b
 
 
 def workdir(res: int = 20) -> Path:
-    p = paths.work(REGION, "sdb") / ("refl" if res == 20 else f"refl{res}")
+    p = paths.work(region(), "sdb") / ("refl" if res == 20 else f"refl{res}")
     p.mkdir(parents=True, exist_ok=True)
     return p
 
@@ -93,7 +133,7 @@ _ITEM_LOCK = threading.Lock()
 def size(tiles, res: int = 10, log=print) -> int:
     """Bytes a build of these tiles would read: the compressed sizes in the COG block tables (headers only)."""
     import rasterio
-    p = s2.plan(log, cache_only=True, job=JOB)
+    p = plan(log)
     ovr = res == 20
     tot = 0
     with rasterio.Env(**s2.GDAL_ENV):
@@ -181,7 +221,7 @@ def composite_tile(code: str, row: dict, workers: int = 6, log=print, res: int =
                     px += int((n > 0).sum())
     for s in row["scenes"]:
         fetch.log_download(SOURCE_ID, s["tci"].rsplit("/", 1)[0], nbytes[0] // len(row["scenes"]), "vsicurl-window",
-                           REGION, f"sdb reflectance {code} {s['id']}: {len(row['blocks'])} blocks of B02 B03 B04 "
+                           region(), f"sdb reflectance {code} {s['id']}: {len(row['blocks'])} blocks of B02 B03 B04 "
                                    f"B08 ({'20 m overview' if ovr else '10 m'}) + SCL")
     tmp.replace(dst)
     out = {"code": code, "res_m": res, "data_px": px, "bytes": nbytes[0], "seconds": round(time.time() - t0, 1), **key}
@@ -192,8 +232,9 @@ def composite_tile(code: str, row: dict, workers: int = 6, log=print, res: int =
 
 
 def build(tiles: list[str] | None = None, workers: int = 6, log=print, res: int = 20) -> dict:
-    p = s2.plan(log, cache_only=True, job=JOB)
-    codes = tiles or (list(P10M) if res == 10 else sorted(p["tiles"], key=lambda c: -p["tiles"][c]["owned_km2"]))
+    p = plan(log)
+    codes = tiles or (list(settings().tiles_10m) if res == 10 else sorted(p["tiles"], key=lambda c: -p["tiles"][c]["owned_km2"]))
+    guard(p, codes, res)
     out = {}
     for c in codes:
         for attempt in range(3):

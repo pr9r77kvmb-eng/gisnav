@@ -347,3 +347,119 @@ items:
   - docs/decisions/0051-router-uses-inferred-depth-where-the-chart-is-no-help.md
   - src/gisnav/deepwater.py
   card: null
+- id: 19
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (decision 0052, question a): scope of "features" in the owner''s "the same
+    inference process for depth and features on the Florida pack as we did on the Bahamas pack".'
+  default: 'Default: the satellite depth layers only (depth areas, contours, spot depths under "Inferred features");
+    nothing else in the Bahamas pack is an inference.'
+  status: null
+  state: open
+  blocks: [sf-sdb-layers, sf-depthconf, sf-channels, sf-pack, sf-bundle]
+  reversible: 'yes'
+  options: [satellite depth layers only, name other inferred features]
+  latest_attempt: null
+  recommendation: satellite depth layers only
+  confidence: high
+  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md, docs/decisions/0049-depth-inside-wide-chart-bands-and-depth-confidence.md]
+  card: null
+- id: 20
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (0052, question b): lidar topobathy (NCEI CUDEM, the pack''s topobathy
+    layer) covers much of the region. The Bahamas method does not use lidar.'
+  default: 'Default: lidar is the independent check only (satellite grid against lidar moved to MLLW, by depth
+    class), the same method as the Bahamas.'
+  status: null
+  state: open
+  blocks: [sf-sdb-layers, sf-depthconf, sf-channels, sf-pack, sf-bundle]
+  reversible: 'yes'
+  options: [independent check only, lidar as the depth source where it exists (new method and decision; NAVD88 to
+      MLLW; surveys 2014-2022)]
+  latest_attempt: null
+  recommendation: independent check only
+  confidence: medium
+  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md]
+  card: null
+- id: 21
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (0052, question c): router. Measured 2026-12-05 (inferred report): wide
+    chart bands 138.4 km2, of which 33.9 km2 has no published reading within 250 m, plus 5.4 km2 of wide bands
+    charted from 0 ft (0051 item 3): the router can change in at most about 39 km2. Narrow bands under 18 m with no
+    reading within 250 m: 12,688 km2 (display only under today''s rules).'
+  default: 'Default: rules unchanged; narrow charted bands keep the chart''s shoal limit, so the router changes in at
+    most about 39 km2.'
+  status: null
+  state: open
+  blocks: [sf-sdb-layers, sf-depthconf, sf-channels, sf-pack, sf-bundle]
+  reversible: 'yes'
+  options: [rules unchanged, the router may use inferred depth inside narrow bands (new decision)]
+  latest_attempt: null
+  recommendation: rules unchanged (published depths win)
+  confidence: high
+  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md, out/inferred/south-florida-extent.json]
+  card: null
+- id: 22
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (0052, question d): shallow mask and depth cap. Built with the default
+    2026-12-05: ENC depth areas with DRVAL1 < 18 m, best band, minus land: 22,343 km2 (mask.gpkg layer shallow).'
+  default: 'Default: water the charts show at most 18 m deep, as 0021 / 0032 (no GEBCO grid needed; none for
+    Florida is on disk).'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [ENC DRVAL1 < 18 m, another cap]
+  latest_attempt: null
+  recommendation: ENC DRVAL1 < 18 m
+  confidence: high
+  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md, src/gisnav/sdb/mask.py]
+  card: null
+- id: 23
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (0052, question e): 10 m run. It reads about 4 x the 20 m bytes per tile
+    (20 m: 2.04 GB for all 11 tiles).'
+  default: 'Default: 20 m everywhere; 10 m only for tiles the owner names (suggested: Biscayne Bay 17RNJ, upper Keys
+    17RNH), added to regions.yaml south-florida rules.sdb.tiles_10m.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [20 m only, 10 m for 17RNJ and 17RNH, 10 m for named tiles]
+  latest_attempt: null
+  recommendation: 20 m first; decide 10 m after the fit report
+  confidence: medium
+  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md]
+  card: null
+- id: 24
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (0052, question f): tiles that fail the 0032 gate, likely in turbid water
+    (Florida Bay, Ten Thousand Islands, the Gulf side).'
+  default: 'Default: no depths there and no routing-only exceptions (the Bahamas exceptions were validated by the
+    owner per tile).'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [no depths on failed tiles, owner-validated routing-only tiles as in 0051]
+  latest_attempt: null
+  recommendation: no depths on failed tiles
+  confidence: high
+  evidence: [docs/decisions/0032-bahamas-satellite-derived-depths.md, docs/decisions/0051-router-uses-inferred-depth-where-the-chart-is-no-help.md]
+  card: null
+- id: 25
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (0052, question g): datum. The Bahamas shift one mean tide level per MGRS
+    tile. Over the 229 South Florida stations MTL - MLLW runs 0.07-0.68 m (median 0.25 m, 10-90 % 0.13-0.44 m):
+    Keys channels and Florida Bay lowest, the Gulf coast highest.'
+  default: 'Default: one value if the spread is under 0.1 m, else the nearest station''s: the spread is 0.61 m, so
+    each pixel takes its nearest station''s value (regions.yaml south-florida rules.sdb.z0: pixel).'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [nearest station per pixel, inverse-distance blend of the 3 nearest per pixel, one value per tile]
+  latest_attempt: null
+  recommendation: nearest station per pixel
+  confidence: medium
+  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md, src/gisnav/sdb/grid.py]
+  card: null

@@ -20,7 +20,7 @@ import json
 import numpy as np
 
 from .. import paths
-from . import REGION, grid, model
+from . import grid, model, region
 
 
 def overlap(log=print, res: int = 20) -> dict:
@@ -67,7 +67,7 @@ def soundings(log=print, res: int = 20) -> dict:
     import geopandas as gpd
     import pyogrio
     import rasterio
-    f = paths.work(REGION, "marine") / "marine-full.gpkg"
+    f = paths.work(region(), "marine") / "marine-full.gpkg"
     sg = pyogrio.read_dataframe(f, layer="soundg", columns=["cell", "band", "depth_m"])
     sg = sg[(sg.band >= 4) & sg.depth_m.notna()].explode(index_parts=False)
     rows = []

@@ -296,3 +296,88 @@ jobs:
     cmd: conda run -n gisnav --no-capture-output python -m gisnav bundle --region salish-cascades
     needs: [salish-pack]
     note: release volumes in packs/_dist only. Release, release-index, upload and packs.json stay with the owner (0014). Est. peak under 1 GB
+
+  # South Florida satellite depths (decision 0052 PROPOSED; owner 2026-12-05: "the same inference process for depth and
+  # features on the Florida pack as we did on the Bahamas pack"). Box jobs (where: wsl = Linux, main checkout
+  # /data/gisnav, nice 10). Sizing 2026-12-05 (0052 item 5): Sentinel-2 2.04 GB of reads at 20 m (11 MGRS tiles, plan
+  # cached in data/work/south-florida/imagery/s2-plan-south-florida-sdb.json); ATL24 22 cells, about 2.2 GB moved
+  # (7.4 GB at the Bahamas worst per cell); no single download near 20 GB. The shallow mask (mask.gpkg layer shallow,
+  # 22,343 km2) was built 2026-12-05; if mask.build rewrites mask.gpkg, run `python -m gisnav.sdb mask --region
+  # south-florida` before sf-sdb-atl24. scripts/peak.py logs the measured peak (the box has no /usr/bin/time): raise
+  # workers only from that figure. No GPU (scikit-learn on the CPU). Peaks are estimates until measured; none is over
+  # the 9 GB free while the CFD runs, so none waits for the RAM upgrade.
+  # Held until the per-tile verdict table is in 0052 (task sf-sdb-verdicts) and the owner has answered owner items
+  # 19-21 (0052 a-c): sf-sdb-layers .. sf-bundle. No release or upload: bundles stay in packs/_dist (0014).
+  - id: sf-sdb-refl
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb refl --region south-florida --workers 2
+    note: 'Sentinel-2 20 m reflectance medians, 11 tiles, 361 blocks, 2.04 GB of COG reads (sdb size, 2026-12-05). Resumable per tile. Est. peak 1-2 GB: 2 threads x one block stack (7 scenes x 4 bands x 512 x 512 float32, about 30 MB) plus the GDAL block cache (default 5 % of RAM). About 1-2 h at the Bahamas rate'
+
+  - id: sf-sdb-atl24
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb atl24 --region south-florida --workers 3
+    note: 'ICESat-2 ATL24 over the 22 cells of the shallow mask (OpenAltimetry, no account; at most 3 requests at a time by design). Bins kept in data/raw/icesat2-atl24/south-florida/bins, zips not kept. Est. 2.2 GB moved (Bahamas 735 MB per square degree of request box, 3.18 deg2 here); est. peak 2-4 GB (3 threads x one pass zip and its photon table, Bahamas cells up to 335 MB of zips). Resumable per cell'
+
+  - id: sf-sdb-fit
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb fit --region south-florida
+    needs: [sf-sdb-refl, sf-sdb-atl24]
+    note: 'calibration and held-out-track validation (0032 criteria unchanged): data/work/south-florida/sdb/fit-report.json. Est. peak 2-3 GB (one 5-band reflectance tile, 5490 x 5490 uint16 = 0.3 GB, plus the sample pool, at most 40,000 per tile x 11). Under 30 min. Then task sf-sdb-verdicts reads the report'
+
+  - id: sf-sdb-grid
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb grid --region south-florida --workers 2
+    needs: [sf-sdb-fit]
+    note: 'depth rasters of the tiles that pass or nearly pass (MLLW per pixel from the nearest of 229 tide stations, 0052 g default). grid runs tiles one after another; --workers is accepted and unused. Est. peak 3-4 GB (one tile: 0.3 GB reflectance, float32 depth and quantile per water pixel, 3 x 3 median filter). About 1 min per tile'
+
+  - id: sf-sdb-check
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb check --region south-florida
+    needs: [sf-sdb-grid]
+    note: 'tile-overlap repeatability and ENC soundings against the rasters (check-report.json); reads the grid rasters, so it runs after sf-sdb-grid. Est. peak 2 GB'
+
+  - id: sf-sdb-layers
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb layers --region south-florida --workers 2
+    needs: [sf-sdb-check]
+    held: true
+    note: 'HELD until the 0052 verdict table is written and the owner has answered items 19-21. The rule-A display layers (orange, "Inferred features") and depth-merged.pmtiles. Est. peak 3-4 GB (2 processes, each with the 89,612 readings, the depth areas and one z9 block at z13). Raise workers only from the logged peak'
+
+  - id: sf-depthconf
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.depthconf routing --region south-florida
+    needs: [sf-sdb-layers]
+    held: true
+    note: 'HELD with sf-sdb-layers. Wide-band fill with satellite candidates (138.4 km2 of wide bands; the router can change in at most about 39 km2, 0052 c); no owner depths or lift outside the Bahamas. Est. peak 2-3 GB'
+
+  - id: sf-channels
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav.channels build --region south-florida && conda run -n gisnav --no-capture-output python -m gisnav.channels routing --region south-florida
+    needs: [sf-depthconf]
+    held: true
+    note: 'HELD with sf-sdb-layers. Channel plane on the filled raster. Est. peak 2-3 GB'
+
+  - id: sf-pack
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav build --region south-florida --layers assemble
+    env: {GISNAV_OPTIONAL_LAYERS: "imagery-shallow,imagery-shallow-s2"}
+    needs: [sf-channels]
+    held: true
+    note: 'HELD with sf-sdb-layers. Assemble with depth-sdb and the filled routing raster; next pack version. Est. peak 2 GB. Then the read-only Fable verification task (sf-sdb-verify) before the owner is asked to release'
+
+  - id: sf-bundle
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python -m gisnav bundle --region south-florida
+    needs: [sf-pack]
+    held: true
+    note: 'HELD with sf-sdb-layers. Release volumes in packs/_dist only; release-index, upload and packs.json stay with the owner (0014). Est. peak under 1 GB'

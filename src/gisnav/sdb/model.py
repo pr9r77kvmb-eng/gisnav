@@ -34,7 +34,7 @@ Pixels whose features lie outside the range the tile's model was trained on are 
 Depths are reported relative to mean sea level here; grid.py moves them to MLLW with the pack's tide stations.
 
 10 m run (`fit(res=10)`, owner request of 2026-12-01): the same samples, model, validation and criteria on the 10 m
-reflectance of the priority tiles (refl.P10M); its pooled model is the pool of those tiles at 10 m. Written beside
+reflectance of the region's 10 m tiles (rules.sdb.tiles_10m; bahamas refl.P10M); its pooled model is the pool of those tiles at 10 m. Written beside
 the 20 m run as models-10m.joblib, fit-report-10m.json and heldout-10m.csv.gz. grid.py decides which run a tile uses.
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import paths
-from . import REGION, atl24, refl
+from . import atl24, refl, region, settings
 
 NDWI_MIN = 0.3
 N_LAND = 500.0                # reflectance x 10000
@@ -67,7 +67,7 @@ GBM = dict(max_iter=300, learning_rate=0.06, max_leaf_nodes=24, min_samples_leaf
 
 
 def workdir() -> Path:
-    return paths.work(REGION, "sdb")
+    return paths.work(region(), "sdb")
 
 
 def run_file(name: str, res: int = 20) -> Path:
@@ -202,9 +202,14 @@ def route_gate(q: np.ndarray, y: np.ndarray, track: np.ndarray) -> dict:
 
 
 def gebco_at(lon, lat) -> np.ndarray:
+    """GEBCO depth (m, positive down) at the points: the fit report's baseline. NaN everywhere for a region without a
+    GEBCO grid (rules.sdb.gebco null); metrics() then reports none."""
     import rasterio
     from scipy.ndimage import map_coordinates
-    with rasterio.open(paths.raw("gebco") / "gebco_2026_bahamas_elev.tif") as e:
+    name = settings().gebco
+    if not name:
+        return np.full(np.shape(lon), np.nan, np.float32)
+    with rasterio.open(paths.raw("gebco") / name) as e:
         ge, t = e.read(1).astype(np.float32), e.transform
     return -map_coordinates(ge, [(np.asarray(lat) - t.f) / t.e - 0.5, (np.asarray(lon) - t.c) / t.a - 0.5], order=1)
 

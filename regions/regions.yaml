@@ -11,6 +11,19 @@ regions:
       marine_layers: full box
       land_layers: clip to land of Collier, Broward, Miami-Dade, Monroe counties
       elevation: hillshade + 1 ft contours only (nearly flat); prioritise topobathy
+      # satellite depths (gisnav.sdb, decision 0052 PROPOSED; the Bahamas method of 0032, owner 2026-12-05). The tile
+      # lists stay empty: 10 m only for tiles the owner names, no routing-only or owner-validated tiles (0052 Q e, f).
+      sdb:
+        s2_job: "-sdb"               # Sentinel-2 scene plan over the shallow mask (s2-plan-south-florida-sdb.json)
+        mask: enc                    # layer shallow of mask.gpkg: ENC depth areas with DRVAL1 < depth_cap_m (sdb.mask)
+        depth_cap_m: 18              # 0052 Q d default: as 0021 / 0032
+        gebco: null                  # no GEBCO grid on disk for Florida: the fit report has no GEBCO baseline
+        atl24_dir: south-florida     # ICESat-2 bins under data/raw/icesat2-atl24/south-florida/
+        z0: pixel                    # MLLW shift: nearest stations per pixel (0052 Q g: MTL - MLLW spans 0.07-0.68 m)
+        tiles_10m: []
+        route_only: []
+        owner_gate: []
+        water: "water charted shallower than 18 m"
     must_contain: [Naples, Fort Lauderdale, Key West, Loggerhead Key, Fort Jefferson]
     sub_boxes:
       biscayne-bay: {west: -80.45, south: 25.25, east: -80.10, north: 25.80}
@@ -154,6 +167,20 @@ regions:
         attribution: "Chart data: NOAA Office of Coast Survey, Electronic Navigational Charts (S-57), doi:10.25923/jyyk-j845"
         licence: "NOAA ENC user agreement: free to download, use and redistribute; copies are not official NOAA ENC"
         survey_note: "Much depth information predates 1940; large parts rest on lead-line surveys; some soundings are compiled from Admiralty chart 1496 (NOAA and IHO). Sampled M_QUAL: US4PP2Z0 and US4PQ1V0 CATZOC C (11 of 13 areas), survey years 1953-1963 and 2016-2017; US3FL1CG CATZOC C/D/U, survey years 1910-1969."
+      # satellite depths (gisnav.sdb, decision 0032; 10 m tiles: owner 2026-12-01; route_only and owner_gate: 0051)
+      sdb:
+        s2_job: "-national"          # the imagery composite's scene plan (s2-plan-bahamas-national.json)
+        mask: gebco                  # layer shallow of mask.gpkg from gisnav.depthmask (GEBCO, imagery_depth_cap_m)
+        depth_cap_m: 18
+        gebco: gebco_2026_bahamas_elev.tif
+        atl24_dir: ""                # ICESat-2 bins directly under data/raw/icesat2-atl24/
+        z0: tile                     # MLLW shift: one mean tide level per MGRS tile (3 nearest stations at its centre)
+        # Andros; Bimini; Berry Islands; Grand Bahama and Little Bahama Bank; Abacos (owner, 2026-12-01)
+        tiles_10m: ["17RQH", "17RRH", "17QRG", "17QRF", "17RPJ", "17RPH", "17RQJ", "17RRJ", "18RTP", "17RPK",
+                    "17RQK", "17RQL", "17RPL", "18RTQ", "18RTR"]
+        route_only: ["17RPJ", "17RQL"]
+        owner_gate: ["17RQK"]
+        water: "imagery water (to GEBCO 18 m)"
     must_contain: [Nassau, Marsh Harbour, Freeport, Alice Town, George Town, Matthew Town]
     sub_boxes:
       exumas-north-pilot: {west: -76.90, south: 24.15, east: -76.35, north: 24.75}

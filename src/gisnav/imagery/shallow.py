@@ -22,7 +22,8 @@ def _read(path, layer, bbox, where=None):
     return gpd.read_file(path, layer=layer, bbox=tuple(bbox), where=where, engine="pyogrio")
 
 
-def build_mask(region_id: str, bbox: list[float], out_gpkg=None, log=print) -> gpd.GeoDataFrame:
+def build_mask(region_id: str, bbox: list[float], out_gpkg=None, log=print, depth_m: float = SHALLOW_M) -> gpd.GeoDataFrame:
+    """depth_m: the DRVAL1 limit (default 20 ft, the imagery mask; sdb.mask passes the satellite-depth cap)."""
     s57 = paths.DATA / "work" / region_id / "marine" / "s57_all.gpkg"
     maskf = paths.mask_gpkg(region_id)
     box = shapely.box(*bbox)
@@ -33,8 +34,8 @@ def build_mask(region_id: str, bbox: list[float], out_gpkg=None, log=print) -> g
     pieces = []
     higher = shapely.Polygon()
     for b in BANDS:
-        d = _read(s57, "depare", bbox, f"band = {b} AND DRVAL1 < {SHALLOW_M}")
-        dr = _read(s57, "drgare", bbox, f"band = {b} AND DRVAL1 < {SHALLOW_M}") if "drgare" in gpd.list_layers(s57).name.values else d.iloc[0:0]
+        d = _read(s57, "depare", bbox, f"band = {b} AND DRVAL1 < {depth_m}")
+        dr = _read(s57, "drgare", bbox, f"band = {b} AND DRVAL1 < {depth_m}") if "drgare" in gpd.list_layers(s57).name.values else d.iloc[0:0]
         geoms = [g for g in list(d.geometry) + list(dr.geometry) if g is not None]
         sh = unary_union(geoms) if geoms else shapely.Polygon()
         sh = shapely.make_valid(sh)
@@ -47,7 +48,8 @@ def build_mask(region_id: str, bbox: list[float], out_gpkg=None, log=print) -> g
     shallow = shallow.difference(unary_union(land.geometry.values)) if len(land) else shallow
     shallow = shallow.intersection(unary_union(water.geometry.values)).intersection(box)
     shallow = shapely.make_valid(shallow)
-    gdf = gpd.GeoDataFrame({"rule": ["DRVAL1 < 20 ft, best band, minus land, within marine_clip"]},
+    lim = "20 ft" if depth_m == SHALLOW_M else f"{depth_m:g} m"
+    gdf = gpd.GeoDataFrame({"rule": [f"DRVAL1 < {lim}, best band, minus land, within marine_clip"]},
                            geometry=[shallow], crs=4326)
     if out_gpkg:
         out_gpkg.parent.mkdir(parents=True, exist_ok=True)

@@ -166,12 +166,13 @@ def test_style_fragment_is_generated_and_composes():
     assert not any(i.startswith("sdb-") for i in [l["id"] for l in style.compose("t", "day", {"coast": {}})["layers"]])
 
 
-def test_pipeline_step_is_bahamas_only():
+def test_pipeline_step_runs_for_the_sdb_regions_only():
     from gisnav import pipeline
     from gisnav.regions import get
     steps = [s for s in pipeline.load_steps(pipeline.ALL) if s.name == "sdb.layers"]
     assert len(steps) == 1
-    assert steps[0].applies(get("bahamas")) and not steps[0].applies(get("south-florida"))
+    assert steps[0].applies(get("bahamas")) and steps[0].applies(get("south-florida"))     # 0052: both packs
+    assert not steps[0].applies(get("salish-cascades"))
     assert not steps[0].applies(get("sierra-tahoe"))         # enable_groups does not switch an exact step on
     names = [s.name for s in pipeline.load_steps(pipeline.ALL)]
     assert names.index("marine.depth") < names.index("sdb.layers") < names.index("assemble.pack")

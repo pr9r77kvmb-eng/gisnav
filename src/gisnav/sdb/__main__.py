@@ -4,23 +4,32 @@ import argparse
 import json
 import sys
 
+from . import REGION, REGIONS, settings, use
+
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m gisnav.sdb")
-    ap.add_argument("step", choices=["size", "refl", "atl24", "fit", "grid", "check", "layers", "retile",
+    ap.add_argument("step", choices=["mask", "size", "refl", "atl24", "fit", "grid", "check", "layers", "retile",
                                        "estimate-gate", "routing"])
-    ap.add_argument("--tiles", nargs="*", help="MGRS tile codes (default: all planned tiles; at 10 m refl.P10M)")
+    ap.add_argument("--region", default=REGION, choices=list(REGIONS),
+                    help="region with satellite depths (regions.yaml rules.sdb; default bahamas)")
+    ap.add_argument("--tiles", nargs="*", help="MGRS tile codes (default: all planned tiles; at 10 m the region's "
+                                               "rules.sdb.tiles_10m)")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--res", type=int, default=20, choices=[20, 10],
-                    help="pixel size in metres for size, refl, fit and grid (10: the priority tiles, refl.P10M)")
+                    help="pixel size in metres for size, refl, fit and grid (10: the region's 10 m tiles)")
     a = ap.parse_args(argv)
+    use(a.region)
 
     def log(*x):
         print(*x, flush=True)
 
-    if a.step == "size":
+    if a.step == "mask":
+        from . import mask
+        mask.build(log)
+    elif a.step == "size":                   # default: the 10 m tiles where the region has them, else every planned tile
         from . import refl
-        refl.size(a.tiles or list(refl.P10M), a.res, log)
+        refl.size(a.tiles or list(settings().tiles_10m) or sorted(refl.plan(log)["tiles"]), a.res, log)
     elif a.step == "refl":
         from . import refl
         refl.build(a.tiles, a.workers, log, a.res)

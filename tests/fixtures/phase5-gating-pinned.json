@@ -21,6 +21,7 @@
   "marine.tiles",
   "mask.build",
   "mask.must_contain",
+  "sdb.layers",
   "terrain.contours",
   "terrain.dem",
   "terrain.hillshade",

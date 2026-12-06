@@ -2,7 +2,7 @@
 
     python -m gisnav.depthconf measure --region bahamas|south-florida   # out/depth-confidence/<region>-wide-bands.json
     python -m gisnav.depthconf owner-check                              # out/depth-confidence/owner-check.json
-    python -m gisnav.depthconf routing --region bahamas                 # data/work/<region>/waterroute/depth-filled.pmtiles
+    python -m gisnav.depthconf routing --region bahamas|south-florida   # data/work/<region>/waterroute/depth-filled.pmtiles
     python -m gisnav.depthconf cases [--raster R]                       # out/depth-confidence/cases.json (bench routes)
     python -m gisnav.depthconf screenshots [--raster R]                 # docs/screenshots/inferred-features/ (phone)
     python -m gisnav.depthconf evaluate [--no-merge]                    # data/work/<region>/depthconf/*-0050-eval
@@ -461,10 +461,13 @@ class SdbRoute:
     the displayed estimate less sdb.layers.SAT_OPEN_MARGIN_FT where it is routable (decision 0050; no 3 x 3 minimum),
     the same values the uncovered-cell merge writes."""
 
-    def __init__(self):
+    def __init__(self, region_id: str | None = None):
+        from . import sdb
         from .sdb import layers as L
         self.L = L
-        self.mos = L.Mosaic()
+        self.region = region_id or sdb.region()
+        with sdb.using(self.region):
+            self.mos = L.Mosaic()
         self.cache: dict = {}
 
     def _block(self, x: int, y: int):
@@ -472,7 +475,9 @@ class SdbRoute:
         k = 14 - L.Z_BLOCK
         bx, by = x >> k, y >> k
         if (bx, by) not in self.cache:
-            r = self.mos.read_route(bx, by)
+            from . import sdb
+            with sdb.using(self.region):
+                r = self.mos.read_route(bx, by)
             self.cache[(bx, by)] = None if r is None else tuple(a.repeat(2, axis=0).repeat(2, axis=1)
                                                                 for a in (L.route_values(r[0]), r[1]))
         return self.cache[(bx, by)], x - (bx << k), y - (by << k)
@@ -518,7 +523,10 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
     owner = owner_candidates() if region_id == "bahamas" else None
     if owner is not None:
         owner.sindex
-    sdb = SdbRoute() if (use_sdb and region_id == "bahamas") else None
+    # satellite candidates in every region with SDB rasters (bahamas 0032, south-florida 0052); the owner's depths and
+    # lift below stay Bahamas-only (curated Bahamas observations)
+    from .inferred import has_sdb
+    sdb = SdbRoute(region_id) if (use_sdb and has_sdb(region_id)) else None
     from .inferred import Readings
     rule = Readings(region_id=region_id, bbox=bbox) if sdb is not None else None
     inp = W.load_inputs(full, bbox)
@@ -685,9 +693,11 @@ def evaluate(region_id: str = "bahamas", log=print, merge: bool = True) -> dict:
     merged, filled, chan = (d / f"depth-{k}-0050-eval.pmtiles" for k in ("merged", "filled", "channels"))
     rep = {}
     if merge or not merged.exists():
+        from . import sdb
         from .sdb import layers as L
-        mos = L.Mosaic()
-        rep["merge"] = L.merge_routing(mos, mos.blocks(L.BASE, every=True), enc, merged, log)
+        with sdb.using(region_id):                          # the region's rasters, mask and readings
+            mos = L.Mosaic()
+            rep["merge"] = L.merge_routing(mos, mos.blocks(L.BASE, every=True), enc, merged, log)
     rep["fill"] = routing_build(region_id, log, out=filled, src=merged, enc=enc)
     rep["graft"] = graft_planes(filled, enc.with_name(ROUTING_RASTER), chan)
     (d / "eval-0050-report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8", newline="\n")
