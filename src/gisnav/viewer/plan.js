@@ -28,13 +28,16 @@ const M_PER_MI = 1609.344, M_PER_FT = 0.3048;
 
 let ctx = null;
 const P = { on: false, packId: null, packKey: null, graph: null, loading: null, pts: [], legs: [],
-            mode: 'land', dft: DFT_DEFAULT, depth: null, gen: 0, busy: false, failed: null, restoring: null };
+            mode: 'land', dft: DFT_DEFAULT, depth: null, gen: 0, busy: false, failed: null, restoring: null,
+            pending: null };
 // gen (critique finding 17): every change that makes a running request stale (pack switch, re-route, Clear) bumps it;
 // a request checks it after each await and drops its result if it changed, and a running search stops at its next
 // pause (waterrouting.js opt.cancelled). busy: a leg or re-route is running; taps and Undo wait with a message.
 // packKey: pack id + manifest sha (or version); a pack updated in place gets a new key, so the depth raster, the trail
 // graph and the legs of the old version are dropped (critique 2026-12-05 finding 1). failed: why the last re-route
 // failed (its legs are gone; the taps are kept and the next change re-routes them all, finding 3).
+// pending: the tap whose leg add() is routing (not yet in pts); a re-route that supersedes it takes it along, so a
+// slider or mode change never drops a tap (review #147 finding 7); Clear and a pack switch drop it.
 // pts: [{lon, lat, ele, snap|null}]; legs[i] joins pts[i] and pts[i + 1]. Water legs carry pieces
 // [{kind: 'deep' | 'shoal' | 'off', coords}], shallow_m, shoalest_ft and noRoute.
 
@@ -170,7 +173,7 @@ export async function add(lon, lat) {
   if (waterOn()) {                                   // a water leg takes up to ~3 s: one at a time, in tap order
     const p = { lon, lat, ele: NaN, snap: null };
     let l = null;
-    P.busy = true;
+    P.busy = true; P.pending = p;
     try {
       if (P.pts.length) {
         render(); await frame();
@@ -181,8 +184,8 @@ export async function add(lon, lat) {
       if (gen !== P.gen) return null;                // superseded: the search was stopped
       P.busy = false; render();
       throw e;
-    } finally { if (gen === P.gen) P.busy = false; }
-    if (gen !== P.gen) return null;                  // pack switched, re-route or Clear while routing: stale
+    } finally { if (P.pending === p) P.pending = null; if (gen === P.gen) P.busy = false; }
+    if (gen !== P.gen) return null;                  // pack switched or Clear: stale; a re-route took the tap along
     if (l) P.legs.push(l);
     P.pts.push(p);
     persist();
@@ -190,8 +193,9 @@ export async function add(lon, lat) {
     return p;
   }
   let g;
-  P.busy = true;                                     // the trail network may still be loading
-  try { g = await graph(); } finally { if (gen === P.gen) P.busy = false; }
+  const pend = { lon, lat, ele: NaN, snap: null };
+  P.busy = true; P.pending = pend;                   // the trail network may still be loading
+  try { g = await graph(); } finally { if (P.pending === pend) P.pending = null; if (gen === P.gen) P.busy = false; }
   if (gen !== P.gen) return null;
   const p = point(g, lon, lat);
   if (P.pts.length) P.legs.push(leg(g, P.pts[P.pts.length - 1], p));
@@ -212,7 +216,7 @@ export function undo() {
 
 // Clear also stops a running leg or re-route (its result is dropped).
 export function clear() {
-  P.gen++; P.busy = false;
+  P.gen++; P.busy = false; P.pending = null;
   P.pts = [];
   P.legs = [];
   P.failed = null;
@@ -241,7 +245,10 @@ export function totals(legs = P.legs) {
 // Re-route every leg from the same taps (mode, slider or pack version changed). A newer call supersedes an older one.
 // On a failure the old legs are dropped, never left on screen under the new setting (critique finding 3): the taps
 // stay, the reason is shown, and the next change (slider, mode, a tap, Undo) routes them all again.
+// A tap still routing in add() (P.pending) joins the taps (review #147 finding 7). Nothing is saved until the re-route
+// ends, and the saved list is then every tap (a restore runs through here, review #147 finding 3).
 async function reroute() {
+  if (P.pending) { P.pts = [...P.pts, P.pending]; P.pending = null; }
   const gen = ++P.gen, taps = P.pts.map((p) => [p.lon, p.lat]);
   P.busy = true; render();
   const pts = [], legs = [];
@@ -560,19 +567,22 @@ export async function setOn(on) {
 }
 
 // The saved taps, once per pack version: a second call while they are being restored (Plan tapped twice while the
-// trail network loads) waits for the first (critique finding 17); a pack switch stops it.
+// trail network loads) waits for the first (critique finding 17); a pack switch stops it. Every saved tap goes into
+// pts at once and reroute() routes them (review #147 finding 3): the saved list is never rewritten with a part of the
+// plan (an app kill mid-restore keeps it whole), a slider or mode change mid-restore re-routes every tap, and a leg
+// that fails shows the "Route not recalculated" state with every tap kept, never the routed part as the whole route.
 function restore() {
   if (P.restoring && P.restoring.gen === P.gen) return P.restoring.p;
   if (P.pts.length) return Promise.resolve();
-  const gen = P.gen;
-  const p = (async () => {
-    let saved = [];
-    try { saved = JSON.parse(localStorage.getItem(key()) || '[]'); } catch (e) { saved = []; }
-    for (const [lon, lat] of saved) {
-      if (gen !== P.gen || !(await add(lon, lat))) return;
-    }
-  })().finally(() => { if (P.restoring && P.restoring.p === p) P.restoring = null; });
-  P.restoring = { gen, p };
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(key()) || '[]'); } catch (e) { saved = []; }
+  if (!Array.isArray(saved)) saved = [];
+  saved = saved.filter((t) => Array.isArray(t) && Number.isFinite(t[0]) && Number.isFinite(t[1]));
+  if (!saved.length) return Promise.resolve();
+  P.pts = saved.map(([lon, lat]) => ({ lon, lat, ele: NaN, snap: null }));
+  P.legs = []; P.failed = null;
+  const p = reroute().finally(() => { if (P.restoring && P.restoring.p === p) P.restoring = null; });
+  P.restoring = { gen: P.gen, p };                   // reroute() has bumped P.gen synchronously
   return p;
 }
 
@@ -583,6 +593,7 @@ export function onPack(id, ver = null) {
   if (k === P.packKey) return;
   P.packKey = k; P.failed = null;
   P.packId = id; P.graph = null; P.loading = null; P.pts = []; P.legs = []; P.depth = null; P.gen++; P.busy = false;
+  P.pending = null;
   P.mode = pref('mode') === 'water' ? 'water' : 'land';    // used only where the pack has depth data (waterOn)
   P.dft = Math.max(DFT_MIN, Math.min(DFT_MAX, Number(pref('dft')) || DFT_DEFAULT));
   if (ctx && ctx.map.getSource(SRC)) render();

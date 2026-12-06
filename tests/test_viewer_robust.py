@@ -52,6 +52,7 @@ window.trailsDelay = 0;
 window.manifest = { pack_version: '1', routing: { depth: { file: 'routing/depth.pmtiles' } } };
 await PL.init({ map, $, status: (m) => window.statuses.push(m), manifest: () => window.manifest,
   packArchive: () => ({ getZxy: async (z, x, y) => { if (window.delay) await new Promise((r) => setTimeout(r, window.delay));
+                                                     if (window.readFail) throw new DOMException('test read failure', 'NotReadableError');
                                                      return { data: tile(z, x, y).buffer }; } }),
   packText: async () => { await new Promise((r) => setTimeout(r, window.trailsDelay)); return null; },
   saveRoute: async () => {}, download: () => {} });
@@ -133,7 +134,7 @@ def test_routing_gives_the_screen_back_and_stops_when_superseded(page):
 
 def _reset(page, mode="water", saved=None):
     _ev(page, """async ([mode, saved]) => {
-      window.delay = 0; window.trailsDelay = 0; window.statuses.length = 0;
+      window.delay = 0; window.trailsDelay = 0; window.statuses.length = 0; window.readFail = false;
       localStorage.clear();
       localStorage.setItem('gisnav:plan:mode:p' + (++window.__n || (window.__n = 1)), mode);
       const id = 'p' + window.__n;
@@ -180,8 +181,64 @@ def test_planner_slider_change_during_a_leg_routes_every_leg_at_the_new_depth(pa
       await re;
       return { res, pts: P.pts.length, legs: P.legs.length, dft: P.dft, busy: P.busy, failed: P.failed };
     }""")
-    assert r["res"] is None, r                            # the stale tap's leg never lands
-    assert r["pts"] == 2 and r["legs"] == 1 and r["dft"] == 6 and not r["busy"] and r["failed"] is None, r
+    assert r["res"] is None, r                            # the stale leg never lands ...
+    # ... but the tap is not dropped: the re-route takes it along (review #147 finding 7)
+    assert r["pts"] == 3 and r["legs"] == 2 and r["dft"] == 6 and not r["busy"] and r["failed"] is None, r
+
+
+# ------------------------------------------------------------------------------------------------ review #147 finding 3
+
+def _saved4(page):
+    pts = _ev(page, "() => [ll(100, 200), ll(600, 250), ll(2900, 1300), ll(2950, 1400)]")
+    _reset(page, saved=pts)
+    return pts
+
+
+def test_planner_restore_never_saves_a_part_of_the_route(page):
+    """An app kill while the saved route is being restored keeps every saved tap (the list is not rewritten point by
+    point), and the restore ends with every tap routed."""
+    _saved4(page)
+    r = _ev(page, """async () => {
+      const P = PL._state, k = 'gisnav:plan:' + P.packId;
+      window.delay = 30; const run = PL.setOn(true);
+      await new Promise((r) => setTimeout(r, 150));
+      const mid = { busy: P.busy, saved: JSON.parse(localStorage.getItem(k)).length };
+      await run;
+      return { mid, pts: P.pts.length, legs: P.legs.length, saved: JSON.parse(localStorage.getItem(k)).length };
+    }""")
+    assert r["mid"] == {"busy": True, "saved": 4}, r
+    assert r["pts"] == 4 and r["legs"] == 3 and r["saved"] == 4, r
+
+
+def test_planner_slider_change_during_restore_reroutes_every_saved_tap(page):
+    _saved4(page)
+    r = _ev(page, """async () => {
+      const P = PL._state, k = 'gisnav:plan:' + P.packId;
+      window.delay = 30; const run = PL.setOn(true);
+      await new Promise((r) => setTimeout(r, 150));
+      await PL.setDepth(6); await run;
+      return { pts: P.pts.length, legs: P.legs.length, saved: JSON.parse(localStorage.getItem(k)).length,
+               failed: P.failed, dft: P.dft };
+    }""")
+    assert r == {"pts": 4, "legs": 3, "saved": 4, "failed": None, "dft": 6}, r
+
+
+def test_planner_read_error_during_restore_shows_the_route_incomplete(page):
+    """One failed depth read mid-restore: every saved tap is kept (shown and saved), the legs are not shown as a
+    complete route, and the sheet says the route was not recalculated."""
+    _saved4(page)
+    r = _ev(page, """async () => {
+      const P = PL._state, k = 'gisnav:plan:' + P.packId;
+      window.delay = 5; let err = null;
+      const run = PL.setOn(true).catch((e) => { err = e.name; });
+      await new Promise((r) => setTimeout(r, 60));
+      window.readFail = true; await run; window.readFail = false;
+      return { err, pts: P.pts.length, legs: P.legs.length, failed: P.failed, busy: P.busy,
+               head: $('pl-stats').textContent, saved: JSON.parse(localStorage.getItem(k)).length };
+    }""")
+    assert r["pts"] == 4 and r["saved"] == 4 and r["legs"] == 0 and not r["busy"], r
+    assert r["failed"] and r["head"].startswith("Route not recalculated"), r
+    assert "nm" not in r["head"] and "points" not in r["head"], r
 
 
 def test_planner_plan_twice_while_trails_load_restores_once(page):
