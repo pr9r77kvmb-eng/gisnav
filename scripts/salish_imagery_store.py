@@ -1,12 +1,13 @@
 """salish-cascades lake imagery store (decision 0040 D7; 0017 scope): NAIP over inland water >= 0.5 km2 at z18.
 
 The long job `salish-imagery-store` (docs/status/long_jobs.yaml). It plans first and refuses to read NAIP when the plan
-is over the read budget: 0028 caps NAIP reads at 60 GB, and sierra-tahoe read 14.9 MB per z15 block (52.1 GB for 3,510
-blocks, 2026-12-01). The pilot projected about 2,400 blocks (786 km2 of inland water in parts >= 0.5 km2, an upper
-bound). A plan over MAX_BLOCKS exits 3 without reading: that is an owner item (budget guard), not a retry.
+is over the read budget: 0028 capped NAIP reads at 60 GB; for salish-cascades the owner raised that to about 90 GB
+(0028 amendment 1, 2026-12-05: the plan is 6,021 blocks, 89.7 GB, lakes and rivers). sierra-tahoe read 14.9 MB per z15
+block (52.1 GB for 3,510 blocks, 2026-12-01). A plan over MAX_BLOCKS exits 3 without reading: that is an owner item
+(budget guard), not a retry.
 
 Resumable: build_full skips finished blocks, so a rerun continues. Run from the repository root:
-    python scripts/salish_imagery_store.py [--plan-only] [--workers 3] [--max-blocks 4000]
+    python scripts/salish_imagery_store.py [--plan-only] [--workers 3] [--max-blocks 6300]
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 REGION = "salish-cascades"
 MB_PER_BLOCK = 14.9           # sierra-tahoe NAIP reads per z15 block (water-sierra-tahoe-q90.sqlite, table done)
-MAX_BLOCKS = 4000             # 4,000 x 14.9 MB = 59.6 GB, under 0028's 60 GB
+MAX_BLOCKS = 6300             # 6,300 x 14.9 MB = 93.9 GB: the 6,021-block plan + 4.6 %, under 95 GB (0028 amendment 1)
 
 
 def main(argv=None) -> int:

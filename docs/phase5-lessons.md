@@ -169,5 +169,5 @@ strip workers follow GISNAV_WORKERS; slope no longer holds the strips and the fu
 
 Weak points: the land, inland and vegetation peaks are estimates from code and other regions' times, not
 measured; the imagery block count depends on the inland water mask (salt water counted as inland would inflate
-it, so the job plans first and stops over 4,000 blocks); terrain's 9 GB counts page cache, so it may fit with
+it, so the job plans first and stops over 6,300 blocks; 0028 amendment 1); terrain's 9 GB counts page cache, so it may fit with
 less, but a kill mid-step costs more than the wait.

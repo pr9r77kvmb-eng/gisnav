@@ -188,7 +188,7 @@ Basis:
 2. `python -c "from gisnav.imagery import water as W; from gisnav.regions import get; print(W.build_full('salish-cascades', get('salish-cascades').box.bbox, zmax=18, min_km2=0.5, workers=3))"`
    - Lake imagery store (NAIP), as the sierra-tahoe job.
    - Estimate: 2.5-4 h (sierra-tahoe: about 4.1 h for 1,144 km2).
-   - Reads <= 60 GB (0028).
+   - Reads <= 94 GB (0028 amendment 1: owner raised the cap for salish-cascades to about 90 GB; plan 6,021 blocks, 89.7 GB).
 3. `python -m gisnav build --region salish-cascades --layers imagery`, then
    `GISNAV_OPTIONAL_LAYERS=imagery-lakes python -m gisnav build --region salish-cascades --layers assemble`.
 4. Shallow coastal imagery (D7) only if the pack from step 3 plus about 270 MB is under 2 GB. It needs new code:

@@ -225,3 +225,74 @@ items:
   confidence: medium
   evidence: [docs/handoffs/2026-12-04-router-inferred-and-ais.md, data/work/bahamas/sdb/fit-report.json]
   card: null
+- id: 13
+  date: '2026-12-05'
+  text: 'Dense brush drawn in Canada (review pg-run #79, finding 3; /data/runner/reports/gisnav-salish-build-review-fable.md).
+    Decision 0040 D6 and config/vegetation.yaml say no dense brush outside CONUS, but the LANDFIRE EVC window returns
+    real classes over Canada (0.17 % of cells north of 49 N in the brush range 240-299), and
+    vegetation/build.py:256 has no TCC no-data test, so shrubland polygons are drawn in Canada.'
+  default: 'Default: keep D6 as written: add `& (cc != 255)` to the shrub rule (no brush where TCC has no data,
+    i.e. outside CONUS), with a test; applied before the salish vegetation layer is accepted.'
+  status: null
+  state: open
+  blocks: [salish-cascades vegetation layer acceptance (0040 D6)]
+  reversible: 'yes'
+  options: [keep D6 (mask brush outside CONUS), amend D6 to use LANDFIRE brush where the service returns data]
+  latest_attempt: null
+  recommendation: keep D6 (mask brush outside CONUS); the amendment would change a 0040 statement and the source line
+  confidence: medium
+  evidence: [/data/runner/reports/gisnav-salish-build-review-fable.md, src/gisnav/vegetation/build.py, docs/decisions/0040-salish-cascades-coastal-mountain-pack.md]
+  card: null
+- id: 14
+  date: '2026-12-05'
+  text: 'Repair drop, #58 class (review pg-run #79, finding 4): vegetation/__init__.py tile_input (one explode, keep
+    Polygon) and vegetation/build.py minus_water (one get_parts) still drop a repaired polygon whose repair is a
+    collection holding a MultiPolygon; same pattern in build.py _contour_tiled. Not triggered by today''s salish data
+    (19,912 water polygons repair to Polygons/MultiPolygons only); shown on synthetic input.'
+  default: 'Default: a shared "polygon parts of anything" helper (get_parts until no collection is left, keep
+    polygons) used in all three places and in clip_box, with the two synthetic cases as tests; no pack rebuild.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [shared helper and tests, leave until a real case appears]
+  latest_attempt: null
+  recommendation: shared helper and tests (code-only, silent loss otherwise)
+  confidence: high
+  evidence: [/data/runner/reports/gisnav-salish-build-review-fable.md]
+  card: null
+- id: 15
+  date: '2026-12-05'
+  text: 'NAIP catalogue query has no retry (review pg-run #79, finding 5): imagery/stac.py _post makes one attempt
+    (120 s timeout); latest_items crawls every NAIP year (about 30 requests) and runs twice per plan (footprints and
+    items, separate caches). One HTTP error fails salish-imagery-store before the first block and nothing is cached.
+    (The 2026-12-05 --plan-only run cached the footprints, so the store run crawls once more for the item list.)'
+  default: 'Default: three tries with a pause in _post, and the footprint cache built from the item cache so the
+    crawl runs once; with a mocked test.'
+  status: null
+  state: open
+  blocks: [salish-imagery-store robustness]
+  reversible: 'yes'
+  options: [retry and single crawl, leave (rerun the job by hand on a failure)]
+  latest_attempt: null
+  recommendation: retry and single crawl
+  confidence: high
+  evidence: [/data/runner/reports/gisnav-salish-build-review-fable.md, src/gisnav/imagery/stac.py]
+  card: null
+- id: 16
+  date: '2026-12-05'
+  text: 'salish-cascades download total after the NAIP cap raise (0028 amendment 1): long-job downloads 3.2 GB +
+    3DEP <= 5.6 GB + NAIP 89.7 GB planned (cap 93.9 GB) = 98.5 GB planned, up to 102.7 GB at the cap, against the
+    CLAUDE.md 100 GB guard (written for Phase 0 downloads). The owner''s "A" (about 90 GB of NAIP) covers the
+    imagery; this item only records the sum.'
+  default: 'Default: proceed; the owner''s answer "A" is taken as covering the total.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [proceed, cap NAIP at 6,021 blocks plus a smaller margin]
+  latest_attempt: null
+  recommendation: proceed
+  confidence: medium
+  evidence: [docs/decisions/0028-phase3-template-regions.md, docs/decisions/0040-salish-cascades-coastal-mountain-pack.md]
+  card: null

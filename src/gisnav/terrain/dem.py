@@ -37,6 +37,60 @@ def usgs13_tiles(bbox) -> list[str]:
     return out
 
 
+ABSENT_CODES = (404, 410)   # the only answers that mean "this tile does not exist"; anything else is retried
+OPEN_TRIES = 4
+OPEN_DELAY = 10.0           # seconds, doubled after each failed try (10, 20, 40)
+
+
+def _gdal_open(path: str):
+    from osgeo import gdal
+    gdal.UseExceptions()
+    return gdal.Open(path)
+
+
+def _head_status(url: str) -> int:
+    """HTTP status of a HEAD request; network errors (timeout, DNS, refused) raise OSError."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": fetch.UA})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def _tile_absent(url: str, log=print, tries: int | None = None, delay: float | None = None, sleep=None) -> bool:
+    """True only when the tile is confirmed absent (HTTP 404/410). A failed open is checked with a HEAD request;
+    a network error, a 5xx or an open that fails on a tile that exists is retried with backoff and, if it still
+    fails, raises: a transient error must never be cached as a missing tile (review pg-run #79, finding 2)."""
+    import time
+    tries = OPEN_TRIES if tries is None else tries
+    delay = OPEN_DELAY if delay is None else delay
+    sleep = time.sleep if sleep is None else sleep
+    last = None
+    for i in range(tries):
+        try:
+            _gdal_open("/vsicurl/" + url)
+            return False
+        except RuntimeError as e:
+            last = f"open: {e}"
+        try:
+            code = _head_status(url)
+        except OSError as e:
+            code, last = None, f"{last}; HEAD: {e}"
+        if code in ABSENT_CODES:
+            return True
+        if code is not None:
+            last = f"{last}; HEAD: HTTP {code}"
+        if i < tries - 1:
+            wait = delay * 2 ** i
+            log(f"  3DEP open failed ({last}); retry {i + 2}/{tries} in {wait:.0f} s")
+            sleep(wait)
+    raise RuntimeError(f"3DEP tile {url} could not be opened after {tries} tries and is not confirmed absent "
+                       f"(not cached as missing): {last}")
+
+
 def fetch_usgs13(bbox, margin: float, region: str, log=print, clip=None) -> list[Path]:
     """Windowed reads of the 3DEP 1/3" COGs; one cropped GeoTIFF per source tile in data/raw/usgs-3dep/.
     clip: optional shapely geometry (EPSG:4326, e.g. land_clip); each window shrinks to the part of the clip in that
@@ -73,11 +127,9 @@ def fetch_usgs13(bbox, margin: float, region: str, log=print, clip=None) -> list
         url = USGS13.format(t=t)
         dest = raw / f"USGS_13_{t}__{'_'.join(_fmt(v) for v in win)}.tif"
         tmp = dest.with_suffix(".part.tif")
-        try:
-            gdal.Open("/vsicurl/" + url)
-        except RuntimeError:
+        if _tile_absent(url, log=log):
             (raw / f"USGS_13_{t}.missing").write_text(url)
-            log(f"  3DEP tile {t} does not exist (ocean or outside coverage)")
+            log(f"  3DEP tile {t} does not exist (HTTP 404: ocean or outside coverage)")
             continue
         log(f"  window {t} {win}")
         gdal.UseExceptions()   # a network error must raise, not leave a partial window that is then cached

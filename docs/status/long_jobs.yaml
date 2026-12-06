@@ -262,7 +262,7 @@ jobs:
     cmd: conda run -n gisnav --no-capture-output python scripts/salish_imagery_store.py --workers 3
     env: {GISNAV_GPU: "1"}
     needs: [salish-vegetation]
-    note: NAIP over lakes >= 0.5 km2 at z18 (0017). Plans first; a plan over 4,000 blocks (about 60 GB of reads, the 0028 cap) exits 3 without reading (owner item). Pilot projection about 2,400 blocks, about 36 GB of reads, 3-4 h, est. peak 2-3 GB, store about 1 GB. Resumable. GISNAV_GPU=1 as briefed, but a no-op for NAIP (it switches only imagery/composite.py's filters)
+    note: NAIP over inland water (lakes, rivers, reservoirs, canals) >= 0.5 km2 at z18 (0017). Plans first; a plan over 6,300 blocks (93.9 GB of reads; cap raised by the owner, 0028 amendment 1) exits 3 without reading (owner item). Plan 2026-12-05 (--plan-only) 6,021 blocks, 89.7 GB of reads, about 6.3 h at the sierra-tahoe rate, est. peak 2-3 GB, store about 1 GB. Resumable. GISNAV_GPU=1 as briefed, but a no-op for NAIP (it switches only imagery/composite.py's filters)
 
   - id: salish-terrain
     kind: shell

@@ -40,3 +40,14 @@ already decided. The pipeline gated every step by hard-coded region ids, so a fo
   assumed.
 - Not built for these regions: state agency access points (WGFD/IDFG are Wyoming/Idaho only); the Utah, Arizona,
   California and Nevada equivalents are open follow-ups.
+
+## Amendment 1 (owner ruling 2026-12-05: NAIP read cap for salish-cascades; status PROPOSED, the owner sets it)
+- Context: the salish-cascades lake imagery plan (`scripts/salish_imagery_store.py --plan-only`, 2026-12-05) is
+  6,021 z15 blocks, about 89.7 GB of NAIP reads at sierra-tahoe's 14.9 MB per block, against the 60 GB limit above
+  (4,000 blocks). Rivers are 22 % of the water area and 67 % of the blocks (review pg-run #79, finding 1).
+- Asked by the box conductor session: "The imagery step plans 6,021 blocks (about 90 GB) against its 4,000-block,
+  60 GB cap. A raise it to about 90 GB; B shrink area or resolution; C skip imagery for Salish. Recommended: A",
+  the owner answered: "A".
+- Applied: for salish-cascades the cap is 6,300 blocks (93.9 GB, the plan plus 4.6 %), at or under about 95 GB.
+  The 60 GB limit stays for every other pack. The pack limit (2 GB) and the q85 / z17 / no-imagery ladder are
+  unchanged. Decision 0040 D7 and D9 point here.

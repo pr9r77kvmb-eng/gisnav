@@ -169,7 +169,8 @@ What forces a choice:
 - Template lakes: NAIP WA over lakes >= 0.5 km2, z18. WA 2023 0.6 m was seen at one point only; the pilot checks it.
 - Coastal shallow water: NAIP over US DEPARE with DRVAL1 < 20 ft, z17, as SF. It goes in only if the pilot projects
   the pack under 2 GB with it.
-- No gap-fill. No imagery in Canadian water. NAIP reads are capped at 60 GB (0028).
+- No gap-fill. No imagery in Canadian water. NAIP reads are capped at 60 GB (0028); raised to about 90 GB (cap 6,300
+  blocks, 93.9 GB) for this pack by the owner on 2026-12-05 (0028 amendment 1).
 - Compaction (0041) is not set: one aerial layer, nothing hidden under it.
 
 ### D8. Land layers
@@ -200,8 +201,8 @@ What forces a choice:
 | Boundary | < 0.01 GB | HEAD |
 | **Total, long jobs** | **3.2 GB** | |
 | 3DEP reads | <= 5.6 GB | build-time |
-| NAIP reads | <= 60 GB | build-time |
-| **All** | **<= 69 GB** | under the 100 GB guard |
+| NAIP reads | <= 94 GB (0028 amendment 1; was 60 GB) | build-time |
+| **All** | **<= 103 GB** (was 69 GB before 0028 amendment 1) | the 100 GB guard is for Phase 0 downloads; at the planned 89.7 GB of NAIP the sum is 98.5 GB (owner queue) |
 | Fallbacks, if taken | SCANFI 3.6 GB; IBC line and MRDEM unsized | |
 
   - No single file is over 20 GB.
