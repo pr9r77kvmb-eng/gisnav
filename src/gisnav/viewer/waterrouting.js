@@ -464,7 +464,7 @@ export const FLOOD_CELLS = 2e6, FLOOD_TILES = 128;
 async function flood(depth, okv, fa, fb, opt, st) {
   const t0 = performance.now(), cap = opt.floodCells ?? FLOOD_CELLS, maxTiles = opt.floodTiles ?? FLOOD_TILES;
   const recs = new Map();                          // fine tile -> {t: depth plane or null, L: labels, tx, ty}
-  let lk = -1, lr = null, loads = 0, met = false, proof = 0, capped = false, tslice = performance.now();
+  let lk = -1, lr = null, loads = 0, met = false, proof = 0, capped = false, tslice = performance.now(), mx = [], my = [];
   const rec = (tx, ty) => {
     const k = tx * 16384 + ty; if (k === lk) return lr;
     let r = recs.get(k);
@@ -513,7 +513,7 @@ async function flood(depth, okv, fa, fb, opt, st) {
           if (a === 5 || b === 5) { wait = true; if (a === 5) want(nx, y); if (b === 5) want(x, ny); continue; }
           if (a === 3 || b === 3) continue;
         }
-        if (c === o) { met = true; break; }
+        if (c === o) { met = true; mx = [x, nx]; my = [y, ny]; break; }
         lr = rec(nx >> 8, ny >> 8); lr.L[(ny & 255) * T + (nx & 255)] = s;
         nx_.push(nx); ny_.push(ny); n[s]++;
       }
@@ -535,6 +535,9 @@ async function flood(depth, okv, fa, fb, opt, st) {
       for (let v = 0; v < 8 && !any; v++) { const o = (by * 8 + v) * T + bx * 8; for (let u = 0; u < 8; u++) { const c = r.L[o + u]; if (c === 1 || c === 2) { any = true; break; } } }
       if (any) out.cells.push([r.tx * 32 + bx, r.ty * 32 + by]);
     }
+    // the two cells that met and their neighbours: a diagonal meeting needs its two side cells, which may lie in
+    // blocks neither side has flooded yet (independent review 2026-12-06)
+    for (let i = 0; i < mx.length; i++) for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) out.cells.push([(mx[i] + ex) >> 3, (my[i] + ey) >> 3]);
   }
   st.flood = met ? 'met' : proof ? 'proof' : 'capped';
   st.flood_cells = (st.flood_cells ?? 0) + n[1] + n[2]; st.flood_tiles = (st.flood_tiles ?? 0) + loads;
@@ -660,7 +663,7 @@ async function findPath(depth, fa, fb, m, opt, st) {
   if (hit) {
     // the shortest way through the cells the flood reached (length only), then the usual search in its corridor
     const t7 = performance.now();
-    const r2 = await astarAsync(opt, m.openF, corridorSpace(hit.cells), fa, fb, maxExp, null);
+    const r2 = await astarAsync(opt, m.openF, corridorSpace(hit.cells), fa, fb, Number.MAX_SAFE_INTEGER, null);   // bounded by the flooded blocks
     st.flood_exp = r2.exp; st.flood_ms += performance.now() - t7;
     if (r2.path) {
       const cp = [];

@@ -186,3 +186,22 @@ the box, HEAD and the change in one session; times vary by about 20 % between ru
      window of item 3 covers the difference); the coarse cap, which counts expansions per straight-line km (a leg
      at lat 48.5 has 1.87 times the cells of the same leg at lat 25); the hazard ring of the raster (3 x 3 cells, set
      by the pipeline).
+5. Whole batch against the commit before it (ed2ad97), 234 legs, two runs each, alternating, on the quiet box
+   (Chromium; the 0039 criteria are for WebKit on the laptop, not re-run):
+   | Set (legs) | Found | p50 ms | p95 ms | Over 2 s | Over 3 s |
+   |---|---|---|---|---|---|
+   | South Florida channels (45) | 45 -> 45 | 250-253 -> 298-299 | 2,271-2,320 -> 957-1,047 | 4-5 -> 0 | 0 -> 0 |
+   | South Florida places (108) | 108 -> 108 | 137-146 -> 124-128 | 838-958 -> 729-731 | 0 -> 0 | 0 -> 0 |
+   | Bahamas places (45) | 27 -> 27 | 1,497-1,670 -> 1,202-1,211 | 3,549-3,986 -> 2,996-3,000 | 13-15 -> 7 | 8 -> 2 |
+   | Owner cases (36) | 35 -> 35 | 134-166 -> 241-252 | 3,665-4,202 -> 1,882-1,899 | 6 -> 1 | 2 -> 1 |
+   - Miami - Florida Bay at 4 ft: 2.1-2.4 s -> 1.9 s (its timing test is active again). Bimini entrance - Chub Cay
+     with the owner line at 4 ft: 2.5-2.9 s -> 1.2 s.
+   - No leg lost, no deep route turned red. 26 of 215 routes differ: the 15 from Crandon Marina (item 2), the 3 Chub
+     Cay - Great Harbour Cay legs that lose their red, 3 deep legs from the flood fill's corridor, and the 5 that
+     differ only in smoothing (item 3).
+   - Checks beyond the review worlds: 800 random worlds against a flood fill of the whole world (nothing wrong; the
+     same check with the new steps off misses 7 deep and 2 red routes in 200). An independent review of the code
+     found no way to a false "no passage"; its one defect (a flood meeting across a block corner left out the two
+     side blocks) is fixed.
+   - Known and left: "no wider window after a cap" rests on the benches, not on a proof (a wider window can hold a
+     much cheaper route); the flood fill does not run when no coarse path was found at all.

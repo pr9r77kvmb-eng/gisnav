@@ -111,13 +111,13 @@ def test_depth_cache_is_bounded_and_a_running_leg_keeps_its_tiles(page):
 
 def test_routing_gives_the_screen_back_and_stops_when_superseded(page):
     r = _ev(page, """async () => {
-      window.W = 9000;                                                   // a long leg: about a second of search
+      window.W = 18000;                                                  // a long leg: about a second of search
       const dep = makeDepth(10000);
-      await WR.routeLeg(dep, ll(20, 30), ll(8950, 1400), 4);          // tiles loaded: the rest is search
+      await WR.routeLeg(dep, ll(20, 30), ll(17950, 1400), 4);          // tiles loaded: the rest is search
       let ticks = 0, gap = 0, last = performance.now();
       const iv = setInterval(() => { const n = performance.now(); gap = Math.max(gap, n - last); last = n; ticks++; }, 5);
       const t0 = performance.now();
-      const res = await WR.routeLeg(dep, ll(20, 30), ll(8950, 1400), 4);
+      const res = await WR.routeLeg(dep, ll(20, 30), ll(17950, 1400), 4);
       const ms = performance.now() - t0;
       clearInterval(iv);
       window.W = 3000;
