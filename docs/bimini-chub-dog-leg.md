@@ -112,6 +112,11 @@ Results:
   session): no route changed. The hopeless long legs (to Nassau, Gun Cay - Great Harbour Cay) spend 0.36-0.72 M more
   coarse expansions and go from 1.5-1.7 s to 1.8-2.1 s; legs over 2 s go from 4 to 6 at 4 and 6 ft and from 5 to 7 at
   12 ft, which is the most decision 0039 allows (base + 2).
+- Since the same date a coarse search that hits its cap is not repeated in a wider window (decision 0039, amendment
+  2026-12-06, item 3), so the 500 k rule now applies only to the coarse searches of corridor repairs. A hopeless long
+  crossing costs two scaled searches in all (1.57 M expansions at 134 km, against 2.28 M before the review fixes).
+  Bench after items 1-4: the long legs to Nassau take 0.9-1.6 s, Bimini entrance - Chub Cay with the owner line 1.2 s at
+  4 ft; legs over 2 s on the 15 Bahamas place legs: 2 at 4 and 6 ft, 3 at 12 ft.
 
 ## Left open
 - Owner question: should the router hold the red line without the owner line? That needs a cost change (a pull

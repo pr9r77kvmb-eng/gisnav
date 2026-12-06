@@ -5,6 +5,8 @@
 // Search per leg: A* on the coarse level (optimistic corridor), then A* on the fine level inside the coarse path
 // widened by 3 coarse cells; a corridor the fine level cannot cross is repaired (the coarse cells it proved
 // unreachable are closed and the coarse search runs again), then widened in steps (9, 27); no full-window search.
+// Where the coarse level misleads (a wall or shoal thinner than a block, a flat of scattered deep cells), a capped
+// flood fill on the fine level proves there is no route or finds that one exists (findPath, router review 2026-12-05).
 // Cost (decision 0039): each cell costs its step length x (1 + depth term + clearance term): water within BAND dm of
 // the slider minimum costs up to 1 + A, a cell next to a closed cell up to 1 + B (fading over R cells), so routes keep
 // to channels, troughs and the middle of a passage. Smoothing keeps a shortcut only if it is clear of closed cells
@@ -434,16 +436,120 @@ const tilesAround = (coarse) => {                  // fine tiles of a set of coa
   return [...s.values()];
 };
 
-// Coarse corridor (in the endpoints' window, then once in a window 4 x wider: a passage can leave the first), then fine
-// A* inside the corridor widened by widenSteps[0] coarse cells. A failed fine search that never met a corridor edge
-// cell that could be open (open, or in a tile not loaded) has proved there is no route: stop (checked from the start,
-// then from the end with a small cap). Otherwise a failed fine search (not capped) has expanded every
-// corridor cell it can reach: the first coarse path cell it never reached and the unreached corridor cells around it
-// are closed on the coarse level and the coarse search runs again (up to `repairs` times, while the failed narrow
-// searches total under maxExp / 4). Then the first corridor widens in steps (no full-window search); each fine search
-// is capped at opt.maxExp (2 M). m = {openC, openF, costC, costF} (cost null = length only). Returns the path or null.
-// st.proof is set ('coarse', 'start', 'end') only when a search proved that no route exists; a null without it means
-// the search gave up (a cap, the window's edge, the corridor steps), which routeLeg reports as a search limit.
+// Last resort on the fine level (router review 2026-12-05, fix batch B item 4): a flood fill from both end cells at
+// once over the cells where okv(value) holds, with the search's own moves (8 neighbours, no corner cutting), the
+// smaller side growing first. It needs no window: fine tiles are loaded as the water reaches them. It ends when
+// - one side has no cell left to grow from: that side's whole water body is known and does not hold the other end,
+//   so there is no route (proof: 1 = start side, 2 = end side);
+// - the two sides touch (met): a route exists; cells lists the coarse cells either side reached;
+// - cells flooded reach opt.floodCells or tiles loaded opt.floodTiles (capped): nothing is known.
+// Cost: a byte per cell of each tile touched and no heap, so about a tenth of an A* expansion per cell.
+export const FLOOD_CELLS = 2e6, FLOOD_TILES = 128;
+async function flood(depth, okv, fa, fb, opt, st) {
+  const t0 = performance.now(), cap = opt.floodCells ?? FLOOD_CELLS, maxTiles = opt.floodTiles ?? FLOOD_TILES;
+  const recs = new Map();                          // fine tile -> {t: depth plane or null, L: labels, tx, ty}
+  let lk = -1, lr = null, loads = 0, met = false, proof = 0, capped = false, tslice = performance.now();
+  const rec = (tx, ty) => {
+    const k = tx * 16384 + ty; if (k === lk) return lr;
+    let r = recs.get(k);
+    if (!r) {
+      const sk = depth.key(ZF, tx, ty);
+      r = depth.c.has(sk) ? { t: depth.c.get(sk), L: new Uint8Array(T * T), tx, ty } : null;
+      if (r) recs.set(k, r);
+    }
+    lk = k; lr = r; return r;
+  };
+  // cell state: 1 / 2 flooded from the start / end, 3 closed, 4 open and not flooded yet, 5 in a tile not loaded
+  const state = (x, y) => {
+    const r = rec(x >> 8, y >> 8); if (!r) return 5;
+    const i = (y & 255) * T + (x & 255); let c = r.L[i];
+    if (!c) c = r.L[i] = okv(r.t ? r.t[i] : NODATA) ? 4 : 3;
+    return c;
+  };
+  const need = new Map(), want = (x, y) => need.set((x >> 8) * 16384 + (y >> 8), [x >> 8, y >> 8]);
+  const n = [0, 1, 1], fx = [null, [fa[0]], [fb[0]]], fy = [null, [fa[1]], [fb[1]]], px = [null, [], []], py = [null, [], []];
+  if (state(fa[0], fa[1]) === 5 || state(fb[0], fb[1]) === 5) await depth.load(ZF, tilesOf([fa, fb]));
+  lk = -1;
+  if (fa[0] === fb[0] && fa[1] === fb[1]) met = true;
+  else if (state(fa[0], fa[1]) !== 4 || state(fb[0], fb[1]) !== 4) capped = true;      // an end is not open: no claim
+  else { rec(fa[0] >> 8, fa[1] >> 8).L[(fa[1] & 255) * T + (fa[0] & 255)] = 1; rec(fb[0] >> 8, fb[1] >> 8).L[(fb[1] & 255) * T + (fb[0] & 255)] = 2; }
+  while (!met && !capped) {
+    let load = false;
+    for (let s = 1; s <= 2 && !proof; s++) if (!fx[s].length) { if (px[s].length) load = true; else proof = s; }
+    if (proof) break;
+    if (load) {                                    // a side waits at tiles not loaded: load them, grow from there again
+      if (loads + need.size > maxTiles) { capped = true; break; }
+      loads += need.size;
+      await depth.load(ZF, [...need.values()]);
+      need.clear(); lk = -1;
+      for (let s = 1; s <= 2; s++) { for (let i = 0; i < px[s].length; i++) { fx[s].push(px[s][i]); fy[s].push(py[s][i]); } px[s] = []; py[s] = []; }
+    }
+    const s = n[1] <= n[2] ? 1 : 2, o = 3 - s, X = fx[s], Y = fy[s], nx_ = [], ny_ = [];
+    for (let q = 0; q < X.length && !met; q++) {
+      const x = X[q], y = Y[q]; let wait = false;
+      for (let ey = -1; ey <= 1 && !met; ey++) for (let ex = -1; ex <= 1; ex++) {
+        if (!ex && !ey) continue;
+        const nx = x + ex, ny = y + ey, c = state(nx, ny);
+        if (c === 5) { wait = true; want(nx, ny); continue; }
+        if (c === 3 || c === s) continue;
+        if (ex && ey) {
+          const a = state(nx, y), b = state(x, ny);
+          if (a === 5 || b === 5) { wait = true; if (a === 5) want(nx, y); if (b === 5) want(x, ny); continue; }
+          if (a === 3 || b === 3) continue;
+        }
+        if (c === o) { met = true; break; }
+        lr = rec(nx >> 8, ny >> 8); lr.L[(ny & 255) * T + (nx & 255)] = s;
+        nx_.push(nx); ny_.push(ny); n[s]++;
+      }
+      if (wait) { px[s].push(x); py[s].push(y); }
+    }
+    fx[s] = nx_; fy[s] = ny_;
+    if (n[1] + n[2] >= cap) capped = !met;
+    if (performance.now() - tslice >= SLICE_MS) {
+      await pause();
+      if (opt.cancelled && opt.cancelled()) throw Object.assign(new Error('superseded'), { name: 'AbortError' });
+      tslice = performance.now();
+    }
+  }
+  const out = { met, proof: met ? 0 : proof, capped: !met && !proof, cells: null };
+  if (met) {                                       // coarse cells holding a flooded cell
+    out.cells = [];
+    for (const r of recs.values()) for (let by = 0; by < 32; by++) for (let bx = 0; bx < 32; bx++) {
+      let any = false;
+      for (let v = 0; v < 8 && !any; v++) { const o = (by * 8 + v) * T + bx * 8; for (let u = 0; u < 8; u++) { const c = r.L[o + u]; if (c === 1 || c === 2) { any = true; break; } } }
+      if (any) out.cells.push([r.tx * 32 + bx, r.ty * 32 + by]);
+    }
+  }
+  st.flood = met ? 'met' : proof ? 'proof' : 'capped';
+  st.flood_cells = (st.flood_cells ?? 0) + n[1] + n[2]; st.flood_tiles = (st.flood_tiles ?? 0) + loads;
+  st.flood_ms = (st.flood_ms ?? 0) + performance.now() - t0;
+  return out;
+}
+
+// One search mode (deep, or least-shallow) between two fine cells. m = {openC, openF, okv, costC, costF, floodFirst}
+// (cost null = length only; okv: the open test on a cell value). Returns the path or null. Steps:
+// 1. Coarse corridor: A* on the coarse level in the endpoints' window, then in one 4 x wider (a passage can leave the
+//    first), then in the widest of 16 x and 8 x that holds at most COARSE_WIN_CELLS cells, capped at COARSE_EXP_WIDE
+//    (a passage round a long spit or island; router review 2026-12-05). A coarse search that hit its cap is not
+//    repeated in a wider window (the wider window has at least as many cells to expand before it reaches the same
+//    cost). A coarse search that ended inside its window proves there is no route.
+// 2. Fine A* inside the corridor widened by widenSteps[0] coarse cells, capped at opt.maxExp (2 M). A failed fine
+//    search that never met a corridor edge cell that could be open (open, or in a tile not loaded) has proved there
+//    is no route: stop (checked from the start, then from the end with a small cap).
+// 3. Deep mode (m.floodFirst): the fine flood fill (flood(), once) settles what it can: no route at all (stop), or a
+//    route exists (used in step 6).
+// 4. Repairs: a failed fine search (not capped) has expanded every corridor cell it can reach. The first coarse path
+//    cell it never reached and the unreached corridor cells around it are closed on the coarse level and the coarse
+//    search runs again (up to `repairs` times, while the failed narrow searches total under maxExp / 4).
+// 5. The first corridor widens in steps (9, 27 coarse cells); skipped when step 3 found that a route exists.
+//    Least-shallow mode: the flood fill runs after the last step (its corridor steps find better routes than the
+//    flood's shortest way, which does not weigh depth).
+// 6. A route the flood fill found to exist: the shortest way through the flooded cells (length only, A* over the
+//    coarse cells the flood reached) gives a corridor, and the usual fine search runs in it.
+// st.proof is set ('coarse', 'start', 'end', 'flood') only when a search proved that no route exists; a null without
+// it means the search gave up (a cap, the window's edge, the corridor steps), which routeLeg reports as a search
+// limit. opt.flood === false, opt.window3 === false and opt.capSkip === false switch the 2026-12-06 steps off (tests).
+export const COARSE_WIN_CELLS = 4e6, COARSE_EXP_WIDE = 3e5;
 async function findPath(depth, fa, fb, m, opt, st) {
   const PAD = opt.pad ?? 48, steps = opt.widenSteps ?? WIDEN_STEPS;
   const blocked = new Set(), bk = (x, y) => x * 4194304 + y;
@@ -451,12 +557,22 @@ async function findPath(depth, fa, fb, m, opt, st) {
   const A = [fa[0] >> 3, fa[1] >> 3], B = [fb[0] >> 3, fb[1] >> 3];
   let win = null, capped = 0;                       // caps hit by this search mode (router review 2026-12-05)
   const outC = (x, y) => !depth.c.has(depth.key(ZC, x >> 8, y >> 8)) || m.openC(x, y);
+  const windows = () => {
+    const ws = [coarseWindow(fa, fb, PAD), coarseWindow(fa, fb, 4 * PAD)];
+    if (opt.legacy || opt.window3 === false) return ws;
+    for (const k of [16, 8]) {
+      const w = coarseWindow(fa, fb, k * PAD);
+      if (w.cw * w.ch <= (opt.coarseWindowCells ?? COARSE_WIN_CELLS)) { ws.push({ ...w, wide: true }); break; }
+    }
+    return ws;
+  };
   const coarse = async () => {
-    for (const w of win ? [win] : [coarseWindow(fa, fb, PAD), coarseWindow(fa, fb, 4 * PAD)]) {
+    for (const w of win ? [win] : windows()) {
       const t1 = performance.now();
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
       await depth.load(ZC, ct);
-      const cap = capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
+      let cap = capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
+      if (w.wide) cap = Math.min(cap, opt.coarseMaxExpWide ?? COARSE_EXP_WIDE);
       const c = await astarAsync(opt, openC, windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC, outC);
       (st.coarse_caps ??= []).push(cap);
       if (c.capped) { capped++; st.coarse_capped = (st.coarse_capped ?? 0) + 1; }
@@ -466,6 +582,7 @@ async function findPath(depth, fa, fb, m, opt, st) {
       // ended inside its window (no cap, no open or unloaded cell beyond the edge, nothing closed by a repair) has
       // proved there is no route, and a wider window cannot find one
       if (!c.capped && !c.leak && !blocked.size) { st.proof = 'coarse'; return null; }
+      if (c.capped && !opt.legacy && opt.capSkip !== false) return null;
     }
     return null;
   };
@@ -474,26 +591,39 @@ async function findPath(depth, fa, fb, m, opt, st) {
   const cpath0 = cpath;
   const maxExp = opt.maxExp ?? FINE_EXP;
   let repairs = opt.repairs ?? REPAIRS, rbudget = maxExp / 4;   // fine expansions allowed for searches that end in repairs
-  for (let si = 0; si < steps.length; si++) {
-    const widen = steps[si];
+  const out = opt.window ? null : (x, y) => !depth.c.has(depth.key(ZF, x >> 8, y >> 8)) || m.openF(x, y);
+  // fine search inside cp widened by `widen` coarse cells
+  const corridor = async (cp, widen, cost = m.costF) => {
     const t2 = performance.now();
     const cor = new Map();
-    for (const [x, y] of cpath) for (let dy = -widen; dy <= widen; dy++) for (let dx = -widen; dx <= widen; dx++) cor.set(bk(x + dx, y + dy), [x + dx, y + dy]);
+    for (const [x, y] of cp) for (let dy = -widen; dy <= widen; dy++) for (let dx = -widen; dx <= widen; dx++) cor.set(bk(x + dx, y + dy), [x + dx, y + dy]);
     const cells = [...cor.values()];
-    await depth.load(ZF, m.costF ? tilesAround(cells) : tilesOf(cells.map(([x, y]) => [x * F, y * F])));
+    await depth.load(ZF, cost ? tilesAround(cells) : tilesOf(cells.map(([x, y]) => [x * F, y * F])));
     st.load2_ms = (st.load2_ms ?? 0) + performance.now() - t2;
     const t3 = performance.now();
     const sp = corridorSpace(cells);
-    const out = opt.window ? null : (x, y) => !depth.c.has(depth.key(ZF, x >> 8, y >> 8)) || m.openF(x, y);
-    const r = await astarAsync(opt, m.openF, sp, fa, fb, maxExp, m.costF, out);
+    const r = await astarAsync(opt, m.openF, sp, fa, fb, maxExp, cost, out);
     st.fine_ms = (st.fine_ms ?? 0) + performance.now() - t3; st.fine_exp = (st.fine_exp ?? 0) + r.exp; st.corridor_cells = sp.N;
     st.widen = widen;
+    return { r, sp, cor };
+  };
+  let hit = null, flooded = !!opt.window || opt.flood === false || !m.okv;
+  for (let si = 0; si < steps.length; si++) {
+    if (si > 0 && hit) break;                       // a route is known to exist: its own corridor below, not a wider one
+    const widen = steps[si];
+    const { r, sp, cor } = await corridor(cpath, widen);
     if (r.path) return r.path;
     if (out) {
       if (!r.leak) { st.proof = 'start'; return null; }
       const t6 = performance.now(), rb = await astarAsync(opt, m.openF, sp, fb, fa, 1e5, null, out);
       st.fine_ms += performance.now() - t6; st.fine_exp += rb.exp;
       if (!rb.path && !rb.capped && !rb.leak) { st.proof = 'end'; return null; }
+    }
+    if (!flooded && (m.floodFirst || si === steps.length - 1)) {
+      flooded = true;
+      const f = await flood(depth, m.okv, fa, fb, opt, st);
+      if (f.proof) { st.proof = 'flood'; return null; }
+      if (f.met) hit = f;
     }
     if (si === 0 && repairs > 0 && !r.capped && r.exp > 0 && (rbudget -= r.exp) > 0) {
       const reached = (X, Y) => { for (let k = 0; k < 64; k++) { const i = sp.idx(X * F + (k & 7), Y * F + (k >> 3)); if (i >= 0 && r.closed[i]) return true; } return false; };
@@ -510,6 +640,19 @@ async function findPath(depth, fa, fb, m, opt, st) {
       }
     }
     if (si === 0) cpath = cpath0;                   // repairs did not help: widen around the first corridor
+  }
+  if (hit) {
+    // the shortest way through the cells the flood reached (length only), then the usual search in its corridor
+    const t7 = performance.now();
+    const r2 = await astarAsync(opt, m.openF, corridorSpace(hit.cells), fa, fb, maxExp, null);
+    st.flood_exp = r2.exp; st.flood_ms += performance.now() - t7;
+    if (r2.path) {
+      const cp = [];
+      for (const [x, y] of r2.path) { const l = cp[cp.length - 1]; if (!l || l[0] !== x >> 3 || l[1] !== y >> 3) cp.push([x >> 3, y >> 3]); }
+      const { r } = await corridor(cp, steps[0]);
+      return r.path ?? r2.path;
+    }
+    return null;
   }
   if (!opt.window) return null;
   // 0027 last resort (legacy only): fine search over the endpoints' window (coarse window x 8), capped at 2 M
@@ -709,7 +852,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   let reason, limit = false;                       // limit: no route found and none ruled out (router review 2026-12-05)
   if (fa && fb) {
     const mc = model((v) => v !== NODATA && v >= nd); costF = mc.costF;
-    const p = await findPath(depth, fa, fb, { openC: deepC, openF: deepF, ...mc }, opt, st);
+    const p = await findPath(depth, fa, fb, { openC: deepC, openF: deepF, okv: (v) => v !== NODATA && v >= nd, floodFirst: true, ...mc }, opt, st);
     if (p) return done(p, false);
     reason = st.proof ? `no passage at ${dft} ft` : `search limit reached at ${dft} ft`;
     limit = !st.proof;
@@ -723,7 +866,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
     const mc = cm ? model((v) => v !== NODATA && v >= 1)
       : { costC: (x, y) => dterm(vC(x, y)), costF: (x, y) => dterm(vF(x, y)) };
     costF = mc.costF;
-    const p = await findPath(depth, sa, sb, { openC: waterC, openF: waterF, ...mc },
+    const p = await findPath(depth, sa, sb, { openC: waterC, openF: waterF, okv: (v) => v !== NODATA && v >= 1, ...mc },
                              { ...opt, repairs: opt.repairsShallow ?? (opt.legacy ? 0 : REPAIRS_SHALLOW),
                                maxExp: opt.maxExpShallow ?? opt.maxExp }, st);
     if (p) return done(p, true);

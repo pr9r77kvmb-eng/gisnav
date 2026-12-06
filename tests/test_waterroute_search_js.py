@@ -56,7 +56,31 @@ const WORLDS = {
     : x > -36 && x < 8 && Math.abs(y - 300) <= 100 ? 10 : 37) },
   // a tap on land: the plain nearest cell
   land_tap: { a: [10, 300], b: [300, 300], d: 4, fine: (x, y) => (x >= 24 ? 37 : x >= 8 && Math.abs(y - 300) <= 250 ? 0 : 10) },
+  // Opus exp_window2 / exp_bar: 12 m water, a wall one cell wide (land, or a bar charted 1.6 ft) across the line,
+  // 5.5 and 11.1 km long, the end points 40 cells either side; wall3_*: the same land wall in 3 ft water
+  wall_5: { a: [364, 1000], b: [444, 1000], d: 4, fine: (x, y) => (x === 404 && Math.abs(y - 1000) <= 320 ? 0 : 120) },
+  wall_11: { a: [364, 1000], b: [444, 1000], d: 4, fine: (x, y) => (x === 404 && Math.abs(y - 1000) <= 640 ? 0 : 120) },
+  bar_5: { a: [364, 1000], b: [444, 1000], d: 4, fine: (x, y) => (x === 404 && Math.abs(y - 1000) <= 320 ? 5 : 120) },
+  bar_11: { a: [364, 1000], b: [444, 1000], d: 4, fine: (x, y) => (x === 404 && Math.abs(y - 1000) <= 640 ? 5 : 120) },
+  wall3_5: { a: [364, 1000], b: [444, 1000], d: 4, fine: (x, y) => (x === 404 && Math.abs(y - 1000) <= 320 ? 0 : 10) },
+  // Fable e1 / e1b: two deep basins; between them a flat of 5 dm cells with one 30 dm cell per 8 x 8 block (open on
+  // the coarse level), and a deep channel 300 cells south of the line (Fable: 200; 300 is beyond the widest
+  // corridor step), without and with a 2-cell bar
+  speck: { a: [100, 300], b: [1100, 300], d: 4, fine: (x, y) => speck(x, y, false) },
+  speck_bar: { a: [100, 300], b: [1100, 300], d: 4, fine: (x, y) => speck(x, y, true) },
+  // Fable e4: two points 2.07 km apart across a spit 3 coarse cells wide that ends 17.3 km east of them
+  spit_17: { uniform: true, a: [2404, 1604], b: [2404, 1844], d: 4, fine: blocks((X, Y) => (X < 0 || X > 900 || Y < 0 || Y > 500 ? 0
+    : Y >= 214 && Y <= 216 && X < 550 ? 0 : 30)) },
+  // Opus exp_window2: a land wall 2 coarse cells thick reaching 14.6 km either side of the line
+  wall_thick: { uniform: true, a: [360, 4000], b: [456, 4000], d: 4, fine: (x, y) => (x >= 400 && x < 416 && y >= 4000 - 1680 && y < 4000 + 1680 ? 0 : 120) },
 };
+function speck(x, y, bar) {
+  if (x < 0 || x > 1200 || y < 0 || y > 700) return 0;
+  if (x < 300 || x > 900) return 30;
+  if (y >= 600 && y <= 640) return bar && (x === 600 || x === 601) ? 5 : 30;
+  if (y > 640 || (y > 540 && y < 600)) return 0;
+  return (x & 7) === 3 && (y & 7) === 3 ? 30 : 5;
+}
 window.nearest = (cells, r) => WR.nearest((x, y) => cells.some(([a, b]) => a === x && b === y), [0, 0], r);
 window.leg = async (name, opt) => {
   const w = WORLDS[name], ORG = ORG0(w.lat ?? 25.5), depth = makeDepth(w.fine, ORG, w.uniform);
@@ -121,18 +145,24 @@ def test_least_shallow_search_keeps_the_scaled_cap_after_a_capped_deep_search(pa
     assert 124 < r["straight_km"] < 125 and 7.2e5 < r["cap"] < 7.3e5
     assert r["found"] and r["fallback"]
     assert 130 < r["km"] < 133 and 0 < r["shallow_km"] < 0.3
-    caps = r["stats"]["coarse_caps"]
-    assert caps[:3] == [r["cap"], r["cap_long"], r["cap"]]
+    # the deep search hits its cap in the first window and stops there (a capped search is not repeated in a wider
+    # window, item 4); the least-shallow search starts at the scaled cap again and finds the route
+    assert r["stats"]["coarse_caps"] == [r["cap"], r["cap"]] and r["stats"]["coarse_capped"] == 1
+    r = _leg(page, "cap_ring", {"capSkip": False})
+    assert r["found"] and r["stats"]["coarse_caps"] == [r["cap"], r["cap_long"], r["cap"]]
 
 
 def test_each_mode_starts_at_the_scaled_cap(page):
     """Opus exp_cap_trace: 128 km, every coarse search hits its cap. The caps used were scaled, 500 k, 500 k, 500 k;
-    now each mode gets the scaled cap once, then 500 k."""
-    r = _leg(page, "cap_basin")
+    now each mode gets the scaled cap once, then 500 k. With the defaults a capped search is not repeated in a wider
+    window (item 4): one scaled search per mode."""
+    r = _leg(page, "cap_basin", {"capSkip": False})
     assert 127 < r["straight_km"] < 129
     assert not r["found"]
     assert r["stats"]["coarse_caps"] == [r["cap"], r["cap_long"], r["cap"], r["cap_long"]]
     assert r["stats"]["coarse_capped"] == 4
+    r = _leg(page, "cap_basin")
+    assert not r["found"] and r["stats"]["coarse_caps"] == [r["cap"], r["cap"]]
 
 
 # 2. "No passage" only with a proof; otherwise "search limit reached" (Opus 5, Fable 6)
@@ -199,6 +229,93 @@ def test_nearest_cell_is_the_nearest_within_a_disc(page):
     assert pg.evaluate("window.nearest([[5, 5], [0, 6]], 58)") == [0, 6]
     assert pg.evaluate("window.nearest([[45, 45]], 58)") is None
     assert pg.evaluate("window.nearest([[41, 41]], 58)") == [41, 41]
+
+
+# 4. Coarse-level blind spots (Opus 1-2, Fable 1 and 6)
+
+CELL_KM = 0.00863                                     # fine cell at the worlds' latitude (25.4)
+
+
+@pytest.mark.parametrize("name, wall_km", [("wall_5", 5.5), ("wall_11", 11.1)])
+def test_thin_land_wall_is_rounded(page, name, wall_km):
+    """Opus finding 1: a land wall one cell wide is invisible on the coarse level; 4 repairs and widening to 27
+    coarse cells reach about 2 km, so 5.5 and 11.1 km walls gave 'no passage through charted water'. The two-ended
+    fine flood fill finds that the ends connect and the route goes round the wall's end in deep water."""
+    r = _leg(page, name)
+    assert r["found"] and not r["fallback"] and r["red_cells"] == 0
+    assert wall_km - 0.1 < r["km"] < wall_km + 0.4
+    assert r["stats"]["flood"] == "met"
+    old = _leg(page, name, {"flood": False})
+    assert not old["found"] and old["reason"] == "search limit reached"
+
+
+@pytest.mark.parametrize("name, bar_km", [("bar_5", 5.5), ("bar_11", 11.1)])
+def test_thin_shoal_bar_is_rounded_in_deep_water(page, name, bar_km):
+    """Opus finding 1: the same wall as a bar charted 1.6 ft. The leg was the least-shallow route straight across the
+    bar (0.69 km, drawn red) although a deep route round it exists; 0027 puts the deep route first."""
+    r = _leg(page, name)
+    assert r["found"] and not r["fallback"] and r["shallow_km"] == 0 and r["red_cells"] == 0
+    assert bar_km - 0.1 < r["km"] < bar_km + 0.4
+    old = _leg(page, name, {"flood": False})
+    assert old["found"] and old["fallback"] and old["red_cells"] > 0 and old["km"] < 0.8
+
+
+def test_thin_land_wall_in_shallow_water_is_rounded_by_the_least_shallow_search(page):
+    """The wall in 3 ft water: no 4 ft cell anywhere, so the leg is the least-shallow search's. Its flood fill runs
+    last, after the corridor steps: the route goes round the wall, all red."""
+    r = _leg(page, "wall3_5")
+    assert r["found"] and r["fallback"] and r["stats"]["flood"] == "met"
+    assert 5.5 < r["km"] < 5.9 and r["shallow_km"] == pytest.approx(r["km"], rel=0.01)
+    old = _leg(page, "wall3_5", {"flood": False})
+    assert not old["found"] and old["reason"] == "search limit reached"
+
+
+def test_speckled_flat_does_not_hide_the_deep_channel(page):
+    """Fable finding 1, first world: the flat reads open on the coarse level, the deep channel lies 2.6 km south. The
+    leg was 8.61 km with 5.18 km red; the deep route (through the channel, 11.4 km) is now found."""
+    r = _leg(page, "speck")
+    assert r["found"] and not r["fallback"] and r["red_cells"] == 0 and r["shallow_km"] == 0
+    assert 11.2 < r["km"] < 12.0
+    old = _leg(page, "speck", {"flood": False})
+    assert old["found"] and old["fallback"] and old["shallow_km"] > 5
+
+
+def test_speckled_flat_with_a_barred_channel_is_proved_to_have_no_deep_route(page):
+    """Fable finding 1, second world: the channel has a 2-cell bar, so no route keeps 4 ft. The flood fill proves it
+    (the start's deep water is the west basin and half the channel) before the corridor is widened."""
+    r = _leg(page, "speck_bar")
+    assert r["found"] and r["fallback"] and r["stats"]["deep_proof"] == "flood"
+    old = _leg(page, "speck_bar", {"flood": False})
+    assert old["stats"]["deep_fine_exp"] > 3 * r["stats"]["deep_fine_exp"]
+
+
+@pytest.mark.xfail(strict=True, reason="not fixed: the least-shallow search is least-shallow inside its coarse corridor "
+                   "only. The flat reads deep on the coarse level (deepest of 8 x 8), so the corridor crosses it "
+                   "(5.18 km red) and never tries the channel (2 red cells). Needs a coarse value that tells a "
+                   "mostly-shallow block from a deep one (a pack format change); decision 0039 amendment 2026-12-06")
+def test_least_shallow_route_takes_the_barred_channel(page):
+    r = _leg(page, "speck_bar")
+    assert r["found"] and r["shallow_km"] < 0.1
+
+
+def test_spit_longer_than_the_second_window_is_rounded(page):
+    """Fable finding 6 / e4: two points 2.07 km apart across a spit that ends 17.3 km away, outside the second coarse
+    window (about 13 km): 'no passage through charted water'. A third, wider window finds the 34.7 km route."""
+    r = _leg(page, "spit_17")
+    assert 2.0 < r["straight_km"] < 2.2
+    assert r["found"] and not r["fallback"] and r["red_cells"] == 0
+    assert 34 < r["km"] < 36
+    assert len(r["stats"]["coarse_caps"]) == 3
+    old = _leg(page, "spit_17", {"window3": False})
+    assert not old["found"] and old["reason"] == "search limit reached"
+
+
+def test_thick_wall_longer_than_the_second_window_is_rounded(page):
+    """Opus finding 2: a coarse-visible land wall reaching 14.6 km either side of a 0.8 km leg."""
+    r = _leg(page, "wall_thick")
+    assert r["found"] and not r["fallback"] and r["red_cells"] == 0
+    assert 29 < r["km"] < 30.5
+    assert not _leg(page, "wall_thick", {"window3": False})["found"]
 
 
 def test_python_pilot_snap_is_the_nearest_within_a_disc():

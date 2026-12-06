@@ -110,6 +110,56 @@ the box, HEAD and the change in one session; times vary by about 20 % between ru
    began in another water body, joined to the tap by a dashed connector over the land, with nothing red. A tap on
    land or outside coverage still takes the plain nearest cell. "Nearest" is now the nearest cell within a disc; the
    square-ring search could return a cell up to 41 % farther (gisnav.waterroute._snap, pilot only, likewise).
-   - Bench (234 legs): the routes from one place change, Crandon Marina, whose point is on land (15 legs over the three depths, by at
-     most 0.31 km in length and 0.15 km in red): the start moves from 36.1 to 32.2 cells from the point. No other
-     route changed.
+   - Bench (234 legs): the routes from one place change, Crandon Marina, whose point is on land (15 legs over the
+     three depths, by at most 0.31 km in length and 0.15 km in red): the start moves from 36.1 to 32.2 cells from the
+     point. No other route changed.
+3. Where the coarse level misleads (both reviews: a wall or shoal bar thinner than a coarse block, a flat of
+   scattered deep cells, a spit longer than the second window). Three changes to item 3's search:
+   - A third coarse window, 16 x the first's margin (about 53 km at lat 25), or 8 x where 16 x would hold more than
+     4 M coarse cells, searched with at most 300 k expansions, when the second window ended without a cap.
+   - A coarse search that hit its cap is not repeated in a wider window. On the benches no leg was ever found that
+     way; the hopeless long legs get item 1's cost back (docs/bimini-chub-dog-leg.md).
+   - A flood fill on the fine level from both end cells at once, with the search's moves, at most 2 M cells and
+     128 tiles, loading tiles as the water reaches them. It ends in one of three ways: one side's water body is
+     complete and does not hold the other end (a proof: no route); the sides touch (a route exists: the shortest way
+     through the flooded cells gives a corridor and the usual fine search runs in it); or the cap (nothing known).
+     The deep search runs it after its first failed narrow search, before the repairs, and skips the 9 and 27 cell
+     steps when a route is known to exist. The least-shallow search runs it last, after its corridor steps: run
+     first it replaced routes of those steps by shorter ones with up to 9.6 km more red (9 bench legs at 12 ft).
+   - 0039 named a capped window search (opt.window) as the fix. Tried on the same worlds: at its 3.3 km margin it
+     rounds the 5.5 km wall, misses the 11.1 km one and proves nothing. The flood fill costs about a tenth of an A*
+     expansion per cell and needs no window.
+   - Synthetic worlds (tests/test_waterroute_search_js.py), before -> after:
+     | World | Before | After |
+     |---|---|---|
+     | Land wall one cell wide, 5.5 and 11.1 km, in 12 m water | no route | 5.60 and 11.09 km, deep |
+     | The same as a bar charted 1.6 ft | 0.69 km straight across, red | 5.60 and 11.09 km, deep |
+     | The 5.5 km land wall in 3 ft water | no route | 5.60 km, red (least-shallow search) |
+     | Speckled flat, deep channel 2.6 km south | 8.61 km, 5.18 km red | 11.4 km, deep |
+     | Speckled flat, the channel barred by 2 cells | 8.61 km, 5.18 km red, after 4 repairs and 3 steps | the same route; "no route at 4 ft" proved by the flood fill first |
+     | Spit ending 17.3 km away, points 2.07 km apart | no route | 34.7 km, deep (third window) |
+     | Land wall 2 coarse cells thick, 14.6 km either side | no route | 29.3 km, deep (third window) |
+   - Not fixed: the least-shallow route is least-shallow inside its coarse corridor only. On the barred speckled
+     flat it still crosses the flat (5.18 km red) where the channel has 2 red cells (strict xfail
+     test_least_shallow_route_takes_the_barred_channel). The coarse value is the deepest of 64 cells, so a flat
+     with one deep cell per block reads deep. The fix is a second coarse value (share of cells open, or the median)
+     that prices or closes mostly-shallow blocks: a pack format change, for its own decision.
+   - Bench, 234 legs (South Florida channels 15, places 36, cases 6; Bahamas places 15, cases 6; 4, 6 and 12 ft),
+     items 1-2 against items 1-3 run one after the other: p50 159 -> 198 ms, p95 2,343 -> 1,717 ms, legs over 2 s
+     21 -> 8, over 3 s 5 -> 3, all legs together 136.9 -> 115.0 s. 34 legs gain more than 100 ms and 34 lose more
+     than 100 ms.
+     - Gains: a proved "no route at d ft" ends the deep search early. The four legs to Turkey Point Channel at 4 ft:
+       1.6-2.4 s -> 0.45-0.73 s; Bimini entrance - Chub Cay with the owner line: 2.2 -> 1.2 s (4 ft), 3.2 -> 1.4 s
+       (12 ft); the long hopeless legs to Nassau: 1.4-1.8 -> 0.9-1.6 s.
+     - Losses: the third window, 180-300 ms on about 20 short legs whose deep or least-shallow coarse search leaves
+       the second window (Card Sound, Nassau harbour: 0.1-0.8 s -> 0.3-0.95 s; without the third window the bench
+       total is 111.7 s). A flood fill that hits its cap costs 120-170 ms (Miami - Florida Bay is not affected:
+       its deep search has no coarse path).
+     - Routes found before that changed: Chub Cay - Great Harbour Cay loses its red (0.87, 1.41 and 4.96 km at 4, 6
+       and 12 ft -> none; 62.5 -> 61.2 km; the deep route leaves the second window). Stiltsville - Elliott Key at 4
+       and 6 ft and Cat Cay - Bimini east leg 3 at 12 ft, found before at the 9 or 27 cell step, now come from the
+       flood fill's corridor (26.44 -> 26.13 km, 26.57 -> 26.16 km, 16.29 -> 16.23 km; deep before and after).
+     - Five legs are 0.04-0.77 km longer with the same search path (Miami River - Turkey Point at 4 ft, 0.04 km;
+       Bimini entrance - Great Harbour Cay at 4, 6 and 12 ft, 0.73, 0.25 and 0.77 km of 157-162; Bimini entrance -
+       Mackie Shoal at 12 ft, 0.16 km). Cause, not new: the smoothing treats cells of tiles not loaded as closed, and the shorter deep search loads fewer tiles
+       off the corridor. So a route's smoothing depends on what the tile cache holds. Not fixed here.
