@@ -5,7 +5,8 @@ Band 1  depth in cm below MLLW, int16: 0 = not water (drying sand, mangrove, sur
         1..CAP_CM = water, -32768 = no data or OSM land.
 Band 2  confidence code on water pixels: the CATZOC-style code the routing raster carries, 4 (C) for a tile that
         passed the validation, 5 (D) for a near miss (model.fit) and for pixels built from fewer than MIN_SCENES
-        clear scenes; 0 elsewhere.
+        clear scenes; 0 elsewhere. With rules.sdb.chart_gate (south-florida) also 5 in sub-areas the ENC soundings rate
+        near or cannot check, and every band is no data in sub-areas they fail (chart_gate, CHART_LIMITS).
 Band 3  routing depth in cm below MLLW from the quantile model (model.Q_ROUTE: a depth the water exceeds about 9
         times in 10), same coding; -32768 where the tile failed the routing gate, where the pixel's features lie
         outside the range the model was trained on, or where it has fewer than MIN_SCENES scenes. 0 = not water.
@@ -17,8 +18,9 @@ Datum: the model predicts depth below the mean sea surface (ICESat-2 sea surface
 the height of mean tide level above MLLW at the tile centre, interpolated (inverse distance, the 3 nearest) from the
 pack's NOAA tide stations (routing/tides.json: the mean of each station's predicted highs and lows, 2026-2031).
 That is rules.sdb.z0 = tile (bahamas). z0 = pixel (south-florida, decision 0052 question g default: MTL - MLLW spans
-0.07-0.68 m over its 229 stations, Florida Bay to the Atlantic side of the Keys): each pixel takes the value of its
-nearest station (`z0_grid`, on a lattice of Z0_STEP pixels).
+0.07-0.68 m over its 229 stations, Florida Bay to the Atlantic side of the Keys): each pixel takes the value of the
+station nearest over water, the highest of those about as near, on a lattice of Z0_STEP pixels (`z0_grid`; review #153
+finding 1: the straight-line nearest station sits across an island in the Keys).
 
 A tile with its own model takes, pixel by pixel, the lesser of its model's depth and the pooled model's (both
 bands). A tile model has only seen the depths ICESat-2 sampled in that tile: Cay Sal's had nothing under 6 m and
@@ -119,23 +121,249 @@ def z0_at(lon: float, lat: float, stations=None) -> float:
     return float((a[k, 2] * w).sum() / w.sum())
 
 
-def z0_grid(transform, crs, shape: tuple[int, int], stations, step: int = Z0_STEP) -> np.ndarray:
-    """float32 (h, w): the mean tide level above MLLW of the nearest station, per pixel (looked up every `step`
-    pixels at the lattice cell's centre, repeated over the cell). Z0_DEFAULT_M without stations."""
+Z0_MARGIN_M = 80_000               # the over-water search reaches stations this far outside the tile (furthest pixel
+                                    # of the Florida shelf: 68.6 km from any station, review #153)
+Z0_SNAP_CELLS = 3                   # a station on a land cell takes the nearest water cell within 3 lattice cells
+Z0_TIE_ABS_M = 3_000                # stations within dmin + max(3 km, 30 % of dmin) over water count as equally near:
+Z0_TIE_REL = 0.30                   # the pixel takes the highest MTL - MLLW of them (shoal side)
+
+
+def _straight_nearest(lon, lat, a: np.ndarray, k: int = 1) -> np.ndarray:
+    """Per point, the highest MTL - MLLW among its k nearest stations in a straight line (k = 1: the nearest)."""
+    c = np.cos(np.radians(np.asarray(lat)))[:, None]
+    d = np.hypot((a[None, :, 0] - np.asarray(lon)[:, None]) * c, a[None, :, 1] - np.asarray(lat)[:, None])
+    if k == 1:
+        return a[np.argmin(d, axis=1), 2]
+    kk = min(k, len(a))
+    return a[np.argpartition(d, kk - 1, axis=1)[:, :kk], 2].max(axis=1)
+
+
+def _over_water(water: np.ndarray, cell_m: float, src: list[int], z: np.ndarray, limit: float) -> np.ndarray:
+    """Per lattice cell (flat), the MTL - MLLW of the station nearest over water (8-connected water cells; a diagonal
+    step needs both side cells to be water, so it cannot slip between two land cells), the highest of the stations
+    tied with it (Z0_TIE_*); NaN where no station lies within `limit` metres over water. src: flat cell of each
+    station (water), z: its value."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    h, w = water.shape
+    idx = np.arange(h * w).reshape(h, w)
+    ii, jj, ww = [], [], []
+    for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1)):
+        r0, r1, c0, c1 = max(0, -dr), h - max(0, dr), max(0, -dc), w - max(0, dc)
+        ok = water[r0:r1, c0:c1] & water[r0 + dr:r1 + dr, c0 + dc:c1 + dc]
+        if dr and dc:                                   # both side cells water
+            ok &= water[r0:r1, c0 + dc:c1 + dc] & water[r0 + dr:r1 + dr, c0:c1]
+        u = idx[r0:r1, c0:c1][ok]
+        ii.append(u)
+        jj.append(u + dr * w + dc)
+        ww.append(np.full(len(u), cell_m * (np.sqrt(2.0) if dr and dc else 1.0)))
+    i, j, v = np.concatenate(ii), np.concatenate(jj), np.concatenate(ww)
+    g = coo_matrix((v, (i, j)), shape=(h * w, h * w)).tocsr()
+    best = np.full(h * w, np.inf)
+    dist = []
+    for k in range(0, len(src), 32):                     # chunks keep the distance matrix small
+        d = dijkstra(g, directed=False, indices=src[k:k + 32], limit=limit).astype(np.float32)
+        dist.append(d)
+        best = np.minimum(best, d.min(axis=0))
+    tol = np.maximum(Z0_TIE_ABS_M, Z0_TIE_REL * np.where(np.isfinite(best), best, 0.0))
+    out = np.full(h * w, -np.inf)
+    k = 0
+    for d in dist:
+        for row in d:
+            near = row <= best + tol
+            out[near] = np.maximum(out[near], z[k])
+            k += 1
+    out[~np.isfinite(best)] = np.nan
+    return out
+
+
+def z0_grid(transform, crs, shape: tuple[int, int], stations, step: int = Z0_STEP, land=None) -> np.ndarray:
+    """float32 (h, w): the mean tide level above MLLW (MTL - MLLW, m) per pixel, looked up every `step` pixels at the
+    lattice cell's centre and repeated over the cell. Z0_DEFAULT_M without stations.
+
+    land (shapely geometries, EPSG:4326; south-florida: layer land of mask.gpkg): the station nearest over water on
+    the lattice, out to Z0_MARGIN_M beyond the tile (review #153 finding 1: in the Keys the station nearest in a straight
+    line is often across an island, on the bay side, with a smaller tide, so ocean water was shown up to 0.37 m too
+    deep). Land is burnt with all_touched, so channels narrower than a lattice cell are closed and the sides of the
+    Keys stay apart except through the wide passes. Safe side where the choice is uncertain (the shift is subtracted,
+    so a higher shift reads shoaler): stations about as near over water as the nearest (Z0_TIE_*) give their highest
+    value; water no station reaches over water takes the highest of the 3 nearest in a straight line; a land cell
+    (all_touched: it holds shore water) takes the highest of its water neighbours.
+    land None: the nearest station in a straight line (the rule before the review)."""
     from pyproj import Transformer
     h, w = shape
     if not stations:
         return np.full(shape, Z0_DEFAULT_M, np.float32)
-    rows, cols = np.arange(0, h, step) + step / 2, np.arange(0, w, step) + step / 2
-    cc, rr = np.meshgrid(cols, rows)
-    t = transform
-    x, y = t.c + cc.ravel() * t.a + rr.ravel() * t.b, t.f + cc.ravel() * t.d + rr.ravel() * t.e
-    lon, lat = Transformer.from_crs(crs, 4326, always_xy=True).transform(np.asarray(x), np.asarray(y))
     a = np.asarray(stations, np.float64)
-    k = np.cos(np.radians(np.asarray(lat)))[:, None]
-    d = np.hypot((a[None, :, 0] - np.asarray(lon)[:, None]) * k, a[None, :, 1] - np.asarray(lat)[:, None])
-    z = a[np.argmin(d, axis=1), 2].reshape(len(rows), len(cols)).astype(np.float32)
+    t = transform
+    to_ll = Transformer.from_crs(crs, 4326, always_xy=True)
+    if land is None:
+        rows, cols = np.arange(0, h, step) + step / 2, np.arange(0, w, step) + step / 2
+        cc, rr = np.meshgrid(cols, rows)
+        x, y = t.c + cc.ravel() * t.a + rr.ravel() * t.b, t.f + cc.ravel() * t.d + rr.ravel() * t.e
+        lon, lat = to_ll.transform(np.asarray(x), np.asarray(y))
+        z = _straight_nearest(lon, lat, a).reshape(len(rows), len(cols)).astype(np.float32)
+        return z.repeat(step, axis=0).repeat(step, axis=1)[:h, :w]
+    import geopandas as gpd
+    import shapely
+    from rasterio.features import rasterize
+    from rasterio.transform import Affine
+    from scipy.ndimage import distance_transform_edt, grey_dilation
+    if t.b or t.d:
+        raise ValueError("z0_grid: rotated grids are not supported")
+    cell_x, cell_y = t.a * step, t.e * step                # lattice cell size in CRS units (y negative: north up)
+    cell_m = abs(cell_x)
+    pad = int(np.ceil(Z0_MARGIN_M / cell_m))
+    nr, nc = -(-h // step), -(-w // step)
+    H, W = nr + 2 * pad, nc + 2 * pad
+    lt = Affine(cell_x, 0, t.c - pad * cell_x, 0, cell_y, t.f - pad * cell_y)
+    x0, y1 = lt.c, lt.f
+    x1, y0 = x0 + W * cell_x, y1 + H * cell_y
+    land_c = np.zeros((H, W), bool)
+    geoms = [g for g in np.asarray(land, dtype=object) if g is not None and not g.is_empty]
+    if geoms:
+        g3 = gpd.GeoSeries(geoms, crs=4326).to_crs(crs)
+        g3 = g3[g3.intersects(shapely.box(x0, y0, x1, y1))]
+        if len(g3):
+            land_c = rasterize(((g, 1) for g in g3.values), out_shape=(H, W), transform=lt, fill=0, all_touched=True,
+                               dtype="uint8").astype(bool)
+    water = ~land_c
+    # stations on the lattice, snapped to water
+    sx, sy = Transformer.from_crs(4326, crs, always_xy=True).transform(a[:, 0], a[:, 1])
+    sc, sr = np.floor((np.asarray(sx) - x0) / cell_x).astype(int), np.floor((np.asarray(sy) - y1) / cell_y).astype(int)
+    _, (nr_i, nc_i) = distance_transform_edt(land_c, return_indices=True) if land_c.any() else \
+        (None, np.indices((H, W)))
+    # a station on a land cell (a key narrower than a cell, burnt with all_touched) goes to the water cell nearest its
+    # true position within Z0_SNAP_CELLS, not to the nearest in cell index: an index tie would pick a side by row order
+    src, zs = [], []
+    R = Z0_SNAP_CELLS
+    for r, c, px_, py_, zv in zip(sr, sc, np.asarray(sx), np.asarray(sy), a[:, 2]):
+        if not (0 <= r < H and 0 <= c < W):
+            continue
+        if water[r, c]:
+            src.append(r * W + c)
+            zs.append(zv)
+            continue
+        r0, r1, c0, c1 = max(0, r - R), min(H, r + R + 1), max(0, c - R), min(W, c + R + 1)
+        wr, wc = np.nonzero(water[r0:r1, c0:c1])
+        if not len(wr):
+            continue                                    # inland station: no water within reach
+        wr, wc = wr + r0, wc + c0
+        dd = np.hypot(x0 + (wc + 0.5) * cell_x - px_, y1 + (wr + 0.5) * cell_y - py_)
+        j = int(np.argmin(dd))
+        src.append(int(wr[j]) * W + int(wc[j]))
+        zs.append(zv)
+    cr, cc = np.indices((H, W))
+    gx, gy = x0 + (cc.ravel() + 0.5) * cell_x, y1 + (cr.ravel() + 0.5) * cell_y
+    out = (_over_water(water, cell_m, src, np.asarray(zs), np.inf) if src
+           else np.full(H * W, np.nan)).reshape(H, W)
+    # water no station reaches over water: highest of the 3 nearest in a straight line
+    miss = water & ~np.isfinite(out)
+    if miss.any():
+        lon, lat = to_ll.transform(gx.reshape(H, W)[miss], gy.reshape(H, W)[miss])
+        out[miss] = _straight_nearest(lon, lat, a, k=3)
+    # land cells: the highest of their water neighbours (3 x 3), else the nearest water cell
+    if land_c.any():
+        wv = np.where(water, out, -np.inf)
+        dil = grey_dilation(wv, size=3, mode="nearest")
+        lc = land_c & np.isfinite(dil)
+        out[lc] = dil[lc]
+        rest = land_c & ~np.isfinite(dil)
+        if rest.any() and water.any():
+            out[rest] = out[nr_i[rest], nc_i[rest]]
+        elif rest.any():
+            lon, lat = to_ll.transform(gx.reshape(H, W)[rest], gy.reshape(H, W)[rest])
+            out[rest] = _straight_nearest(lon, lat, a, k=3)
+    z = out[pad:pad + nr, pad:pad + nc].astype(np.float32)
     return z.repeat(step, axis=0).repeat(step, axis=1)[:h, :w]
+
+
+# Second gate (rules.sdb.chart_gate, south-florida; review #153 finding 2): a tile's verdict and code come from the
+# ICESat-2 samples, which lie mostly in its clear water, so a tile holding both clear Atlantic water and turbid Florida
+# Bay (17RNH, 17RMH) can pass on its clear part. ENC soundings (US charts are on MLLW, like the raster) are compared
+# with the raster per CHART_CELL_M sub-area: raster minus chart on soundings 0-CHART_MAX_M m deep where the raster
+# shows water (a capped pixel counts at CAP_CM: its error is at least that). Only the unsafe direction gates (raster
+# deeper than the chart). Soundings inside dredged areas (DRGARE) are left out: the raster is not asked to see a
+# maintained channel, and a channel's many soundings, read shoaler, would dilute the share of flats read too deep:
+#   pass  median <= 0.5 m and at most 25 % of soundings more than 1 m deeper  -> the tile's code stands
+#   near  median <= 1.0 m and at most 40 %                                     -> code 5 (D) at most
+#   fail  otherwise                                                            -> the sub-area is cut (no data)
+#   fewer than CHART_MIN_N soundings: unchecked                                -> code 5 at most
+# Anchors (sdb check, Bahamas 20 m, check-report.json): on Great Bahama Bank, where the held-out check passed, 6-14 m
+# soundings read +0.10/+0.11 m with 10-14 % over 1 m deeper; Cay Sal 0-6 m, the known too-deep case the shoal guard was
+# added for, read +1.02/+1.15 m with 51-56 % over 1 m deeper and fails here. Charted soundings are old and shoal-biased
+# by selection, so the limits leave room for a positive offset; a near miss is shown (code 5), a fail is not shown.
+CHART_CELL_M = 5000
+CHART_MIN_N = 10
+CHART_MAX_M = 14.0
+CHART_LIMITS = {"pass": {"median_m": 0.5, "deeper_1m": 0.25}, "near": {"median_m": 1.0, "deeper_1m": 0.40}}
+
+
+def chart_soundings() -> np.ndarray:
+    """(n, 3) lon, lat, depth m of the region's ENC soundings (marine-full.gpkg soundg, band 4 and up: harbour and
+    approach charts). Raises without them: a chart-gated region does not ship ungated."""
+    import pyogrio
+    import shapely
+    f = paths.work(region(), "marine") / "marine-full.gpkg"
+    if not f.exists() or "soundg" not in set(pyogrio.list_layers(f)[:, 0]):
+        raise RuntimeError(f"{region()}: no ENC soundings ({f} layer soundg) for the chart gate (rules.sdb.chart_gate)")
+    sg = pyogrio.read_dataframe(f, layer="soundg", columns=["band", "depth_m"])
+    sg = sg[(sg.band >= 4) & sg.depth_m.notna()].explode(index_parts=False)
+    if "drgare" in set(pyogrio.list_layers(f)[:, 0]):
+        dr = pyogrio.read_dataframe(f, layer="drgare", columns=[])
+        if len(dr):
+            tree = shapely.STRtree(dr.geometry.values)
+            inside = tree.query(sg.geometry.values, predicate="intersects")[0]
+            sg = sg[~np.isin(np.arange(len(sg)), inside)]
+    xy = shapely.get_coordinates(sg.geometry.values)
+    return np.column_stack([xy[:, 0], xy[:, 1], sg.depth_m.values.astype(np.float64)])
+
+
+def chart_verdict(d: np.ndarray) -> tuple[str, dict]:
+    """Verdict of one sub-area from raster minus chart (m) at its soundings (CHART_LIMITS)."""
+    if len(d) < CHART_MIN_N:
+        return "unchecked", {"n": int(len(d))}
+    st = {"n": int(len(d)), "median_m": round(float(np.median(d)), 3), "deeper_1m": round(float(np.mean(d > 1.0)), 3)}
+    for name in ("pass", "near"):
+        lim = CHART_LIMITS[name]
+        if st["median_m"] <= lim["median_m"] and st["deeper_1m"] <= lim["deeper_1m"]:
+            return name, st
+    return "fail", st
+
+
+def chart_gate(out: np.ndarray, conf: np.ndarray, route: np.ndarray, tr, crs, sg: np.ndarray, res: int) -> dict:
+    """Apply the second gate in place to one tile's bands (1 depth, 2 code, 3 routing) and return its summary."""
+    from pyproj import Transformer
+    h, w = out.shape
+    cpx = max(1, int(round(CHART_CELL_M / res)))
+    nr, nc = -(-h // cpx), -(-w // cpx)
+    x, y = Transformer.from_crs(4326, crs, always_xy=True).transform(sg[:, 0], sg[:, 1]) if len(sg) else ([], [])
+    c = np.floor((np.asarray(x) - tr.c) / tr.a).astype(np.int64)
+    r = np.floor((np.asarray(y) - tr.f) / tr.e).astype(np.int64)
+    ins = (r >= 0) & (r < h) & (c >= 0) & (c < w)
+    r, c, dep = r[ins], c[ins], sg[ins, 2] if len(sg) else np.empty(0)
+    v = out[r, c]
+    k = (v > 0) & (dep >= 0) & (dep < CHART_MAX_M)       # capped pixels count: a lower bound of the error
+    r, c, d = r[k], c[k], v[k] / 100.0 - dep[k]
+    cell = (r // cpx) * nc + c // cpx
+    verdicts = np.full(nr * nc, "unchecked", dtype=object)
+    for ci in np.unique(cell):
+        verdicts[ci] = chart_verdict(d[cell == ci])[0]
+    vg = verdicts.reshape(nr, nc).repeat(cpx, axis=0).repeat(cpx, axis=1)[:h, :w]
+    wat = out > 0
+    km2 = res * res / 1e6
+    fail = vg == "fail"
+    lower = (vg == "near") | (vg == "unchecked")
+    rep = {"cell_m": CHART_CELL_M, "soundings": int(len(d)), **chart_verdict(d)[1],
+           "verdict": chart_verdict(d)[0],
+           "cells": {k_: int((verdicts == k_).sum()) for k_ in ("pass", "near", "fail", "unchecked")},
+           "water_km2": {k_: round(float((wat & (vg == k_)).sum()) * km2, 1)
+                         for k_ in ("pass", "near", "fail", "unchecked")}}
+    conf[lower & wat] = np.maximum(conf[lower & wat], ZOC["near"])
+    out[fail] = NODATA
+    conf[fail] = 0
+    route[fail] = NODATA
+    return rep
 
 
 def unique_features(B, G, R, N) -> tuple[np.ndarray, np.ndarray]:
@@ -148,7 +376,9 @@ def unique_features(B, G, R, N) -> tuple[np.ndarray, np.ndarray]:
 
 
 def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict | None = None,
-                 res: int = 20, out_path: Path | None = None) -> dict:
+                 res: int = 20, out_path: Path | None = None, soundings: np.ndarray | None = None) -> dict:
+    """Write one tile's depth raster (bands in the module docstring). soundings (chart_soundings): apply the second
+    gate (chart_gate) before writing."""
     import geopandas as gpd
     import pyogrio
     import rasterio
@@ -201,6 +431,12 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
         route[few] = NODATA
         ok = route > 0
         route[ok] = np.minimum(route[ok], out[ok])
+    gate = None
+    if soundings is not None:
+        gate = chart_gate(out, conf, route, tr, crs, soundings, res)
+        valid &= out != NODATA
+        wat &= valid
+        few &= wat
     prof.update(count=3, dtype="int16", nodata=NODATA, compress="deflate", predictor=2, sparse_ok=True)
     dst = out_path or tile_path(code, res)
     tmp = dst.with_suffix(".tmp.tif")
@@ -223,19 +459,33 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
             "routing_km2": round(float((rw > 0).sum()) * km2, 1),
             "route_minus_median_m": round(float(np.median((rw[rw > 0].astype(np.float32) - w[rw > 0]) / 100)), 2)
             if (rw > 0).any() else None,
+            **({"chart_gate": gate} if gate is not None else {}),
             "seconds": round(time.time() - t0, 1)}
+
+
+def z0_land(bb) -> np.ndarray:
+    """Land polygons (EPSG:4326) of mask.gpkg around bounds bb, out to Z0_MARGIN_M: the barrier of z0_grid. A region
+    without the layer raises: straight-line stations would cross the Keys again."""
+    import pyogrio
+    f = paths.mask_gpkg(region())
+    if not f.exists() or "land" not in set(pyogrio.list_layers(f)[:, 0]):
+        raise RuntimeError(f"{region()}: no land layer in {f} for the over-water MLLW shift (z0 = pixel)")
+    m = Z0_MARGIN_M / 111_000 * 1.2                     # degrees, with room for cos(latitude)
+    g = pyogrio.read_dataframe(f, layer="land", bbox=(bb[0] - m, bb[1] - m, bb[2] + m, bb[3] + m), columns=[])
+    return g.geometry.values
 
 
 def tile_z0(code: str, res: int, stations):
     """The MLLW shift of a tile: one value at its centre (rules.sdb.z0 = tile, 3 nearest stations) or a per-pixel
-    grid of the nearest station's value (z0 = pixel)."""
+    grid from the stations nearest over water (z0 = pixel; z0_grid with the land layer of mask.gpkg)."""
     import rasterio
     from rasterio.warp import transform_bounds
     with rasterio.open(refl.tile_path(code, res)) as ds:
         if settings().z0 == "pixel":
             if not stations:                            # a flat default would hide a 0.6 m datum spread
                 raise RuntimeError(f"{region()}: no tide stations (tides.json) for the per-pixel MLLW shift")
-            return z0_grid(ds.transform, ds.crs, (ds.height, ds.width), stations)
+            bb = transform_bounds(ds.crs, 4326, *ds.bounds)
+            return z0_grid(ds.transform, ds.crs, (ds.height, ds.width), stations, land=z0_land(bb))
         bb = transform_bounds(ds.crs, 4326, *ds.bounds)
     return z0_at((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, stations)
 
@@ -254,6 +504,9 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int 
     st = station_z0()
     if not st:
         log(f"  no tide table found: Z0 = {Z0_DEFAULT_M} m everywhere (build marine.tides first)")
+    sg = chart_soundings() if settings().chart_gate else None
+    if sg is not None:
+        log(f"  chart gate: {len(sg):,} ENC soundings, {CHART_CELL_M / 1000:g} km sub-areas")
     out = {}
     for code, row in sorted(rep["tiles"].items()):
         if tiles and code not in tiles:
@@ -263,7 +516,7 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int 
             with rasterio.open(refl.tile_path(code, res)) as ds:
                 bb = transform_bounds(ds.crs, 4326, *ds.bounds)
             r = predict_tile(code, models[code], ZOC["near"], tile_z0(code, res, st), True, guard, res,
-                             route_only_path(code))
+                             route_only_path(code), sg)
             log(f"  {code}: {row['verdict']}, routing only (0051): routing {r['routing_km2']:,.0f} km2, "
                 f"{r['seconds']:.0f}s")
         if row["verdict"] not in ZOC or (res != 20 and not use_hd(row["verdict"], v20.get(code))):
@@ -277,12 +530,16 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int 
             log(f"  {code}: {row['verdict']} on the pooled 10 m model only, no depth raster")
             continue
         out[code] = predict_tile(code, mdl, ZOC[row["verdict"]], z0, routes(code, row),
-                                 guard if row["model"] == "local" else None, res)
+                                 guard if row["model"] == "local" else None, res, soundings=sg)
         r = out[code]
         log(f"  {code}: {r['water_km2']:,.0f} km2 water, {r['dry_km2']:,.0f} km2 not water, Z0 {r['z0_m']} m, "
             f"depth pct {r['depth_pct_m']}, at cap {r['at_cap_share']}, routing {r['routing_km2']:,.0f} km2 "
             f"({r['route_minus_median_m']} m under the estimate), out of range {r['out_of_range_share']}, "
             f"few scenes {r['few_scenes_share']}, {r['seconds']:.0f}s")
+        if "chart_gate" in r:
+            gt = r["chart_gate"]
+            log(f"    chart gate: {gt['verdict']} (n {gt['n']}, median {gt.get('median_m')} m, deeper by 1 m "
+                f"{gt.get('deeper_1m')}); sub-areas {gt['cells']}; water km2 {gt['water_km2']}")
     f = workdir(res) / "grid-report.json"                 # a run of some tiles (--tiles) keeps the others' rows
     old = json.loads(f.read_text(encoding="utf-8")) if tiles and f.exists() else {}
     keep = {c: r for c, r in old.items() if tile_path(c, res).exists()}

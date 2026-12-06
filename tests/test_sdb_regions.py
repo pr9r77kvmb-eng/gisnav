@@ -83,7 +83,9 @@ def test_unknown_region_is_refused(data):
         main(["size", "--region", "salish-cascades"])
 
 
-def test_has_sdb_needs_a_depth_raster(data):
+def test_has_sdb_needs_a_depth_raster(data, monkeypatch):
+    import dataclasses
+    monkeypatch.setitem(sdb._SETTINGS, "south-florida", dataclasses.replace(sdb.settings("south-florida"), ship=True))
     assert not inferred.has_sdb("south-florida")
     assert not (data / "work" / "south-florida").exists()           # no folders made by asking
     with sdb.using("south-florida"):
@@ -135,4 +137,11 @@ def test_pixel_z0_without_stations_fails(data, monkeypatch):
             o.write(np.ones((1, 4, 4), np.uint16))
         with pytest.raises(RuntimeError):
             grid.tile_z0("17RNJ", 20, [])
+        with pytest.raises(RuntimeError, match="land layer"):         # no straight-line fallback across the Keys
+            grid.tile_z0("17RNJ", 20, [(-81.0, 25.3, 0.25)])
+        import geopandas as gpd
+        import shapely
+        m = paths.mask_gpkg("south-florida")
+        m.parent.mkdir(parents=True, exist_ok=True)
+        gpd.GeoDataFrame(geometry=[shapely.box(-82.0, 24.0, -81.9, 24.1)], crs=4326).to_file(m, layer="land")
         assert grid.tile_z0("17RNJ", 20, [(-81.0, 25.3, 0.25)]).shape == (4, 4)

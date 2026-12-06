@@ -19,7 +19,11 @@ regions:
         depth_cap_m: 18              # 0052 Q d default: as 0021 / 0032
         gebco: null                  # no GEBCO grid on disk for Florida: the fit report has no GEBCO baseline
         atl24_dir: south-florida     # ICESat-2 bins under data/raw/icesat2-atl24/south-florida/
-        z0: pixel                    # MLLW shift: nearest stations per pixel (0052 Q g: MTL - MLLW spans 0.07-0.68 m)
+        z0: pixel                    # MLLW shift per pixel from the stations nearest over water (grid.z0_grid; 0052 Q g:
+                                     # MTL - MLLW spans 0.07-0.68 m, Florida Bay to the ocean side of the Keys)
+        chart_gate: true             # second gate per 5 km sub-area: ENC soundings against the raster (grid.chart_gate)
+        ship: false                  # HOLD: no satellite depth reaches the pack, the router or a full build until the owner
+                                     # answers items 19-21 (0052 a-c); the owner's answer flips it to true
         tiles_10m: []
         route_only: []
         owner_gate: []
@@ -175,6 +179,7 @@ regions:
         gebco: gebco_2026_bahamas_elev.tif
         atl24_dir: ""                # ICESat-2 bins directly under data/raw/icesat2-atl24/
         z0: tile                     # MLLW shift: one mean tide level per MGRS tile (3 nearest stations at its centre)
+        ship: true                   # in the pack and the router since decision 0032
         # Andros; Bimini; Berry Islands; Grand Bahama and Little Bahama Bank; Abacos (owner, 2026-12-01)
         tiles_10m: ["17RQH", "17RRH", "17QRG", "17QRF", "17RPJ", "17RPH", "17RQJ", "17RRJ", "18RTP", "17RPK",
                     "17RQK", "17RQL", "17RPL", "18RTQ", "18RTR"]

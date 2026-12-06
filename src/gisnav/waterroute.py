@@ -398,6 +398,12 @@ def fill_inputs(region_id: str) -> list[Path]:
     return out
 
 
+def _sdb_held(region_id: str) -> bool:
+    """A region whose satellite depths are held (sdb.held): a merged raster left on disk is not shipped."""
+    from . import sdb
+    return region_id in sdb.REGIONS and bool(sdb.held(region_id))
+
+
 def depth_source(region_id: str, filled: bool = True) -> tuple[Path, bool]:
     """(raster, sdb): the depth raster that ships before hard bottom is added. Bahamas (decision 0032): cells the
     charts leave without coverage carry satellite-derived depths. The merged raster is built from the ENC raster by
@@ -407,7 +413,8 @@ def depth_source(region_id: str, filled: bool = True) -> tuple[Path, bool]:
     raster = work_files(region_id)[0]
     merged = raster.with_name("depth-merged.pmtiles")
     base, sdb = raster, False
-    if merged.exists() and (not raster.exists() or merged.stat().st_mtime >= raster.stat().st_mtime):
+    if merged.exists() and not _sdb_held(region_id) and (not raster.exists()
+                                                         or merged.stat().st_mtime >= raster.stat().st_mtime):
         base, sdb = merged, True
     fl = raster.with_name(FILLED)
     if filled and fl.exists() and base.exists() and fl.stat().st_mtime >= max(

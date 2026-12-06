@@ -494,6 +494,13 @@ class SdbRoute:
 
 # ---------------------------------------------------------------- routing pass
 
+def sdb_router(region_id: str, use_sdb: bool = True) -> SdbRoute | None:
+    """The satellite candidates of the routing pass: only where the region's rasters exist and may ship (has_sdb;
+    a held region, rules.sdb.ship not true, routes on the charts alone)."""
+    from .inferred import has_sdb
+    return SdbRoute(region_id) if (use_sdb and has_sdb(region_id)) else None
+
+
 def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | None = None, src: Path | None = None,
                   enc: Path | None = None, lines=None, full: Path | None = None, bbox=None, warn=None,
                   blines=None) -> dict:
@@ -525,8 +532,7 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
         owner.sindex
     # satellite candidates in every region with SDB rasters (bahamas 0032, south-florida 0052); the owner's depths and
     # lift below stay Bahamas-only (curated Bahamas observations)
-    from .inferred import has_sdb
-    sdb = SdbRoute(region_id) if (use_sdb and has_sdb(region_id)) else None
+    sdb = sdb_router(region_id, use_sdb)
     from .inferred import Readings
     rule = Readings(region_id=region_id, bbox=bbox) if sdb is not None else None
     inp = W.load_inputs(full, bbox)

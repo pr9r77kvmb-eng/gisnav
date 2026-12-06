@@ -63,7 +63,7 @@ from typing import NamedTuple
 import numpy as np
 
 from .. import paths
-from . import grid, region, settings, use
+from . import grid, refuse_if_held, region, settings, use
 
 LAYER = "depth-sdb"
 Z_BLOCK, Z_RES = 9, 13
@@ -711,6 +711,7 @@ def retile(log=print) -> dict:
     """Rewrite both products' PMTiles from their existing GeoPackages with the current tile config (compaction
     settings, 0041). No tracing: the features are the ones the last `layers` run wrote. The manifest part is
     unchanged (same layers, zooms and bounds)."""
+    refuse_if_held()                                 # pack files: not for a held region (rules.sdb.ship)
     from ..land import tiles as LT
     res = {}
     for prod in PRODUCTS:
@@ -730,6 +731,7 @@ def retile(log=print) -> dict:
 
 def build_all(log=print, routing: bool = True, workers: int = 6) -> dict:
     """Both products, the merged routing raster and the manifest part."""
+    refuse_if_held()                                 # pack files: not for a held region (rules.sdb.ship)
     from .. import waterroute as W
     t0 = time.time()
     mos = Mosaic()
@@ -756,6 +758,7 @@ def build_all(log=print, routing: bool = True, workers: int = 6) -> dict:
 def routing_only(log=print) -> dict:
     """The merged routing raster alone (decision 0050 job: the vector layers do not change) and the manifest part
     (its routing note) from the products already built."""
+    refuse_if_held()                                 # pack files: not for a held region (rules.sdb.ship)
     from .. import waterroute as W
     mos = Mosaic()
     enc, _ = W.work_files(region())

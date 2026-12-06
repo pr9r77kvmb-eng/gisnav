@@ -332,7 +332,7 @@ jobs:
     where: wsl
     cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb grid --region south-florida --workers 2
     needs: [sf-sdb-fit]
-    note: 'depth rasters of the tiles that pass or nearly pass (MLLW per pixel from the nearest of 229 tide stations, 0052 g default). grid runs tiles one after another; --workers is accepted and unused. Est. peak 3-4 GB (one tile: 0.3 GB reflectance, float32 depth and quantile per water pixel, 3 x 3 median filter). About 1 min per tile'
+    note: 'depth rasters of the tiles that pass or nearly pass (MLLW per pixel from the tide stations nearest over water, the highest of those about as near; task #159, review #153 finding 1), with the second gate from the ENC soundings per 5 km sub-area (fail: cut; near or unchecked: code 5; grid.CHART_LIMITS). Reads data/work/south-florida/marine/marine-full.gpkg soundg and mask.gpkg land. The rasters stay out of the router and the pack while rules.sdb.ship is false. grid runs tiles one after another; --workers is accepted and unused. Est. peak 3-4 GB (one tile: 0.3 GB reflectance, float32 depth and quantile per water pixel, 3 x 3 median filter). About 1 min per tile'
 
   - id: sf-sdb-check
     kind: shell
@@ -347,7 +347,7 @@ jobs:
     cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb layers --region south-florida --workers 2
     needs: [sf-sdb-check]
     held: true
-    note: 'HELD until the 0052 verdict table is written and the owner has answered items 19-21. The rule-A display layers (orange, "Inferred features") and depth-merged.pmtiles. Est. peak 3-4 GB (2 processes, each with the 89,612 readings, the depth areas and one z9 block at z13). Raise workers only from the logged peak'
+    note: 'HELD until the 0052 verdict table is written and the owner has answered items 19-21; also refused by the code until regions.yaml south-florida rules.sdb.ship is set true on that answer (task #159). The rule-A display layers (orange, "Inferred features") and depth-merged.pmtiles. Est. peak 3-4 GB (2 processes, each with the 89,612 readings, the depth areas and one z9 block at z13). Raise workers only from the logged peak'
 
   - id: sf-depthconf
     kind: shell

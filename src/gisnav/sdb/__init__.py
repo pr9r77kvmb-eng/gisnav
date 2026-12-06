@@ -37,6 +37,9 @@ class Settings:
     route_only: tuple               # decision 0051 item 1
     owner_gate: tuple               # decision 0051 item 6
     water: str                      # the water the layers cover, for the manifest description
+    ship: bool = False              # satellite depths reach the pack and the router (has_sdb, sdb.layers); off unless
+                                    # the region's decision says so (south-florida: 0052 owner items 19-21)
+    chart_gate: bool = False        # second gate: charted soundings per sub-area of each tile (grid.chart_gate)
 
 
 def _load() -> dict[str, Settings]:
@@ -51,7 +54,8 @@ def _load() -> dict[str, Settings]:
                             atl24_dir=str(s.get("atl24_dir") or ""), z0=str(s.get("z0") or "tile"),
                             tiles_10m=tuple(str(c) for c in s.get("tiles_10m") or ()),
                             route_only=tuple(str(c) for c in s.get("route_only") or ()),
-                            owner_gate=tuple(str(c) for c in s.get("owner_gate") or ()), water=str(s["water"]))
+                            owner_gate=tuple(str(c) for c in s.get("owner_gate") or ()), water=str(s["water"]),
+                            ship=s.get("ship") is True, chart_gate=s.get("chart_gate") is True)
     return out
 
 
@@ -88,10 +92,31 @@ def using(region_id: str):
         _current[0] = old
 
 
+def held(region_id: str | None = None) -> str | None:
+    """Why the region's satellite depths may not reach the pack or the router (rules.sdb.ship is not true), else None.
+    The rasters, the fit and the checks can still be built; nothing reads them into a product."""
+    s = settings(region_id)
+    if s.ship:
+        return None
+    return (f"{s.region}: satellite depths are held (regions.yaml rules.sdb.ship is not true; south-florida: decision "
+            f"0052, owner items 19-21). Set ship: true only on the owner's answer")
+
+
+def refuse_if_held() -> None:
+    """Commands that write pack or router files (layers, routing, retile) stop on a held region."""
+    why = held()
+    if why:
+        raise SystemExit(why)
+
+
 def _run(ctx) -> None:
     """sdb.layers: package the depth rasters (built by the detached steps above) into the pack. Local only."""
     if ctx.tiny_bbox:
         ctx.log("sdb.layers skipped: tiny-bbox runs do not build satellite depths")
+        return
+    why = held(ctx.region.id)
+    if why:
+        ctx.log(f"sdb.layers skipped: {why}")
         return
     with using(ctx.region.id):
         from . import grid, layers
