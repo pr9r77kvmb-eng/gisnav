@@ -103,3 +103,13 @@ the box, HEAD and the change in one session; times vary by about 20 % between ru
      expansion count changed.
    - Not shown yet: a red (least-shallow) route whose deep search was not a proof (`stats.deep_proof` empty). Owner
      question in the task report.
+2. End points snap inside their own water (also amends 0027's 500 m snap). A tap on charted water starts the leg at
+   the nearest cell at the slider depth that a boat can reach from the tap through charted water within the snap
+   radius (a flood fill with the search's own moves). If there is none, the 4 ft search has no start and the leg is
+   the least-shallow route from the tap itself. Before, the nearest such cell was taken even across land: the route
+   began in another water body, joined to the tap by a dashed connector over the land, with nothing red. A tap on
+   land or outside coverage still takes the plain nearest cell. "Nearest" is now the nearest cell within a disc; the
+   square-ring search could return a cell up to 41 % farther (gisnav.waterroute._snap, pilot only, likewise).
+   - Bench (234 legs): the routes from one place change, Crandon Marina, whose point is on land (15 legs over the three depths, by at
+     most 0.31 km in length and 0.15 km in red): the start moves from 36.1 to 32.2 cells from the point. No other
+     route changed.

@@ -348,16 +348,45 @@ export class Clearance {
   dist(x, y) { return this.block(x >> 3, y >> 3)[(y & 7) * 8 + (x & 7)] / 2; }
 }
 
-function snap(open, c, maxCells = 60) {
-  for (let r = 0; r <= maxCells; r++) {
-    let best = null, bd = Infinity;
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-      if (open(c[0] + dx, c[1] + dy)) { const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [c[0] + dx, c[1] + dy]; } }
-    }
-    if (best) return best;
+// Nearest open cell to c within r cells (straight-line distance, a disc), or null. Ring by ring, and on until no
+// farther ring can hold a nearer cell (router review 2026-12-05: the first square ring with an open cell could
+// give a cell up to 41 % farther than the nearest one).
+export function nearest(open, c, r) {
+  let best = null, bd = r * r + 1e-9;
+  const see = (dx, dy) => { const d = dx * dx + dy * dy; if (d <= bd && (d < bd || !best) && open(c[0] + dx, c[1] + dy)) { bd = d; best = [c[0] + dx, c[1] + dy]; } };
+  for (let k = 0; k <= r && k * k <= bd; k++) {
+    if (!k) { see(0, 0); continue; }
+    for (let i = -k; i <= k; i++) { see(i, -k); see(i, k); }
+    for (let i = 1 - k; i < k; i++) { see(-k, i); see(k, i); }
   }
-  return null;
+  return best;
+}
+
+// End point snap (router review 2026-12-05, Opus finding 6): the cell a leg starts or ends on for a tap on cell c.
+// A tap on charted water (water(x, y)) stays in its own water body: the nearest open cell among those a boat can
+// reach from the tap through charted water inside the disc of r cells (flood fill with the search's moves: 8
+// neighbours, no corner cutting). The plain nearest open cell only for a tap on land or outside coverage. null:
+// no such cell (the least-shallow search then starts from the tap's own water).
+export function snap(open, water, c, r) {
+  if (!water(c[0], c[1])) return nearest(open, c, r);
+  if (open(c[0], c[1])) return c;
+  const w = 2 * r + 1, seen = new Uint8Array(w * w), q = new Int32Array(w * w), r2 = r * r + 1e-9;
+  const ok = (dx, dy) => dx * dx + dy * dy <= r2 && water(c[0] + dx, c[1] + dy);
+  let h = 0, t = 0, best = null, bd = Infinity;
+  seen[r * w + r] = 1; q[t++] = r * w + r;
+  while (h < t) {
+    const i = q[h++], dx = i % w - r, dy = ((i / w) | 0) - r;
+    for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) {
+      if (!ex && !ey) continue;
+      const nx = dx + ex, ny = dy + ey, j = (ny + r) * w + nx + r;
+      if (Math.abs(nx) > r || Math.abs(ny) > r || seen[j] || !ok(nx, ny)) continue;
+      if (ex && ey && !(ok(dx + ex, dy) && ok(dx, dy + ey))) continue;
+      seen[j] = 1; q[t++] = j;
+      const d = nx * nx + ny * ny;
+      if (d < bd && open(c[0] + nx, c[1] + ny)) { bd = d; best = [c[0] + nx, c[1] + ny]; }
+    }
+  }
+  return best;
 }
 
 const tilesOf = (cells) => { const s = new Map(); for (const [x, y] of cells) s.set(`${x >> 8},${y >> 8}`, [x >> 8, y >> 8]); return [...s.values()]; };
@@ -676,7 +705,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
              zoc: zr.segs, zoc_km: zr.km, gebco_km: gr.km, inf: ir.segs, inf_km: ir.km, raw: path, stats: st };
   };
   // A: water at least d all the way
-  const fa = snap(deepF, fa0, SN), fb = snap(deepF, fb0, SN);
+  const fa = snap(deepF, waterF, fa0, SN), fb = snap(deepF, waterF, fb0, SN);
   let reason, limit = false;                       // limit: no route found and none ruled out (router review 2026-12-05)
   if (fa && fb) {
     const mc = model((v) => v !== NODATA && v >= nd); costF = mc.costF;
@@ -689,7 +718,7 @@ async function routeLegPinned(depth, a, b, dft, opt) {
   // B (0027 amendment 1): least-shallow route through any charted water
   st.fallback = true; st.deep_fine_exp = st.fine_exp ?? 0; st.deep_fine_ms = st.fine_ms ?? 0; st.deep_proof = st.proof;
   st.proof = undefined; limit = false;
-  const sa = snap(waterF, fa0, SN), sb = snap(waterF, fb0, SN);
+  const sa = snap(waterF, waterF, fa0, SN), sb = snap(waterF, waterF, fb0, SN);
   if (sa && sb) {
     const mc = cm ? model((v) => v !== NODATA && v >= 1)
       : { costC: (x, y) => dterm(vC(x, y)), costF: (x, y) => dterm(vF(x, y)) };

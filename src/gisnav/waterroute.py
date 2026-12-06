@@ -701,22 +701,23 @@ def pilot_report(raster: Path, full_gpkg: Path, bbox, n_points: int = 1000, seed
 
 
 def _snap(ok: np.ndarray, lonlat, gx0: int, gy0: int, max_cells: int = 60):
-    """Nearest open cell to a place within max_cells (about 500 m); ((row, col), metres) or (None, None)."""
+    """Nearest open cell to a place within max_cells (about 500 m, straight-line: a disc, as the viewer's
+    waterrouting.js nearest()); ((row, col), metres) or (None, None). Pilot report only: it does not follow the
+    viewer's snap by connectivity (router review 2026-12-05)."""
     gx, gy = global_cell(*lonlat, Z_FINE)
     r0, c0 = gy - gy0, gx - gx0
     H, Wd = ok.shape
-    best = None
-    for rad in range(max_cells + 1):
-        rs, cs = slice(max(r0 - rad, 0), min(r0 + rad + 1, H)), slice(max(c0 - rad, 0), min(c0 + rad + 1, Wd))
-        sub = np.argwhere(ok[rs, cs])
-        if len(sub):
-            sub = sub + [rs.start, cs.start]
-            dd = np.hypot(sub[:, 0] - r0, sub[:, 1] - c0)
-            i = int(dd.argmin())
-            best = (tuple(int(v) for v in sub[i]), dd[i])
-            break
-    if best is None:
+    rs = slice(max(r0 - max_cells, 0), min(r0 + max_cells + 1, H))
+    cs = slice(max(c0 - max_cells, 0), min(c0 + max_cells + 1, Wd))
+    sub = np.argwhere(ok[rs, cs])
+    if not len(sub):
         return None, None
+    sub = sub + [rs.start, cs.start]
+    dd = np.hypot(sub[:, 0] - r0, sub[:, 1] - c0)
+    i = int(dd.argmin())
+    if dd[i] > max_cells:
+        return None, None
+    best = (tuple(int(v) for v in sub[i]), dd[i])
     cm = WORLD / (TILE * 2 ** Z_FINE) * math.cos(math.radians(lonlat[1]))
     return best[0], round(float(best[1] * cm))
 

@@ -47,7 +47,17 @@ const WORLDS = {
   // 6 m water everywhere; the start sits inside a one-cell ring of land (36 cells across) that the coarse level
   // cannot see
   ring: { a: [100, 100], b: [500, 100], d: 4, fine: (x, y) => (Math.max(Math.abs(x - 100), Math.abs(y - 100)) === 18 ? 0 : 60) },
+  // Opus exp_snap, with a spit that ends: the tap is on a 3 ft flat; 20 cells east, across a land spit 2 coarse
+  // cells wide and 500 cells long, lies 12 ft water; the flat joins it round the spit's ends
+  spit_snap: { a: [4, 300], b: [300, 300], d: 4, fine: (x, y) => (x >= 24 ? 37 : x >= 8 && Math.abs(y - 300) <= 250 ? 0 : 10) },
+  // the same spit in 12 ft water; the tap is in a 3 ft pocket against it, whose 12 ft edge is 40 cells west (farther
+  // than the water across the spit)
+  spit_near: { a: [4, 300], b: [300, 300], d: 4, fine: (x, y) => (x >= 8 && x < 24 && Math.abs(y - 300) <= 250 ? 0
+    : x > -36 && x < 8 && Math.abs(y - 300) <= 100 ? 10 : 37) },
+  // a tap on land: the plain nearest cell
+  land_tap: { a: [10, 300], b: [300, 300], d: 4, fine: (x, y) => (x >= 24 ? 37 : x >= 8 && Math.abs(y - 300) <= 250 ? 0 : 10) },
 };
+window.nearest = (cells, r) => WR.nearest((x, y) => cells.some(([a, b]) => a === x && b === y), [0, 0], r);
 window.leg = async (name, opt) => {
   const w = WORLDS[name], ORG = ORG0(w.lat ?? 25.5), depth = makeDepth(w.fine, ORG, w.uniform);
   const ll = ([x, y]) => WR.cellLonLat(ORG[0] + x + 0.5, ORG[1] + y + 0.5, 14);
@@ -154,3 +164,51 @@ def test_a_search_that_gave_up_says_search_limit_reached(page):
     assert r["stats"].get("proof") is None
     r = _leg(page, "cap_basin", {"fallback": False})
     assert r["reason"] == "search limit reached at 4 ft" and r["limit"] is True
+
+
+# 3. End point snap by connectivity; the true nearest cell (Opus 6, both reports)
+
+def test_snap_stays_in_the_taps_own_water(page):
+    """Opus exp_snap: a tap on a 3 ft flat, 4 ft water 20 cells away across a land spit. The route started across the
+    spit (found, no red, a connector over land). Now the 4 ft search has no start within reach of the tap and the leg
+    is the least-shallow route from the tap itself: red round the end of the spit (250 cells, about 2.2 km)."""
+    r = _leg(page, "spit_snap")
+    assert r["found"] and r["fallback"]
+    assert r["first"] == [4, 300]
+    assert 2.0 < r["shallow_km"] < 2.6
+    r = _leg(page, "spit_snap", {"fallback": False})
+    assert not r["found"] and r["reason"] == "no water at 4 ft within 500 m of start" and r["limit"] is False
+
+
+def test_snap_takes_the_nearest_deep_cell_the_tap_can_reach(page):
+    """4 ft water 40 cells west on the tap's own side and 20 cells east across the spit: the start is the west one,
+    and the route goes round the spit in 4 ft water."""
+    r = _leg(page, "spit_near", {"fallback": False})
+    assert r["found"] and r["first"] == [-36, 300] and r["red_cells"] == 0
+
+
+def test_a_tap_on_land_snaps_to_the_plain_nearest_cell(page):
+    r = _leg(page, "land_tap", {"fallback": False})
+    assert r["found"] and r["first"] == [24, 300]
+
+
+def test_nearest_cell_is_the_nearest_within_a_disc(page):
+    """Both reports: the first square ring with an open cell gave (5, 5), 7.07 cells away, although (0, 6) is at 6.
+    The radius is a distance, not a square: (45, 45) is 63.6 cells away, outside 58."""
+    pg, _ = page
+    assert pg.evaluate("window.nearest([[5, 5], [0, 6]], 58)") == [0, 6]
+    assert pg.evaluate("window.nearest([[45, 45]], 58)") is None
+    assert pg.evaluate("window.nearest([[41, 41]], 58)") == [41, 41]
+
+
+def test_python_pilot_snap_is_the_nearest_within_a_disc():
+    """gisnav.waterroute._snap (pilot report only) had the same square-ring rule."""
+    import numpy as np
+    from gisnav import waterroute as W
+    gx, gy = W.global_cell(-80.2, 25.5, W.Z_FINE)
+    ok = np.zeros((200, 200), bool)
+    ok[105, 105] = ok[106, 100] = True
+    assert W._snap(ok, (-80.2, 25.5), gx - 100, gy - 100)[0] == (106, 100)
+    ok[:] = False
+    ok[145, 145] = True                                  # 63.6 cells away
+    assert W._snap(ok, (-80.2, 25.5), gx - 100, gy - 100) == (None, None)
