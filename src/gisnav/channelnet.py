@@ -768,10 +768,11 @@ def _tag_job(i: int) -> Piece:
 
 
 def tag_all(ch: list[np.ndarray], w: dict, jobs: int = 0) -> list[Piece]:
-    """Every chain tagged; forked workers share the arrays."""
-    if jobs == 1 or len(ch) < 200:
-        return [tag(c, w) for c in ch]
+    """Every chain tagged; forked workers share the arrays (no fork on Windows: in this process, one by one; the bank
+    still traces `procs` boxes at once)."""
     import multiprocessing as mp
+    if jobs == 1 or len(ch) < 200 or "fork" not in mp.get_all_start_methods():
+        return [tag(c, w) for c in ch]
     _W.update(chains=ch, w=w)
     try:
         with mp.get_context("fork").Pool(jobs or min(8, os.cpu_count() or 1)) as pool:
