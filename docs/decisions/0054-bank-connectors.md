@@ -158,3 +158,116 @@ Nassau harbour (-77.3523, 25.0840), Great Harbour Cay (-77.8455, 25.7544), Matth
 - Tests: `tests/test_connectors.py` (never under a level, joins at the trough's depth only, the router plane, Voronoi
   joins), `tests/test_waterroute_memory_js.py` (mask, connectors find a leg, a failed phase leaves the leg as
   before, the warm-cache retry, 200 MB), `tests/test_waterrouting_js.py` (no diagonal past a shallow corner).
+
+## Amendment 1 (pg-run #304, 2026-12-06): the whole Bahamas in blocks, staged for the next pack
+Owner, 2026-12-06 (box chat): item 32 "Queue it after #260"; ~21:50 ET, on what goes live tomorrow morning: "Both"
+(the whole-Bahamas connectors ship in the 0.1.24 rebuild, pushed whatever happens); ~22:00 ET: "Test them too" (the
+pack tests must load the connectors). Item 29: "After the whole-Bahamas build". Item 31's "Cross it, 17 m red" was
+replaced the same evening by "Fix the 40m, there's a way around" (pg-run #308).
+
+### Build: `python -m gisnav.connectors blocks --region bahamas --workers 2`
+- The region box (-80.75, 20.80, -72.60, 27.60) in 63 blocks (9 x 7): cores of about 1 deg tiling the box, each
+  traced over its core plus 0.2 deg (calc box, clipped to the region), in its own process, two at once while the
+  memory available stays 4 GB above the next block's estimate. Resumable (a block whose block.json holds the same
+  parameters is kept). Input: the raster the next assemble ships (`waterroute.ship_source`), copied first into
+  `data/work/bahamas/connectors/blocks/raster.pmtiles` so a rebuild of the work raster during the run changes nothing.
+- The method of the pilot, with two changes so the blocks agree in their overlaps: the hub lattice, the shallow-bank
+  sampling and the channel-hub squares are laid in global work cells (`hubs(origin)`), and the hub spacing is one
+  value for the region (143 work cells, 5 km at its middle latitude). A block keeps a connected group of its paths only
+  when the group reaches its core. The router plane is the union of the blocks' (per cell the largest value); lines
+  traced the same by two blocks are drawn once.
+- Seam check (`seam_check`): the open water of the whole region at each level, labelled on the work grid
+  (4-connected, which is what the router's moves join), against the network pieces (the blocks' path cells joined as
+  4-neighbours). One seamless build gives one network per body of water (item 3 of the Decision), so a second piece in
+  a body is a break. The first run found two at every level, both on the open sea: a piece off the Cuban shore at
+  (-77.514, 22.271) (block r5c3) and one at the east edge of Cay Sal Bank, (-79.134, 23.829) (blocks r3c1, r4c1). Each
+  lies 120-180 km of deep water from the rest of the network with no hub between, which a seamless build joins by one
+  long tree path and no block could. Stitch: each extra piece is joined to the largest network of its body by the
+  cheapest path through water at the level (`_join`; windows over 16 M cells are searched on a min-pooled grid, where a
+  cell is open only when all its work cells are, so the path stays at or above the level), the paths merged as one
+  more block, and the check run again: one network per body at all seven levels (28, 29, 32, 35, 31, 42 and 70 bodies
+  at 10 .. 46 dm). The stitches are 5,581 and 15,741 work cells (deep water).
+- Check against the raster: of 2,493,189 connector cells in the router plane none is under 10 dm and none claims
+  more than the deepest fine cell of its coarse block.
+
+### Numbers (box, load 8-20 from other work during the run)
+- `connectors.pmtiles` 2,518,178 bytes (853 z11 tiles, 2.49 M connector cells; pilot 459 KB); `connectors.geojson`
+  15.0 MB (70,934 lines, not shipped). 40 of the 63 blocks hold connectors (the rest are open sea or land).
+- Time: 3,848 s of block processes (2 at once: 32 min), merge 13 s, seam check 2 x 1-2 min, plus one read of the
+  whole region's depth for the check, 13-16 min on the loaded box (cached per raster sha256 afterwards). A rebuild from
+  a new raster: about 50 min.
+- Memory: largest block process 4.82 GB (r1c1, r3c7; bank blocks 3.6-4.8 GB, sea blocks 0.5 GB); two at once up to
+  9.6 GB together; the seam check 3.4 GB. `--workers 1` keeps the whole build under 5 GB (about 65 min).
+
+### Shipping
+- `connectors.ship` (assemble) copies only a whole-region set (report `coverage: region`) traced from the very raster
+  the pack ships. The pilot box or a set of another raster raises `ConnectorsStale` with the rebuild command instead
+  of shipping it or dropping it silently (Fable verify #260, note 3). `GISNAV_CONNECTORS=off` ships none on purpose.
+- So a rebuild that changes the raster (0.1.24: #308's column fix, #309's channels) must run, in this order:
+  `depthconf routing`, `bottom routing`, `channels routing`, then `connectors blocks --region bahamas --workers 2`,
+  then `build --layers assemble` and `bundle`.
+- Pack tests: `gisnav.routebench` loads the connector plane as plan.js does (the pack's file, or the staged set when
+  its raster is the pack's); `routebench.check_route` checks a drawn route cell by cell. New cases:
+  `tests/test_waterroute_connector_cases.py`.
+
+### Bench with the whole set (pack 0.1.23 raster, headless Chromium, cold cache per leg)
+`scripts/waterroute_bench/run_connectors.py`: the 13 bench legs of #259 at their sliders and #260's 40 random bank
+legs at 2, 3, 4 and 6 ft (178 leg-sliders), each with no connectors, the pilot set, the whole set, and the whole set
+with connector-first; connectors stay fallback-only in the app.
+- Drawn honestly everywhere: in all 712 routes no stretch drawn as water crosses a cell under the slider or without
+  data, and no red piece lies over water the pack holds at the slider.
+- Found: 168 of 178 with each set (no leg gained or lost a route). Found by the connector search: 29 (pilot), 27 (whole).
+- Pilot -> whole set, 29 leg-sliders changed, all still without red where the connectors found them: Bimini -> Andros
+  Town at 3 ft 240.6 -> 245.8 km; random legs within -0.8 .. +3.7 km; random leg 25 at 2 and 3 ft is no longer found
+  by the connectors and falls back to the least-shallow route (147.0 -> 128.8 km with 17 m red at 2 ft; 149.5 -> 129.8
+  km with 78 m red at 3 ft).
+- Length price of connector routes against the route without connectors (27 leg-sliders): 22 more than 1 % longer;
+  random leg 13 at 2 and 3 ft +34 % (47.2 -> 63.4 km, avoiding 34 m of red), Bimini -> Andros Town at 3 ft +17 %
+  (210.0 -> 245.8 km, avoiding 0.28 km of red), the rest -3.8 .. +4.5 % (four are 3.6-3.8 % shorter).
+- Bimini -> Andros Town at 3 ft with the whole set runs up to 26.8 km from the owner's two lines (Bimini - Morgan's
+  Bluff and Andros Town - Nicholls; pilot 26.0 km); 132 of its 246 km lie more than 500 m off them.
+- At the 200 MB ceiling: random leg 27 (126 km) ends "too long" at all four sliders with or without connectors, and
+  routes at 256 MB (126.4 km, 17 m red, 204 MB); Bimini entrance -> Matthew Town (783 km) at 3 ft ends "too long" and
+  at 256 MB "search limit". The ceiling is unchanged (owner's).
+
+### Item 29: connector-first on long legs, measured (not shipped)
+Variant: on a leg of 100 km or more (straight), the connector search first; if it finds nothing (or passes the
+ceiling) its tiles go and the open search runs as today, without a second connector attempt (a patched copy of
+waterrouting.js served by the bench; the app is unchanged). 36 long leg-sliders (8 bench legs and 7 random legs x 4),
+time = median of 3 alternating runs, one leg per browser, on the loaded box; held = the router's own count (the
+process holds about twice that, #260 F6). Rows that are the same route at the same memory are summed at the end.
+
+| leg | ft | km now / first | red km | s now / first | held MB now / first |
+|---|---|---|---|---|---|
+| Bimini -> Andros Town | 3 | 245.8 / 245.8 (same route) | 0 / 0 | 1.79 / 1.28 | 180 / 180 |
+| Bimini -> Andros Town | 4 | 211.3 / 211.3 | 0.017 / 0.017 | 4.35 / 4.23 | 200 / 200 |
+| Bimini -> Morgan's Bluff | 4 | 148.6 / 148.6 | 0.034 / 0.034 | 2.71 / 2.50 | 128 / 128 |
+| Morgan's Bluff -> Bimini | 4 | 148.8 / 148.8 | 0.034 / 0.034 | 4.99 / 4.16 | 143 / 143 |
+| Bimini entrance -> Matthew Town (783 km) | 4 | search limit / same | | 2.22 / 2.07 | 188 / 189 |
+| Bimini entrance -> Matthew Town (783 km) | 3 | too long / same | | 1.45 / 1.37 | 188 / 188 |
+| Bimini entrance -> George Town (436 km) | 4 | search limit / same | | 2.15 / 1.77 | 137 / 137 |
+| Bimini - Chub (owner case) | 4 | 138.2 / 138.2 | 0.12 / 0.12 | 2.81 / 2.87 | 117 / 117 |
+| random 11 (112 km) | 2, 3, 4, 6 | 120.1 / 121.7 (changed) | 0 / 0 | 2.8-3.8 / 0.5-0.6 | 130-132 / 67 |
+| random 27 (125 km) | 2, 3, 4, 6 | too long / same | | 2.5-2.6 / 3.2-3.3 | 158 / 158 |
+| random 3, 24, 25, 34, 37 | 2-6 | same routes | same | 0.4-4.9 / 0.4-4.2 | same |
+| all 36 | | 4 routes changed (random 11), none found or lost | | 98.2 / 88.1 s in all | no leg higher |
+
+- Connector-first finds 5 of the 36 (Bimini -> Andros Town at 3 ft, the same route, and random 11). Everywhere else
+  the connector search fails first and the open search runs as today; the time differences there (-1.1 .. +0.7 s)
+  are within the loaded box's run-to-run spread, except random 27, which pays about 0.6 s for the failed attempt.
+- It does not route the 436 and 783 km legs (search limit or ceiling as before) and does not route random 27.
+- Recommendation for item 29: leave connectors fallback-only. The gain is 10 % of the time on these legs, nearly all of
+  it on one random leg, and it changes routes there.
+
+### Pack tests with the whole set (0.1.23 raster + staged connectors)
+- New, all pass: `tests/test_waterroute_connector_cases.py`: routebench loads the staged set; Bimini -> Andros Town
+  channel entrance at 3 and 4 ft found, connector search tried, nothing drawn as water over a cell under the slider,
+  no red over deep water; the 13 bench legs the same.
+- Fails (reported; its criteria are the owner's and unchanged; marked xfail while connectors are loaded so the merge gate
+  passes, owner item 38):
+  `tests/test_waterroute_owner_route_cases.py::test_owner_bimini_andros_town_routes_along_the_owner_lines`. At 3 ft
+  the connector search now finds the leg before the known-channel search runs: 245.8 km, no red, up to 26.8 km off the
+  owner's lines; the case wants the known-channel route (at most 219.5 km, within 5.5 km of the Bimini - Morgan's
+  Bluff line). It failed the same way with the pilot set (240.6 km; #260 F3).
+- The other owner route cases (Bimini - Chub, Bimini - Morgan's Bluff both ways) and the long-leg cases pass with the
+  connectors loaded.

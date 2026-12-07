@@ -561,13 +561,19 @@ items:
     shipped): (a) connectors first on legs over about 100 km in a pack with connectors: skip the open search that runs
     out (Bimini -> Andros Town at 3 ft: 0.5 of 1.8 s; on legs the open search finds, the route would come from the
     connector corridor instead); (b) the whole-Bahamas connectors (item 32) for the 436 and 783 km legs, which end
-    "search limit" today. Numbers for (a) on all bench legs need a run with it switched on: say if wanted.'
+    "search limit" today. Numbers for (a) on all bench legs need a run with it switched on: say if wanted.
+    Owner, 2026-12-06 (~20:55 ET): "After the whole-Bahamas build": decide connector-first on long legs with
+    before/after routes on the full connector set. pg-run #304 (decision 0054 amendment 1, table there): 36 long
+    leg-sliders (100 km or more) with the whole-Bahamas set, connector-first against today: 4 routes change (one random
+    leg, +1.6 km, 3 s -> 0.6 s, half the memory), Bimini -> Andros Town at 3 ft is the same route 0.5 s faster, none
+    found or lost, no leg holds more; 98.2 -> 88.1 s in all. The 436 and 783 km legs still end "search limit" or "too
+    long" either way. Recommendation: leave connectors fallback-only.'
   state: open
   blocks: []
   reversible: 'yes'
   options: [leave as is, connectors first on long legs (bench it then decide), allow route-changing speed-ups with a re-baseline]
-  latest_attempt: '2026-12-06 pg-run #259: profile, route-identical memory work, proposals'
-  recommendation: leave as is until the whole-Bahamas connectors (item 32) ship, then bench (a)
+  latest_attempt: '2026-12-06 pg-run #304: connector-first benched with the whole-Bahamas set'
+  recommendation: leave as is (connectors fallback-only); the measured gain is small and changes routes
   confidence: medium
   evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md]
   card: null
@@ -616,8 +622,10 @@ items:
     4 ft route crosses it and shows 17 m red there.'
   default: 'Default: leave it: the 4 ft route crosses the column with that one cell red; for the way round, tap a via
     point (e.g. Chub Cay) so each leg fits.'
-  status: null
-  state: open
+  status: 'Owner, 2026-12-06 (~20:55 ET, box chat): "Cross it, 17 m red" (for the way round, tap a via point such as
+    Chub Cay). Replaced the same evening (~21:20 ET): "Fix the 40m, there''s a way around": pg-run #308 fixes the
+    column in the build (or, if it is really charted, a narrow owner override). The current answer is #308''s.'
+  state: closed
   blocks: []
   reversible: 'yes'
   options: [leave it (17 m red shown), route the 357 km way round (via points or a ceiling change), 'treat the column
@@ -635,13 +643,43 @@ items:
     blocks. Shipping it is a pack rebuild and your release.'
   default: 'Default: a build task does the whole Bahamas in overlapping blocks (one level at a time, GPU distance
     transform), checks the joins, and stages routing/connectors.pmtiles for the next pack; nothing is published.'
+  status: 'Owner, 2026-12-06 (~20:55 ET): "Queue it after #260"; ~21:50 ET: "Both" (ships in the 0.1.24 rebuild,
+    pushed whatever happens); ~22:00 ET: "Test them too". pg-run #304 (decision 0054 amendment 1): built for the whole
+    region in 63 overlapping blocks, 2.52 MB, 32 min of blocks (two at once, 4.8 GB the largest) plus about 15 min of
+    checking; seams checked over the whole region (one network per body of water at every level, after joining two
+    pieces on the open sea that no block could join); staged in data/work/bahamas/connectors for the next assemble,
+    which ships it only with the raster it was traced from (else it stops and says to rebuild: about 50 min). Pack
+    tests load it; no route drawn as water over a cell under the slider in 712 bench routes. One owner case fails with
+    it: Bimini -> Andros Town at 3 ft (245.8 km by the connectors, up to 26.8 km off your lines; the case wants the
+    known-channel route within 219.5 km and 5.5 km).'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [queue the whole-Bahamas build, keep the pilot only, drop connectors]
+  latest_attempt: '2026-12-06 pg-run #304: whole Bahamas built in blocks, seams checked, staged, benched'
+  recommendation: queue the whole-Bahamas build
+  confidence: medium
+  evidence: [docs/decisions/0054-bank-connectors.md]
+  card: null
+- id: 38
+  date: '2026-12-06'
+  text: 'With the whole-Bahamas connectors loaded (as the app will in 0.1.24), the owner case Bimini -> Andros Town at
+    3 ft no longer meets its criteria: the connector search finds the leg before the known-channel search runs, 245.8 km,
+    no red, up to 26.8 km off your two lines (132 of its 246 km more than 500 m off them). The case was set on the
+    known-channel route: at most 219.5 km and within 5.5 km of the Bimini - Morgan''s Bluff line, which crosses 0.28 km
+    of water under 3 ft (red). The case is marked as a known failure (it still runs and is reported) so it does not
+    stop the merge; its criteria are unchanged.'
+  default: 'Default: keep it marked as known until the 0.1.24 rebuild (#308''s fix of the 1 dm column may change the
+    3 ft route), then re-measure and propose new criteria for the connector route (found, no red, length and offset
+    from the 0.1.24 run).'
   status: null
   state: open
   blocks: []
   reversible: 'yes'
-  options: [queue the whole-Bahamas build, keep the pilot only, drop connectors]
-  latest_attempt: '2026-12-06 pg-run #259: pilot built, measured, routed'
-  recommendation: queue the whole-Bahamas build
+  options: [re-baseline the case on the connector route (no red; longer and off your lines), 'make the router try your
+      lines (known-channel search) before the connectors, keeping 0.28 km of red', keep it marked as known]
+  latest_attempt: '2026-12-06 pg-run #304: case run with the whole-Bahamas set; xfail when connectors are loaded'
+  recommendation: re-baseline on the connector route after 0.1.24 (no red is what "Route around them" asked)
   confidence: medium
-  evidence: [docs/decisions/0054-bank-connectors.md]
+  evidence: [docs/decisions/0054-bank-connectors.md, tests/test_waterroute_owner_route_cases.py]
   card: null

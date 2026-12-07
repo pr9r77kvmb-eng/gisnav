@@ -768,10 +768,13 @@ def read_depth(raster: Path, bbox) -> tuple[np.ndarray, int, int]:
 
 
 def _join(depth: np.ndarray, L: int, src: np.ndarray, dst: np.ndarray, W: int, pad0: int = 300,
-          pad_max: int = 2400):
-    """The cheapest path (row, col cells of depth, 4-connected) from any cell of src to any of dst (flat keys of
-    depth), through cells >= L only, with the connectors' trough term (prefer depth over L); searched in a window
-    round src grown until it reaches dst (at most pad_max cells each way); None if not found there."""
+          max_cells: float = 16e6):
+    """The cheapest path (row, col cells of depth, 4-connected) from a cell of src to a cell of dst (flat keys of
+    depth) through cells >= L only, with the connectors' trough term; or None. Searched in a window round src grown
+    (x2) until it reaches dst, up to the whole grid. A window over max_cells is searched on a min-pooled grid (f x f
+    work cells a cell, f the least that fits): a pooled cell is open only when all its cells are >= L, so the path,
+    walked back cell by cell through open pooled cells, stays >= L (two pieces of one sea can lie 100-200 km apart
+    across deep water with no hub between, which a seamless build joins by one long tree path)."""
     from scipy.sparse.csgraph import dijkstra
     H = depth.shape[0]
     ys, xs = src // W, src % W
@@ -780,30 +783,57 @@ def _join(depth: np.ndarray, L: int, src: np.ndarray, dst: np.ndarray, W: int, p
     while True:
         y0, y1 = max(0, int(ys.min()) - pad), min(H, int(ys.max()) + pad + 1)
         x0, x1 = max(0, int(xs.min()) - pad), min(W, int(xs.max()) + pad + 1)
-        inw = (dy >= y0) & (dy < y1) & (dx >= x0) & (dx < x1)
-        if inw.any():
-            sub = depth[y0:y1, x0:x1]
-            cost = (1 + COST["a"] * np.clip((L + COST["band"] - sub.astype(np.float32)) / COST["band"], 0, 1))
+        whole = y0 == 0 and x0 == 0 and y1 == H and x1 == W
+        if ((dy >= y0) & (dy < y1) & (dx >= x0) & (dx < x1)).any():
+            f = max(1, math.ceil(math.sqrt((y1 - y0) * (x1 - x0) / max_cells)))
+            h, w = (y1 - y0) // f, (x1 - x0) // f
+            sub = depth[y0:y0 + h * f, x0:x0 + w * f]
+            if f > 1:
+                sub = sub.reshape(h, f, w, f).min(axis=(1, 3))
+            cost = 1 + COST["a"] * np.clip((L + COST["band"] - sub.astype(np.float32)) / COST["band"], 0, 1)
             cost = np.where(sub >= L, cost, np.inf).astype(np.float32)
             G, flat, _ = grid_graph(cost)
-            w = x1 - x0
             node = np.full(cost.size, -1, np.int64)
             node[flat] = np.arange(len(flat))
-            sn = node[(ys - y0) * w + (xs - x0)]
-            tn = node[(dy[inw] - y0) * w + (dx[inw] - x0)]
-            sn, tn = sn[sn >= 0], tn[tn >= 0]
-            dist, pred, _ = dijkstra(G, directed=True, indices=sn, min_only=True, return_predecessors=True)
-            if len(tn) and np.isfinite(dist[tn]).any():
-                u = int(tn[np.argmin(dist[tn])])
-                p = [u]
-                while pred[p[-1]] >= 0:
-                    p.append(int(pred[p[-1]]))
-                f = flat[np.array(p[::-1])]
-                path = np.stack([f // w + y0, f % w + x0], axis=1)
-                return four_connected(path, depth)
-        if pad >= pad_max or (y0 == 0 and x0 == 0 and y1 == H and x1 == W):
+
+            def nodes(r, c):
+                r, c = (r - y0) // f, (c - x0) // f
+                ok = (r >= 0) & (c >= 0) & (r < h) & (c < w)
+                n = node[r[ok] * w + c[ok]]
+                return n, np.flatnonzero(ok)[n >= 0], n[n >= 0]
+            _, si, sn = nodes(ys, xs)
+            _, ti, tn = nodes(dy, dx)
+            if len(sn) and len(tn):
+                dist, pred, srcs = dijkstra(G, directed=True, indices=np.unique(sn), min_only=True,
+                                            return_predecessors=True)
+                if np.isfinite(dist[tn]).any():
+                    k = int(np.argmin(dist[tn]))
+                    u = int(tn[k])
+                    p = [u]
+                    while pred[p[-1]] >= 0:
+                        p.append(int(pred[p[-1]]))
+                    p = p[::-1]
+                    a = int(si[np.flatnonzero(sn == p[0])[0]])          # a src cell inside the first pooled cell
+                    q = four_connected(np.stack([flat[np.array(p)] // w, flat[np.array(p)] % w], axis=1), sub)
+                    out = [(int(ys[a]), int(xs[a]))]
+                    for r, c in q.tolist():                              # centres of the pooled cells, in work cells
+                        cy, cx = y0 + r * f + f // 2, x0 + c * f + f // 2
+                        while out[-1][0] != cy:
+                            out.append((out[-1][0] + (1 if cy > out[-1][0] else -1), out[-1][1]))
+                        while out[-1][1] != cx:
+                            out.append((out[-1][0], out[-1][1] + (1 if cx > out[-1][1] else -1)))
+                    e = int(ti[k])
+                    ty, tx = int(dy[e]), int(dx[e])
+                    while out[-1][0] != ty:
+                        out.append((out[-1][0] + (1 if ty > out[-1][0] else -1), out[-1][1]))
+                    while out[-1][1] != tx:
+                        out.append((out[-1][0], out[-1][1] + (1 if tx > out[-1][1] else -1)))
+                    path = np.array(out)
+                    if (depth[path[:, 0], path[:, 1]] >= L).all():
+                        return path
+        if whole:
             return None
-        pad = min(pad * 2, pad_max)
+        pad *= 2
 
 
 def seam_check(raster: Path, bbox, bd: Path, plan: list[dict], levels=LEVELS, stitch: bool = False,

@@ -297,3 +297,23 @@ def test_ship_off_on_purpose(tmp_path, monkeypatch):
     monkeypatch.setenv("GISNAV_CONNECTORS", "off")
     with pytest.warns(UserWarning, match="without bank connectors"):
         assert C.ship("bahamas", pack) is None
+
+
+@pytest.mark.parametrize("max_cells", [1e9, 2000])
+def test_join_keeps_to_water_at_the_level_also_on_a_pooled_grid(max_cells):
+    """_join (the seam stitch): a path from one piece to another through cells >= L only, also when the window is
+    searched on a min-pooled grid (max_cells small forces f > 1); None where the water does not join."""
+    d = np.full((200, 300), 5, np.uint8)
+    d[20:60, :] = 40                                       # a deep strip along the top
+    d[20:180, 250:290] = 40                                # down the east side
+    d[140:180, :] = 40                                     # back along the bottom
+    W = 300
+    src = np.array([150 * W + 10, 151 * W + 10])
+    dst = np.array([30 * W + 10, 199 * W + 299])          # the second one is closed (and outside early windows)
+    p = C._join(d, 25, src, dst, W, pad0=20, max_cells=max_cells)
+    assert p is not None
+    assert (d[p[:, 0], p[:, 1]] >= 25).all()
+    assert all(abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1 for a, b in zip(p[:-1], p[1:]))
+    assert p[0][0] * W + p[0][1] in src.tolist() and p[-1][0] * W + p[-1][1] in dst.tolist()
+    d[100:120, 250:290] = 5                                # cut the east side: no way
+    assert C._join(d, 25, src, dst, W, pad0=20, max_cells=max_cells) is None
