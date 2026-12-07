@@ -124,3 +124,14 @@ def test_explicit_list_must_respect_step_needs():
 def test_unknown_or_wrong_pipeline_step_is_an_error():
     with pytest.raises(ValueError, match="not a land step"):
         pipelines.plan(_r("bad", pipes={"land": ["chart"]}))
+
+
+def test_config_agrees_with_what_is_still_code():
+    """Where a setting still lives outside pipelines (rules.sdb, bottom.REGION, nwi_states, rules.mask), the config
+    turns the step on for exactly those regions (decision 0056, "Still region code")."""
+    from gisnav import bottom, sdb
+    from gisnav.mask import coast_regions
+    assert pipelines.regions_with("satellite_depths") == set(sdb.REGIONS)
+    assert pipelines.regions_with("hard_bottom") == {bottom.REGION}
+    assert pipelines.regions_with("vegetation") == set(pipelines._nwi_states())
+    assert pipelines.regions_with("coast") == coast_regions()
