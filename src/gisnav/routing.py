@@ -8,7 +8,13 @@ Noding, in a metric CRS (UTM zone of the region centre):
 2. a line from a source other than OSM (USFS, NPS) is cut where it crosses any other line: agency lines do not share
    vertices with OSM;
 3. a dangling end (touched by no other line) within SNAP_M of another line is joined to the nearest point on it by a
-   short connector edge (measured for O5: 90 % of GY and 95 % of SF trail ends meet another line within 20 m).
+   short connector edge (measured for O5: 90 % of GY and 95 % of SF trail ends meet another line within 20 m);
+4. (regions with rules.routing.far_snap_m, F1) a dangling end still loose after step 3 is joined to the nearest line
+   of a *different* piece of the network within far_snap_m, unless the connector crosses water (more than WATER_VETO_M
+   on the mask's marine, nochart or inland water) or steep ground (slope at or above STEEP_VETO_DEG on the slope
+   layer's own grid and formula). One connector per pair of pieces, nearest first.
+Minor and service roads further than NEAR_TRAIL_M from an anchor trail are left out, except (regions with
+rules.routing.bridge_roads, F1) those on the shortest chain of such roads joining two pieces of the kept network.
 Edges are then simplified (SIMPLIFY_M) and carry length, class, name, difficulty and elevation at each vertex
 (3DEP zoom-grid DEM), from which ascent and descent follow.
 """
@@ -31,6 +37,10 @@ KEY_CM = 100                     # vertex identity: coordinates rounded to 1 cm
 MINOR_SUBCLASSES = {"residential", "unclassified", "service", "living_street", "nfs_road", "road"}
 MAJOR_CLASSES = {"tertiary", "secondary", "primary", "trunk"}
 NEAR_TRAIL_M = 500.0             # minor and service roads are kept only this close to an anchor trail (trailheads)
+JOIN_M = 1.0                     # F1 bridging: lines this close count as touching when picking bridge roads
+WATER_VETO_M = 5.0               # F1 far snap: refused if more than this much of the connector lies on water
+STEEP_VETO_DEG = 30.0            # F1 far snap: refused where the slope layer reads this or more (its 30-34 deg band)
+SLOPE_ZOOM = 14                  # the slope layer's grid (config/terrain.yaml slope.maxzoom): dem_z14.tif, Horn
 SIDEWALK = {"footway", "steps"}  # unnamed ones outside protected areas are town sidewalks: left out
 # index used in the file; road = minor or service road, major = tertiary to trunk (a walk along it is a last resort)
 CLASSES = ["trail", "track", "road", "connector", "major"]
@@ -43,8 +53,9 @@ def _utm(bbox) -> int:
     return 32600 + int((lon + 180) // 6) + 1
 
 
-def read_lines(region_id: str, bbox=None):
-    """Walkable lines -> GeoDataFrame (LineStrings, metric CRS) with cls, name, difficulty, src."""
+def read_lines(region_id: str, bbox=None, bridge: bool = False, log=print):
+    """Walkable lines -> GeoDataFrame (LineStrings, metric CRS) with cls, name, difficulty, src.
+    bridge (F1): keep the far minor roads that join two pieces of the network (bridge_roads)."""
     import geopandas as gpd
     import pandas as pd
     import pyogrio
@@ -98,11 +109,83 @@ def read_lines(region_id: str, bbox=None):
     if len(road) and len(trails):
         near = np.unique(STRtree(trails).query(g.geometry.values[road], predicate="dwithin", distance=NEAR_TRAIL_M)[0])
         drop = np.setdiff1d(np.arange(len(road)), near)
+        if bridge and len(drop):
+            far = road[drop]
+            kept = np.setdiff1d(np.arange(len(g)), far)
+            back = bridge_roads(g.geometry.values[kept], g.geometry.values[far])
+            log(f"  routing: {len(far)} far minor roads, {len(back)} kept as bridges "
+                f"({g.geometry.values[far[back]].length.sum() / 1000:.0f} km)" if len(back) else
+                f"  routing: {len(far)} far minor roads, none kept as bridges")
+            drop = np.setdiff1d(drop, drop[back])
         g = g.drop(index=road[drop]).reset_index(drop=True)
     elif len(road):
         g = g.drop(index=road).reset_index(drop=True)
     g.attrs["epsg"] = epsg
     return g
+
+
+def _union(n: int, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Component label per item 0..n-1 from undirected pairs (a, b)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    m = coo_matrix((np.ones(len(a), np.int8), (np.asarray(a, int), np.asarray(b, int))), shape=(n, n))
+    return connected_components(m, directed=False)[1]
+
+
+def bridge_roads(kept, cand, join_m: float = JOIN_M) -> np.ndarray:
+    """F1 bridging rule: indices into `cand` (dropped public minor roads) to keep because they join two pieces of the
+    network formed by `kept`. Lines within join_m touch. Candidate roads that touch each other form clusters; in a
+    cluster touching two or more pieces, the piece with the most km is the root, and for every other piece the
+    shortest chain of cluster roads (by length) from a road touching the root to a road touching that piece is kept.
+    Roads that touch no piece, or one piece only, stay out."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    nk, nc = len(kept), len(cand)
+    if not nk or not nc:
+        return np.array([], int)
+    tk = STRtree(kept)
+    a, b = tk.query(kept, predicate="dwithin", distance=join_m)
+    comp = _union(nk, a, b)
+    ckm = np.bincount(comp, weights=shapely.length(kept))
+    ci, kj = tk.query(cand, predicate="dwithin", distance=join_m)          # cand ci touches kept kj
+    tc = STRtree(cand)
+    a, b = tc.query(cand, predicate="dwithin", distance=join_m)
+    clus = _union(nc, a, b)
+    # pieces touched per cluster
+    touch = np.unique(np.c_[ci, comp[kj]], axis=0)                         # (cand, piece)
+    cp = np.unique(np.c_[clus[touch[:, 0]], touch[:, 1]], axis=0)          # (cluster, piece)
+    if not len(cp):
+        return np.array([], int)
+    nper = np.bincount(cp[:, 0], minlength=clus.max() + 1)
+    cp = cp[nper[cp[:, 0]] >= 2]
+    if not len(cp):
+        return np.array([], int)
+    # root piece per cluster: most km
+    order = np.lexsort((-ckm[cp[:, 1]], cp[:, 0]))
+    cp = cp[order]
+    first = np.r_[True, cp[1:, 0] != cp[:-1, 0]]
+    root = dict(zip(cp[first, 0].tolist(), cp[first, 1].tolist()))
+    live = np.isin(clus, list(root))
+    src = np.unique([c for c, p in touch.tolist() if live[c] and root[clus[c]] == p])
+    L = shapely.length(cand)
+    sel = live[a] & (a != b)
+    # node nc is a virtual source joined to every road touching its root piece: path cost = sum of road lengths
+    m = coo_matrix((np.r_[L[b[sel]], L[src]] + 1e-3, (np.r_[a[sel], np.full(len(src), nc)], np.r_[b[sel], src])),
+                   shape=(nc + 1, nc + 1)).tocsr()
+    dist, pred = dijkstra(m, indices=nc, return_predecessors=True)
+    keep = set()
+    best: dict[tuple[int, int], int] = {}                                  # (cluster, piece) -> cand end of chain
+    for c, p in touch.tolist():
+        k = clus[c]
+        if not live[c] or root[k] == p or not np.isfinite(dist[c]):
+            continue
+        if (k, p) not in best or dist[c] < dist[best[(k, p)]]:
+            best[(k, p)] = c
+    for c in best.values():
+        while 0 <= c < nc and c not in keep:
+            keep.add(c)
+            c = pred[c]
+    return np.array(sorted(keep), int)
 
 
 def _keys(xy: np.ndarray) -> np.ndarray:
@@ -135,8 +218,10 @@ def _insert(coords: np.ndarray, dists: list[float]) -> tuple[np.ndarray, np.ndar
     return np.array(out), np.array(sorted(set(marks)), dtype=int)
 
 
-def node(g, log=print) -> dict:
-    """Noded network -> {"edges": [(coords, cls, name, difficulty)], "connectors": n, "stats": {...}}."""
+def node(g, log=print, far_snap_m: float | None = None, veto=None) -> dict:
+    """Noded network -> {"edges": [(coords, cls, name, difficulty)], "connectors": n, "stats": {...}}.
+    far_snap_m (F1): step 4, component-aware snap of the ends still loose after step 3. veto(list of (2, 2) metric
+    connectors) -> (water, steep) boolean arrays: connectors refused (None: none refused)."""
     geoms = g.geometry.values
     coords = [np.asarray(shapely.get_coordinates(x)) for x in geoms]
     n = len(coords)
@@ -166,10 +251,13 @@ def node(g, log=print) -> dict:
             if k[pos] not in shared and not (pos == -1 and k[0] == k[-1]):
                 ends.append((i, pos))
     connectors = []
+    best: dict[int, tuple[float, int]] = {}
+    pairs: list[tuple[int, int]] = []
+    if len(agency):
+        pairs += list(zip(a_idx[keep].tolist(), b_idx[keep].tolist()))
     if ends:
         pts = shapely.points(np.array([coords[i][pos] for i, pos in ends]))
         src_i, dst_i = tree.query(pts, predicate="dwithin", distance=SNAP_M)
-        best: dict[int, tuple[float, int]] = {}
         for e, j in zip(src_i, dst_i):
             i = ends[e][0]
             if j == i:
@@ -181,9 +269,15 @@ def node(g, log=print) -> dict:
             i, pos = ends[e]
             at = shapely.line_locate_point(geoms[j], pts[e])
             extra.setdefault(j, []).append(at)
+            pairs.append((i, j))
             if d > 0.01:
                 q = np.asarray(shapely.get_coordinates(shapely.line_interpolate_point(geoms[j], at)))[0]
                 connectors.append(np.array([coords[i][pos], q]))
+    n20 = len(connectors)                      # step-3 connectors (step 4 appends its own after these)
+    far = {"far_connectors": 0, "far_vetoed_water": 0, "far_vetoed_steep": 0}
+    if far_snap_m and ends:
+        loose = [e for e in range(len(ends)) if e not in best]
+        far = _far_snap(geoms, coords, keys, ends, loose, pts, tree, pairs, extra, connectors, far_snap_m, veto, log)
     # insert split points, collect node keys
     nodes = set(shared)
     for i in range(n):
@@ -212,11 +306,87 @@ def node(g, log=print) -> dict:
                 edges.append((coords[i][a:b + 1], int(cls[i]), names[i], diff[i]))
     for c in connectors:
         edges.append((c, 3, None, np.nan))
-    log(f"  routing: {n} lines, {len(agency)} agency lines, {len(ends)} dangling ends, {len(connectors)} connectors, "
+    log(f"  routing: {n} lines, {len(agency)} agency lines, {len(ends)} dangling ends, {n20} connectors, "
         f"{len(edges)} edges")
-    return {"edges": edges, "stats": {"lines": n, "agency_lines": int(len(agency)), "dangling_ends": len(ends),
-                                      "snapped_ends": len(connectors) + sum(1 for e, (d, _) in best.items() if d <= 0.01)
-                                      if ends else 0, "connectors": len(connectors)}}
+    stats = {"lines": n, "agency_lines": int(len(agency)), "dangling_ends": len(ends),
+             "snapped_ends": n20 + sum(1 for e, (d, _) in best.items() if d <= 0.01) if ends else 0,
+             "connectors": n20}
+    if far_snap_m:
+        stats.update(far, far_snap_m=far_snap_m)
+    return {"edges": edges, "stats": stats}
+
+
+def _far_snap(geoms, coords, keys, ends, loose, pts, tree, pairs, extra, connectors, dmax, veto, log) -> dict:
+    """Step 4 (F1): join loose ends to the nearest line of another piece within dmax; appends to extra/connectors."""
+    n = len(geoms)
+    # pieces before step 4: lines sharing a vertex key, agency crossings and step-3 snaps
+    li = np.concatenate([np.full(len(np.unique(k)), i) for i, k in enumerate(keys)])
+    lk = np.concatenate([np.unique(k) for k in keys])
+    o = np.argsort(lk, kind="stable")
+    li, lk = li[o], lk[o]
+    same = lk[1:] == lk[:-1]
+    a = np.r_[li[:-1][same], [p[0] for p in pairs]].astype(int)
+    b = np.r_[li[1:][same], [p[1] for p in pairs]].astype(int)
+    comp = _union(n, a, b)
+    out = {"far_connectors": 0, "far_vetoed_water": 0, "far_vetoed_steep": 0}
+    if not loose:
+        return out
+    lp = pts[loose]
+    s_i, d_j = tree.query(lp, predicate="dwithin", distance=dmax)
+    line_of = np.array([ends[e][0] for e in loose])
+    ok = comp[d_j] != comp[line_of[s_i]]
+    s_i, d_j = s_i[ok], d_j[ok]
+    if not len(s_i):
+        return out
+    d = shapely.distance(lp[s_i], geoms[d_j])
+    # up to 3 nearest candidate lines per end
+    o = np.lexsort((d, s_i))
+    s_i, d_j, d = s_i[o], d_j[o], d[o]
+    rank = np.arange(len(s_i)) - np.searchsorted(s_i, s_i)
+    sel = rank < 3
+    s_i, d_j, d = s_i[sel], d_j[sel], d[sel]
+    at = shapely.line_locate_point(geoms[d_j], lp[s_i])
+    q = shapely.get_coordinates(shapely.line_interpolate_point(geoms[d_j], at))
+    p0 = shapely.get_coordinates(lp[s_i])
+    segs = [np.array([p0[k], q[k]]) for k in range(len(s_i))]
+    water = steep = np.zeros(len(segs), bool)
+    if veto is not None:
+        water, steep = veto(segs)
+    good = ~water & ~steep
+    # nearest first; one connector per pair of pieces (union-find over pieces)
+    parent = np.arange(comp.max() + 1)
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    done = set()
+    tried_bad: dict[int, int] = {}
+    for k in np.argsort(d, kind="stable"):
+        e = int(s_i[k])
+        if e in done:
+            continue
+        ra, rb = find(comp[line_of[e]]), find(comp[d_j[k]])
+        if ra == rb:
+            continue
+        if not good[k]:
+            tried_bad.setdefault(e, k)
+            continue
+        parent[ra] = rb
+        done.add(e)
+        j = int(d_j[k])
+        extra.setdefault(j, []).append(float(at[k]))
+        if d[k] > 0.01:
+            connectors.append(segs[k])
+        out["far_connectors"] += 1
+    for e, k in tried_bad.items():
+        if e not in done:
+            out["far_vetoed_water"] += int(water[k])
+            out["far_vetoed_steep"] += int(steep[k] and not water[k])
+    log(f"  routing: far snap {dmax:.0f} m: {len(loose)} loose ends, {out['far_connectors']} joined, "
+        f"{out['far_vetoed_water']} refused (water), {out['far_vetoed_steep']} refused (steep)")
+    return out
 
 
 def _dem_sampler(region_id: str, epsg: int):
@@ -262,20 +432,132 @@ def _updown(e: np.ndarray, hyst: float = 2.0) -> tuple[float, float]:
     return up, down
 
 
+def _water_veto(region_id: str, epsg: int, log=print):
+    """water(segs) -> bool array: more than WATER_VETO_M of the connector on the mask's marine, nochart or inland
+    water (mask.gpkg, the pack's own water mask). None if the region has no mask."""
+    import pyogrio
+    f = paths.mask_gpkg(region_id)
+    if not f.exists():
+        log("  routing: no mask.gpkg: far snap has no water veto")
+        return None
+    layers = {n for n, _ in pyogrio.list_layers(f)}
+    parts = []
+    for lyr in ("marine", "nochart", "inland_water"):
+        if lyr in layers:
+            w = pyogrio.read_dataframe(f, layer=lyr, columns=[])
+            parts.append(shapely.get_parts(w.to_crs(epsg).geometry.values))
+    if not parts:
+        return None
+    polys = np.concatenate(parts)
+    polys = polys[~shapely.is_empty(polys)]
+    shapely.prepare(polys)
+    tree = STRtree(polys)
+    step = 1.0
+
+    def water(segs):
+        segs = list(segs)
+        if not segs:
+            return np.zeros(0, bool)
+        dense = [shapely.get_coordinates(shapely.segmentize(shapely.linestrings(s), step)) for s in segs]
+        who = np.repeat(np.arange(len(segs)), [len(c) for c in dense])
+        pts = shapely.points(np.concatenate(dense))
+        pi, ti = tree.query(pts)                       # bbox hits; then prepared point-in-polygon
+        wet = np.zeros(len(pts), bool)
+        wet[pi[shapely.intersects(polys[ti], pts[pi])]] = True
+        # metres on water: wet sample points x spacing (the ends count half)
+        on = np.bincount(who, weights=wet.astype(float), minlength=len(segs))
+        L = np.array([float(np.hypot(*(s[1] - s[0]))) for s in segs])
+        n = np.bincount(who, minlength=len(segs))
+        return on * L / np.maximum(n - 1, 1) > WATER_VETO_M
+    return water
+
+
+def _steep_veto(region_id: str, epsg: int, log=print):
+    """steep(segs) -> bool array: the connector passes a cell where the slope layer's slope (Horn, dem_z14.tif) is
+    STEEP_VETO_DEG or more. None if the region has no DEM at that zoom."""
+    import rasterio
+    from pyproj import Transformer
+    from rasterio.windows import Window
+    f = paths.DATA / "work" / region_id / "terrain" / f"dem_z{SLOPE_ZOOM}.tif"
+    if not f.exists():
+        log(f"  routing: no dem_z{SLOPE_ZOOM}.tif: far snap has no steep veto")
+        return None
+    to_m = Transformer.from_crs(epsg, 3857, always_xy=True)
+    to_ll = Transformer.from_crs(epsg, 4326, always_xy=True)
+
+    def steep(segs):
+        segs = list(segs)
+        if not segs:
+            return np.zeros(0, bool)
+        with rasterio.open(f) as ds:
+            cell = abs(ds.transform.a)
+            dense = [shapely.get_coordinates(shapely.segmentize(shapely.linestrings(s), 2.0)) for s in segs]
+            who = np.repeat(np.arange(len(segs)), [len(c) for c in dense])
+            xy = np.concatenate(dense)
+            mx, my = to_m.transform(xy[:, 0], xy[:, 1])
+            _, lat = to_ll.transform(xy[:, 0], xy[:, 1])
+            r, c = rasterio.transform.rowcol(ds.transform, mx, my)
+            r, c = np.asarray(r), np.asarray(c)
+            inside = (r >= 1) & (r < ds.height - 1) & (c >= 1) & (c < ds.width - 1)
+            slope = np.zeros(len(xy))
+            blk = r // 256
+            for bv in np.unique(blk[inside]):
+                k = np.flatnonzero(inside & (blk == bv))
+                r0, r1 = r[k].min() - 1, r[k].max() + 2
+                c0, c1 = c[k].min() - 1, c[k].max() + 2
+                a = ds.read(1, window=Window(c0, r0, c1 - c0, r1 - r0)).astype(np.float64)
+                if ds.nodata is not None:
+                    a[a == ds.nodata] = np.nan
+                rr, cc = r[k] - r0, c[k] - c0
+                z = {(dr, dc): a[rr + dr, cc + dc] for dr in (-1, 0, 1) for dc in (-1, 0, 1)}
+                sp = cell * np.cos(np.radians(lat[k]))
+                dzdx = ((z[-1, 1] + 2 * z[0, 1] + z[1, 1]) - (z[-1, -1] + 2 * z[0, -1] + z[1, -1])) / (8 * sp)
+                dzdy = ((z[1, -1] + 2 * z[1, 0] + z[1, 1]) - (z[-1, -1] + 2 * z[-1, 0] + z[-1, 1])) / (8 * sp)
+                s = np.degrees(np.arctan(np.hypot(dzdx, dzdy)))
+                slope[k] = np.nan_to_num(s, nan=0.0)
+        return np.bincount(who, weights=(slope >= STEEP_VETO_DEG).astype(float), minlength=len(segs)) > 0
+    return steep
+
+
+def _veto(region_id: str, epsg: int, log=print):
+    water, steep = _water_veto(region_id, epsg, log), _steep_veto(region_id, epsg, log)
+    if water is None and steep is None:
+        return None
+
+    def veto(segs):
+        segs = list(segs)
+        z = np.zeros(len(segs), bool)
+        return (water(segs) if water else z), (steep(segs) if steep else z)
+    return veto
+
+
+def options(region_id: str) -> dict:
+    """rules.routing of the region (F1): {"bridge_roads": bool, "far_snap_m": metres or None}."""
+    from . import regions
+    r = regions.load().get(region_id)
+    o = (r.rules.get("routing") if r else None) or {}
+    return {"bridge_roads": bool(o.get("bridge_roads", False)), "far_snap_m": o.get("far_snap_m")}
+
+
 def build(region_id: str, bbox=None, log=print) -> dict | None:
-    g = read_lines(region_id, bbox)
+    opt = options(region_id)
+    g = read_lines(region_id, bbox, bridge=opt["bridge_roads"], log=log)
     if g is None or g.empty:
         return None
-    return from_lines(g, _dem_sampler(region_id, g.attrs["epsg"]), log)
+    veto = _veto(region_id, g.attrs["epsg"], log) if opt["far_snap_m"] else None
+    out = from_lines(g, _dem_sampler(region_id, g.attrs["epsg"]), log, far_snap_m=opt["far_snap_m"], veto=veto)
+    if opt["bridge_roads"]:
+        out["stats"]["bridge_roads"] = True
+    return out
 
 
-def from_lines(g, dem=None, log=print) -> dict:
+def from_lines(g, dem=None, log=print, far_snap_m: float | None = None, veto=None) -> dict:
     """The routing file from walkable lines (metric CRS in g.attrs["epsg"]; columns src, cls, name, difficulty).
-    `dem(xy) -> elevations` samples metres at metric coordinates, or None."""
+    `dem(xy) -> elevations` samples metres at metric coordinates, or None. far_snap_m, veto: node() step 4 (F1)."""
     from pyproj import Transformer
 
     epsg = g.attrs["epsg"]
-    net = node(g, log)
+    net = node(g, log, far_snap_m=far_snap_m, veto=veto)
     to_ll = Transformer.from_crs(epsg, 4326, always_xy=True)
     node_ix: dict[int, int] = {}
     node_xy: list[np.ndarray] = []

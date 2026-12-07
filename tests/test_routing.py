@@ -178,3 +178,174 @@ def test_viewer_fixture_is_current():
     got = json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert got["graph"]["edges"] == want["graph"]["edges"] and got["graph"]["nodes"] == want["graph"]["nodes"]
     assert abs(got["scipy_length_m"] - want["scipy_length_m"]) < 1e-6
+
+
+# ---------------------------------------------------------------- F1 (Salish trail connectivity, pg-run #313)
+# Bridging roads: a dropped public minor road stays only on the shortest chain that joins two pieces of the network.
+# Far snap: a loose end joins the nearest line of a *different* piece within far_snap_m, never across water or steep
+# ground.
+
+def _gdf(rows, cls=0):
+    g = gpd.GeoDataFrame({"src": ["geofabrik-osm"] * len(rows), "cls": [cls] * len(rows),
+                          "name": [None] * len(rows), "difficulty": [np.nan] * len(rows)},
+                         geometry=[_line(*r) for r in rows], crs=EPSG)
+    g.attrs["epsg"] = EPSG
+    return g
+
+
+def test_bridge_roads_keeps_only_the_shortest_chain_between_two_pieces():
+    A = _line((-80.30, 25.54), (-80.28, 25.54))                 # big piece
+    B = _line((-80.24, 25.54), (-80.235, 25.54))                # small piece about 4 km east
+    C = _line((-80.30, 25.60), (-80.29, 25.60))                 # a third piece no road reaches
+    cand = [
+        _line((-80.28, 25.54), (-80.26, 25.54)),                # 0: chain A -> B, first leg
+        _line((-80.26, 25.54), (-80.24, 25.54)),                # 1: chain A -> B, second leg
+        _line((-80.26, 25.54), (-80.26, 25.56)),                # 2: spur off the chain, dead end
+        _line((-80.28, 25.54), (-80.28, 25.52), (-80.24, 25.52), (-80.24, 25.54)),   # 3: longer chain A -> B
+        _line((-80.29, 25.58), (-80.28, 25.58)),                # 4: touches nothing
+        _line((-80.30, 25.54), (-80.30, 25.53)),                # 5: touches A only
+    ]
+    keep = routing.bridge_roads(np.array([A, B, C]), np.array(cand))
+    assert keep.tolist() == [0, 1], keep
+
+
+def test_bridge_roads_needs_two_pieces():
+    A = _line((-80.30, 25.54), (-80.28, 25.54))
+    cand = [_line((-80.28, 25.54), (-80.26, 25.54))]
+    assert routing.bridge_roads(np.array([A]), np.array(cand)).tolist() == []
+
+
+def _land_gpkg(tmp_path, monkeypatch, region="f1test"):
+    """A land-full.gpkg: two track networks 4 km apart, far (> NEAR_TRAIL_M) from the only trail; a public service
+    road joins them, a shorter private one too, and a public road elsewhere touches nothing."""
+    monkeypatch.setattr(paths, "DATA", tmp_path)
+    f = tmp_path / "work" / region / "land" / "land-full.gpkg"
+    f.parent.mkdir(parents=True)
+    from shapely.geometry import LineString as LS
+    t = gpd.GeoDataFrame({"src": ["geofabrik-osm"], "name": ["Far Trail"], "subclass": ["path"],
+                          "difficulty": [np.nan], "access": [None], "foot": [None]},
+                         geometry=[LS([(-80.30, 25.70), (-80.29, 25.70)])], crs=4326)
+    r = gpd.GeoDataFrame({"src": ["geofabrik-osm"] * 5, "name": [None] * 5,
+                          "class": ["track", "track", "service", "service", "minor"],
+                          "subclass": ["track", "track", "service", "service", "unclassified"],
+                          "access": [None, None, None, "private", None]},
+                         geometry=[LS([(-80.30, 25.54), (-80.29, 25.54)]),                    # track network W
+                                   LS([(-80.25, 25.54), (-80.24, 25.54)]),                    # track network E
+                                   LS([(-80.29, 25.54), (-80.27, 25.545), (-80.25, 25.54)]),  # public, joins
+                                   LS([(-80.29, 25.54), (-80.25, 25.54)]),                    # private, shorter
+                                   LS([(-80.26, 25.60), (-80.25, 25.60)])],                   # public, alone
+                         crs=4326)
+    t.to_file(f, layer="trails", driver="GPKG")
+    r.to_file(f, layer="transportation", driver="GPKG")
+    return region
+
+
+def test_read_lines_bridge_keeps_the_public_joining_road_only(tmp_path, monkeypatch):
+    region = _land_gpkg(tmp_path, monkeypatch)
+    off = routing.read_lines(region, bridge=False, log=lambda m: None)
+    on = routing.read_lines(region, bridge=True, log=lambda m: None)
+    assert (off["cls"] == 2).sum() == 0                         # all three roads are > 500 m from a trail
+    assert (on["cls"] == 2).sum() == 1                          # the public joining road; never the private one
+    assert ~on["access"].isin(["private", "no"]).any()
+    net = routing.from_lines(on, None, log=lambda m: None)
+    assert net["stats"]["components"] == 2                     # tracks W + road + tracks E; the far trail
+
+
+def _far_case():
+    """P: a trail W-E. Q ends 35 m south of P (another piece). R ends 35 m north of P (veto target). S: 70 m away.
+    T: an L whose end is 35 m from its own other leg (same piece)."""
+    dlat = 35 / 111_000
+    rows = [
+        ((-80.30, 25.54), (-80.28, 25.54)),                                     # 0 P
+        ((-80.295, 25.54 - dlat), (-80.295, 25.53)),                            # 1 Q
+        ((-80.285, 25.54 + dlat), (-80.285, 25.55)),                            # 2 R
+        ((-80.29, 25.54 - 2 * dlat), (-80.29, 25.535)),                         # 3 S (70 m)
+        ((-80.25, 25.56), (-80.25, 25.57), (-80.2504, 25.57), (-80.2504, 25.56 + dlat / 3)),  # 4 T
+    ]
+    return _gdf(rows)
+
+
+def test_far_snap_joins_only_other_pieces_within_the_limit():
+    g = _far_case()
+    base = routing.from_lines(g, None, log=lambda m: None)
+    far = routing.from_lines(g, None, log=lambda m: None, far_snap_m=50.0)
+    assert base["stats"]["components"] == 5
+    st = far["stats"]
+    assert st["far_connectors"] == 2, st                        # Q and R to P; S too far; T is its own piece
+    assert st["components"] == 3, st                            # {P, Q, R}, S, T
+    conn = [L for L, c in zip(far["edges"]["len"], far["edges"]["cls"]) if c == 3]
+    assert sorted(round(x) for x in conn) == [35, 35], conn
+
+
+def test_far_snap_veto_water_and_steep():
+    g = _far_case()
+    north = TO_M.transform(-80.285, 25.54)[1]
+
+    def veto(segs):                                             # R's connector (north of P) is "on water"
+        water = np.array([max(s[0][1], s[1][1]) > north + 1 for s in segs])
+        return water, np.zeros(len(segs), bool)
+    st = routing.from_lines(g, None, log=lambda m: None, far_snap_m=50.0, veto=veto)["stats"]
+    assert st["far_connectors"] == 1 and st["far_vetoed_water"] == 1 and st["components"] == 4, st
+
+    def veto_steep(segs):
+        return np.zeros(len(segs), bool), np.ones(len(segs), bool)
+    st = routing.from_lines(g, None, log=lambda m: None, far_snap_m=50.0, veto=veto_steep)["stats"]
+    assert st["far_connectors"] == 0 and st["far_vetoed_steep"] == 2 and st["components"] == 5, st
+
+
+def test_water_veto_reads_the_mask(tmp_path, monkeypatch):
+    """More than WATER_VETO_M on mask water refuses the connector; a shore clip of a metre or two does not."""
+    from shapely.geometry import box
+    region = "f1water"
+    monkeypatch.setattr(paths, "DATA", tmp_path)
+    f = paths.mask_gpkg(region)
+    f.parent.mkdir(parents=True)
+    x0, y0 = TO_M.transform(-80.27, 25.54)
+    lake = gpd.GeoDataFrame(geometry=[box(x0, y0, x0 + 100, y0 + 100)], crs=EPSG).to_crs(4326)
+    lake.to_file(f, layer="inland_water", driver="GPKG")
+    water = routing._water_veto(region, EPSG, log=lambda m: None)
+    segs = [np.array([[x0 - 20, y0 + 50], [x0 + 20, y0 + 50]]),     # 20 m on the lake
+            np.array([[x0 - 40, y0 + 50], [x0 + 2, y0 + 50]]),      # 2 m on it
+            np.array([[x0 - 50, y0 - 10], [x0 - 10, y0 - 10]])]     # dry
+    assert water(segs).tolist() == [True, False, False]
+
+
+def test_steep_veto_reads_the_slope_grid(tmp_path, monkeypatch):
+    """Slope on the slope layer's grid (Horn, dem_z14): a 40 deg face refuses, a 20 deg one does not."""
+    import math
+
+    import rasterio
+    from rasterio.transform import from_origin
+    region = "f1steep"
+    monkeypatch.setattr(paths, "DATA", tmp_path)
+    d = tmp_path / "work" / region / "terrain"
+    d.mkdir(parents=True)
+    to3857 = Transformer.from_crs(4326, 3857, always_xy=True)
+    cell = 9.554628535647035
+    mx, my = to3857.transform(-80.28, 25.55)
+    n = 400
+    ground = cell * math.cos(math.radians(25.54))
+    cols = np.arange(n)
+    dem = np.zeros((n, n), np.float32)
+    half = n // 2                                   # west half 20 deg, east half 40 deg (rising eastward)
+    west = cols[:half] * ground * math.tan(math.radians(20))
+    east = west[-1] + (cols[half:] - half + 1) * ground * math.tan(math.radians(40))
+    dem[:] = np.r_[west, east][None, :]
+    with rasterio.open(d / f"dem_z{routing.SLOPE_ZOOM}.tif", "w", driver="GTiff", width=n, height=n, count=1,
+                       dtype="float32", crs="EPSG:3857", transform=from_origin(mx, my, cell, cell),
+                       nodata=-9999.0) as ds:
+        ds.write(dem, 1)
+    steep = routing._steep_veto(region, EPSG, log=lambda m: None)
+    to_m = Transformer.from_crs(3857, EPSG, always_xy=True)
+
+    def seg(c0, c1, r=200):
+        a = to_m.transform(mx + (c0 + 0.5) * cell, my - (r + 0.5) * cell)
+        b = to_m.transform(mx + (c1 + 0.5) * cell, my - (r + 0.5) * cell)
+        return np.array([a, b])
+    assert steep([seg(50, 54), seg(300, 304)]).tolist() == [False, True]
+
+
+def test_salish_has_f1_and_the_other_regions_do_not():
+    assert routing.options("salish-cascades") == {"bridge_roads": True, "far_snap_m": 50.0}
+    for r in ("greater-yellowstone", "south-florida", "bahamas"):
+        assert routing.options(r) == {"bridge_roads": False, "far_snap_m": None}

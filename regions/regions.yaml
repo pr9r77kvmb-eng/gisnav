@@ -122,6 +122,9 @@ regions:
           Sidney: [-123.399, 48.650]
       marine_clip: mask              # marine + 200 m, stopping at the line: no chart feature in Canadian water
       marine_tile_exclude: [LNDARE, COALNE]   # the coast layer draws the shore once, for both countries
+      routing:                       # trail connectivity F1 (pg-run #303 diagnosis, #313 build; routing.py)
+        bridge_roads: true           # keep a far public minor road where it joins two pieces of the network
+        far_snap_m: 50               # loose ends join another piece within 50 m; never across water or >= 30 deg
       attribution:                   # map footer per style source
         coast: "(c) OpenStreetMap contributors (ODbL); land polygons osmdata.openstreetmap.de; US-Canada boundary: NOAA Office of Coast Survey"
         marine: "Chart data: NOAA Office of Coast Survey ENC (copies are not official NOAA ENC); US-Canada boundary: NOAA Office of Coast Survey"

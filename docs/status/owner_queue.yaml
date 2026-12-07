@@ -711,3 +711,70 @@ items:
   confidence: medium
   evidence: [tests/test_waterroute_owner_route_cases.py, scripts/oneoff/owner_route_bimini_andros_crossing_2026_12_07.py]
   card: null
+- id: 34
+  date: '2026-12-06'
+  text: 'Salish trail network fix F1 (pg-run #303 diagnosis, #313 build): far public minor and service roads are kept
+    where they join two pieces of the walking network (never access=private/no or foot=no ways), and loose trail ends
+    join another piece within 50 m unless the join crosses water (the pack''s mask) or ground of 30 deg or more (the
+    slope layer). Salish only (regions.yaml rules.routing); other packs unchanged.'
+  default: 'Default (conductor, 2026-12-06, on #303''s recommendation): yes, F1 in salish-cascades 0.1.8.'
+  status: null
+  state: default_taken
+  blocks: []
+  reversible: 'yes'
+  options: [keep F1, revert to the 500 m road rule and 20 m snap]
+  latest_attempt: '2026-12-06 pg-run #313: built and measured (report /data/runner/reports/gisnav-salish-trail-f1-opus.md)'
+  recommendation: keep F1
+  confidence: medium-high
+  evidence: [/data/runner/reports/gisnav-salish-trail-connectivity-opus.md, /data/runner/reports/gisnav-salish-trail-f1-opus.md]
+  card: null
+- id: 35
+  date: '2026-12-06'
+  text: 'Salish ferries (F2): OSM ferry routes as a ferry edge class would join Vancouver Island, the San Juans, the
+    Gulf Islands and Vashon to the main walking network (about 98 % one piece instead of about 85 %), kept out of
+    default walking routes.'
+  default: 'Default (conductor, 2026-12-06, on #303''s recommendation): not now; revisit with the viewer''s routing UI.'
+  status: null
+  state: default_taken
+  blocks: []
+  reversible: 'yes'
+  options: [not now, add ferry edges]
+  latest_attempt: '2026-12-06 pg-run #303: simulated, not built'
+  recommendation: not now
+  confidence: medium
+  evidence: [/data/runner/reports/gisnav-salish-trail-connectivity-opus.md]
+  card: null
+- id: 36
+  date: '2026-12-06'
+  text: 'Salish logging-track networks: F1 makes the Cascade and Olympic logging-track networks reachable by routing;
+    some are gated timberland without an OSM access tag. Add an access rule?'
+  default: 'Default: no change.'
+  status: 'Owner, 2026-12-06 (box chat, 21:35 ET): "no change to access rules for logging tracks- if this if free use
+    from a license perspective for the public release on GitHub, I don''t see why we wouldn''t use it..." The tracks
+    are OpenStreetMap data under ODbL 1.0, already in the 0.1.7 pack and its manifest attribution: used, no extra
+    access rule. Ways OSM tags access=private/no or foot=no stay out of routing as before.'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [no change, keep routes off untagged logging tracks]
+  latest_attempt: null
+  recommendation: no change
+  confidence: null
+  evidence: [/data/runner/reports/gisnav-salish-trail-connectivity-opus.md]
+  card: null
+- id: 37
+  date: '2026-12-06'
+  text: 'Inferred-trail layer from imagery: the #303 pilot (open NAIP road model on the GPU) found 0 of 82 km of
+    forest trails and invented 55-61 % of what it added beyond OSM; a lidar pilot is the only route with published
+    under-canopy numbers.'
+  default: 'Default (conductor, 2026-12-06, on #303''s recommendation): no inferred-trail layer.'
+  status: null
+  state: default_taken
+  blocks: []
+  reversible: 'yes'
+  options: [none, queue a lidar trail-detection pilot on one quad]
+  latest_attempt: '2026-12-06 pg-run #303: RGB pilot on one NAIP tile and 7 gap windows'
+  recommendation: none now
+  confidence: high
+  evidence: [/data/runner/reports/gisnav-salish-trail-connectivity-opus.md]
+  card: null
