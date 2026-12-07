@@ -306,6 +306,12 @@ jobs:
     needs: [salish-pack]
     note: release volumes in packs/_dist only. Release, release-index, upload and packs.json stay with the owner (0014). Est. peak under 1 GB
 
+  - id: salish-f1-0108
+    kind: shell
+    where: wsl
+    cmd: GISNAV_OPTIONAL_LAYERS=imagery-lakes conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav build --region salish-cascades --layers imagery && env -u GISNAV_OPTIONAL_LAYERS conda run -n gisnav --no-capture-output python -m gisnav bundle --region salish-cascades
+    note: 'RAN 2026-12-06 on the box as part of pg-run #313 (trail network F1; nice 10): assemble 462 s, peak 5.21 GB (routing reads the z13 DEM whole); bundle 3 s. Salish-cascades 0.1.7 -> 0.1.8, packs/_dist/salish-cascades-0.1.8 (1,530,542,080 B). Routing only changed (largest piece 0.8477). Release stays with the owner/conductor (0014)'
+
   # South Florida satellite depths (decision 0052 PROPOSED; owner 2026-12-05: "the same inference process for depth and
   # features on the Florida pack as we did on the Bahamas pack"). Box jobs (where: wsl = Linux, main checkout
   # /data/gisnav, nice 10). Sizing 2026-12-05 (0052 item 5): Sentinel-2 2.04 GB of reads at 20 m (11 MGRS tiles, plan

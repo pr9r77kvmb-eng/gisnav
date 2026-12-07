@@ -81,10 +81,14 @@ Updated 2026-12-07. Reader: the owner and the next session.
   Morgan's Bluff line, but found by the connector search, not the known-channel search the case asserts).
 - Releases: see the release commits after this file's date; South Florida 0.1.26 (passages), Bahamas 0.1.21 (0051
   rebuild, jobs sdbgrid0122 .. bundle0122), 0.1.22 (Bimini - Chub Cay line), Bahamas 0.1.23 and salish-cascades 0.1.7
-  on data-2026.12 (six packs). Salish known limit: the trail network is 76 % one piece (stats
-  largest_component_km_share 0.7634); tests/test_routing.py::test_pack_graph_connectivity[salish-cascades] (> 0.8)
-  fails on that pack until the trail network is joined. Jobs pack0121, bundle0121 and channels0121 are held and
+  on data-2026.12 (six packs). Jobs pack0121, bundle0121 and channels0121 are held and
   superseded by 0122: do not release them.
+- Salish-cascades 0.1.8 built, not released (pg-run #313, 2026-12-06): trail network fix F1 (#303 diagnosis; owner
+  items 34-37). Far public minor roads kept where they join two pieces of the network; loose ends join another piece
+  within 50 m, never over water (mask) or slope >= 30 deg (regions.yaml rules.routing, Salish only). Largest piece
+  0.7634 -> 0.8477 (test_pack_graph_connectivity passes), 10,143 -> 2,674 pieces, 124,316 -> 131,375 km,
+  trails.json 89.2 -> 91.6 MB. Bundle packs/_dist/salish-cascades-0.1.8 (1,530,542,080 B); release-index and upload
+  are the conductor's. Most of the remaining 15 % is island networks joined only by ferry (owner item 35).
 - Merged and done: bahamas-sdb, Phase 5 code and pilot (0040), owner items 1, 5, 6, 11, 12.
 - Worktrees: `.claude/worktrees/bahamas-sdb`, `../OFFLINE GIS NAV.worktrees/phase5-code` and `rebaseline-bahamas-cases`
   are merged (cleanup candidates: ask the owner before removing); `verify-bahamas-0117` is unmerged and superseded.
