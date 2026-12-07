@@ -14,10 +14,13 @@ only "somewhere between": the router cannot tell a 20 ft channel from a drying f
 
 Fill rule (owner, 2026-12-03: published figures win; an inferred depth fills only where a figure is lacking or low
 confidence, and inside a charted band stays within that band's limits):
-  a cell is eligible when its centre lies in a wide band, its routing value is still the band's DRVAL1 value (no
-  sounding, hazard, land or dredged area made it shoaler or different), and it touches no dredged area (DRGARE) and
-  no other depth area; its new value = max(old, min(candidate, smallest DRVAL2 of the wide bands touching it,
-  shoalest sounding in it and its 8 neighbours, hazard cap of the cell));
+  a cell is eligible when it touches a wide band (all-touched, as waterroute burns the band), its routing value is
+  still the smallest DRVAL1 value of the wide bands touching it (no sounding, hazard, land or dredged area made it
+  shoaler or different), and it touches no dredged area (DRGARE); its new value = max(old, min(candidate, smallest
+  DRVAL2 of the wide bands touching it, smallest DRVAL1 of the other depth areas touching it, shoalest sounding in it
+  and its 8 neighbours, hazard cap of the cell)). Band edges (pg-run #308, owner 2026-12-06): until then a cell was
+  eligible only when its centre lay in the wide band and it touched no other depth area, so the band's edge cells kept
+  charted 0 ft: 1-cell walls along ENC cell edges and seams (US3FL1CH, 78.1667 W and 25.6347 N);
   candidates, best first: the owner's depth (curated/bahamas-owner-observations.geojson channels and coral-head
   areas with a minimum depth; caution channels and shifting shoals give none), then an accepted satellite-derived
   routing depth (sdb rasters with verdict pass / near: the displayed estimate less 1.0 ft, decision 0050) only
@@ -94,7 +97,7 @@ def is_wide(drval1_m, drval2_m) -> bool:
 def fill(cur: np.ndarray, zoc: np.ndarray, lo: np.ndarray, hi: np.ndarray, cand: np.ndarray, src: np.ndarray,
          cap: np.ndarray, dredged: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """The fill rule on one tile. cur, zoc: routing value and plane-1 code (uint8); lo, hi: the wide band's DRVAL1 /
-    DRVAL2 values where the cell centre lies in one (0 elsewhere); cand: candidate value (0 = none); src: its plane-1
+    DRVAL2 values where a band touches the cell (0 elsewhere); cand: candidate value (0 = none); src: its plane-1
     code; cap: shoalest sounding / hazard cap of the cell (32767 = none); dredged: cells in a DRGARE.
     Returns (new cur, new zoc, changed mask)."""
     cur16 = cur.astype(np.int16)
@@ -177,6 +180,13 @@ def wide_bands(full_gpkg: Path, bbox=None):
     g["hi"] = [b for _, b in v]
     g["km2"] = g.to_crs(6933).area / 1e6
     return g.reset_index(drop=True)
+
+
+def other_floor(g) -> list[int]:
+    """Routing value of each depth area's DRVAL1 (waterroute codes: no DRVAL1 or drying = LAND), the cap a narrow band
+    puts on a wide-band cell it touches."""
+    from .waterroute import charted_ft, enc_ft
+    return [enc_ft(charted_ft(m)) for m in g["drval1_m"]]
 
 
 def load_observations(path: Path = OBS) -> list[dict]:
@@ -292,8 +302,9 @@ def tile_inputs(x: int, y: int, wide, owner, inp: dict, sdb=None, other=None, ru
     sdb: callable (x, y) -> (value uint8 256 x 256, 255 none) of the accepted satellite routing depth, or None;
     other: the depth areas that are not wide (EPSG:3857); rule: gisnav.inferred.Readings, satellite candidates only
     where its missing() mask holds (0049 owner direction; the owner's depths are not inferences and are not masked). Conservative throughout: hi is the smallest DRVAL2 of every
-    wide band touching the cell; a cell touching any other depth area or a dredged area is excluded; the cap is the
-    shoalest sounding in the cell and its 8 neighbours and the hazard cap (3 x 3, waterroute.hazard_caps)."""
+    wide band touching the cell; a cell touching a dredged area is excluded; the cap is the shoalest sounding in the
+    cell and its 8 neighbours, the hazard cap (3 x 3, waterroute.hazard_caps) and the smallest DRVAL1 of every other
+    depth area touching the cell (column d1, other_floor)."""
     import shapely
     from rasterio.transform import from_bounds
     from . import waterroute as W
@@ -305,8 +316,12 @@ def tile_inputs(x: int, y: int, wide, owner, inp: dict, sdb=None, other=None, ru
     tr = from_bounds(*b, n, n)
     if not len(wide.sindex.query(shapely.box(*b), predicate="intersects")):
         return None
-    # by cell centre; where two bands meet, the smaller lo and the smaller hi win (_burn burns the smallest last)
-    lo = W._burn(wide, b, tr, (n, n), all_touched=False, value_col="lo")
+    # all-touched, as waterroute.render_tile burns the bands: a cell a band only touches reads that band's DRVAL1 in
+    # the routing raster too, so it must be eligible. By cell centre, the last cell of a band whose edge ends inside it
+    # (an ENC cell edge next to water the charts leave uncovered, or a seam with another wide band) kept DRVAL1:
+    # charted 0 ft, a 1-cell wall (US3FL1CH at 78.1667 W, owner 2026-12-06: "Fix the 40m, there's a way around").
+    # Where two bands meet, the smaller lo and the smaller hi win (_burn burns the smallest last).
+    lo = W._burn(wide, b, tr, (n, n), all_touched=True, value_col="lo")
     hi = W._burn(wide, b, tr, (n, n), all_touched=True, value_col="hi")
     if lo is None or not (lo > 0).any():
         return None
@@ -338,11 +353,20 @@ def tile_inputs(x: int, y: int, wide, owner, inp: dict, sdb=None, other=None, ru
     snd = minimum_filter(W.sounding_caps(inp, b, c, n), size=3, mode="nearest")
     cap = np.minimum(snd, W.hazard_caps(inp, b, tr, c, n))
     dredged = np.zeros((n, n), bool)
-    for g in (inp["drgare"], other):
-        if g is not None and len(g):
-            m = W._burn(g, b, tr, (n, n), value_col=None, all_touched=True)
-            if m is not None:
-                dredged |= m > 0
+    g = inp["drgare"]
+    if g is not None and len(g):
+        m = W._burn(g, b, tr, (n, n), value_col=None, all_touched=True)
+        if m is not None:
+            dredged |= m > 0
+    # a cell another (narrow) depth area touches: never deeper than that area's DRVAL1, its published shoal limit.
+    # It was excluded before 2026-12-06 (pg-run #308): the cell kept the wide band's DRVAL1, charted 0 ft, so every
+    # seam between a 0 ft wide band and a deeper narrow band was a 1-cell wall at 0 ft (US3FL1CH: 25.6346 N,
+    # 78.167-78.187 W).
+    if other is not None and len(other):
+        o = other if "d1" in other else other.assign(d1=other_floor(other))
+        m = W._burn(o, b, tr, (n, n), all_touched=True, value_col="d1")
+        if m is not None:
+            cap = np.where(m >= 0, np.minimum(cap, m), cap)
     s_ = slice(P, P + W.TILE)
     return lo[s_, s_], hi[s_, s_], cand[s_, s_], src[s_, s_], cap[s_, s_], dredged[s_, s_]
 
@@ -526,6 +550,7 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
     wide = wb[wb["wide"]].to_crs(3857).reset_index(drop=True)
     wide.sindex
     other = wb[~wb["wide"]].to_crs(3857).reset_index(drop=True)
+    other["d1"] = other_floor(other)
     other.sindex
     owner = owner_candidates() if region_id == "bahamas" else None
     if owner is not None:

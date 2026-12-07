@@ -615,7 +615,9 @@ items:
     5. Going round that column at 4 ft means the 357 km way by the Berry Islands, over the 200 MB ceiling as one leg:
     item 31. The pocket near (-77.78, 24.72) is land / no data in the raster (Fresh Creek is not resolved at 10 m;
     a few separate satellite cells of 0-26 dm lie west of it), so a tap there snaps to the nearest water or finds no
-    passage; a tap at the creek mouth routes.'
+    passage; a tap at the creek mouth routes. Follow-up 2026-12-06 (pg-run #308, item 31): the 1 dm column was a
+    band-edge artefact, fixed in the build; with it, Bimini -> Andros Town at 4 ft 211.4 km, no red (what-if raster;
+    the next Bahamas pack carries it).'
   state: closed
   blocks: []
   reversible: 'yes'
@@ -634,13 +636,22 @@ items:
     4 ft route crosses it and shows 17 m red there.'
   default: 'Default: leave it: the 4 ft route crosses the column with that one cell red; for the way round, tap a via
     point (e.g. Chub Cay) so each leg fits.'
-  status: null
-  state: open
+  status: 'Owner, 2026-12-06 (earlier in the evening, relayed by the conductor): "Cross it, 17 m red". Then, ~21:15 ET,
+    told that the owner''s own crossing line (#307) is 6.2 ft or more everywhere except where it crosses the column: "Fix the
+    40m, there''s a way around". That replaces "drawn red" for this column. pg-run #308 traced it: not a charted depth
+    of its own but the 0 ft floor (DRVAL1) of US3FL1CH''s 0-18 ft depth area (LNAM 022645980BCF1923, CATZOC D), which
+    ends at lon -78.166662 inside a raster cell; the wide-band fill (0049) went by cell centre, so it skipped that
+    cell, and it also skipped every cell where the band meets another depth area, while 0051 already gives the rest
+    of that band satellite depths. A build artefact: fixed in gisnav.depthconf for every such edge (75,198 wall cells in the
+    Bahamas, longest runs 76 km and 68 km, down to 173 cells, none 10 cells long), so no override was needed. What-if
+    raster: Bimini -> Andros Town 4 ft 211.4 km, no red; your crossing 33.5 km, no red at 3 and 4 ft. Takes effect with
+    the next Bahamas pack build (conductor). Report: /data/runner/reports/gisnav-fix-us3fl1ch-edge-column-opus.md.'
+  state: closed
   blocks: []
   reversible: 'yes'
   options: [leave it (17 m red shown), route the 357 km way round (via points or a ceiling change), 'treat the column
       as a band-edge artefact (a pack change; it is CATZOC D, but a charted figure)']
-  latest_attempt: '2026-12-06 pg-run #259: traced cell by cell (3,566 of 6,022 rows hold 1 dm)'
+  latest_attempt: '2026-12-06 pg-run #308: traced to the fill''s cell-centre rule; fixed in the build, with tests'
   recommendation: leave it
   confidence: medium
   evidence: [docs/decisions/0054-bank-connectors.md]

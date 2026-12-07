@@ -127,10 +127,11 @@ def test_fill_keeps_every_published_figure(tmp_path):
     assert at(lon0 + 0.01, lat0, after) == at(lon0 + 0.01, lat0, before) == W.enc_ft(6)
     # the 9 ft sounding caps its cell and its 8 neighbours
     assert max(nb(lon0 - 0.005, lat0 - 0.015, after)) == W.enc_ft(9)
-    # a cell on the edge with the narrow band touches it: excluded, keeps 0 ft
+    # a cell on the edge with the narrow band touches it: it read 0 ft (the wide band's floor, shoalest wins); filled,
+    # but never deeper than the narrow band's published shoal limit (6 ft) (pg-run #308: no 0 ft wall on the seam)
     gx, gy = W.global_cell(lon0 - 1e-7, lat0 - 0.005, W.Z_FINE)
     lo_e, la_e = W.cell_lonlat(gx + 0.5, gy + 0.5, W.Z_FINE)
-    assert at(lo_e, la_e, after) == at(lo_e, la_e, before)
+    assert at(lo_e, la_e, before) == 1 and at(lo_e, la_e, after) == W.enc_ft(6)
     # the wreck of unknown depth still blocks its cell and the 8 neighbours
     assert nb(lon0 - 0.01, lat0 + 0.005, after) == [W.LAND] * 9
     # the 4 ft obstruction still caps its neighbourhood
@@ -479,3 +480,117 @@ def test_owner_validated_lbb_tiles_route_0051():
     assert "17RQL" in grid.ROUTE_ONLY and "17RPJ" in grid.ROUTE_ONLY
     assert grid.routes("17RQK", {"routing": False}) and grid.routes("17XXX", {"routing": True})
     assert not grid.routes("17RPH", {"routing": False})
+
+
+def _fill_tiles(p, bbox, sv, enc):
+    """ENC raster of chart p over bbox, then the 0049 fill with satellite candidate sv (256 x 256) in every tile."""
+    W.build(p, bbox, enc, log=lambda *_: None)
+    wb = D.wide_bands(p, bbox)
+    wide = wb[wb["wide"]].to_crs(3857).reset_index(drop=True)
+    other = wb[~wb["wide"]].to_crs(3857).reset_index(drop=True)
+    inp = W.load_inputs(p, bbox)
+    r = W.Raster(enc)
+    before, after = {}, {}
+    for x, y in W.tiles_for_bbox(W.Z_FINE, bbox):
+        t = r.tile(W.Z_FINE, x, y)
+        if t is None:
+            continue
+        dep, zoc = t[0].copy(), t[1].copy()
+        before[(x, y)] = dep
+        ti = D.tile_inputs(x, y, wide, None, inp, sdb=lambda *_: sv, other=other)
+        after[(x, y)] = dep if ti is None else D.fill(dep, zoc, *ti)[0]
+    r.close()
+    return before, after
+
+
+def _at(tiles, gx, gy):
+    return int(tiles[(gx >> 8, gy >> 8)][gy & 255, gx & 255])
+
+
+@pytest.mark.parametrize("lon_e", [-78.166662, -78.16666])
+def test_fill_reaches_the_band_edge_cell(tmp_path, lon_e):
+    """US3FL1CH at 78.1667 W (owner 2026-12-06: "Fix the 40m, there's a way around"): the cell's 0-18 ft DEPARE and
+    its M_COVR end at a meridian inside a z14 cell, east of it the charts give nothing (satellite depths only). The
+    routing raster burns the band all-touched, so the edge cell reads charted 0 ft (1); the fill must reach it too, or
+    a 1-cell wall at 0 ft stands between metres of water on both sides."""
+    lat0 = 25.475
+    band = box(lon_e - 0.02, lat0 - 0.02, lon_e, lat0 + 0.02)
+    p = tmp_path / "full.gpkg"
+    lay = {"m_covr": gpd.GeoDataFrame({"band": [3]}, geometry=[band], crs=4326),
+           "depare": gpd.GeoDataFrame({"drval1_m": [0.0], "drval2_m": [5.4], "band": [3], "cell": ["US3XX"]},
+                                      geometry=[band], crs=4326),
+           "m_qual": gpd.GeoDataFrame({"catzoc": [5]}, geometry=[band], crs=4326)}
+    for k, g in lay.items():
+        pyogrio.write_dataframe(g, p, layer=k)
+    bbox = [lon_e - 0.02, lat0 - 0.02, lon_e + 0.01, lat0 + 0.02]
+    sv = np.full((256, 256), 45, np.uint8)
+    before, after = _fill_tiles(p, bbox, sv, tmp_path / "d.pmtiles")
+    gx, gy = W.global_cell(lon_e, lat0, W.Z_FINE)
+    # the edge cell holds the band's edge: its centre lies outside the band, the band only touches it
+    assert W.cell_lonlat(gx, gy, W.Z_FINE)[0] < lon_e < W.cell_lonlat(gx + 0.5, gy, W.Z_FINE)[0] or \
+        W.cell_lonlat(gx + 0.5, gy, W.Z_FINE)[0] <= lon_e
+    assert _at(before, gx, gy) == 1 and _at(before, gx - 3, gy) == 1 and _at(before, gx + 1, gy) == W.NODATA
+    # after the fill the band and its edge cell read the satellite depth: no wall
+    assert _at(after, gx - 3, gy) == 45 and _at(after, gx, gy) == 45
+    # every cell the band touches is filled, none outside it changes
+    for k in before:
+        b, a = before[k], after[k]
+        assert ((a == 45) == (b == 1)).all()
+        assert (a[b != 1] == b[b != 1]).all()
+
+
+def test_fill_edge_cell_keeps_the_smaller_band_limit(tmp_path):
+    """Two wide bands meeting inside a cell (a seam between ENC cells): the cell takes the smaller DRVAL2 and is filled
+    only while it still reads the smaller DRVAL1; a sounding beside the seam still caps it."""
+    lon_e, lat0 = -78.166662, 25.475
+    west, east = box(lon_e - 0.02, lat0 - 0.02, lon_e, lat0 + 0.02), box(lon_e, lat0 - 0.02, lon_e + 0.02, lat0 + 0.02)
+    cov = box(lon_e - 0.02, lat0 - 0.02, lon_e + 0.02, lat0 + 0.02)
+    p = tmp_path / "full.gpkg"
+    lay = {"m_covr": gpd.GeoDataFrame({"band": [3]}, geometry=[cov], crs=4326),
+           "depare": gpd.GeoDataFrame({"drval1_m": [0.0, 0.9], "drval2_m": [3.6, 9.1], "band": [3, 3],
+                                       "cell": ["US3XX", "US3YY"]}, geometry=[west, east], crs=4326),
+           "soundg": gpd.GeoDataFrame({"depth_m": [1.5]}, geometry=[Point(lon_e + 0.0002, lat0 + 0.01)], crs=4326),
+           "m_qual": gpd.GeoDataFrame({"catzoc": [5]}, geometry=[cov], crs=4326)}
+    for k, g in lay.items():
+        pyogrio.write_dataframe(g, p, layer=k)
+    bbox = [lon_e - 0.02, lat0 - 0.02, lon_e + 0.02, lat0 + 0.02]
+    sv = np.full((256, 256), 120, np.uint8)
+    before, after = _fill_tiles(p, bbox, sv, tmp_path / "d.pmtiles")
+    gx, gy = W.global_cell(lon_e, lat0, W.Z_FINE)
+    v12, v30 = W.enc_ft(12), W.enc_ft(30)
+    assert _at(before, gx, gy) == 1                                  # the seam cell reads the shoaler band's 0 ft
+    assert _at(after, gx - 3, gy) == v12 and _at(after, gx + 3, gy) == v30
+    assert _at(after, gx, gy) == v12                                 # the smaller DRVAL2 (12 ft), never 30 ft
+    gs, gys = W.global_cell(lon_e + 0.0002, lat0 + 0.01, W.Z_FINE)
+    assert _at(after, gs, gys) == W.enc_ft(5)                        # the 5 ft sounding still caps its cell
+
+
+def test_fill_seam_with_a_narrow_band_takes_its_shoal_limit(tmp_path):
+    """US3FL1CH at 25.6347 N: the 0-18 ft band (wide, satellite-filled) meets an 18-30 ft band (narrow) along a parallel
+    inside a z14 row. The seam row read the wide band's 0 ft, a 1-cell wall across the bank; now it takes the satellite
+    depth held to the narrow band's DRVAL1 (18 ft), never deeper; a sounding still caps it."""
+    lat_e, lon0 = 25.63475, -78.2
+    south, north = box(lon0 - 0.02, lat_e - 0.02, lon0 + 0.02, lat_e), box(lon0 - 0.02, lat_e, lon0 + 0.02, lat_e + 0.02)
+    cov = box(lon0 - 0.02, lat_e - 0.02, lon0 + 0.02, lat_e + 0.02)
+    p = tmp_path / "full.gpkg"
+    lay = {"m_covr": gpd.GeoDataFrame({"band": [3]}, geometry=[cov], crs=4326),
+           "depare": gpd.GeoDataFrame({"drval1_m": [0.0, 5.4], "drval2_m": [5.4, 9.1], "band": [3, 3],
+                                       "cell": ["US3XX"] * 2}, geometry=[south, north], crs=4326),
+           "soundg": gpd.GeoDataFrame({"depth_m": [2.1]}, geometry=[Point(lon0 + 0.01, lat_e)], crs=4326),
+           "m_qual": gpd.GeoDataFrame({"catzoc": [5]}, geometry=[cov], crs=4326)}
+    for k, g in lay.items():
+        pyogrio.write_dataframe(g, p, layer=k)
+    bbox = [lon0 - 0.02, lat_e - 0.02, lon0 + 0.02, lat_e + 0.02]
+    sv = np.full((256, 256), 70, np.uint8)                    # the satellite reads 23 ft: deeper than both limits
+    before, after = _fill_tiles(p, bbox, sv, tmp_path / "d.pmtiles")
+    v18 = W.enc_ft(18)
+    gx, gy = W.global_cell(lon0, lat_e, W.Z_FINE)
+    seam = [r for r in (gy - 1, gy, gy + 1) if _at(before, gx, r) == 1 and _at(before, gx, r - 1) == v18]
+    assert len(seam) == 1, [_at(before, gx, r) for r in (gy - 2, gy - 1, gy, gy + 1, gy + 2)]
+    r = seam[0]
+    assert _at(after, gx, r) == v18                           # no wall; held to the narrow band's 18 ft
+    assert _at(after, gx, r + 3) == v18 and _at(after, gx, r - 3) == v18   # the band (DRVAL2) and the narrow band
+    gs, gys = W.global_cell(lon0 + 0.01, lat_e, W.Z_FINE)
+    assert _at(after, gs, gys) == W.enc_ft(7)                 # the 7 ft sounding on the seam still caps it
+    for k in before:                                          # nothing deeper than the band limits anywhere
+        assert (after[k][before[k] != 255] <= v18).all()

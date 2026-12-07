@@ -325,3 +325,20 @@ the review). Both switches are off by default and remembered per pack.
 noted 250m." The note did not reach any session transcript on this machine, so the 1 km default had been built.
 `gisnav.inferred.MISSING_M` is now 250 m: an inferred depth shows, and the router may use it, where no published
 sounding, contour or dredged area lies within 250 m. Bahamas rebuilt from the satellite layers (0.1.19).
+
+## Amendment (2026-12-06, pg-run #308; owner: "Fix the 40m, there's a way around"): band edge cells
+The routing raster burns depth areas all-touched (the shoalest wins), but the fill burnt a wide band by cell centre
+and skipped every cell another depth area touches (red-team guard 1). So a wide band's edge cells kept its DRVAL1: at
+a band charted from 0 ft, a 1-cell wall at 0 ft wherever the band's edge falls inside a cell. Owner item 31 was one:
+US3FL1CH's 0-18 ft area (LNAM 022645980BCF1923, CATZOC D) ends at lon -78.166662, 3 m into a z14 cell whose centre is
+outside it; east of it the charts give nothing and the satellite merge fills, west of it the fill does, the cell
+between kept 1 dm for 30 km (25.37-25.63 N). Its north edge against the 18 ft area did the same for a row at
+25.6347 N. Pack 0.1.23: 75,198 such wall cells in the Bahamas (cells under 4 ft with a chart code and 4 ft or more
+on both sides), 641 runs of 10 cells or more, the longest 76 km and 68 km.
+Changed (gisnav.depthconf.tile_inputs): a cell is eligible when a wide band touches it (all-touched, as the raster);
+a cell another depth area touches is no longer excluded but capped at the smallest DRVAL1 of those areas (their
+published shoal limit; guard 1's concern, a fill past a narrow band's limit, still cannot happen). DRGARE cells stay
+excluded. Every other limit is unchanged. Whole-Bahamas run of the fill with the change (scratch, not shipped):
+157,483 cells change (11.9 km2), every one from 1 dm, none lower, at most 55 dm (18 ft, the band's DRVAL2); 173 wall
+cells remain, no run of 10. Tests: tests/test_depthconf.py (edge against uncovered water, seam of two wide bands,
+seam with a narrow band); tests/test_band_edge_walls.py on the next pack.

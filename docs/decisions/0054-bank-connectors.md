@@ -154,7 +154,10 @@ Nassau harbour (-77.3523, 25.0840), Great Harbour Cay (-77.8455, 25.7544), Matth
 - Built for the Bimini - Andros box only. The whole Bahamas is about 21 times the area and must be built in
   overlapping blocks (memory); owner item 32.
 - The connector route can run well away from the owner's tracks where the tracks are closed at the slider (3 ft to
-  Andros Town: north round the bank edge, +31 km). The column at lon -78.1667 is owner item 31.
+  Andros Town: north round the bank edge, +31 km). The column at lon -78.1667 is owner item 31: answered 2026-12-06
+  ("Fix the 40m, there's a way around", replacing "Cross it, 17 m red"); a band-edge artefact of the 0049 fill, fixed
+  in the build (0049 amendment 2026-12-06, pg-run #308). The connectors here were traced on 0.1.23 with the column;
+  the next build traces them again.
 - Tests: `tests/test_connectors.py` (never under a level, joins at the trough's depth only, the router plane, Voronoi
   joins), `tests/test_waterroute_memory_js.py` (mask, connectors find a leg, a failed phase leaves the leg as
   before, the warm-cache retry, 200 MB), `tests/test_waterrouting_js.py` (no diagonal past a shallow corner).

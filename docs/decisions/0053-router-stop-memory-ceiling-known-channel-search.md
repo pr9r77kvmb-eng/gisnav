@@ -217,7 +217,8 @@ Owner answers, 2026-12-06 (~19:40 ET, box chat; owner queue items 27-30):
 Section 4's correction (the red at 4 ft, the route off the tracks): the red over water the pack holds at the slider
 came from diagonal steps past a shallow corner in the least-shallow search, fixed (0054 section 1); legs the open
 search gives up on try the connectors before the least-shallow search (0054 section 4). What stays red on Bimini ->
-Andros Town at 4 ft is the charted column at lon -78.1667 (owner item 31).
+Andros Town at 4 ft is the charted column at lon -78.1667 (owner item 31; a band-edge artefact, fixed in the build by
+pg-run #308, 0049 amendment 2026-12-06).
 
 ## Note (pg-run #293, 2026-12-06): Chromium slider re-route "Failed to fetch" fixed
 Seen in #246: in Chromium on the pack server, Gun Cay -> Bimini -> Morgan's Bluff at 4 ft, then the slider to 6 ft,
