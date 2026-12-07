@@ -315,6 +315,8 @@ async function loadStyle() {
   style.layers = style.layers.filter((l) => !UNDRAWN_GROUPS.has((l.metadata || {})['gisnav:group']));
   // satellite depth areas in orange, never the chart's blue, in packs built before that rule (critique finding 6)
   style.layers = style.layers.map(depthinfo.inferredAreaPaint);
+  // fewer inferred lines and figures at mid zoom, in packs built before that rule (owner, 2026-12-07)
+  style.layers = depthinfo.declutterInferred(style.layers);
   readLayers(style);
   arrange(style);
   $('pack').value = `${state.packWhere}:${state.packId}`;
@@ -333,7 +335,7 @@ function readLayers(style) {
     const md = l.metadata || {};
     return { id: l.id, idx, order: Number(md['gisnav:order'] ?? 500), group: md['gisnav:group'] || 'other',
              display: md['gisnav:display'] || 'standard', off: (l.layout || {}).visibility === 'none',
-             inferred: md[INFERRED] === true, type: l.type };
+             inferred: md[INFERRED] === true, overImagery: md[depthinfo.OVER_IMAGERY] === true, type: l.type };
   });
   // Groups in the pack's order, top of the stack first. The user no longer reorders them (owner, 2026-12-03).
   const top = {};
@@ -408,12 +410,13 @@ function setInferred(on) {
 
 function layerVisible(l) {
   // every layer draws at full detail (owner, 2026-12-03); inferred layers only while the switch is on (0049)
-  return state.groupOn[l.group] !== false && (!l.inferred || state.inferred);
+  // a fill marked gisnav:over-imagery (the satellite shoal tint) only over the imagery
+  return state.groupOn[l.group] !== false && (!l.inferred || state.inferred) && (!l.overImagery || !!state.groupOn[IMAGERY]);
 }
 
 function sortedLayers() {
   // Band (gisnav:order) first, then the pack's order. With Imagery on: covering layers, then the photo, then the rest.
-  const tier = (l) => !state.groupOn[IMAGERY] ? 0 : l.group === IMAGERY ? 1 : COVERS.has(l.type) ? 0 : 2;
+  const tier = (l) => !state.groupOn[IMAGERY] ? 0 : l.group === IMAGERY ? 1 : COVERS.has(l.type) && !l.overImagery ? 0 : 2;
   return [...state.layers].sort((a, b) => tier(a) - tier(b) || a.order - b.order || a.idx - b.idx);
 }
 let drawnOrder = '';

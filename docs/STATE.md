@@ -23,6 +23,13 @@ Updated 2026-12-07. Reader: the owner and the next session.
 - Owner lines: one line per long passage (55e4c16): router lines kept for Cat Cay and Gun Cay - Bimini and Bimini -
   Chub Cay, the AIS line for West End - Great Sale. Haulover Inlet - Bimini and - West End passages in both packs, with
   magnetic courses each way on the label (curated/passages.geojson).
+- Viewer: inferred features decluttered (owner, 2026-12-07: "way too busy"; style only, every pack, no rebuild).
+  Satellite contours 6 and 12 ft below z13, 3 ft from z13, 9 ft from z14, everything else (every foot to 12 ft,
+  18-30 ft) from z15 (was every level from z12, every foot from z14); halo only under 3 and 6 ft; thinner lines;
+  figures and labels further apart; the 0-3 ft band a light orange tint over the imagery. Douglas Channel z12 tile:
+  1,300 lines drawn before, 170 after. Viewer depthinfo.declutterInferred for packs built before, gisnav.sdb.style for
+  new ones. Report and phone-size before/after: /data/runner/reports/gisnav-declutter/README.md. Not checked on the
+  iPhone. A pack-side size filter (drop rings under N px per zoom) would need a rebuild; not done.
 - Viewer: compass rose under Route (clear, red circle, chevron = chart north, swinging needle; works offline; WMM2025
   table) and first on the Symbols page (69e7225, 69670b3, 03b5b24).
 - Route case Cat Cay - Bimini: bounded by the owner's own line (49.2 km) since 7943537 (owner).

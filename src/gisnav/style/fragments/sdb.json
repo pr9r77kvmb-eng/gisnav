@@ -66,6 +66,65 @@
    }
   },
   {
+   "id": "sdb-shoal",
+   "type": "fill",
+   "source": "depth-sdb",
+   "source-layer": "sdb_area",
+   "metadata": {
+    "gisnav:order": 100,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true,
+    "gisnav:over-imagery": true
+   },
+   "paint": {
+    "fill-color": "#9a3d00",
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.22,
+     15,
+     0.15,
+     17,
+     0.1
+    ],
+    "fill-antialias": false
+   },
+   "filter": [
+    "all",
+    [
+     ">=",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_ft"
+      ],
+      -1
+     ],
+     0
+    ],
+    [
+     "<",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_ft"
+      ],
+      -1
+     ],
+     3
+    ]
+   ]
+  },
+  {
    "id": "sdb-contour-halo",
    "type": "line",
    "source": "depth-sdb",
@@ -78,7 +137,7 @@
    },
    "paint": {
     "line-color": "#ffffff",
-    "line-opacity": 0.75,
+    "line-opacity": 0.5,
     "line-width": [
      "interpolate",
      [
@@ -88,21 +147,36 @@
       "zoom"
      ],
      11,
-     2.0,
+     1.6,
      14,
-     3.3,
+     2.4,
      17,
-     4.2
+     3.4
     ]
    },
    "filter": [
-    "any",
+    "all",
     [
      ">=",
      [
       "zoom"
      ],
-     12
+     [
+      "match",
+      [
+       "get",
+       "depth_ft"
+      ],
+      6,
+      0,
+      12,
+      0,
+      3,
+      13,
+      9,
+      14,
+      15
+     ]
     ],
     [
      "in",
@@ -113,9 +187,8 @@
      [
       "literal",
       [
-       6,
-       12,
-       30
+       3,
+       6
       ]
      ]
     ]
@@ -140,7 +213,27 @@
    },
    "paint": {
     "line-color": "#9a3d00",
-    "line-opacity": 0.9,
+    "line-opacity": [
+     "case",
+     [
+      "in",
+      [
+       "get",
+       "depth_ft"
+      ],
+      [
+       "literal",
+       [
+        3,
+        6,
+        9,
+        12
+       ]
+      ]
+     ],
+     0.85,
+     0.45
+    ],
     "line-width": [
      "interpolate",
      [
@@ -150,36 +243,33 @@
       "zoom"
      ],
      11,
-     0.6,
+     0.5,
      14,
-     1.3,
+     1.0,
      17,
-     1.8
+     1.6
     ]
    },
    "filter": [
-    "any",
+    ">=",
     [
-     ">=",
-     [
-      "zoom"
-     ],
-     12
+     "zoom"
     ],
     [
-     "in",
+     "match",
      [
       "get",
       "depth_ft"
      ],
-     [
-      "literal",
-      [
-       6,
-       12,
-       30
-      ]
-     ]
+     6,
+     0,
+     12,
+     0,
+     3,
+     13,
+     9,
+     14,
+     15
     ]
    ]
   },
@@ -226,9 +316,31 @@
      17,
      14
     ],
-    "symbol-spacing": 220
+    "symbol-spacing": 350
    },
-   "minzoom": 12
+   "minzoom": 12,
+   "filter": [
+    ">=",
+    [
+     "zoom"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "depth_ft"
+     ],
+     6,
+     0,
+     12,
+     0,
+     3,
+     13,
+     9,
+     14,
+     15
+    ]
+   ]
   },
   {
    "id": "sdb-spot",
@@ -278,7 +390,19 @@
      "get",
      "depth_m"
     ],
-    "text-padding": 2,
+    "text-padding": [
+     "step",
+     [
+      "zoom"
+     ],
+     28,
+     13,
+     18,
+     14,
+     10,
+     15,
+     4
+    ],
     "text-allow-overlap": false
    }
   },
@@ -334,6 +458,65 @@
    }
   },
   {
+   "id": "sdb-hd-shoal",
+   "type": "fill",
+   "source": "depth-sdb-hd",
+   "source-layer": "sdb_area",
+   "metadata": {
+    "gisnav:order": 100,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true,
+    "gisnav:over-imagery": true
+   },
+   "paint": {
+    "fill-color": "#9a3d00",
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.22,
+     15,
+     0.15,
+     17,
+     0.1
+    ],
+    "fill-antialias": false
+   },
+   "filter": [
+    "all",
+    [
+     ">=",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_ft"
+      ],
+      -1
+     ],
+     0
+    ],
+    [
+     "<",
+     [
+      "coalesce",
+      [
+       "get",
+       "drval1_ft"
+      ],
+      -1
+     ],
+     3
+    ]
+   ]
+  },
+  {
    "id": "sdb-hd-contour-halo",
    "type": "line",
    "source": "depth-sdb-hd",
@@ -346,30 +529,7 @@
    },
    "paint": {
     "line-color": "#ffffff",
-    "line-opacity": [
-     "case",
-     [
-      "in",
-      [
-       "get",
-       "depth_ft"
-      ],
-      [
-       "literal",
-       [
-        3,
-        6,
-        9,
-        12,
-        18,
-        24,
-        30
-       ]
-      ]
-     ],
-     0.75,
-     0.4
-    ],
+    "line-opacity": 0.5,
     "line-width": [
      "interpolate",
      [
@@ -379,21 +539,36 @@
       "zoom"
      ],
      11,
-     2.0,
+     1.6,
      14,
-     3.3,
+     2.4,
      17,
-     4.2
+     3.4
     ]
    },
    "filter": [
-    "any",
+    "all",
     [
      ">=",
      [
       "zoom"
      ],
-     12
+     [
+      "match",
+      [
+       "get",
+       "depth_ft"
+      ],
+      6,
+      0,
+      12,
+      0,
+      3,
+      13,
+      9,
+      14,
+      15
+     ]
     ],
     [
      "in",
@@ -404,9 +579,8 @@
      [
       "literal",
       [
-       6,
-       12,
-       30
+       3,
+       6
       ]
      ]
     ]
@@ -439,15 +613,12 @@
         3,
         6,
         9,
-        12,
-        18,
-        24,
-        30
+        12
        ]
       ]
      ],
-     0.9,
-     0.5
+     0.85,
+     0.45
     ],
     "line-width": [
      "interpolate",
@@ -458,36 +629,33 @@
       "zoom"
      ],
      11,
-     0.6,
+     0.5,
      14,
-     1.3,
+     1.0,
      17,
-     1.8
+     1.6
     ]
    },
    "filter": [
-    "any",
+    ">=",
     [
-     ">=",
-     [
-      "zoom"
-     ],
-     12
+     "zoom"
     ],
     [
-     "in",
+     "match",
      [
       "get",
       "depth_ft"
      ],
-     [
-      "literal",
-      [
-       6,
-       12,
-       30
-      ]
-     ]
+     6,
+     0,
+     12,
+     0,
+     3,
+     13,
+     9,
+     14,
+     15
     ]
    ]
   },
@@ -534,9 +702,31 @@
      17,
      14
     ],
-    "symbol-spacing": 220
+    "symbol-spacing": 350
    },
-   "minzoom": 12
+   "minzoom": 12,
+   "filter": [
+    ">=",
+    [
+     "zoom"
+    ],
+    [
+     "match",
+     [
+      "get",
+      "depth_ft"
+     ],
+     6,
+     0,
+     12,
+     0,
+     3,
+     13,
+     9,
+     14,
+     15
+    ]
+   ]
   },
   {
    "id": "sdb-hd-spot",
@@ -586,7 +776,19 @@
      "get",
      "depth_m"
     ],
-    "text-padding": 2,
+    "text-padding": [
+     "step",
+     [
+      "zoom"
+     ],
+     28,
+     13,
+     18,
+     14,
+     10,
+     15,
+     4
+    ],
     "text-allow-overlap": false
    }
   }
@@ -629,6 +831,9 @@
      "#5e4226"
     ]
    ]
+  },
+  "sdb-shoal": {
+   "fill-color": "#ffad5c"
   },
   "sdb-contour-halo": {
    "line-color": "#101418"
@@ -681,6 +886,9 @@
      "#5e4226"
     ]
    ]
+  },
+  "sdb-hd-shoal": {
+   "fill-color": "#ffad5c"
   },
   "sdb-hd-contour-halo": {
    "line-color": "#101418"

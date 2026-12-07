@@ -139,6 +139,68 @@ export function inferredAreaPaint(l) {
   return { ...l, paint: { ...(l.paint || {}), 'fill-color': INFERRED_AREA_FILL } };
 }
 
+// Fewer inferred lines and figures at mid zoom (owner, 2026-12-07: "at intermediate/higher zoom levels the inferred
+// coral and other features are way too busy"). Measured on the Bahamas 0.1.24 pack: the 10 m layer's z12 tile at
+// Douglas Channel draws 1,300 contour lines, 86 % of them closed rings under 16 px across and three in four at 18-30 ft,
+// each a double line (dark orange on a white halo), plus a figure every 2 px of padding
+// (scripts/oneoff/declutter_measure_2026_12_07.py). So, by zoom:
+// - contours: 6 and 12 ft below z13, 3 ft from z13, 9 ft from z14, every level the tiles carry (every foot to 12 ft,
+//   18-30 ft) from z15; the 18-30 ft ones and the in-between feet lighter; a thinner line;
+// - the white halo only under the 3 and 6 ft lines (the ones a boat must see), and fainter;
+// - spot figures and contour labels further apart;
+// - the satellite 0-3 ft band as a light orange fill over the imagery (SDB_SHOAL), so a coral head or shoal reads as
+//   a tinted patch rather than a tangle of rings.
+// Packs carry the same layers from gisnav.sdb.style (tests/test_viewer_nav.py keeps them equal); the viewer rewrites
+// older packs' layers with declutterInferred.
+const D_FT = ['get', 'depth_ft'];
+export const SDB_LEVEL_MINZOOM = [[6, 0], [12, 0], [3, 13], [9, 14]];   // [contour ft, from zoom]; others from:
+export const SDB_ALL_ZOOM = 15;
+export const SDB_HALO_FT = [3, 6];
+export const SDB_MAIN_FT = [3, 6, 9, 12];
+export const SDB_CONTOUR_FILTER = ['>=', ['zoom'], ['match', D_FT, ...SDB_LEVEL_MINZOOM.flat(), SDB_ALL_ZOOM]];
+export const SDB_HALO_FILTER = ['all', SDB_CONTOUR_FILTER, ['in', D_FT, ['literal', SDB_HALO_FT]]];
+export const SDB_LINE_OPACITY = ['case', ['in', D_FT, ['literal', SDB_MAIN_FT]], 0.85, 0.45];
+export const SDB_LINE_WIDTH = ['interpolate', ['linear'], ['zoom'], 11, 0.5, 14, 1.0, 17, 1.6];
+export const SDB_HALO_WIDTH = ['interpolate', ['linear'], ['zoom'], 11, 1.6, 14, 2.4, 17, 3.4];
+export const SDB_HALO_OPACITY = 0.5;
+export const SDB_LABEL_SPACING = 350;
+export const SDB_SPOT_PADDING = ['step', ['zoom'], 28, 13, 18, 14, 10, SDB_ALL_ZOOM, 4];
+export const SDB_SHOAL_FILTER = ['all', ['>=', ['coalesce', ['get', 'drval1_ft'], -1], 0],
+  ['<', ['coalesce', ['get', 'drval1_ft'], -1], 3]];
+export const SDB_SHOAL_OPACITY = ['interpolate', ['linear'], ['zoom'], 10, 0.22, 15, 0.15, 17, 0.1];
+export const OVER_IMAGERY = 'gisnav:over-imagery';   // a fill drawn above the imagery, only while Imagery is on
+const SDB_ID = /^sdb-(hd-)?(area|shoal|contour-halo|contour|contour-label|spot)$/;
+
+// The style's layers with the satellite-depth layers (sdb-*, sdb-hd-*) set as above; others unchanged. A pack that
+// already carries the shoal fills keeps them; one that does not gets one after each area layer (in its colours: the
+// fill takes the contour ink of the same source).
+export function declutterInferred(layers) {
+  const ink = {};
+  for (const l of layers) if (SDB_ID.test(l.id) && l.type === 'line' && /contour$/.test(l.id)) ink[l.source] = (l.paint || {})['line-color'];
+  const have = new Set(layers.map((l) => l.id));
+  const out = [];
+  for (const l of layers) {
+    const m = SDB_ID.exec(l.id);
+    if (!m) { out.push(l); continue; }
+    const kind = m[2], paint = { ...(l.paint || {}) }, layout = { ...(l.layout || {}) };
+    const o = { ...l, paint, layout };
+    if (kind === 'contour' || kind === 'contour-halo' || kind === 'contour-label') o.filter = kind === 'contour-halo' ? SDB_HALO_FILTER : SDB_CONTOUR_FILTER;
+    if (kind === 'contour') Object.assign(paint, { 'line-opacity': SDB_LINE_OPACITY, 'line-width': SDB_LINE_WIDTH });
+    if (kind === 'contour-halo') Object.assign(paint, { 'line-opacity': SDB_HALO_OPACITY, 'line-width': SDB_HALO_WIDTH });
+    if (kind === 'contour-label') layout['symbol-spacing'] = SDB_LABEL_SPACING;
+    if (kind === 'spot') layout['text-padding'] = SDB_SPOT_PADDING;
+    out.push(o);
+    const shoal = `sdb-${m[1] || ''}shoal`;
+    if (kind === 'area' && !have.has(shoal) && ink[l.source]) {
+      const md = { ...(l.metadata || {}), [OVER_IMAGERY]: true };
+      out.push({ id: shoal, type: 'fill', source: l.source, 'source-layer': l['source-layer'], metadata: md,
+                 filter: SDB_SHOAL_FILTER, paint: { 'fill-color': ink[l.source], 'fill-opacity': SDB_SHOAL_OPACITY,
+                 'fill-antialias': false }, layout: { ...(l.layout || {}) } });
+    }
+  }
+  return out;
+}
+
 // Pop-up HTML for describe()'s result (esc: the app's HTML escaper): "Depth here" and the depth on one line, the source
 // and confidence on a smaller second line (owner, 2026-12-05: a compact pop-up).
 export function html(info, esc) {

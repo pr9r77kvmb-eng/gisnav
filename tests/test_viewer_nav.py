@@ -177,6 +177,72 @@ def test_satellite_depth_areas_are_orange_not_the_chart_blue(page):
     assert [o["paint"]["fill-color"] == js for o in out] == [True, True, False, False]
 
 
+def _norm(layers):
+    """Layers without empty layout objects (the viewer may add one where the fragment has none)."""
+    return [{k: v for k, v in l.items() if not (k == "layout" and not v)} for l in layers]
+
+
+def test_inferred_layers_declutter_new_and_old_packs(page):
+    """Owner, 2026-12-07: "at intermediate/higher zoom levels the inferred coral and other features are way too busy".
+    New packs (the generated fragment) and packs built before (the viewer's declutterInferred) draw the same
+    satellite-depth layers: contours by zoom, a halo under 3 and 6 ft only, figures further apart and a 0-3 ft shoal
+    fill marked to draw over the imagery. Only sdb-* layers change; a pack already carrying the rule is unchanged."""
+    from gisnav.sdb import style as SS
+    frag = json.loads((paths.REPO / "src" / "gisnav" / "style" / "fragments" / "sdb.json").read_text(encoding="utf-8"))
+    new = frag["layers"]
+    # an old pack: the pre-2026-12-07 layers (no shoal fill; every level from z12, halo under every line)
+    old = []
+    for l in json.loads(json.dumps(new)):
+        if l["id"].endswith("shoal"):
+            continue
+        if l["id"].endswith(("contour", "contour-halo")):
+            l["filter"] = ["any", [">=", ["zoom"], 12], ["in", ["get", "depth_ft"], ["literal", [6, 12, 30]]]]
+            l["paint"]["line-width"] = ["interpolate", ["linear"], ["zoom"], 11, 0.6, 14, 1.3, 17, 1.8]
+            l["paint"]["line-opacity"] = 0.9
+        if l["id"].endswith("contour-label"):
+            del l["filter"]
+            l["layout"]["symbol-spacing"] = 220
+        if l["id"].endswith("spot"):
+            l["layout"]["text-padding"] = 2
+        old.append(l)
+    other = {"id": "marine-depcnt", "type": "line", "source": "marine", "source-layer": "depcnt",
+             "filter": ["==", 1, 1], "paint": {"line-width": 1}}
+    js_old = _ev(page, "(ls) => window.DI.declutterInferred(ls)", old + [other])
+    js_new = _ev(page, "(ls) => window.DI.declutterInferred(ls)", new)
+    assert _norm(js_old[:-1]) == _norm(new) and js_old[-1] == other
+    assert _norm(js_new) == _norm(new)
+    # the viewer's constants are the generator's
+    js = _ev(page, """() => [window.DI.SDB_CONTOUR_FILTER, window.DI.SDB_HALO_FILTER, window.DI.SDB_SPOT_PADDING,
+                             window.DI.SDB_SHOAL_FILTER, window.DI.OVER_IMAGERY]""")
+    assert js == [SS.CONTOUR_FILTER, SS.HALO_FILTER, SS.SPOT_PADDING, SS.SHOAL_FILTER, SS.OVER_IMAGERY]
+    day = {l["id"]: l for l in new}
+    for pre in ("", "hd-"):
+        sh = day[f"sdb-{pre}shoal"]
+        assert sh["metadata"][SS.OVER_IMAGERY] is True and sh["metadata"]["gisnav:inferred"] is True
+        assert sh["paint"]["fill-color"] == SS.INK["day"]
+        assert frag["night"][f"sdb-{pre}shoal"]["fill-color"] == SS.INK["night"]
+
+
+def _drawn(flt, depth_ft, zoom):
+    """Evaluate the contour filter (its [">=", zoom, match] form) for one level at one zoom."""
+    op, _, (m, _, *pairs) = flt
+    assert op == ">=" and m == "match"
+    table = dict(zip(pairs[:-1:2], pairs[1:-1:2]))
+    return zoom >= table.get(depth_ft, pairs[-1])
+
+
+def test_inferred_contour_levels_by_zoom():
+    """The contour rule in words: 6 and 12 ft from the first zoom, 3 ft from z13, 9 ft from z14, every level (the
+    10 m layer's every foot, 18-30 ft) from z15; the halo only under 3 and 6 ft."""
+    from gisnav.sdb import style as SS
+    want = {11: {6, 12}, 12: {6, 12}, 13: {3, 6, 12}, 14: {3, 6, 9, 12},
+            15: {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24, 30}}
+    for z, lv in want.items():
+        got = {d for d in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24, 30] if _drawn(SS.CONTOUR_FILTER, d, z)}
+        assert got == lv, (z, got)
+    assert SS.HALO_FILTER[1] == SS.CONTOUR_FILTER and SS.HALO_FILTER[2][2] == ["literal", [3, 6]]
+
+
 # ------------------------------------------------------------------------------------------------- route texts
 
 BASE = {"dist_m": 18300, "shallow_m": 0, "shallow_inf_m": 0, "shoalest_ft": 12, "shoalest_code": 3, "zoc_m": 0,

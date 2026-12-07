@@ -13,7 +13,7 @@ inference and a figure in the chart's ink is always published.
 
 Two sources with the same source-layers: depth-sdb (20 m rasters, z10-13) and depth-sdb-hd (10 m rasters of the
 priority tiles, z10-14; layer ids sdb-hd-*). HD draws above the base, which is cut away under it (sdb.layers). HD
-carries a contour every foot to 12 ft from z14; the ones between the base contours are drawn lighter.
+carries a contour every foot to 12 ft from z14; they are drawn from z15, lighter (LEVEL_MINZOOM).
 """
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ from ..marine import style as M
 FRAGMENT = Path(__file__).resolve().parents[1] / "style" / "fragments" / "sdb.json"
 SRC, GROUP = "depth-sdb", "Satellite depths"
 SRC_HD = SRC + "-hd"
-BASE_CONTOURS_FT = [3, 6, 9, 12, 18, 24, 30]
 INK = {"day": "#9a3d00", "night": "#ffad5c"}        # inferred-feature orange (0049); halo white by day
 # Contrast (WCAG ratio, tests/test_presets.py): day ink on the shallowest day fills 2.1-3.0 and 5.1 on sand imagery,
 # 6.5 on its white halo; night ink 5.2-10 on every night fill.
@@ -38,6 +37,27 @@ AREA_DRYING = {"day": "#d9c3a5", "night": "#3b3226"}
 INFERRED = "gisnav:inferred"
 LEGEND = [{"label": "Orange figures and lines: inferred depth (satellite, Sentinel-2), shown only where the chart has "
                     "no sounding or contour within 250 m", "color": INK["day"]}]
+# Fewer inferred lines and figures at mid zoom (owner, 2026-12-07: "at intermediate/higher zoom levels the inferred
+# coral and other features are way too busy"; scripts/oneoff/declutter_measure_2026_12_07.py): contours by zoom (6 and
+# 12 ft below z13, 3 ft from z13, 9 ft from z14, all from z15), a halo only under 3 and 6 ft, thinner lines, figures
+# and labels further apart, and the 0-3 ft band as a light fill over the imagery. The viewer's depthinfo.js
+# declutterInferred writes the same into older packs (tests/test_viewer_nav.py keeps the two equal).
+LEVEL_MINZOOM = [[6, 0], [12, 0], [3, 13], [9, 14]]   # [contour ft, drawn from zoom]; every other level from ALL_ZOOM
+ALL_ZOOM = 15
+HALO_FT = [3, 6]
+MAIN_FT = [3, 6, 9, 12]
+D_FT = ["get", "depth_ft"]
+CONTOUR_FILTER = [">=", ["zoom"], ["match", D_FT, *[x for lv in LEVEL_MINZOOM for x in lv], ALL_ZOOM]]
+HALO_FILTER = ["all", CONTOUR_FILTER, ["in", D_FT, ["literal", HALO_FT]]]
+LINE_OPACITY = ["case", ["in", D_FT, ["literal", MAIN_FT]], 0.85, 0.45]
+LINE_WIDTH = ["interpolate", ["linear"], ["zoom"], 11, 0.5, 14, 1.0, 17, 1.6]
+HALO_WIDTH = ["interpolate", ["linear"], ["zoom"], 11, 1.6, 14, 2.4, 17, 3.4]
+HALO_OPACITY = 0.5
+LABEL_SPACING = 350
+SPOT_PADDING = ["step", ["zoom"], 28, 13, 18, 14, 10, ALL_ZOOM, 4]
+SHOAL_FILTER = ["all", [">=", ["coalesce", ["get", "drval1_ft"], -1], 0], ["<", ["coalesce", ["get", "drval1_ft"], -1], 3]]
+SHOAL_OPACITY = ["interpolate", ["linear"], ["zoom"], 10, 0.22, 15, 0.15, 17, 0.1]
+OVER_IMAGERY = "gisnav:over-imagery"     # a fill the viewer draws above the imagery, only while Imagery is on
 ATTRIBUTION = ("Satellite depths: estimated from Copernicus Sentinel-2, calibrated with NASA ICESat-2 ATL24; "
                "MLLW from NOAA tide predictions.")
 
@@ -72,27 +92,29 @@ def layers(palette: str) -> list[dict]:
 
     out = []
     for src, pre in ((SRC, ""), (SRC_HD, "hd-")):
-        main = ["in", ["get", "depth_ft"], ["literal", BASE_CONTOURS_FT]]
+        shoal = lyr("shoal", "fill", "sdb_area", 100,
+                    {"fill-color": ink, "fill-opacity": SHOAL_OPACITY, "fill-antialias": False}, filter_=SHOAL_FILTER)
+        shoal["metadata"][OVER_IMAGERY] = True
         out += [
             lyr("area", "fill", "sdb_area", 100, {"fill-color": area_fill(palette), "fill-antialias": False}),
-            # a halo under each inferred contour so the dark orange reads on the darkest shallow fill and on imagery
+            # the 0-3 ft band as a light tint over the imagery: a coral head reads as a patch, not a ring
+            shoal,
+            # a halo under the 3 and 6 ft contours so the dark orange reads on the darkest shallow fill and on imagery
             lyr("contour-halo", "line", "sdb_contour", 798,
-                {"line-color": HALO[palette], "line-opacity": 0.75 if not pre else ["case", main, 0.75, 0.4],
-                 "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2.0, 14, 3.3, 17, 4.2]},
-                filter_=["any", [">=", ["zoom"], 12], ["in", ["get", "depth_ft"], ["literal", [6, 12, 30]]]]),
+                {"line-color": HALO[palette], "line-opacity": HALO_OPACITY, "line-width": HALO_WIDTH},
+                filter_=HALO_FILTER),
             lyr("contour", "line", "sdb_contour", 799,
-                {"line-color": ink, "line-opacity": 0.9 if not pre else ["case", main, 0.9, 0.5],
-                 "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.6, 14, 1.3, 17, 1.8]},
-                filter_=["any", [">=", ["zoom"], 12], ["in", ["get", "depth_ft"], ["literal", [6, 12, 30]]]]),
+                {"line-color": ink, "line-opacity": LINE_OPACITY, "line-width": LINE_WIDTH}, filter_=CONTOUR_FILTER),
             lyr("contour-label", "symbol", "sdb_contour", 999,
                 {"text-color": ink, "text-halo-color": HALO[palette], "text-halo-width": 1.6},
                 {"symbol-placement": "line", "text-field": ["to-string", ["get", "depth_ft"]], "text-font": M.F_SEMI,
-                 "text-size": M.CONTOUR_LABEL_SIZE, "symbol-spacing": M.CONTOUR_LABEL_SPACING}, minzoom=12),
+                 "text-size": M.CONTOUR_LABEL_SIZE, "symbol-spacing": LABEL_SPACING}, minzoom=12,
+                filter_=CONTOUR_FILTER),
             lyr("spot", "symbol", "sdb_spot", 879,   # under the trail band 880-899 (decision 0015) and the chart soundings
                 {"text-color": ink, "text-halo-color": HALO[palette], "text-halo-width": 1.4},
                 {"text-field": ["to-string", ["get", "depth_ft"]], "text-font": M.F_SEMI,
                  "text-size": M.SOUNDING_SIZE,
-                 "symbol-sort-key": ["get", "depth_m"], "text-padding": 2, "text-allow-overlap": False}),
+                 "symbol-sort-key": ["get", "depth_m"], "text-padding": SPOT_PADDING, "text-allow-overlap": False}),
         ]
     return out
 

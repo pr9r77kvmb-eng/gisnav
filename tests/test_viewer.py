@@ -1226,6 +1226,50 @@ def test_one_view_two_switches_legend_and_ownership_summary(packs, browser):
         ctx.close()
 
 
+def _with_shoal(route):
+    """_with_presets plus fx-shoal: a copy of fx-areas marked inferred and gisnav:over-imagery, as the satellite 0-3 ft
+    shoal fill is (owner, 2026-12-07: inferred features too busy; gisnav.sdb.style)."""
+    import json as _json
+    st = route.fetch().json()
+    st["metadata"]["gisnav:presets"] = [{"id": "boating", "name": "Boating", "groups": ["base", "areas", "Imagery"]}]
+    for lyr in st["layers"]:
+        if lyr["id"] == "background":
+            lyr["metadata"]["gisnav:group"] = "Imagery"
+    i = next(k for k, l in enumerate(st["layers"]) if l["id"] == "fx-areas")
+    sh = _json.loads(_json.dumps(st["layers"][i]))
+    sh["id"] = "fx-shoal"
+    sh["metadata"].update({"gisnav:inferred": True, "gisnav:over-imagery": True})
+    sh.setdefault("layout", {})["visibility"] = "none"
+    st["layers"].insert(i + 1, sh)
+    route.fulfill(body=_json.dumps(st), content_type="application/json")
+
+
+def test_over_imagery_fill_only_with_imagery_and_above_it(packs, browser):
+    """A fill marked gisnav:over-imagery (the satellite shoal tint) draws only while Imagery and Inferred features are
+    on, and then above the photo, where other fills go under it."""
+    app = serve.create_app(packs_dir=packs)
+    with Server(app) as srv:
+        ctx = browser.new_context(viewport={"width": 1000, "height": 700})
+        ctx.route("**/packs/fixture-tiny/styles/*.json", _with_shoal)
+        page = ctx.new_page()
+        errors = watch_console(page)
+        page.goto(srv.url + "/?sw=0")
+        wait_ready(page)
+        vis = "(id) => window.gisnav.map.getLayoutProperty(id, 'visibility') || 'visible'"
+        ids = "window.gisnav.map.getStyle().layers.map((l) => l.id)"
+        page.check("#inferred")
+        page.wait_for_timeout(300)
+        assert page.evaluate(vis, "fx-shoal") == "none"                       # imagery off: no tint
+        page.check("#imagery")
+        page.wait_for_function(f"({vis})('fx-shoal') === 'visible'", timeout=10000)
+        order = page.evaluate(ids)
+        assert order.index("fx-areas") < order.index("background") < order.index("fx-shoal"), order
+        page.uncheck("#inferred")
+        page.wait_for_function(f"({vis})('fx-shoal') === 'none'", timeout=10000)
+        assert not errors, errors
+        ctx.close()
+
+
 SEARCH_INDEX = {"version": 1, "kinds": [["place", "Place"], ["peak", "Peak"], ["sea", "Bay, sound, channel"],
                                         ["aid", "Marker, light"]],
                 "names": [["Rock A", 3, -80.27, 25.53], ["Rockchuck Peak", 1, -80.21, 25.59],
