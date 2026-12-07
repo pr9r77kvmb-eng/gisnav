@@ -523,30 +523,48 @@ items:
 - id: 28
   date: '2026-12-06'
   text: 'A "road" network for the banks (owner, 2026-12-06: "it maps a ''road'' network in troughs/areas where depth
-    is shallow (less than 15feet). This allows routes to find connectors easily minimizing exposure to shallow
-    patches yet allowing passage over the generally shallow banks in an efficient way taking into account the draft
-    limit set by the slider"). Not built in #245: the network has to be made from the depth raster when the pack is
-    built (troughs traced, each edge tagged with its least depth) and shipped in the pack, which is a pack format
-    change and a rebuild; #245 allowed neither. What #245 does instead: a leg whose search runs out is searched
-    again inside the water round the channel lines the pack already has (owner lines, charted channels), which
-    routes Bimini -> Andros Town at 3 ft. It does not help where no line runs.'
-  default: 'Default: queue a design-and-pilot task (Fable): trace the network offline on the Bahamas raster, measure
-    its size, the load time and the memory on the phone, route the bench legs on it and compare with today''s
-    routes; a PROPOSED decision with the numbers, no release.'
+    is shallow (less than 15feet). This allows routes to find connectors easily minimizing exposure to shallow patches
+    yet allowing passage over the generally shallow banks in an efficient way taking into account the draft limit set
+    by the slider"). Not built in #245: the network has to be made from the depth raster when the pack is built (troughs
+    traced, each edge tagged with its least depth) and shipped in the pack, which is a pack format change and a rebuild;
+    #245 allowed neither. What #245 does instead: a leg whose search runs out is searched again inside the water round
+    the channel lines the pack already has (owner lines, charted channels), which routes Bimini -> Andros Town at 3 ft.
+    It does not help where no line runs. Owner, 2026-12-06 (box chat, about 21:30 ET): "A GISnav router note for whichever
+    agent it should go to: the best way to find channels using out chart is with satellite imagery and inferred depth
+    readings, look at the pictures and infer from the underwater features the bathymetry corroborate with nearby estimates
+    and then pitch your way through obstructions. This is how poorly charted waters are navigated by locals using Google
+    Maps satellite imagery. Our principles should be the same, we just have different sat imagery sources." That settles
+    the approach: read the picture and the inferred depths, check against nearby estimates, pick a way through. Pilot
+    on the Bimini - Andros bank (decision 0055 PROPOSED, pg-run #309, pack 0.1.23, nothing shipped): 5,011 channel pieces
+    traced from the shape of the satellite depth surface (3,637 km), each checked on the pack''s own cells: 871 km join
+    at 3 ft or more and are backed by a laser track, an owner line, AIS traffic or a chart; 2,053 km join on the satellite
+    estimate alone; 168 km are channels the picture shows but the pack''s cells close (Fresh Creek at Andros Town, the
+    Joulter Cays, the Berry Islands creeks). In the router the pieces change no bench route beside #259''s connectors
+    when used as a fallback (16 of 17 legs identical), and one when tried first (the Andros reef strip stays nearer your
+    line). Today''s cell search already picks its way: the red left at 4 ft is the charted column of item 31. Your tracks
+    are closed at 4 ft by shoal patches the drawn line clips and by flats that read 4.0 ft after the 1 ft margin, not
+    by noisy pixels. Pictures: /data/runner/tasks/309/out/ on the box.'
+  default: 'Default: nothing ships now. (1) The feature tracer and the per-edge class go into the connector builder of
+    0054 after #304''s whole-Bahamas numbers: one network file, no second one. (2) The 168 km of visible channels the
+    pack closes go to your channel review (0048) as candidates to confirm or reject on the phone; none routes unconfirmed.
+    (3) No traced-channel overlay on the map yet. (4) Network first on long legs stays with item 29. (5) The 1 ft margin
+    does not shrink where an edge is backed by another source.'
   status: 'Owner, 2026-12-06: this is pg-run #259 ("No, don''t override satellite data. Have the agent look at the pack
     and find specifically a series of connectors in those shallow nooks/inter-reef passages"). Built and piloted on
     the Bimini - Andros box (decision 0054 PROPOSED): connectors traced from the pack''s own depths at the slider''s
     3-15 ft levels, nothing opened or deepened; a 459 KB pack file (routing/connectors.pmtiles); build 72 s, 18 GB
     peak (3 levels at once) or 114 s, 6.5 GB (GPU, one level at a time). Bimini -> Andros Town at 3 ft: 240.6 km, no
     red (was 209.9 km, 0.75 km red). Not shipped: the whole-Bahamas build and its release are item 32.'
-  state: closed
+  state: open
   blocks: []
   reversible: 'yes'
-  options: [queue the design-and-pilot task, keep the known-channel search only]
-  latest_attempt: '2026-12-06 pg-run #259: connectors piloted on the Bimini - Andros box'
-  recommendation: queue the design-and-pilot task
+  options: [take the defaults, ship the traced pieces with the next Bahamas pack, route visible channels flagged without
+      review, keep the connectors of 0054 only]
+  latest_attempt: '2026-12-06 pg-run #309: design and pilot, decision 0055 PROPOSED, report /data/runner/reports/gisnav-imagery-led-channel-network-fable.md'
+  recommendation: take the defaults
   confidence: medium
-  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md]
+  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md, docs/decisions/0055-imagery-led-channel-network.md,
+    tests/test_channelnet.py]
   card: null
 - id: 29
   date: '2026-12-06'
