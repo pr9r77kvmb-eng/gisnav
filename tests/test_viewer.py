@@ -1453,8 +1453,8 @@ def test_route_planner_water_mode(browser, tmp_path):
         assert {p["kind"] for p in l0["pieces"]} <= {"deep", "off"}
         assert l1["shallow_m"] > 100 and any(p["kind"] == "shoal" for p in l1["pieces"]) and l1["shoalest_ft"] == 3
         note = page.locator("#pl-note").inner_text()
-        assert "shallower than 4 ft (red)" in note and "satellite" not in note, note
-        assert page.locator("#pl-stats").inner_text().endswith("shallowest 3 ft charted")
+        assert note.startswith("Too shallow (red): ") and " under 4 ft" in note and "satellite" not in note, note
+        assert page.locator("#pl-stats").inner_text().endswith("shallowest 3 ft (charted)")
         assert " nm (" in page.locator("#pl-stats").inner_text()
         page.click("#pl-save")                                               # a water route is listed in nautical miles
         page.wait_for_function("document.querySelector('#status').innerText.includes('Saved')")
@@ -1462,8 +1462,10 @@ def test_route_planner_water_mode(browser, tmp_path):
         page.wait_for_function("/planned route · \\d+\\.\\d\\d nm/.test(document.querySelector('#tr-list').innerText)")
         page.click("#tab-plan")
         page.wait_for_function("document.querySelector('#pl-tide').textContent.length > 0")
-        tide = page.locator("#pl-tide").text_content()                       # 0027 item 5: tide now, first point (details)
-        assert tide.startswith("Tide now ") and "ft above MLLW" in tide and "Alpha Marina" in tide, tide
+        tide = page.locator("#pl-tide").text_content()                       # 0027 item 5: tide now, first point
+        assert tide.startswith("Tide ") and tide.endswith(" · Alpha Marina") and "MLLW" not in tide, tide
+        tide_d = page.locator("#pl-tide-d").text_content()                   # station distance and datum: details
+        assert tide_d.startswith("Tide: Alpha Marina station, ") and "above MLLW" in tide_d, tide_d
         assert l0["zoc_m"] > 0.9 * l0["dist_m"] - 600 and "survey zone C, D or U" in page.locator("#pl-detail").text_content()
         # slider to 16 ft (release): every leg re-routed, the 12 ft basin is now red too
         page.evaluate("""() => { const s = document.querySelector('#pl-depth'); s.value = '16';
@@ -1483,7 +1485,7 @@ def test_route_planner_water_mode(browser, tmp_path):
         page.wait_for_function("!window.gisnav.plan._state.busy && window.gisnav.plan._state.legs.length === 2")
         assert page.evaluate("window.gisnav.plan._state.legs[0].offTrail") is True
         assert page.locator("#pl-depth-l").is_hidden()
-        assert page.locator("#pl-tide").text_content() == ""
+        assert page.locator("#pl-tide").text_content() == "" and page.locator("#pl-tide-d").text_content() == ""
         assert not page.evaluate("!!window.gisnav.map.getLayer('gisnav-plan-tint')")
         assert not [e for e in errors if "404" not in e], errors
         ctx.close()
@@ -1566,7 +1568,8 @@ def test_no_channel_overlay_or_switch(browser, tmp_path):
         assert page.evaluate("window.gisnav.channelnet === undefined")
         assert page.evaluate("window.gisnav.map.getStyle().layers.filter((l) => l.id.startsWith('gisnav-channelnet')).length") == 0
         assert page.evaluate("document.querySelector('#pl-more > summary').textContent") == "Details"
-        assert page.evaluate("['pl-tide', 'pl-detail', 'pl-help'].every((id) => document.getElementById(id).closest('#pl-more'))")
+        assert page.evaluate("['pl-tide-d', 'pl-detail', 'pl-help'].every((id) => document.getElementById(id).closest('#pl-more'))")
+        assert page.evaluate("!document.getElementById('pl-tide').closest('#pl-more')")      # the tide line stays in view
         assert errors == [], errors
         ctx.close()
 
@@ -1600,7 +1603,7 @@ def test_route_planner_after_pack_update_failed_reroute_and_no_passage(browser, 
             return !s.busy && s.legs.length === 1 && s.legs[0].shoalest_ft <= 2; })()""", timeout=20000)
         assert page.evaluate("([x, y]) => window.gisnav.plan.depthAt(x, y).then((c) => c.v)", list(A)) < 10
         assert page.evaluate("window.gisnav.plan._state.legs[0].shallow_m") > 100
-        assert "shallower than 4 ft (red)" in page.locator("#pl-note").inner_text()
+        assert "Too shallow (red): " in page.locator("#pl-note").inner_text()
         # 8: a tap well outside the chart: no passage
         page.evaluate("([x, y]) => window.gisnav.plan.add(x, y)", [-80.10, 25.62])
         st = page.evaluate("window.gisnav.plan._state")

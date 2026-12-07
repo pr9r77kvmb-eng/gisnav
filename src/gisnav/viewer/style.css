@@ -328,3 +328,16 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 @media (min-width: 601px) { #review { left: auto; right: 10px; bottom: 30px; width: 420px; max-height: 70vh; border-radius: 8px; border: 1px solid var(--panel-border); } }
 #pl-more > summary { color: #2a5d9f; cursor: pointer; padding: 2px 0; }
 #pl-more p { margin: 4px 0; }
+/* compact route text (owner, 2026-12-07): one line per call-out or figure, empty lines take no room, legend swatches */
+#plan p:empty { display: none; }
+#plan #pl-tide, #plan #pl-note { margin: 3px 0; }
+#pl-note, #pl-detail { white-space: pre-line; }
+#pl-help { list-style: none; margin: 4px 0; padding: 0; }
+#pl-help li { margin: 2px 0; }
+#pl-help .sw { display: inline-block; width: 24px; height: 4px; margin-right: 6px; vertical-align: middle; border-radius: 1px; }
+#pl-help .sw-route { background: #6a1b9a; }
+#pl-help .sw-shoal { background: #d50000; }
+#pl-help .sw-off { background: repeating-linear-gradient(90deg, #6a1b9a 0 4px, transparent 4px 8px); }
+#pl-help .sw-none { background: repeating-linear-gradient(90deg, #d50000 0 4px, transparent 4px 8px); }
+#pl-help .sw-thin { background: repeating-linear-gradient(90deg, #ffd600 0 4px, #6a1b9a 4px 8px); }
+#pl-help .sw-zoc { height: 8px; background: repeating-linear-gradient(90deg, #ff8f00 0 5px, transparent 5px 8px); }

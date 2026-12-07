@@ -102,8 +102,9 @@
         <output id="pl-depth-v" for="pl-depth">4 ft</output></label>
     </div>
     <p id="pl-stats" aria-live="polite"></p>
-    <p id="pl-legs" class="small"></p>
+    <p id="pl-tide" class="small"></p>
     <p id="pl-note" class="small"></p>
+    <p id="pl-legs" class="small"></p>
     <div class="row">
       <button id="pl-stop" type="button" hidden>Stop</button>
       <button id="pl-undo" type="button">Undo</button>
@@ -112,10 +113,9 @@
       <button id="pl-gpx" type="button">GPX</button>
     </div>
     <details id="pl-more" class="small"><summary>Details</summary>
-      <p id="pl-tide"></p>
       <p id="pl-detail"></p>
-      <p id="pl-help">Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way;
-        grey points are off the network and join with a straight dashed line.</p>
+      <p id="pl-tide-d"></p>
+      <ul id="pl-help" aria-label="Route legend"></ul>
     </details>
   </div>
   <div id="tracks" role="tabpanel" aria-labelledby="tab-tracks" hidden>

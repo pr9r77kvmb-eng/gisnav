@@ -448,7 +448,7 @@ function render() {
   const names = [];
   for (const l of P.legs) for (const nm of (P.graph ? routing.legNames(P.graph, l) : [])) if (names[names.length - 1] !== nm) names.push(nm);
   $('pl-legs').textContent = names.length ? 'Via ' + names.slice(0, 12).join(' → ') + (names.length > 12 ? ' ...' : '') : '';
-  $('pl-note').textContent = notes.join(' ');
+  $('pl-note').textContent = notes.join('\n');
   $('pl-detail').textContent = '';
   for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n && !P.busy;
   for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = n < 2;
@@ -466,17 +466,31 @@ function renderModes() {
   $('pl-depth-l').hidden = !water;
   $('pl-depth').value = String(P.dft);
   $('pl-depth-v').textContent = `${P.dft} ft`;
-  $('pl-help').textContent = water
-    ? 'Tap the water to add points. Each leg keeps to water whose routed depth is at least the slider (the charted'
-      + ' depth, or the satellite estimate less 1-2 ft where the chart has no figure; no tide added). Red: shallower than the'
-      + ' slider; purple dashes: to the nearest such water; red dashes: no passage, or none found. Yellow dashes: less certain'
-      + ' satellite depths (little water under the keel by the estimate, or outside the model\'s checked range), not marked'
-      + ' on the channels traced from the imagery; amber edge: poorly surveyed. Inside a reef (Andros) routes keep between'
-      + ' the reef and the shore where the slider allows, and they keep off drying banks.'
-      + (hasBottom() ? ' Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes'
-                       + ' what counts as deep enough.' : '')
-    : 'Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way; grey points '
-      + 'are off the network and join with a straight dashed line.';
+  const help = $('pl-help');
+  help.replaceChildren(...legend(water, hasBottom()).map(([sw, text]) => {
+    const li = document.createElement('li');
+    if (sw) { const s = document.createElement('span'); s.className = `sw sw-${sw}`; li.append(s); }
+    li.append(text);
+    return li;
+  }));
+}
+
+// The route legend behind the Details tap (owner, 2026-12-07: "much shorter ... compact the information"): one short
+// item per colour or dash, [swatch class or null, text] (pure; tests/test_route_panel_compact.py).
+export function legend(water, bottom) {
+  if (!water) {
+    return [[null, 'Tap the map to add points. Legs follow trails, tracks and quiet roads by the shortest way.'],
+            ['off', 'straight line to a grey point, off the network']];
+  }
+  return [[null, 'Legs keep to water at least the slider deep: charted depth, else satellite less 1-2 ft; no tide added.'],
+          ['route', 'route'],
+          ['shoal', 'shallower than the slider'],
+          ['off', 'to the nearest deep-enough water'],
+          ['none', 'no passage, or none found'],
+          ['thin', 'thin water (under 1.5 ft below keel; 1 ft kept in hand) or outside the checked range (2 ft kept)'],
+          ['zoc', 'poorly surveyed'],
+          [null, 'Andros: routes stay inside the reef where the slider allows, and off drying banks.'],
+          ...(bottom ? [[null, 'Coral and rock avoided, sand preferred; the depth rule is unchanged.']] : [])];
 }
 
 // Where the shallowest figure comes from, by its plane-1 code (critique finding 5): the headline names it. A satellite
@@ -490,15 +504,25 @@ export function sourceWord(code) {
   if (code != null && code >= 0 && code <= 6) return 'charted';
   return 'source unknown to this app version';
 }
+// The same in one word, for the headline (the full words are in the details)
+export function sourceShort(code) {
+  if (code === WR.CONF_SDB || code === WR.CONF_SDB_LOOSE) return 'satellite';
+  if (code === WR.CONF_GEBCO) return 'GEBCO';
+  if (code === 8) return "owner's";
+  if (code != null && code >= 0 && code <= 6) return 'charted';
+  return 'unknown source';
+}
 
-// Headline, notes and details of a water route (pure; tests/test_viewer_nav.py). t: totals(); n: points; dft: slider
-// (ft). Notes: only what the skipper must act on (owner, 2026-12-07: "too busy with explainer text"): no route, red,
-// and one line for the yellow (less certain) stretches; the rest (amber, coral, the yellow by cause, satellite share)
-// goes to details, behind the Details tap.
+// Headline, notes and details of a water route (pure; tests/test_viewer_nav.py, tests/test_route_panel_compact.py).
+// t: totals(); n: points; dft: slider (ft). Owner, 2026-12-07: "clean up the text so it's much shorter and only
+// important info is called out". Headline: distance, points, shallowest routed depth. Notes: one short line per thing
+// the skipper must look at, only when there is some: no route, red, thin water, outside the checked range, coral or
+// rock. Details (behind the Details tap): every other figure (the shallowest depth's source, amber, the satellite
+// share), one line each; the legend is legend().
 export function waterText(t, n, dft) {
   const nm = fmtNm;
   const shoal = Number.isFinite(t.shoalest_ft)
-    ? ` · shallowest ${t.shoalest_ft > 82 ? '> 82' : t.shoalest_ft} ft ${sourceWord(t.shoalest_code)}` : '';
+    ? ` · shallowest ${t.shoalest_ft > 82 ? '> 82' : t.shoalest_ft} ft (${sourceShort(t.shoalest_code)})` : '';
   let head;
   // "No passage" only where the search ruled a route out; where it gave up, "No route found" (router review
   // 2026-12-05: a search limit read as a fact)
@@ -525,26 +549,23 @@ export function waterText(t, n, dft) {
   }
   if (t.shallow_m > 0) {
     const inf = t.shallow_inf_m || 0;
-    let s = `${nm(t.shallow_m)} shallower than ${dft} ft (red)`;
-    if (inf >= 0.99 * t.shallow_m) s += ', by the routed depth over satellite depths, not the chart';
-    else if (inf > 0) s += `, ${nm(inf)} of it by the routed depth over satellite depths, not the chart`;
-    notes.push(s + '.');
+    // finding 5: red over satellite depths says so, never "charted"
+    const on = inf >= 0.99 * t.shallow_m ? ' (satellite)' : inf > 0 ? `, ${nm(inf)} of it satellite` : '';
+    notes.push(`Too shallow (red): ${nm(t.shallow_m)} under ${dft} ft${on}`);
   }
-  const yellow = (t.thin7_m || 0) + (t.loose_m || 0), details = [];
-  if (yellow > 0) notes.push(`${nm(yellow)} on less certain satellite depths (yellow dashes).`);
-  if (t.thin7_m > 0) {
-    details.push(`${nm(t.thin7_m)} with under 1.5 ft below a ${dft} ft keel by the satellite estimate (yellow dashes; the `
-                 + 'router keeps 1 ft in hand there).');
-  }
-  if (t.loose_m > 0) {
-    details.push(`${nm(t.loose_m)} over satellite estimates outside the model's checked range (yellow dashes; the router `
-                 + 'keeps 2 ft in hand there).');
+  if (t.thin7_m > 0) notes.push(`Thin water (yellow): ${nm(t.thin7_m)} under 1.5 ft below keel`);
+  if (t.loose_m > 0) notes.push(`Outside checked range (yellow): ${nm(t.loose_m)}`);
+  const hard = t.hard_m >= M_PER_NM / 100;
+  if (hard) notes.push(`Coral or rock: ${nm(t.hard_m)} with ${t.hard_max_ft} ft or less`);
+  const details = [];
+  if (Number.isFinite(t.shoalest_ft)) {
+    details.push(`Shallowest ${t.shoalest_ft > 82 ? '> 82' : t.shoalest_ft} ft: ${sourceWord(t.shoalest_code)}.`);
   }
   const zocOnly = t.zoc_m - (t.gebco_m || 0);
-  if (zocOnly > 1) details.push(`${nm(zocOnly)} over survey zone C, D or U (amber).`);
-  if ((t.gebco_m || 0) > 1) details.push(`${nm(t.gebco_m)} over the GEBCO global grid, not surveyed for navigation (amber).`);
-  if (t.inf_m > 0) details.push(`${nm(t.inf_m)} over inferred satellite depths${t.net_m > 0 ? `, ${nm(t.net_m)} of it on channels traced from the imagery` : ''}.`);
-  if (t.hard_m >= M_PER_NM / 100) details.push(`${nm(t.hard_m)} over coral or rock with ${t.hard_max_ft} ft or less of water (Allen Coral Atlas).`);
+  if (zocOnly > 1) details.push(`Amber: ${nm(zocOnly)} over survey zone C, D or U.`);
+  if ((t.gebco_m || 0) > 1) details.push(`Amber: ${nm(t.gebco_m)} over the GEBCO global grid (not a survey).`);
+  if (t.inf_m > 0) details.push(`Satellite depths: ${nm(t.inf_m)}${t.net_m > 0 ? `, ${nm(t.net_m)} of it on channels traced from the imagery` : ''}.`);
+  if (hard) details.push('Coral and rock: Allen Coral Atlas.');
   return { head, notes, details };
 }
 
@@ -567,33 +588,39 @@ function renderWater(t, n) {
   const { head, notes, details } = waterText({ ...t, reason: ruled && ruled.reason }, n, P.dft);
   $('pl-stats').textContent = P.busy ? 'Routing ...' : head;
   $('pl-legs').textContent = '';
-  $('pl-note').textContent = notes.join(' ');
-  $('pl-detail').textContent = details.join(' ');
+  $('pl-note').textContent = notes.join('\n');        // one line each (style.css: pre-line)
+  $('pl-detail').textContent = details.join('\n');
   for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n && !P.busy;   // both end a running search
   for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = n < 2 || P.busy || !!bad;
   renderTide(n);
 }
 
 // Tide now at the station nearest the first point (0027 item 5; packs with routing/tides.json): predicted height
-// above MLLW, rising or falling, and the next high or low. Shown, never added to the route's depths.
+// above MLLW, rising or falling, and the next high or low, on one short line; the station's distance and the datum in
+// the details. Shown, never added to the route's depths.
 let tideGen = 0;
 const hhmm = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 export function tideNowText(s) {
-  if (!s) return 'Tide now: none, outside the pack tide table.';
-  const nx = s.next_t == null ? '' : `; ${s.next_type === 'H' ? 'high' : 'low'} ${(s.next_h_m / 0.3048).toFixed(1)} ft at ${hhmm(s.next_t)}`;
-  return `Tide now ${(s.h_m / 0.3048).toFixed(1)} ft above MLLW, ${s.trend}${nx} (${s.name}, ` +
-    `${(s.distance_m / 1000).toFixed(1)} km).`;
+  if (!s) return 'Tide: none here (outside the pack tide table)';
+  const nx = s.next_t == null ? '' : ` · ${s.next_type === 'H' ? 'high' : 'low'} ${(s.next_h_m / 0.3048).toFixed(1)} ft at ${hhmm(s.next_t)}`;
+  return `Tide ${(s.h_m / 0.3048).toFixed(1)} ft ${s.trend}${nx} · ${s.name}`;
+}
+export function tideDetailText(s) {
+  return s ? `Tide: ${s.name} station, ${(s.distance_m / 1000).toFixed(1)} km from point 1; heights above MLLW, not added `
+             + 'to the routed depths.' : '';
 }
 function renderTide(n) {
-  const el = ctx.$('pl-tide');
+  const el = ctx.$('pl-tide'), eld = ctx.$('pl-tide-d');
   const gen = ++tideGen;
   if (!el) return;
-  if (!n || !ctx.tides) { el.textContent = ''; return; }
+  const put = (a, b) => { el.textContent = a; if (eld) eld.textContent = b; };
+  if (!n || !ctx.tides) { put('', ''); return; }
   const p = P.pts[0];
   ctx.tides().then((td) => {
     if (gen !== tideGen) return;
-    el.textContent = td ? tideNowText(td.sample(p.lon, p.lat, Date.now())) : '';
-  }).catch(() => { if (gen === tideGen) el.textContent = ''; });
+    const s = td ? td.sample(p.lon, p.lat, Date.now()) : undefined;
+    put(td ? tideNowText(s) : '', td ? tideDetailText(s) : '');
+  }).catch(() => { if (gen === tideGen) put('', ''); });
 }
 
 // ----------------------------------------------------------------------------------------------- mode, pack, GPX

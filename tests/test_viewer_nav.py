@@ -262,32 +262,34 @@ def test_route_notes_never_call_satellite_estimates_charted(page):
     """Finding 5: red over satellite estimates says so; the headline's shallowest figure names its source."""
     t = _text(page, shallow_m=800, shallow_inf_m=800, shoalest_ft=3, shoalest_code=7)
     notes = " ".join(t["notes"])
-    assert "charted shallower" not in notes and "shallower than 4 ft (red), by the routed depth over satellite" in notes, notes
-    assert t["head"].endswith("shallowest 3 ft routed depth (satellite less 1 ft)"), t["head"]
+    assert "charted" not in notes and "Too shallow (red): 0.43 nm (0.80 km) under 4 ft (satellite)" in notes, notes
+    assert t["head"].endswith("shallowest 3 ft (satellite)"), t["head"]
+    assert "Shallowest 3 ft: routed depth (satellite less 1 ft)." in t["details"], t
     assert "satellite estimate" not in t["head"] + notes, (t, "Q1: route texts show the routed value, not the estimate")
     t = _text(page, shallow_m=800, shallow_inf_m=300, shoalest_ft=2, shoalest_code=4)
-    assert "of it by the routed depth over satellite depths" in " ".join(t["notes"]) and t["head"].endswith("shallowest 2 ft charted")
-    assert _text(page, shoalest_code=9)["head"].endswith("routed depth (satellite less 2 ft)")
-    assert _text(page, shoalest_code=10)["head"].endswith("by the GEBCO grid")
-    assert _text(page, shoalest_code=8)["head"].endswith("by the owner's depth")
-    assert _text(page, shoalest_code=23)["head"].endswith("source unknown to this app version")
+    assert "0.16 nm (0.30 km) of it satellite" in " ".join(t["notes"]) and t["head"].endswith("shallowest 2 ft (charted)")
+    for code, short, full in [(9, "satellite", "routed depth (satellite less 2 ft)"), (10, "GEBCO", "by the GEBCO grid"),
+                              (8, "owner's", "by the owner's depth"), (23, "unknown source", "source unknown to this app version")]:
+        t = _text(page, shoalest_code=code)
+        assert t["head"].endswith(f"({short})") and f"Shallowest 12 ft: {full}." in t["details"], (code, t)
     t = _text(page, hard_m=2000, hard_max_ft=6)
-    assert "coral or rock with 6 ft or less of water" in _all(t) and "charted" not in _all(t)
+    assert "Coral or rock: 1.08 nm (2.00 km) with 6 ft or less" in t["notes"] and "charted" not in " ".join(t["notes"])
+    assert "Coral and rock: Allen Coral Atlas." in t["details"]
 
 
 def test_route_texts_follow_the_router(page):
     """Finding 10: code-9 stretches are flagged for the model's range at any depth (not 'under 1.5 ft'); GEBCO is not
     a survey zone; the inferred note has no 250 m clause."""
     notes = _all(_text(page, loose_m=900, thin_m=900))
-    assert "outside the model's checked range" in notes and "under 1.5 ft" not in notes, notes
+    assert "Outside checked range (yellow): 0.49 nm (0.90 km)" in notes and "under 1.5 ft" not in notes, notes
     notes = _all(_text(page, thin7_m=900, thin_m=900))
-    assert "under 1.5 ft below a 4 ft keel by the satellite estimate" in notes and "checked range" not in notes
+    assert "Thin water (yellow): 0.49 nm (0.90 km) under 1.5 ft below keel" in notes and "checked range" not in notes
     notes = _all(_text(page, zoc_m=5000, gebco_m=5000))
     assert "GEBCO global grid" in notes and "survey zone" not in notes, notes
     notes = _all(_text(page, zoc_m=7000, gebco_m=5000))
     assert "1.08 nm (2.00 km) over survey zone C, D or U" in notes and "GEBCO" in notes, notes
     notes = _all(_text(page, inf_m=5000))
-    assert "inferred satellite depths" in notes and "250 m" not in notes and "orange" not in notes
+    assert "Satellite depths: 2.70 nm (5.00 km)." in notes and "250 m" not in notes and "orange" not in notes
     # and the router gives the figures by cause
     r = _ev(page, "() => window.leg('loose_deep')")
     assert r["found"] and r["loose_km"] > 0.3 and r["thin7_km"] == 0 and r["thin_km"] == pytest.approx(r["loose_km"])
@@ -296,19 +298,21 @@ def test_route_texts_follow_the_router(page):
 
 
 def test_route_notes_hold_only_what_to_act_on(page):
-    """Owner, 2026-12-07: "too busy with explainer text and colors". The notes: no route, red, and one line for the
-    yellow stretches (both causes summed); everything else (amber, coral, the yellow by cause, the satellite share) is
-    in the details; no orange edge is named anywhere."""
+    """Owner, 2026-12-07: "too busy with explainer text and colors", then "much shorter and only important info is
+    called out". The notes: no route, red, thin water, outside the checked range, coral or rock, one short line each;
+    everything else (amber, the satellite share, the shallowest depth's source) is in the details; no orange edge is
+    named anywhere."""
     t = _text(page, thin7_m=500, loose_m=1352, thin_m=1852, inf_m=18000, net_m=4000, zoc_m=3000, hard_m=2000,
               hard_max_ft=6)
-    assert t["notes"] == ["1.00 nm (1.85 km) on less certain satellite depths (yellow dashes)."], t
+    assert t["notes"] == ["Thin water (yellow): 0.27 nm (0.50 km) under 1.5 ft below keel",
+                          "Outside checked range (yellow): 0.73 nm (1.35 km)",
+                          "Coral or rock: 1.08 nm (2.00 km) with 6 ft or less"], t
     d = " ".join(t["details"])
-    assert "under 1.5 ft below" in d and "checked range" in d and "survey zone C, D or U" in d and "coral" in d
-    assert "on channels traced from the imagery" in d and "orange" not in d
+    assert "survey zone C, D or U" in d and "on channels traced from the imagery" in d and "orange" not in d
     t = _text(page, shallow_m=800, inf_m=18000)
-    assert len(t["notes"]) == 1 and "shallower than 4 ft (red)" in t["notes"][0]
+    assert t["notes"] == ["Too shallow (red): 0.43 nm (0.80 km) under 4 ft"], t
     assert _text(page, inf_m=18000)["notes"] == []                     # all on good satellite depths: no note
-    assert _text(page, shoalest_ft=6, shoalest_code=7)["head"].endswith("shallowest 6 ft routed depth (satellite less 1 ft)")
+    assert _text(page, shoalest_ft=6, shoalest_code=7)["head"].endswith("shallowest 6 ft (satellite)")
 
 
 def test_router_reports_red_over_satellite_and_the_shoalest_source(page):
