@@ -15,6 +15,7 @@ from __future__ import annotations
 import difflib
 import math
 import re
+from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
@@ -354,7 +355,8 @@ def merge(osm_gpkg, agency_rows: dict[str, list], bbox: list[float], mask=None,
           log=print) -> tuple[dict[str, gpd.GeoDataFrame], dict]:
     import pyogrio
     stats: dict = {"dedupe": {}, "counts": {}}
-    have = {name for name, _ in pyogrio.list_layers(osm_gpkg)} if osm_gpkg else set()
+    # a bbox with no OSM rows (open water) writes no osm.gpkg: merge the agency rows alone
+    have = {name for name, _ in pyogrio.list_layers(osm_gpkg)} if osm_gpkg and Path(osm_gpkg).exists() else set()
     if mask is not None and not isinstance(mask, MaskClipper):
         mask = MaskClipper(mask.geometry.values if hasattr(mask, "geometry") else mask)
     layers = {}

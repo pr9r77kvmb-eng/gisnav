@@ -419,3 +419,9 @@ def test_built_land_tiles_lose_no_polygon_parts(region):
         for lyr in lcc.LAYERS:
             r = lcc.check_layer(get, gpd.read_file(p, layer=lyr), lyr, 600, np.random.default_rng(1), "area")
             assert r["covered_within_2m_pct"] >= 99.5, (region, lyr, r)
+
+
+def test_merge_without_osm_file(tmp_path):
+    """An open-water bbox writes no osm.gpkg (osm.parse found no rows): merge goes on with the agency rows alone."""
+    layers, st = merge.merge(tmp_path / "osm.gpkg", {}, [-80.22, 25.58, -80.20, 25.60], None, lambda m: None)
+    assert all(len(g) == 0 for g in layers.values())

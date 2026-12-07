@@ -4,6 +4,7 @@ Each job is one row of tiles (256 px strip, with a 1 px halo where the product n
 strip from the zoom DEM GeoTIFF, compute the product, apply the optional mask (alpha) and encode each tile."""
 from __future__ import annotations
 
+import multiprocessing
 import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -95,7 +96,9 @@ def run_jobs(jobs: list[dict], workers: int | None = None, keep_extra: bool = Fa
             if keep_extra and e is not None:
                 extras[job["ty"]] = e
         return tiles, extras
-    with ProcessPoolExecutor(max_workers=workers) as ex:
+    # spawn, as on Windows: a forked worker can inherit a lock held by one of GDAL's threads in the parent and
+    # wait on it for ever (Linux, the box: every worker stuck in a futex, 0 s of CPU; the e2e tiny run timed out)
+    with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn")) as ex:
         for job, (t, e) in zip(jobs, ex.map(strip_job, jobs, chunksize=1)):
             tiles.update(t)
             if keep_extra and e is not None:

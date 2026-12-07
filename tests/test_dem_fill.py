@@ -94,3 +94,24 @@ def test_fill_windows_per_part():
     assert len(w) == 2
     assert max((b[2] - b[0]) * (b[3] - b[1]) for b in w) < 0.8 * 0.7
     assert dem.fill_windows(None, [-124.8, 46.7, -120.6, 49.0], 0.02) == []
+
+
+def test_step_dem_without_fill_config(tmp_path, monkeypatch):
+    """A region with no dem_fill entry (south-florida) mosaics 3DEP alone: `under` was read before it was set."""
+    from gisnav.pipeline import Ctx
+    from gisnav.regions import get
+    seen = {}
+    monkeypatch.setattr(build, "wd", lambda ctx: tmp_path)
+    monkeypatch.setattr(build, "has_land", lambda ctx: True)
+    monkeypatch.setattr(build, "land_clip", lambda ctx: None)
+    monkeypatch.setattr(dem, "fetch_usgs13", lambda *a, **k: [tmp_path / "usgs.tif"])
+    monkeypatch.setattr(dem, "editions", lambda files: {"n26w081": "2024-01-01"})
+    monkeypatch.setattr(dem, "mosaic_vrt", lambda files, out, under=None: seen.setdefault("under", under) or out)
+    monkeypatch.setattr(dem, "zoom_dems", lambda *a, **k: None)
+    ctx = Ctx(region=get("south-florida"), tiny_bbox=[-80.25, 25.70, -80.20, 25.75], log=lambda m: None)
+    assert build.fill_config("south-florida") is None
+    build.step_dem(ctx)
+    assert seen["under"] is None
+    import json
+    rec = json.loads((tmp_path / "dem-sources.json").read_text())
+    assert "fill" not in rec and rec["edition_date"] == "2024-01-01"

@@ -120,10 +120,10 @@ def step_dem(ctx) -> None:
         raise RuntimeError("no 3DEP tiles intersect the bbox")
     eds = dem.editions(files)
     fill = None
+    under = []                                     # fill rasters under 3DEP; none without a dem_fill config
     fc = fill_config(ctx.region.id)
     if fc:
         wins = dem.fill_windows(foreign_land(ctx), ctx.bbox, cfg["dem"]["margin_deg"])
-        under = []
         if wins:
             import shapely
             land = shapely.union_all([g for g in (masks.load(ctx.region.id, "land"),
