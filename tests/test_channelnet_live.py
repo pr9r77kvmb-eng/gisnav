@@ -98,7 +98,7 @@ def _stage(tmp_path, monkeypatch, sha=None):
         kept = [f for f in fs if f["properties"]["cls"] == "A"]
         return kept, {"before": {"pieces": len(fs)}, "after": {"pieces": len(kept)}}
     monkeypatch.setattr(reef, "prune", prune)
-    monkeypatch.setattr(reef, "bank_polygons", lambda region: [])
+    monkeypatch.setattr(reef, "bank_polygons", lambda region, *a, **k: [])
     monkeypatch.setattr(reef, "plane_of", lambda kept: {(10, 20): _plane(31, [(3, 3)]), (12, 20): _plane(31, [(7, 7)])})
     monkeypatch.setattr(reef, "zones", lambda region, raster, log=print: (
         {(10, 20): _plane(reef.ZONE_OUT, [(4, 4)]), (13, 20): _plane(reef.ZONE_BANK, [(9, 9)])}, {"areas": []}))
@@ -162,14 +162,14 @@ def test_ship_retraces_on_the_packs_raster(tmp_path, monkeypatch):
     pack, conn, _ = _stage(tmp_path, monkeypatch, sha="0" * 64)
     seen = {}
 
-    def fake_pilot(region, bbox, out_dir, log=print, raster=None):
-        seen.update(region=region, bbox=bbox, raster=raster)
+    def fake_bank(region, out_dir, raster=None, log=print, **kw):
+        seen.update(region=region, raster=raster)
         rep = json.loads((out_dir / "report.json").read_text())
         rep["raster_sha256"] = CN.sha256(raster)
         return rep
-    monkeypatch.setattr(CN, "pilot", fake_pilot)
+    monkeypatch.setattr(CN, "bank", fake_bank)
     r = CN.ship("bahamas", pack, conn, log=lambda *_: None)
-    assert seen["raster"] == pack / "routing" / "depth.pmtiles" and seen["bbox"] == CN.PILOT_BBOX
+    assert seen["raster"] == pack / "routing" / "depth.pmtiles" and seen["region"] == "bahamas"
     assert r["connectors"]["format"] == CN.FORMAT_CONNECTORS_V3
 
 

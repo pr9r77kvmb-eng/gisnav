@@ -833,6 +833,176 @@ def pilot(region: str, bbox, out_dir: Path, connectors: Path | None = None, jobs
     return rep
 
 
+# ------------------------------------------------------------------------------------------------ the whole bank
+# Owner, 2026-12-07: "Also upgrade the router for the rest of the Bahamas bank" (pg-run #332). The pilot box (2 deg2,
+# 81 M work cells) took 2.5-2.7 GB; the banks are traced the same way in BANK_STEP-degree boxes, one process each (a
+# box peaks near 2 GB, well under the 12 GB a build step may take on the shared box), read BOX_PAD wider so a trough at
+# the edge keeps its context; a piece belongs to the box its middle point lies in, so none is kept twice. Boxes that no
+# satellite estimate reaches are skipped. `python -m gisnav.channelnet bank` -> the same staged files as the pilot
+# (channelnet.geojson, report.json with "boxes"), which assemble ships (`ship`).
+BANK_STEP = 1.0
+BOX_PAD = 0.03
+
+
+def est_footprints(region: str) -> list[tuple]:
+    """(W, S, E, N) of every satellite-estimate tile of the region (the inputs of `read_inputs`)."""
+    from osgeo import gdal
+    from . import paths
+    gdal.UseExceptions()
+    sdb = paths.work(region, "sdb")
+    out = []
+    for c in sorted({f.stem for d in ("depth10", "depth", "depth-route") for f in (sdb / d).glob("*.tif")}):
+        f = next(sdb / d / f"{c}.tif" for d in ("depth10", "depth", "depth-route") if (sdb / d / f"{c}.tif").exists())
+        e = gdal.Info(str(f), format="json").get("wgs84Extent", {}).get("coordinates")
+        if e:
+            xs, ys = [p[0] for p in e[0]], [p[1] for p in e[0]]
+            out.append((min(xs), min(ys), max(xs), max(ys)))
+    return out
+
+
+def bank_boxes(region: str, step: float = BANK_STEP, foot: list | None = None) -> list[tuple]:
+    """The region's box split into step-degree boxes (whole multiples of step) that meet a satellite-estimate tile."""
+    from . import regions
+    rb = regions.get(region).box.bbox
+    foot = est_footprints(region) if foot is None else foot
+    w0, s0 = math.floor(rb[0] / step) * step, math.floor(rb[1] / step) * step
+    out = []
+    y = s0
+    while y < rb[3]:
+        x = w0
+        while x < rb[2]:
+            b = (round(max(x, rb[0]), 4), round(max(y, rb[1]), 4), round(min(x + step, rb[2]), 4),
+                 round(min(y + step, rb[3]), 4))
+            if any(f[0] < b[2] and f[2] > b[0] and f[1] < b[3] and f[3] > b[1] for f in foot):
+                out.append(b)
+            x += step
+        y += step
+    return out
+
+
+def box_name(b) -> str:
+    return "box_{:+.2f}_{:+.2f}".format(b[0], b[1]).replace("+", "p").replace("-", "m").replace(".", "")
+
+
+def mid_in(coords, core) -> bool:
+    """The middle vertex of a line lies in core (W <= x < E, S <= y < N): the one box a piece belongs to."""
+    x, y = coords[len(coords) // 2]
+    return core[0] <= x < core[2] and core[1] <= y < core[3]
+
+
+def trace_box(region: str, core, raster: Path, cache: Path, jobs: int = 0, log=print) -> tuple[list[dict], dict]:
+    """One box of the bank: the pilot's steps over core read BOX_PAD wider; (features of the pieces that belong to the
+    box, report)."""
+    from .gpu import ndimage
+    t0 = time.time()
+    rd = (core[0] - BOX_PAD, core[1] - BOX_PAD, core[2] + BOX_PAD, core[3] + BOX_PAD)
+    w = read_inputs(region, rd, cache=cache, log=log, raster=raster)
+    if not (np.asarray(w["est"]) > 0).any():
+        return [], {"box": list(core), "pieces": 0, "seconds": round(time.time() - t0, 1), "empty": True}
+    read_evidence(region, w, log=log)
+    nd = ndimage()
+    ch, rep_t = trace(w, nd, log)
+    pieces = tag_all(ch, w, jobs)
+    live = [p for p in pieces if p.cls is not None]
+    fs = features(live, w["x0"], w["y0"])
+    mine = [i for i, f in enumerate(fs) if mid_in(f["geometry"]["coordinates"], core)]
+    feats = [fs[i] for i in mine]
+    rep = {"box": list(core), "work_cells": int(w["est"].size), "trace": rep_t, "pieces": len(feats),
+           "network": summary([live[i] for i in mine]), "raster_sha256": w["raster_sha256"],
+           "seconds": round(time.time() - t0, 1)}
+    return feats, rep
+
+
+def _box_main(a) -> int:
+    """`box`: one box in its own process (the bank driver runs several at once); writes <out>/<name>.json."""
+    from . import paths
+    core = tuple(float(v) for v in a.core.split(","))
+    raster = Path(a.raster or paths.PACKS / a.region / "routing" / "depth.pmtiles")
+    wd = a.out or paths.work(a.region, "channelnet")
+    cache = wd / "cache" / box_name(core)
+    feats, rep = trace_box(a.region, core, raster, cache, a.jobs)
+    try:
+        import resource
+        rep["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
+    except Exception:                                                   # noqa: BLE001  (not on Windows)
+        pass
+    out = wd / "boxes" / f"{box_name(core)}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"report": rep, "features": feats}), encoding="utf-8")
+    tmp.replace(out)
+    if a.drop_cache:
+        import shutil
+        shutil.rmtree(cache, ignore_errors=True)
+    print(json.dumps({k: v for k, v in rep.items() if k != "network"}))
+    return 0
+
+
+def bank(region: str, out_dir: Path, raster: Path | None = None, procs: int = 3, jobs: int = 4, boxes=None,
+         drop_cache: bool = True, log=print) -> dict:
+    """Every box of the bank traced (`procs` boxes at once, each its own process), then merged into the staged files
+    the pilot writes. A box whose file is of this raster already is not traced again (a stopped run goes on)."""
+    import subprocess
+    from . import paths
+    t0 = time.time()
+    raster = Path(raster or paths.PACKS / region / "routing" / "depth.pmtiles")
+    sha = sha256(raster)
+    boxes = boxes or bank_boxes(region)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    bdir = out_dir / "boxes"
+
+    def done(b) -> bool:
+        f = bdir / f"{box_name(b)}.json"
+        if not f.exists():
+            return False
+        try:
+            return json.loads(f.read_text(encoding="utf-8"))["report"].get("raster_sha256") == sha
+        except (ValueError, KeyError):
+            return False
+    todo = [b for b in boxes if not done(b)]
+    log(f"  channel network bank: {len(boxes)} boxes, {len(todo)} to trace on raster {sha[:12]}")
+    running: list = []
+    env = {**os.environ, "PYTHONPATH": str(paths.REPO / "src") + os.pathsep + os.environ.get("PYTHONPATH", "")}
+    while todo or running:
+        while todo and len(running) < procs:
+            b = todo.pop(0)
+            cmd = [sys.executable, "-m", "gisnav.channelnet", "box", "--region", region,
+                   "--core=" + ",".join(str(v) for v in b), "--raster", str(raster), "--out", str(out_dir),
+                   "--jobs", str(jobs)]
+            if drop_cache:
+                cmd.append("--drop-cache")
+            running.append((b, subprocess.Popen(cmd, env=env)))
+        time.sleep(2)
+        for b, p in list(running):
+            if p.poll() is not None:
+                running.remove((b, p))
+                log(f"  box {box_name(b)}: exit {p.returncode}")
+                if p.returncode:
+                    raise ChannelnetError(f"box {b} failed (exit {p.returncode})")
+    feats, reps = [], []
+    for b in boxes:
+        d = json.loads((bdir / f"{box_name(b)}.json").read_text(encoding="utf-8"))
+        feats += d["features"]
+        reps.append(d["report"])
+    gj = out_dir / "channelnet.geojson"
+    gj.write_text(json.dumps({"type": "FeatureCollection", "features": feats}), encoding="utf-8")
+    bb = [min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)]
+    by_cls: dict = {}
+    for f in feats:
+        c = by_cls.setdefault(f["properties"]["cls"], {"pieces": 0, "km": 0.0})
+        c["pieces"] += 1
+        c["km"] = round(c["km"] + f["properties"]["km"], 1)
+    rep = {"region": region, "bbox": bb, "boxes": [list(b) for b in boxes], "raster": str(raster),
+           "raster_sha256": sha, "box_reports": reps, "seconds": round(time.time() - t0, 1),
+           "network": {"pieces": len(feats), "km": round(sum(f["properties"]["km"] for f in feats), 1),
+                       "classes": by_cls},
+           "peak_rss_mb": max((r.get("peak_rss_mb", 0) for r in reps), default=0),
+           "geojson_bytes": gj.stat().st_size}
+    (out_dir / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    log(f"  channel network bank: {json.dumps(rep['network'])}, peak {rep['peak_rss_mb']} MB per box")
+    return rep
+
+
 # ------------------------------------------------------------------------------------------------ routing plane
 # Owner, 2026-12-07 (live test of 0.1.24): "Fix the router, delete the channel data not useful for routing [...] when
 # this work is done remove the option to display channels, the router will be how we see only the ones that get used
@@ -844,7 +1014,7 @@ def pilot(region: str, bbox, out_dir: Path, connectors: Path | None = None, jobs
 #                                slider is not marked thin or loose); plane 2 by the cost of every cell.
 # No overlay: routing/channelnet.json is no longer shipped (an old one is removed). Class C is in no plane: those stay
 # candidates in the owner's channel review (0048). GISNAV_CHANNELNET=off ships the connectors as staged.
-SHIP_REGIONS = {"bahamas": PILOT_BBOX}
+SHIP_REGIONS = {"bahamas": "bank"}          # traced in boxes over the whole region (`bank`, pg-run #332)
 OVERLAY_PATH = "routing/channelnet.json"
 FORMAT_OVERLAY = "gisnav-channelnet-overlay-v1"
 FORMAT_CONNECTORS_V2 = "gisnav-connectors-v2"
@@ -948,8 +1118,8 @@ def ship(region_id: str, pack_dir: Path, conn: dict | None, log=print, retrace: 
     routing/connectors.pmtiles, and removes an old routing/channelnet.json (no overlay since 2026-12-07); returns
     {"overlay": None, "connectors": the connectors entry updated, or None}. The network must be traced from the very
     raster the pack ships: when the staged trace (data/work/<region>/channelnet/report.json) is of another raster it is
-    traced again here (the traced box: about 1.5 to 4 minutes, 2.7 GB), or with retrace=False ChannelnetError is
-    raised. None for a region outside the traced boxes, a pack without a routing raster, or GISNAV_CHANNELNET=off."""
+    traced again here (`bank`: 51 boxes of about 1 minute and 1.7 GB each, 3 at once, so about 20 minutes on the
+    pg-compute box), or with retrace=False ChannelnetError is raised. None for a region outside the traced boxes, a pack without a routing raster, or GISNAV_CHANNELNET=off."""
     from . import paths, reef
     ov = pack_dir / OVERLAY_PATH
     ov.unlink(missing_ok=True)                     # owner, 2026-12-07: no channel display
@@ -966,17 +1136,17 @@ def ship(region_id: str, pack_dir: Path, conn: dict | None, log=print, retrace: 
         why = (f"traced from raster {str(rep.get('raster_sha256'))[:12]}, the pack ships {sha[:12]}" if rep
                else "not traced yet")
         if not retrace:
-            raise ChannelnetError(f"{wd}: {why}. Run `python -m gisnav.channelnet pilot --raster {depth}` or set "
+            raise ChannelnetError(f"{wd}: {why}. Run `python -m gisnav.channelnet bank --raster {depth}` or set "
                                   f"GISNAV_CHANNELNET=off")
-        log(f"  channel network: {why}; tracing the box again on the pack's raster")
+        log(f"  channel network: {why}; tracing the banks again on the pack's raster (about 20 minutes)")
         try:
-            rep = pilot(region_id, tuple(rep.get("bbox") or SHIP_REGIONS[region_id]), wd, log=log, raster=depth)
+            rep = bank(region_id, wd, raster=depth, log=log)
         except Exception as e:                                         # inputs missing on this machine
             raise ChannelnetError(f"{wd}: {why}, and the trace failed ({type(e).__name__}: {e}). Run `python -m "
-                                  f"gisnav.channelnet pilot --raster {depth}` where the satellite inputs are, or set "
+                                  f"gisnav.channelnet bank --raster {depth}` where the satellite inputs are, or set "
                                   f"GISNAV_CHANNELNET=off") from e
     feats = json.loads((wd / "channelnet.geojson").read_text(encoding="utf-8"))["features"]
-    kept, prep = reef.prune(feats, depth, pack_dir, reef.bank_polygons(region_id), log=log)
+    kept, prep = reef.prune(feats, depth, pack_dir, reef.bank_polygons(region_id, depth, log=log), log=log)
     (wd / "channelnet-kept.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": kept}),
                                                 encoding="utf-8")
     cf = pack_dir / conn["file"] if conn else None
@@ -1010,7 +1180,28 @@ def main(argv=None) -> int:
     b.add_argument("--gpu", action="store_true", help="the trough filter on the GPU (GISNAV_GPU=1)")
     b.add_argument("--raster", type=Path, help="routing raster (default: the published pack's; assemble traces again "
                    "on the raster it ships when they differ)")
+    k = sub.add_parser("bank", help="every box of the region's banks (pg-run #332), merged into the staged files")
+    k.add_argument("--region", default="bahamas")
+    k.add_argument("--raster", type=Path)
+    k.add_argument("--out", type=Path)
+    k.add_argument("--procs", type=int, default=3, help="boxes at once (each its own process, about 2 GB)")
+    k.add_argument("--jobs", type=int, default=4, help="tagging workers per box")
+    k.add_argument("--keep-cache", action="store_true", help="keep each box's input arrays (about 1 GB a box)")
+    x = sub.add_parser("box", help="one box (run by `bank`)")
+    x.add_argument("--region", default="bahamas")
+    x.add_argument("--core", required=True)
+    x.add_argument("--raster", type=Path)
+    x.add_argument("--out", type=Path)
+    x.add_argument("--jobs", type=int, default=4)
+    x.add_argument("--drop-cache", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd == "box":
+        return _box_main(a)
+    if a.cmd == "bank":
+        from . import paths
+        bank(a.region, a.out or paths.work(a.region, "channelnet"), a.raster, a.procs, a.jobs,
+             drop_cache=not a.keep_cache)
+        return 0
     if a.gpu:
         os.environ["GISNAV_GPU"] = "1"
     from . import paths

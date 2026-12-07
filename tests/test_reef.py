@@ -82,20 +82,30 @@ def test_curated_drying_bank_is_the_joulter_bank():
 LON0, LAT0 = -78.0, 25.0
 
 
-def _raster(tmp_path, deep=(), channel=()):
-    """A z14 routing raster (3 x 3 tiles round LON0, LAT0): 20 dm everywhere, 60 dm at the `deep` lon/lat points (a
-    disc of 3 cells), plane 4 (cells to a known channel) 0 at the `channel` points, else 255."""
+def _raster(tmp_path, deep=(), channel=(), base=20, lines=(), disc=3):
+    """A z14 routing raster (3 x 3 tiles round LON0, LAT0): `base` dm everywhere, 60 dm at the `deep` lon/lat points (a
+    disc of `disc` cells), `lines` [((lon, lat), (lon, lat), dm)] burned 3 cells wide, plane 4 (cells to a known channel)
+    0 at the `channel` points, else 255."""
     from pmtiles.tile import Compression, TileType, zxy_to_tileid
     from pmtiles.writer import Writer
     x, y = (int(v) for v in reef.px(LON0, LAT0, reef.ZF))
     tx0, ty0 = (x >> 8) - 1, (y >> 8) - 1
     a = np.zeros((5, 3 * T, 3 * T), np.uint8)
-    a[0] = 20
+    a[0] = base
     a[4] = 255
-    for pts, plane, v in ((deep, 0, 60), (channel, 4, 0)):
-        for lon, lat in pts:
-            cx, cy = (int(c) - o * T for c, o in zip(reef.px(lon, lat, reef.ZF), (tx0, ty0)))
-            a[plane, cy - 3:cy + 4, cx - 3:cx + 4] = v
+    cell = lambda lon, lat: [int(c) - o * T for c, o in zip(reef.px(lon, lat, reef.ZF), (tx0, ty0))]
+    for p, q, v in lines:
+        (c0, r0), (c1, r1) = cell(*p), cell(*q)
+        for t in np.linspace(0, 1, 4 * max(abs(c1 - c0), abs(r1 - r0), 1)):
+            c, r = round(c0 + (c1 - c0) * t), round(r0 + (r1 - r0) * t)
+            a[0, r - 1:r + 2, c - 1:c + 2] = v
+    rr, cc = np.ogrid[:3 * T, :3 * T]
+    for lon, lat in deep:
+        cx, cy = cell(lon, lat)
+        a[0][(rr - cy) ** 2 + (cc - cx) ** 2 <= disc * disc] = 60
+    for lon, lat in channel:
+        cx, cy = cell(lon, lat)
+        a[4, cy - 3:cy + 4, cx - 3:cx + 4] = 0
     f = tmp_path / "depth.pmtiles"
     with f.open("wb") as fh:
         w = Writer(fh)
@@ -123,25 +133,46 @@ def _m(dx, dy):
 
 
 def test_prune_keeps_chains_between_places_and_drops_loose_ends(tmp_path):
+    """A 10 dm bank with a 20 dm trough along y = 0 into a 60 dm basin (a disc of 350 m round x = 450): pieces at their
+    strict level 16 dm (verify #331 finding 2: ends judged at the piece's own level, not at 15 ft)."""
     feats = [_p(-800, 0, -500, 0, "A"),           # 0: starts on a known channel
              _p(-500, 0, -200, 0),                # 1: joined both ends
-             _p(-200, 0, 100, 0),                 # 2: ends in open water (60 dm)
-             _p(-350, 0, -350, 300),              # 3: spur off piece 1, loose end: dropped
+             _p(-200, 0, 100, 0),                 # 2: ends in the basin (open at 16 dm, > AREA_M2)
+             _p(-350, 0, -350, 300),              # 3: spur off piece 1 into the 10 dm bank, loose end: dropped
              _p(-350, 300, -350, 500),            # 4: continues the spur, loose end: dropped (second round)
-             _p(400, 400, 600, 400),              # 5: alone: dropped
-             _p(-800, -500, 100, -500, line=60),  # 6: deep all along (no slider needs it): dropped
+             _p(1400, 800, 1600, 800),            # 5: alone on the bank: dropped
+             _p(-800, -900, 100, -900, line=60),  # 6: deep all along (no slider needs it): dropped
              _p(-800, 0, -800, -300, "C"),        # 7: class C: never routed
-             _p(300, -300, 500, -300)]            # 8: inside the drying bank: dropped
+             _p(300, -1300, 500, -1300),          # 8: inside the drying bank: dropped
+             _p(400, 100, 550, 100),              # 9: in the basin, ends join round it (redundant), no link: dropped
+             _p(-900, 300, -900, 1100, line=40)]  # 10: a straight line along a column: a tile seam, dropped
     from shapely.geometry import box
-    lo0, la0 = _m(250, -400)
-    lo1, la1 = _m(550, -200)
+    lo0, la0 = _m(250, -1400)
+    lo1, la1 = _m(550, -1200)
     bank = [box(lo0, la0, lo1, la1)]
-    raster = _raster(tmp_path, deep=[_m(100, 0), _m(-800, -500), _m(100, -500)], channel=[_m(-800, 0)])
-    kept, rep = reef.prune(feats, raster, None, bank, log=lambda *_: None)
+    cm = reef.cell_m(LAT0, reef.ZF)
+    raster = _raster(tmp_path, deep=[_m(450, 0)], disc=int(350 / cm), channel=[_m(-800, 0)], base=10,
+                     lines=[(_m(-900, 0), _m(450, 0), 20)])
+    kept, rep = reef.prune(feats, raster, None, bank, log=lambda *_: None, jobs=1)
     keep = [feats.index(f) for f in kept]
     assert keep == [0, 1, 2], rep
-    assert rep["dropped"] == {"class_c": 1, "drying_bank": 1, "deep": 1, "loose_end": 3, "rounds": 3}
-    assert rep["before"]["ab_pieces"] == 8 and rep["after"]["pieces"] == 3
+    d = rep["dropped"]
+    assert (d["class_c"], d["drying_bank"], d["deep"], d["seam"], d["loose_end"]) == (1, 1, 1, 1, 3), rep
+    assert d["redundant_alone"] == 1 and d["rounds"] == 3
+    assert rep["before"]["ab_pieces"] == 10 and rep["after"]["pieces"] == 3
+
+
+def test_piece_role_at_its_own_level(tmp_path):
+    """A trough through a bar is the way through (not redundant) with open ends; the same line in open water is not."""
+    cm = reef.cell_m(LAT0, reef.ZF)
+    raster = _raster(tmp_path, base=10, deep=[_m(-700, 0), _m(700, 0)], disc=int(300 / cm),
+                     lines=[(_m(-700, 0), _m(700, 0), 25)])
+    f = reef._Fine(raster)
+    line = [_m(-150, 0), _m(150, 0)]
+    assert f.role(line, 19) == (False, [True, True])
+    assert f.role(line, 31)[1] == [False, False]                  # at 10 ft no water joins it
+    assert f.role([_m(-700, 100), _m(-600, 100)], 19)[0]          # inside the basin: redundant
+    f.close()
 
 
 def test_prune_counts_a_poi_as_an_end(tmp_path):
