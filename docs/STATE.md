@@ -35,15 +35,9 @@ Updated 2026-12-07. Reader: the owner and the next session.
 - Route case Cat Cay - Bimini: bounded by the owner's own line (49.2 km) since 7943537 (owner).
 - Bimini - Chub Cay dog leg fixed (docs/bimini-chub-dog-leg.md): rt-bimini-chub-bank rebuilt on the owner's red line;
   route case tests/test_waterroute_owner_route_cases.py. Bahamas 0.1.22 released on data-2026.12 (owner, 2026-12-05: "Push").
-- Bahamas 0.1.24 built on the box 2026-12-07 for the owner's live test (routing0124:bahamas + connectors blocks +
-  assemble + bundle, pg-run #311, 52 min, largest process 4.82 GB under a 20 GB cap; per-step peaks in
-  docs/status/long_jobs.yaml): #308's band-edge fix, #307's crossing line, #304's whole-Bahamas connectors and #310's
-  imagery-traced pilot, all traced from raster 46ac7931. packs/_dist/bahamas-0.1.24/bahamas-0.1.24-1of1.tar
-  (1,547,622,400 B, sha256 7ba29568...). NOT uploaded: src/gisnav/viewer/packs.json and packs/_dist/packs.json name it
-  (salish-cascades left at the released 0.1.7; packs/_dist/packs.with-salish-0.1.8.json also names #313's 0.1.8).
-  Route cases (scripts/oneoff/bahamas_0124_cases_2026_12_07, 184 cases x connectors+pilot / pilot off / none): no
-  un-red piece over a cell under the slider on any of 552 routes; Bimini -> Andros Town 3 and 4 ft and the owner's
-  crossing no red. Bahamas 0.1.23 (pg-run #190) is the released one, with salish-cascades 0.1.7.
+- Bahamas 0.1.24 (pg-run #311: #308's band-edge fix, #307's crossing line, #304's whole-Bahamas connectors, #310's
+  pilot) and salish-cascades 0.1.8 released on data-2026.12 by the conductor (12c899c). Route cases and build peaks:
+  /data/runner/reports/gisnav-bahamas-0124-rebuild-opus.md, docs/status/long_jobs.yaml routing0124.
 - Bimini - Morgan's Bluff (owner, 2026-12-06: "add this route to the Bahamas router"): owner line
   own-bimini-morgans-bluff (scripts/oneoff/owner_route_morgans_bluff_2026_12_06.py), in the 0.1.23 pack. Both ways
   follow it at 4 ft: Morgan's Bluff -> Bimini 148.84 km, Bimini -> Morgan's Bluff 148.68 km (owner item 26 closed: each
@@ -70,10 +64,12 @@ Updated 2026-12-07. Reader: the owner and the next session.
   passages at 3/4/5 ft against 0.1.24: 0055 "Whole bank" results. Weak points: at 5 ft the pack closes the Andros
   lagoon in two places (the route leaves it there, about 4 km); Staniel Cay -> George Town runs outside the reef as
   before; redundant pieces kept as links (item 41).
-- Bahamas 0.1.25 built locally, NOT released (pg-run #332; scratch
-  GISNAV_PACKS=data/work/bahamas/reef/w332/packs-next, bundle packs-next/_dist/bahamas-0.1.25; packs/bahamas is still
-  0.1.24): 1,545.8 MB; assemble 136 s, 4.2 GB peak; legs at most about 150 MB (the 200 MB ceiling is a leg's memory,
-  0053). Releasing it is item 2's steps (owner).
+- Bahamas 0.1.25 (pg-run #332: whole-bank channel network, reef zones, rule drying banks) staged for release, NOT
+  uploaded (pg-run #341): packs/bahamas is 0.1.25 (0.1.24's tree kept in data/work/bahamas/packs-prev/bahamas-0.1.24);
+  packs/_dist/bahamas-0.1.25/bahamas-0.1.25-1of1.tar, 1,546,782,720 B, sha256 7fa3f945e7359f17979c48b94002e7f095fdae25a30f22c623314f851d06e9b4
+  (all 793 files checked against the manifest). src/gisnav/viewer/packs.json and packs/_dist/packs.json name it
+  (salish-cascades stays 0.1.8). Pack 1,545.8 MB; legs at most about 150 MB (ceiling 200 MB, 0053). The conductor
+  uploads the volume and packs.json and pushes (owner standing permission, batch of 2026-12-07 07:30).
 - Band-edge walls fixed in the build (pg-run #308, owner items 30/31, owner 2026-12-06: "Fix the 40m, there's a way
   around"; 0049 amendment 2026-12-06): the item 31 column was the 0 ft floor of US3FL1CH's 0-18 ft band left in the
   band's edge cells by the fill (cell-centre rule, cells touching another band skipped), not a charted figure. Fill
