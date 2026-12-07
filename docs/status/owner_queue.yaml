@@ -469,7 +469,7 @@ items:
     keel), which matches your "shows those colors in areas we are very sure from sat imagery to be safe". Proposal: flag
     code 9 only where the routed depth is under 2 x the slider''s need. Viewer only, no rebuild.'
   default: 'Default: flag code 9 only under 2 x the need (applied when you agree; 0051 answer 2 stands until then).'
-  status: null
+  status: 'Owner, 2026-12-07 (laptop chat): "Flag under need + 1.5 ft" (code 9 flagged only where the routed depth is under the need + 1.5 ft, as code 7). Viewer only; goes out with batch 2 push 2.'
   state: open
   blocks: []
   reversible: 'yes'
