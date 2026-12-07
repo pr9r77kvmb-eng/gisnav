@@ -12,10 +12,11 @@ const REVIEW_GROUPS = ['base', 'Depths', 'Satellite depths', 'Chart land', 'Imag
 const SRC = { cand: 'rv-cand', own: 'rv-own', vtx: 'rv-vtx' };
 const COLOR = { router: '#d81b60', 'ais-2023': '#00838f', 'water-path': '#8d6e63', 'depth-cut': '#ef6c00',
   research: '#f57c00', 'nga-pub147': '#f57c00', 'osm-seamarks': '#7b1fa2', 'noaa-enc': '#7b1fa2',
-  'owner-observation': '#1565c0' };
+  'owner-observation': '#1565c0', 'imagery-trace': '#ff6d00' };
 const SOURCE_TEXT = { router: 'gisnav router', 'ais-2023': 'AIS 2023 traffic (bench)', 'water-path': 'way by water',
   'depth-cut': 'cut from depths', research: 'research position', 'nga-pub147': 'NGA Pub. 147',
-  'osm-seamarks': 'OpenStreetMap', 'noaa-enc': 'NOAA chart', 'owner-observation': 'your earlier screenshot' };
+  'osm-seamarks': 'OpenStreetMap', 'noaa-enc': 'NOAA chart', 'owner-observation': 'your earlier screenshot',
+  'imagery-trace': 'traced from imagery (pilot)' };
 
 let ctx = null;
 let cand = null;                 // the candidates FeatureCollection

@@ -48,13 +48,15 @@ Updated 2026-12-06. Reader: the owner and the next session.
   a shallow corner in the least-shallow search. Bimini -> Andros Town channel entrance: 3 ft 240.6 km no red (was
   209.9 km, 0.75 red); 4 ft 211.3 km, 0.017 km red on the charted 1 dm column at lon -78.1667 (item 31). Built for the
   Bimini - Andros box only (data/work/bahamas/connectors; 459 KB, 72 s, 18 GB peak); whole Bahamas and shipping: item 32.
-- Imagery-led channel network, decision 0055 PROPOSED (pg-run #309, owner principle 2026-12-06; SCREENING, nothing
-  shipped, no pack change): `gisnav.channelnet` traces trough centre-lines from the shape of the satellite depth
-  surface and checks each piece on the pack's cells (strict level, feature reading, evidence, class A / B / C). Pilot
-  on the Bimini - Andros bank, pack 0.1.23: 5,011 pieces, 3,637 km, 85 s, 2.5 GB; beside #259's connectors (0054, not
-  on main) the pieces change no bench route as a fallback and one when tried first. 168 km of visible channels the
-  pack closes (class C) are proposed as candidates for the owner's channel review. Outputs:
-  data/work/bahamas/channelnet; pictures and the bench table: /data/runner/tasks/309/out (box). Owner item 28.
+- Imagery-led channel network, decision 0055 PROPOSED, PILOT LIVE 2026-12-07 for the owner's test (pg-run #309
+  design, #310 wiring; owner 2026-12-06: "I want to test it live tomorrow morning", "Both"). Ships with the next
+  Bahamas pack (nothing rebuilt yet; the conductor's 0.1.24 rebuild): for the Bimini - Andros bank, the overlay
+  routing/channelnet.json (classes A / B / C, a tap gives class, least depth, source) and the traced A / B pieces as
+  plane 1 of routing/connectors.pmtiles; assemble traces them again when the raster changed (about 4 min, 2.7 GB;
+  GISNAV_CHANNELNET=off skips). Viewer: Menu switch "Channels traced from imagery (pilot)", default on, turns overlay
+  and plane 1 off. Routing as 0054: route identical on and off on 14 of 15 bench legs, no slider breach on the
+  router's own surface. 198 class C pieces are candidates in the channel review. Manifest schema now lists
+  routing.connectors (it was missing: packs with connectors failed validation) and routing.channelnet. Owner item 28.
 - Band-edge walls fixed in the build (pg-run #308, owner items 30/31, owner 2026-12-06: "Fix the 40m, there's a way
   around"; 0049 amendment 2026-12-06): the item 31 column was the 0 ft floor of US3FL1CH's 0-18 ft band left in the
   band's edge cells by the fill (cell-centre rule, cells touching another band skipped), not a charted figure. Fill
@@ -75,7 +77,7 @@ Updated 2026-12-06. Reader: the owner and the next session.
 - Merged and done: bahamas-sdb, Phase 5 code and pilot (0040), owner items 1, 5, 6, 11, 12.
 - Worktrees: `.claude/worktrees/bahamas-sdb`, `../OFFLINE GIS NAV.worktrees/phase5-code` and `rebaseline-bahamas-cases`
   are merged (cleanup candidates: ask the owner before removing); `verify-bahamas-0117` is unmerged and superseded.
-- Decisions 0037-0054 are PROPOSED (owner answers recorded in several); next free number 0055.
+- Decisions 0037-0055 are PROPOSED (owner answers recorded in several; 0055 pilot live); next free number 0056.
 - Unattended work runs through the shared runner (`../RUNNER`, 0037); queues in `docs/status/`.
 
 ## Tests

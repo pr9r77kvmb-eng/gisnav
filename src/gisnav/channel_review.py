@@ -6,6 +6,8 @@ phone, and the importer for the file the owner sends back.
         mode reads: src/gisnav/viewer/review/bahamas-channels.json
     python -m gisnav.channel_review screenshots [names]   # docs/screenshots/channel-review/ (phone viewport)
     python -m gisnav.channel_review adopt-observations   # the owner's observation lines into that file (0049)
+    python -m gisnav.channel_review add-imagery          # the class C channels of gisnav.channelnet (0055 pilot)
+        into the existing candidates (no router run): data/work/bahamas/channelnet/channelnet.geojson
     python -m gisnav.channel_review import <export.geojson> [--out curated/bahamas-channels-owner.geojson]
         merges the owner's exported review into the committed owner file (source "owner", confidence "owner"), which
         gisnav.channels reads into the Channels layer and the router's channel plane.
@@ -27,6 +29,9 @@ the free data already collected and the owner judges them. Every candidate carri
   osm-seamarks      OSM seamark fairway / dredged area / track (channels.gpkg)                              community
   noaa-enc          ENC FAIRWY / DRGARE at Bimini (channels.gpkg)                                           official
   owner-observation lines already traced from the owner's screenshots (curated/bahamas-owner-observations.geojson)
+  imagery-trace     class C pieces of the imagery-led channel network (decision 0055 pilot, gisnav.channelnet): a
+                    channel the satellite picture shows whose depth cells the pack closes; none routes until the
+                    owner accepts it here (published and pack depths win until then)                        low
 Guide waypoints (Explorer Chartbooks and similar) are not used (0046 Q6, owner answer).
 """
 from __future__ import annotations
@@ -60,7 +65,8 @@ OWNER_KINDS = {"channel": "owner-channel", "caution": "owner-caution", "waypoint
 CONFIDENCE_ORDER = ("official", "owner", "community", "medium", "low")
 ATTRIBUTION = ("Candidates: gisnav water router on the pack's charts and satellite depths; (c) OpenStreetMap "
                "contributors (ODbL); NOAA Office of Coast Survey ENC; NGA Sailing Directions Pub. 147; MarineCadastre.gov "
-               "AIS Vessel Transit Counts 2023 (NOAA OCM, BOEM; USCG NAIS), bench only")
+               "AIS Vessel Transit Counts 2023 (NOAA OCM, BOEM; USCG NAIS), bench only; channels traced from "
+               "the satellite depths (estimated from Copernicus Sentinel-2)")
 
 # Areas the page offers in "Go to"; the owner's test areas first (0044 / 0047 cases and the owner's list).
 AREAS = [
@@ -75,6 +81,10 @@ AREAS = [
     {"id": "nassau", "name": "Nassau and the Yellow Bank", "bbox": [-77.6, 24.7, -76.95, 25.2]},
     {"id": "great-bahama-bank", "name": "Great Bahama Bank crossing", "bbox": [-79.3, 25.2, -77.8, 25.9]},
     {"id": "little-bahama-bank", "name": "Little Bahama Bank", "bbox": [-79.1, 26.5, -77.6, 27.4]},
+    # decision 0055 pilot: the class C channels traced from imagery (Bimini - Andros bank), one area of their own so
+    # the owner can go through them together; area_of() never puts another candidate here
+    {"id": "imagery-channels", "name": "Channels traced from imagery, closed by the pack (pilot)",
+     "bbox": [-79.3, 24.6, -77.7, 25.9], "explicit": True},
 ]
 
 # Router legs: (id, area, name, [place or (lon, lat), ...]). Places resolve through the research positions and the
@@ -150,6 +160,8 @@ def geom_key(prefix: str, geom) -> str:
 
 def area_of(lon: float, lat: float) -> str:
     for a in AREAS:
+        if a.get("explicit"):
+            continue
         w, s, e, n = a["bbox"]
         if w <= lon <= e and s <= lat <= n:
             return a["id"]
@@ -653,6 +665,63 @@ def observation_candidates() -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------- imagery-traced channels (0055 pilot)
+
+IMAGERY_GEOJSON = paths.DATA / "work" / REGION / "channelnet" / "channelnet.geojson"
+IMAGERY_PREFIX = "ic"
+IMAGERY_MIN_KM = 0.3
+
+
+def imagery_candidates(src: Path = IMAGERY_GEOJSON) -> list[dict]:
+    """Class C pieces of gisnav.channelnet: visible channels the pack's cells close, to confirm or reject (0055 owner
+    question 2 default; conductor 2026-12-06: "none routes unconfirmed")."""
+    if not Path(src).exists():
+        return []
+    import shapely
+    from .channelnet import LEVEL_FT
+    out = []
+    for f in json.loads(Path(src).read_text(encoding="utf-8"))["features"]:
+        p = f["properties"]
+        if p.get("cls") != "C" or p.get("km", 0) < IMAGERY_MIN_KM:
+            continue
+        cs = simplify_ll(f["geometry"]["coordinates"], 5.0)
+        if len(cs) < 2:
+            continue
+        ft = LEVEL_FT.get(p.get("feat_dm"), math.floor(p.get("feat_dm", 0) / 3.048))
+        cid = geom_key(IMAGERY_PREFIX, shapely.LineString(cs))
+        seen = round(100 * p.get("seen", 0))
+        bits = [f"Channel traced from the satellite picture (decision 0055 pilot): the depth surface shows a trough "
+                f"here that reads about {ft} ft after the margin, but the pack's depth cells do not join along it, "
+                f"so the router does not use it."]
+        if p.get("laser_n"):
+            bits.append(f"{p['laser_n']} ICESat-2 laser depths nearby"
+                        + (f", {p['laser_d']:+.1f} m against the estimate" if p.get("laser_d") is not None else "") + ".")
+        if seen:
+            bits.append(f"Shows in the photo on {seen} % of its length.")
+        bits.append("Accept only where you know it is open: it then routes as your line.")
+        mid = cs[len(cs) // 2]
+        near = next((a["name"].replace(" (test)", "") for a in AREAS if a["id"] == area_of(*mid)), None)
+        where = f", {near}" if near else f", {abs(mid[1]):.2f} N {abs(mid[0]):.2f} W"
+        out.append(feature(cid, {"type": "LineString", "coordinates": cs}, "imagery-channels",
+                           f"Traced channel, reads {ft} ft ({p['km']:.1f} km){where}", "channel", "imagery-trace", "low",
+                           " ".join(bits), km=round(p["km"], 2), feat_ft=ft, cls="C"))
+    return out
+
+
+def add_imagery(log=print) -> dict:
+    """Merge imagery_candidates() into the existing candidates file without re-running the router candidates
+    (replacing earlier imagery-trace ones)."""
+    fc = json.loads(VIEWER_FILE.read_text(encoding="utf-8"))           # the copy the viewer ships
+    keep = [f for f in fc["features"] if f["properties"].get("source") != "imagery-trace"]
+    new = imagery_candidates()
+    done = reviewed_ids()
+    for f in new:
+        if f["id"] in done:
+            f["properties"]["reviewed"] = done[f["id"]]
+    return _write(keep + new, {"imagery": {"candidates": len(new), "km": round(sum(f["properties"]["km"] for f in new), 1)}},
+                  time.time(), log)
+
+
 # ---------------------------------------------------------------- build
 
 def reviewed_ids(owner: dict | None = None) -> dict[str, str]:
@@ -689,7 +758,11 @@ def build_candidates(routes: bool = True, ais: bool = True, log=print) -> dict:
     cc, crep = cut_candidates(raster, log)
     feats += cc
     rep["cuts"] = crep
-    feats += waypoint_candidates() + layer_candidates() + observation_candidates()
+    feats += waypoint_candidates() + layer_candidates() + observation_candidates() + imagery_candidates()
+    return _write(feats, rep, t0, log)
+
+
+def _write(feats: list[dict], rep: dict, t0: float, log=print) -> dict:
     seen = set()
     uniq = []
     for f in feats:
@@ -1035,6 +1108,7 @@ def main(argv=None) -> int:
     i = sub.add_parser("import")
     i.add_argument("file", type=Path)
     i.add_argument("--out", type=Path, default=CURATED)
+    sub.add_parser("add-imagery", help="the class C channels traced from imagery (0055 pilot) into the candidates")
     ob = sub.add_parser("adopt-observations", help="the owner's observation lines into the owner Channels file (0049)")
     ob.add_argument("--out", type=Path, default=CURATED)
     a = ap.parse_args(argv)
@@ -1043,6 +1117,8 @@ def main(argv=None) -> int:
         build_candidates(routes=not a.no_routes, ais=not a.no_ais, log=log)
     elif a.step == "screenshots":
         screenshots(a.names or None, log=log)
+    elif a.step == "add-imagery":
+        add_imagery(log=log)
     elif a.step == "adopt-observations":
         adopt_observations(a.out, log=log)
     else:

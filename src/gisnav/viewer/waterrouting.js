@@ -90,11 +90,15 @@ export const CH_FAR = 255;                         // channel plane value of a t
 // while it runs, however many it needs; the cache is trimmed back to `cap` when the last running leg ends.
 export const DEPTH_CAP = 150;
 export class Depth {
-  constructor(getTile, cap = DEPTH_CAP) { this.get = getTile; this.cget = null; this.ck = -1; this.ct = null; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
+  constructor(getTile, cap = DEPTH_CAP) { this.get = getTile; this.cget = null; this.pilot = true; this.ck = -1; this.ct = null; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
   // Connector tiles (decision 0054, the pack's routing/connectors.pmtiles, gisnav.connectors): z11, one plane, the
   // least depth (dm) of the connector paths through each coarse cell, 0 = none. Held in the same cache under zoom 'c'
   // (counted, pinned and trimmed as the depth tiles). connectors(getter): the archive's getter, or null for none.
+  // Imagery-traced pieces (decision 0055, PILOT LIVE 2026-12-07, owner test): tiles they cross carry a second plane,
+  // their strict level (dm: the slider level at which the pack's fine cells join along them). Read only while `pilot`
+  // is on (the viewer's "Channels traced from imagery (pilot)" switch; plan.setChannelnet), as more connectors: the
+  // fine search still tests every cell, so a route never runs under the slider unmarked. Off: plane 0 alone (0054).
   connectors(getTile) { this.cget = getTile; for (const k of [...this.c.keys()]) if (k.startsWith('c/')) this.drop(k); this.ck = -1; this.ct = null; }
   // bytes: the tiles held (decision 0053: they count against a leg's memory ceiling); tmax: the largest tile seen
   // (a 5-plane tile until then), the estimate for a tile not loaded yet
@@ -135,7 +139,11 @@ export class Depth {
     const tx = gx >> 8, ty = gy >> 8, k = tx * 16384 + ty;
     if (k !== this.ck) { this.ck = k; this.ct = this.c.get(`c/${tx}/${ty}`) ?? null; }
     const t = this.ct;
-    return t ? t[(gy & 255) * T + (gx & 255)] : 0;
+    if (!t) return 0;
+    const i = (gy & 255) * T + (gx & 255), a = t[i];
+    if (!this.pilot || t.length < 2 * T * T) return a;
+    const b = t[T * T + i];
+    return b > a ? b : a;
   }
   // value at global cell (gx, gy) of zoom z; NODATA when the tile is absent or not loaded. The last tile read is kept
   // (most reads fall in the tile of the previous one).

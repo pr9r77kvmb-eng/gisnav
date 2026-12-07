@@ -29,7 +29,7 @@ const M_PER_MI = 1609.344, M_PER_FT = 0.3048;
 let ctx = null;
 const P = { on: false, packId: null, packKey: null, graph: null, loading: null, pts: [], legs: [],
             mode: 'land', dft: DFT_DEFAULT, depth: null, gen: 0, busy: false, failed: null, restoring: null,
-            pending: null };
+            pending: null, cnet: true };
 // gen (critique finding 17): every change that makes a running request stale (pack switch, re-route, Clear) bumps it;
 // a request checks it after each await and drops its result if it changed, and a running search stops at its next
 // pause (waterrouting.js opt.cancelled). busy: a leg or re-route is running; a tap waits with a message; Stop, Undo
@@ -86,6 +86,7 @@ function depthRaster() {
   // bank connectors (decision 0054; packs with routing/connectors.pmtiles): the router's connector search
   const cn = ctx.manifest().routing.connectors, carch = cn ? ctx.packArchive(cn.file) : null;
   if (carch) P.depth.connectors(async (z, x, y) => { const r = await carch.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; });
+  P.depth.pilot = P.cnet;                            // imagery-traced pieces (0055 pilot): connectors plane 1
   return P.depth;
 }
 
@@ -312,6 +313,16 @@ export async function setDepth(dft) {
   if (dft === P.dft && !P.failed) { render(); return; }
   P.dft = dft; pref('dft', dft);
   if (waterOn() || P.failed) await reroute(); else render();
+}
+
+// "Channels traced from imagery (pilot)" switch (decision 0055, PILOT LIVE 2026-12-07; channelnet.js): on, the
+// router's connector search also follows the traced pieces (connectors plane 1); a change re-routes the water legs.
+export async function setChannelnet(on, again = true) {
+  on = !!on;
+  if (on === P.cnet) return;
+  P.cnet = on;
+  if (P.depth) P.depth.pilot = on;
+  if (again && waterOn() && P.pts.length > 1) await reroute();
 }
 
 export function coords() {

@@ -210,18 +210,20 @@ function tile(z, x, y) {
 }
 const ll = (x, y) => WR.cellLonLat(ORG[0] + x + 0.5, ORG[1] + y + 0.5, 14);
 // connector tiles (decision 0054): value v on the coarse cells of the lines window.CN = [lines, v] (fine cells)
+// [lines, v, 1]: v on plane 1 (decision 0055 pilot, the imagery-traced pieces), plane 0 empty
 function ctile(x, y) {
   if (!window.CN) return null;
-  const [lines, v] = window.CN, t = new Uint8Array(65536); let any = false;
+  const [lines, v, pl] = window.CN, off = pl ? 65536 : 0, t = new Uint8Array(off + 65536); let any = false;
   for (const [p, q] of lines) WR.walk((fx, fy) => {
     const i = (fx >> 3) + ORG[0] / 8 - x * 256, j = (fy >> 3) + ORG[1] / 8 - y * 256;
-    if (i >= 0 && j >= 0 && i < 256 && j < 256) { t[j * 256 + i] = v; any = true; } return true; }, p, q);
+    if (i >= 0 && j >= 0 && i < 256 && j < 256) { t[off + j * 256 + i] = v; any = true; } return true; }, p, q);
   return any ? t : null;
 }
 window.leg = async (a, b, opt, before, dims, lines, conn) => {
   [window.Wd, window.Hd] = dims || [3000, 1500]; window.CH = lines || null; window.CN = conn || null;
   const depth = new WR.Depth(async (z, x, y) => tile(z, x, y));
   if (conn) depth.connectors(async (z, x, y) => ctile(x, y));
+  if (opt && 'pilot' in opt) depth.pilot = opt.pilot;          // the viewer's pilot switch (plan.setChannelnet)
   if (before) await WR.routeLeg(depth, ll(...before[0]), ll(...before[1]), 4, {});
   const held = depth.bytes;
   let err = null, r = null;
@@ -523,3 +525,40 @@ def test_tiles_of_earlier_legs_are_trimmed_to_mem_keep_before_a_leg(page):
     cold = pg.evaluate(js, [a, b, {}, None])
     warm = pg.evaluate(js, [a, b, {"memKeep": 1e6}, [[20, 1400], [900, 1400]]])
     assert warm["held"] > 1e6 and warm["coords"] == cold["coords"] and warm["found"] == cold["found"], (warm, cold)
+
+
+# 6. Imagery-traced pieces (decision 0055, PILOT LIVE 2026-12-07): connectors plane 1, read only with the pilot on
+def test_depth_cn_reads_plane_1_only_with_the_pilot_on(page):
+    """Depth.cn: a one-plane tile gives plane 0 whatever the switch; a two-plane tile gives the larger of the two
+    planes with the pilot on (the default) and plane 0 alone with it off."""
+    pg, errors = page
+    r = pg.evaluate("""() => {
+      const d = new WR.Depth(async () => null), T = 256;
+      const one = new Uint8Array(T * T), two = new Uint8Array(2 * T * T);
+      one[5] = 13; two[5] = 13; two[T * T + 5] = 31; two[T * T + 6] = 19;
+      d.c.set('c/0/0', one); d.c.set('c/1/0', two);
+      const read = () => [d.cn(5, 0), d.cn(256 + 5, 0), d.cn(256 + 6, 0), d.cn(256 + 7, 0)];
+      const on = read(); const dflt = d.pilot; d.pilot = false; d.ck = -1; const off = read();
+      return { on, off, dflt };
+    }""")
+    assert errors == []
+    assert r["dflt"] is True
+    assert r["on"] == [13, 31, 19, 0], r
+    assert r["off"] == [13, 13, 0, 0], r
+
+
+def test_traced_pieces_route_with_the_pilot_on_and_not_off(page):
+    """The leg of test_connectors_find_a_leg_the_open_search_gives_up_on with the line on plane 1 only: found along it
+    (deep, no red) with the pilot on; with it off the answer is the one without connectors."""
+    pg, errors = page
+    a, b = (20, 30), (2950, 1400)
+    js = "([a, b, o, c]) => window.leg(a, b, o, null, null, null, c)"
+    small = {"coarseMaxExp": 4000, "bandGap": 2, "bandEnd": 3, "connEnd": 3}
+    none = pg.evaluate(js, [a, b, small, None])
+    on = pg.evaluate(js, [a, b, small, [LINE, 40, 1]])
+    off = pg.evaluate(js, [a, b, {**small, "pilot": False}, [LINE, 40, 1]])
+    assert errors == []
+    assert on["found"] and on["conn"] == "found" and on["red"] == 0 and not on["fallback"], on
+    keys = ("found", "reason", "limit", "coords")
+    assert {k: off[k] for k in keys} == {k: none[k] for k in keys}, off
+    assert off["conn"] == "tried"

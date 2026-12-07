@@ -77,7 +77,7 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 /* Last row (owner, 2026-12-04): Storage left of Symbols, the two the same width. */
 #lastrow button { flex: 1 1 0; min-width: 0; }
 .row.switches > label.switch { width: auto; flex: 0 1 auto; }
-#imagery-row[hidden], #inferred-row[hidden], #inferred-note[hidden] { display: none; }
+#imagery-row[hidden], #inferred-row[hidden], #inferred-note[hidden], #channelnet-row[hidden] { display: none; }
 
 #status {
   position: fixed; z-index: 950; left: 50%; transform: translateX(-50%);

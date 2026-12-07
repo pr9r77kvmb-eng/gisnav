@@ -1,5 +1,7 @@
 # 0055 Imagery-led channel network for the banks: design and pilot (owner item 28; builds 0051, 0053, 0054)
 Status: PROPOSED
+Pilot: PILOT LIVE 2026-12-07 (owner test): overlay, review candidates, pieces in the connector file; routing unchanged
+(pg-run #310; see "Pilot live" at the end). Not accepted: the owner decides after the test.
 Date: 2026-12-06
 
 SCREENING: one bank, one pack version, times from single runs on a busy box. No pack format change, no rebuild, no
@@ -192,3 +194,40 @@ Pictures (imagery, pieces by class, routes, owner lines, lat/lon grid), in `/dat
 - Tests: `tests/test_channelnet.py` (the centre-line follows the trough; the strict level is what the cells join,
   through edges, inside the corridor; one odd sample against a bar; a charted cell is never read open; the plane is
   a 4-connected chain in the connectors format; GPU and CPU give the same lines).
+
+## Pilot live, 2026-12-07 (owner test; pg-run #310)
+Owner, 2026-12-06 (box chat, about 21:50 ET), on the pilot above: "It should get pushed regardless, I want to test it
+live tomorrow morning", then "Both" (this network and the whole-Bahamas connectors of 0054 / #304 live in the app).
+Owner questions 1-3 above are overtaken; 4 (network first) and 5 (margin) stand. What ships with the next Bahamas pack
+(the conductor's 0.1.24 rebuild; nothing was rebuilt or released here):
+- `routing/channelnet.json`: the overlay "Channels traced from imagery (pilot)", the A / B / C pieces of the pilot box
+  with class, strict level, feature level, least depth on the line, backing sources (`channelnet.overlay`, format
+  gisnav-channelnet-overlay-v1). 1.31 MB, 224 KB gzipped (estimate above: 293 KB).
+- `routing/connectors.pmtiles` (format gisnav-connectors-v2): the connectors of 0054 as staged, plus plane 1 in the
+  tiles the traced A / B pieces cross (their strict level). Plane 0 is byte for byte the staged file, so every reader
+  of plane 0 sees 0054 unchanged. Pilot box with #259's connectors: 517 KB (0054 alone 459 KB), 65 of 93 tiles get
+  plane 1. Class C is in no plane.
+- `channelnet.ship` at assemble, after `connectors.ship`. The trace must be of the raster the pack ships (sha256);
+  when it is not (#308 changes the raster), assemble traces the pilot box again on the pack's raster (measured: 247 s,
+  2.7 GB peak, with the input cache rebuilt; 85-123 s with it warm). A failed trace stops the assemble with the
+  command to run; `GISNAV_CHANNELNET=off` ships neither file change.
+- Manifest schema: `routing.connectors` (0054 had none, so a pack with connectors failed validation) and
+  `routing.channelnet`.
+- Viewer: one switch in the Menu, "Channels traced from imagery (pilot)", default on, kept per pack. On: the overlay
+  (green A, blue B, orange dashes C; a tap gives class, least depth and source) and the router's connector search
+  reads plane 1 as well (`Depth.pilot`, waterrouting.js). Off: no overlay, plane 0 only (exactly 0054), and the water
+  legs re-route.
+- Channel review (0048): the 198 class C pieces (167.8 km) are candidates (source imagery-trace, confidence low) in
+  their own area "Channels traced from imagery, closed by the pack (pilot)"; none routes until the owner accepts it.
+
+Router behaviour is 0054's: the pieces are more connectors for the fallback search, the fine search still tests every
+cell against the slider. Bench, pack 0.1.23 raster with #259's pilot connectors, one cold node run each, box busy
+(times 1.1-1.7 x #309's): the route is identical with the pilot on and off on 14 of 15 legs; Bimini -> Andros Town at
+3 ft is 0.05 km shorter with it on (240.57 against 240.62 km, no red either way), as in the pilot. Slider check
+(owner, 2026-12-06): no piece drawn un-red crosses a cell the router's own surface puts under the slider, on any leg,
+on or off; against the raw satellite estimate, 3 isolated cells (single 17 m pixels, 106-120 cm against 130 cm, 1.5-4.2
+m on the router's fine cells there), no runs, 24 cells on owner lines. Full table and pictures:
+/data/runner/reports/gisnav-wire-channel-network-live-opus.md (box).
+Weak points added: the overlay covers the pilot box only (the whole-Bahamas connectors do not get plane 1 elsewhere);
+the tile seam at 79.03 W still traces as a false trough (it carries a real strict level); 198 candidates is a long
+review list.

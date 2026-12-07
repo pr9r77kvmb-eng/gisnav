@@ -554,13 +554,23 @@ items:
     the Bimini - Andros box (decision 0054 PROPOSED): connectors traced from the pack''s own depths at the slider''s
     3-15 ft levels, nothing opened or deepened; a 459 KB pack file (routing/connectors.pmtiles); build 72 s, 18 GB
     peak (3 levels at once) or 114 s, 6.5 GB (GPU, one level at a time). Bimini -> Andros Town at 3 ft: 240.6 km, no
-    red (was 209.9 km, 0.75 km red). Not shipped: the whole-Bahamas build and its release are item 32.'
+    red (was 209.9 km, 0.75 km red). Not shipped: the whole-Bahamas build and its release are item 32. Owner, 2026-12-06
+    (box chat, about 21:50 ET), on #309: "It should get pushed regardless, I want to test it live tomorrow morning",
+    then "Both" (the channel network and the whole-Bahamas connectors live in the app). PILOT LIVE 2026-12-07 (owner
+    test; pg-run #310): for the Bimini - Andros bank, the next Bahamas pack carries the overlay "Channels traced from
+    imagery (pilot)" (routing/channelnet.json: green A backed by another source, blue B satellite estimate only, orange
+    dashes C visible but closed by the pack; a tap gives class, least depth and source) and the traced A / B pieces as
+    plane 1 of routing/connectors.pmtiles. One switch in the Menu, default on, turns both off. Routing is as 0054 (the
+    pieces are more connectors for the fallback search; the fine search still tests every cell). The 198 class C pieces
+    (168 km) are candidates in the channel review, area "Channels traced from imagery, closed by the pack (pilot)";
+    none routes until you accept it. Answers (1)-(3) of the defaults are overtaken by this; (4) and (5) stand.'
   state: open
   blocks: []
   reversible: 'yes'
   options: [take the defaults, ship the traced pieces with the next Bahamas pack, route visible channels flagged without
       review, keep the connectors of 0054 only]
-  latest_attempt: '2026-12-06 pg-run #309: design and pilot, decision 0055 PROPOSED, report /data/runner/reports/gisnav-imagery-led-channel-network-fable.md'
+  latest_attempt: '2026-12-06 pg-run #310: pilot wired live (overlay, review candidates, connectors plane 1, pilot switch;
+    no pack rebuilt here, the conductor''s 0.1.24 rebuild ships it), report /data/runner/reports/gisnav-wire-channel-network-live-opus.md'
   recommendation: take the defaults
   confidence: medium
   evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md, docs/decisions/0055-imagery-led-channel-network.md,
