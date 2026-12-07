@@ -1505,6 +1505,7 @@ def test_channelnet_pilot_switch_overlay_and_router_plane(browser, tmp_path):
     the router reads connectors plane 1 (plan cnet); off hides the overlay, stops plane 1 and is kept per pack."""
     import json as _json
 
+    pytest.importorskip("numpy", reason="pipeline library (channel tracer); not in the CI viewer job")
     from gisnav import channelnet as CN
     from gisnav import manifest as _manifest
     root, pack = _water_pack(tmp_path)
