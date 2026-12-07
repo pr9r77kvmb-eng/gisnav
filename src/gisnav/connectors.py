@@ -560,7 +560,6 @@ def build_block(raster: Path, blk: dict, bdir: Path, params: dict, log=print) ->
     """One block (run in its own process by build_blocks): tiles.npz (z11 router plane tiles, "tx_ty"), cells.npz
     (per level the 4-connected path cells in global work cells: gy_L, gx_L, n_L path lengths), features.geojson.gz,
     block.json (stats, the params it was built with, peak memory)."""
-    import resource
     t0 = time.time()
     bdir.mkdir(parents=True, exist_ok=True)
     from .gpu import ndimage
@@ -588,7 +587,7 @@ def build_block(raster: Path, blk: dict, bdir: Path, params: dict, log=print) ->
     np.savez_compressed(bdir / "cells.npz", **cells)
     with gzip.open(bdir / "features.geojson.gz", "wt", encoding="utf-8") as fh:
         json.dump({"type": "FeatureCollection", "features": feats}, fh)
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2
+    peak = _peak_gb()
     rep = {**blk, "params": params, "levels": rep_l, "work_cells": int(w["depth"].size), "coarse_tiles": len(tiles),
            "seconds": round(time.time() - t0, 1), "peak_gb": round(peak, 2), "gpu": bool(nd.gpu)}
     (bdir / "block.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
@@ -597,7 +596,42 @@ def build_block(raster: Path, blk: dict, bdir: Path, params: dict, log=print) ->
     return rep
 
 
+def _peak_gb() -> float:
+    """Peak resident memory of this process, GB: ru_maxrss on Linux (KiB), the peak working set on Windows (which has
+    no module resource; the laptop builds too)."""
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class PMC(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
+                (n, ctypes.c_size_t) for n in ("PeakWorkingSetSize", "WorkingSetSize", "QuotaPeakPagedPoolUsage",
+                                               "QuotaPagedPoolUsage", "QuotaPeakNonPagedPoolUsage",
+                                               "QuotaNonPagedPoolUsage", "PagefileUsage", "PeakPagefileUsage")]
+        c = PMC()
+        c.cb = ctypes.sizeof(c)
+        k32 = ctypes.WinDLL("kernel32")
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32.K32GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(PMC), wintypes.DWORD]
+        ok = k32.K32GetProcessMemoryInfo(k32.GetCurrentProcess(), ctypes.byref(c), c.cb)
+        return c.PeakWorkingSetSize / 1024 ** 3 if ok else 0.0
+    import resource
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2
+
+
 def _mem_available_gb() -> float:
+    if sys.platform == "win32":
+        import ctypes
+
+        class MS(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong)] + [
+                (n, ctypes.c_ulonglong) for n in ("ullTotalPhys", "ullAvailPhys", "ullTotalPageFile",
+                                                  "ullAvailPageFile", "ullTotalVirtual", "ullAvailVirtual",
+                                                  "ullAvailExtendedVirtual")]
+        m = MS()
+        m.dwLength = ctypes.sizeof(m)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+            return m.ullAvailPhys / 1024 ** 3
     try:
         for line in Path("/proc/meminfo").read_text().splitlines():
             if line.startswith("MemAvailable:"):
