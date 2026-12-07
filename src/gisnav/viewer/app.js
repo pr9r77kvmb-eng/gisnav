@@ -720,7 +720,14 @@ function packArchive(path) {
   const f = state.manifest && state.manifest.files.find((x) => x.path === path);
   if (!f) return null;
   if (state.packWhere === 'device') return new pmtiles.PMTiles(new packio.BlobSource(`opfs/${state.packId}/${path}`, f.sha256));
-  return new pmtiles.PMTiles(`${state.packUrl}/${path}`);
+  // Range reads of the pack server skip the browser's HTTP cache (cache: 'no-store'). Chromium revalidates a range it
+  // has cached (If-None-Match, 304) and can then hand back the 206 with an empty body; the tile's gzip then fails as
+  // "Failed to fetch" (slider re-route in Chromium, pg-run #291 diagnosis 2026-12-06). pmtiles itself does this for
+  // Chrome on Windows only (FetchSource.chromeWindowsNoCache, vendored 4.5.0; tests/test_viewer_reroute_fetch.py
+  // guards the field name). WebKit sends no revalidation here, so it is unchanged.
+  const src = new pmtiles.FetchSource(`${state.packUrl}/${path}`);
+  src.chromeWindowsNoCache = true;
+  return new pmtiles.PMTiles(src);
 }
 
 // The pack's tide table (0027 item 4, routing/tides.json), parsed once per pack version; null when it has none.

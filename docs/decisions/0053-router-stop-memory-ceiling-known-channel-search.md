@@ -218,3 +218,13 @@ Section 4's correction (the red at 4 ft, the route off the tracks): the red over
 came from diagonal steps past a shallow corner in the least-shallow search, fixed (0054 section 1); legs the open
 search gives up on try the connectors before the least-shallow search (0054 section 4). What stays red on Bimini ->
 Andros Town at 4 ft is the charted column at lon -78.1667 (owner item 31).
+
+## Note (pg-run #293, 2026-12-06): Chromium slider re-route "Failed to fetch" fixed
+Seen in #246: in Chromium on the pack server, Gun Cay -> Bimini -> Morgan's Bluff at 4 ft, then the slider to 6 ft,
+ended "Route not recalculated: Failed to fetch". Not the router (diagnosis #291): Chromium revalidated a depth range it
+had cached (If-None-Match, 304) and handed the page an empty 206, which PMTiles could not gunzip. `packArchive`
+(app.js) now reads pack-server archives with `cache: 'no-store'`, the vendored PMTiles switch it already turns on for
+Chrome on Windows (`FetchSource.chromeWindowsNoCache`). Packs on the device (OPFS) and WebKit are unchanged; routes
+are unchanged. Map tiles still go through the default `FetchSource`; a server-side `no-store` would cover them if a
+blank tile is ever seen. Test: `tests/test_viewer_reroute_fetch.py` (2 tries per browser per commit;
+`GISNAV_REROUTE_TRIES=10` for the long check: 10/10 in Chromium and in WebKit; unfixed app.js fails on the first try).
