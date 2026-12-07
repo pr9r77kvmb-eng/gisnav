@@ -58,11 +58,12 @@ const reefWorld = (gap) => box(0, 0, 800, 400, (x, y) => {
 });
 const outside = (cx, cy) => (cy >= 264 ? WR.ZONE_OUT : 0);
 window.reefLeg = async (gap, zones, opt = {}) => {
+  if (opt.weak) opt = { ...opt, cost: { ...WR.COST, zone: { out: 0.02, front: 0, bank: 0 } } };   // cost alone: outside
   const d = makeDepth(reefWorld(gap), zones ? outside : null, null);
   const r = await WR.routeLeg(d, ll(100, 200), ll(700, 200), 4, opt);
   const ys = (r.coords || []).map((c) => WR.globalCell(c[0], c[1], 14)[1] - ORG[1]);
   return { found: !!r.coords, km: r.coords ? WR.lineKm(r.coords) : 0, shallow_km: r.shallow_km, out_km: r.out_km ?? null,
-           ymin: Math.min(...ys), ymax: Math.max(...ys) };
+           edge_km: r.edge_km ?? null, inside: r.stats.inside ?? null, ymin: Math.min(...ys), ymax: Math.max(...ys) };
 };
 // loose satellite cells (code 9) at 60 dm in x 300..340, the rest 60 dm charted; a traced piece (plane 1) at the given
 // level along y 192..207 over the whole width
@@ -108,6 +109,19 @@ def test_zone_keeps_the_route_inside_where_a_way_is_open(page):
     assert ins["km"] > out["km"] and ins["shallow_km"] == 0
     off = page.evaluate("() => window.reefLeg(40, true, { zones: false })")
     assert off["ymax"] >= 264 and off["km"] == pytest.approx(out["km"], abs=1e-9)
+
+
+def test_inside_search_keeps_the_route_inside_where_costs_alone_do_not(page):
+    """pg-run #332 (verify #331 finding 1): zone costs too weak to keep the route in; the inside search (the outside
+    closed but near the ends) finds the way through the gap and takes it (no longer than INSIDE.max x)."""
+    weak = page.evaluate("() => window.reefLeg(40, true, { weak: true, inside: false })")
+    assert weak["ymax"] >= 264 and weak["edge_km"] > 0.2, weak
+    ins = page.evaluate("() => window.reefLeg(40, true, { weak: true })")
+    assert ins["inside"]["used"] and ins["inside"]["found"] == "closed", ins
+    assert ins["ymax"] < 264 and ins["edge_km"] == 0 and ins["shallow_km"] == 0, ins
+    shut = page.evaluate("() => window.reefLeg(10, true, { weak: true })")   # the gap closed at the slider: outside
+    assert shut["found"] and shut["ymax"] >= 264 and shut["shallow_km"] == 0, shut
+    assert (shut["inside"] or {}).get("found") in (None, False, "cost"), shut     # the closed search finds nothing
 
 
 def test_zone_never_closes_the_way_outside(page):

@@ -29,11 +29,14 @@ async function arch(name) {
   await p.getHeader();
   return async (z, x, y) => { const r = await p.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; };
 }
-window.runLegs = async (legs, d, opt, conn, pilot) => {
+window.runLegs = async (legs, d, opt, conn, pilot, shared) => {
   const out = [];
+  let depth = null;
   for (const [a, b] of legs) {
-    const depth = new WR.Depth(await arch('depth.pmtiles'));            // cold cache per leg
-    if (conn && depth.connectors) depth.connectors(await arch('connectors.pmtiles'));   // as plan.js does (older routers: none)
+    if (!depth || !shared) {                                           // cold cache per leg, or one for all (plan.js)
+      depth = new WR.Depth(await arch('depth.pmtiles'));
+      if (conn && depth.connectors) depth.connectors(await arch('connectors.pmtiles'));   // as plan.js does (older routers: none)
+    }
     if (pilot === false) depth.pilot = false;                          // bench only: plane 0 alone (0055)
     const r = await WR.routeLeg(depth, a, b, d, opt);
     const shoal = r.shoalest ?? 255;                                   // under the drawn line, not the search path
@@ -43,6 +46,7 @@ window.runLegs = async (legs, d, opt, conn, pilot) => {
                hard_km: r.hard_km ?? null, hard_max_dm: r.hard_max_dm ?? null, thin_km: r.thin_km ?? null,
                zoc_km: r.zoc_km ?? null, inf_km: r.inf_km ?? null, out_km: r.out_km ?? null,
                net_km: r.net_km ?? null, bank_km: r.bank_km ?? null, loose_km: r.loose_km ?? null,
+               edge_km: r.edge_km ?? null,
                stats: r.stats });
   }
   return out;
@@ -68,11 +72,13 @@ def connectors_for(depth: Path) -> Path | None:
 
 
 def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: str = "chromium",
-             module: bytes | None = None, connectors="auto", pilot: bool = True) -> list[dict]:
+             module: bytes | None = None, connectors="auto", pilot: bool = True, shared: bool = False) -> list[dict]:
     """module: another waterrouting.js to run instead of the checkout's (e.g. `git show <rev>:...`), for comparisons.
     connectors: "auto" (as the app: module docstring), a Path, or None. Each result carries "connectors": the file
     loaded or None. pilot: False reads plane 0 of the connectors only (bench comparisons; the app has had no switch
-    since the 0055 amendment 2026-12-07 and always reads the traced pieces)."""
+    since the 0055 amendment 2026-12-07 and always reads the traced pieces). shared: the legs route on one cache, in
+    order, as the app's plan does (plan.js depthRaster(): verify #331 finding 1, a route can depend on what earlier legs
+    loaded); False: a cold cache per leg."""
     from playwright.sync_api import sync_playwright
     conn = connectors_for(depth) if connectors == "auto" else (Path(connectors) if connectors else None)
     files = {"index.html": PAGE.encode(), "waterrouting.js": VIEWER / "waterrouting.js",
@@ -98,8 +104,9 @@ def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: st
         page.route(ORIGIN + "**", handler)
         page.goto(ORIGIN + "index.html")
         page.wait_for_function("window.ready === true", timeout=30000)
-        res = page.evaluate("([l, d, o, c, p]) => window.runLegs(l, d, o, c, p)",
-                            [[[list(a), list(b)] for a, b in legs], dft, opt or {}, conn is not None, bool(pilot)])
+        res = page.evaluate("([l, d, o, c, p, s]) => window.runLegs(l, d, o, c, p, s)",
+                            [[[list(a), list(b)] for a, b in legs], dft, opt or {}, conn is not None, bool(pilot),
+                             bool(shared)])
         br.close()
     if errs:
         raise RuntimeError("; ".join(errs))
@@ -188,7 +195,11 @@ def screenshots(cases: dict, out_dir: Path, suffix: str, raster: Path | None = N
                 page.wait_for_selector("body[data-ready='1']", timeout=120_000)
             except Exception as e:
                 raise RuntimeError(f"{name}{suffix}: viewer not ready; page errors: {errs}") from e
-            page.select_option("#preset", preset)
+            # the viewer has had no preset menu since the one-view layout; the Imagery switch (app.js) is the
+            # imagery preset (verify #331 finding 7: select_option("#preset") timed out)
+            want = preset == "imagery"
+            if page.locator("#imagery-row").is_visible() and page.locator("#imagery").is_checked() != want:
+                page.click("#imagery")
             if page.locator("#panel").is_visible():
                 page.click("#panel-toggle")          # the layer list would hide the west half of the route
             page.click("#route")

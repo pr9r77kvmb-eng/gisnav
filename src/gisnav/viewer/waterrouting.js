@@ -735,6 +735,16 @@ export const FLAG = { f: 0.5 };
 // to about three times as long wins), on the reef front inside it (x 2) and on a drying bank (x 5)
 export const ZONE_OUT = 1, ZONE_BANK = 2, ZONE_FRONT = 4;
 export const ZONE = { out: 2, front: 1, bank: 4 };
+// Inside the reef first (0055 amendment, owner 2026-12-07: "the router being built around motorboaters should stay
+// inside the reef"; verify #331 finding 1). Zone costs alone did not keep a route inside: where the lagoon is narrow
+// the reef front and the water behind it cost alike, and the coarse search follows the straighter edge. So a deep
+// route that runs more than INSIDE.min km on the reef front or outside the reef line, farther than INSIDE.end m from
+// both its ends, is searched once more with those cells costing INSIDE.k x (but within INSIDE.end m of an end, where a
+// leg leaves or reaches the reef: a harbour on the reef edge, a cut): the route then leaves the lagoon only where the
+// lagoon is closed at the slider. Nothing is closed (closing them proved no route at 5 ft on the Morgan's Bluff ->
+// Andros Town leg, whose lagoon shoals under 5 ft in places). The second route is taken when it runs at least
+// INSIDE.min km less there and is no longer than INSIDE.max x the first. opt.inside === false: off.
+export const INSIDE = { min: 0.2, end: 2000, max: 1.5, k: 20 };
 export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD, ...CHANNEL, ...FLAG, zone: ZONE };
 export const REPAIRS = 4, REPAIRS_SHALLOW = 4, WIDEN_STEPS = [3, 9, 27];
 // Expansion caps: fine search per corridor (0039); coarse search (decision 0047): COARSE_EXP on legs up to COARSE_KM
@@ -1284,7 +1294,20 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   const ZT = new Float32Array(8).fill(1);
   if (ZN) for (let z = 1; z < 8; z++) ZT[z] = 1 + Math.max(z & ZONE_OUT ? ZN.out ?? 0 : 0, z & ZONE_FRONT ? ZN.front ?? 0 : 0, z & ZONE_BANK ? ZN.bank ?? 0 : 0);
   const zoned = !!ZN && ZT.some((v) => v > 1);
-  const zC = (x, y) => ZT[depth.zn(x, y) & 7], zF = (x, y) => ZT[depth.zn(x >> 3, y >> 3) & 7];
+  // a cell under the slider (least-shallow mode, red) costs the dearest zone's factor wherever it is: a zone never
+  // makes red water inside the reef cheaper than open water outside it (pg-run #332: Exumas legs took 0.5 km more red)
+  // A known channel (plane 4: owner lines, charted channels, AIS tracks; 0047) is where boats go: no zone applies on it
+  // (pg-run #332: the owner's Bimini - Chub Cay line runs outside the bank-wide reef zone in places).
+  const ZMAX = Math.max(...ZT);
+  const chanC = C ? (x, y) => depth.ch(ZC, x, y) === 0 : () => false, chanF = C ? (x, y) => depth.ch(ZF, x, y) === 0 : () => false;
+  const zbC = (x, y) => (chanC(x, y) ? 0 : depth.zn(x, y) & 7), zbF = (x, y) => (chanF(x, y) ? 0 : depth.zn(x >> 3, y >> 3) & 7);
+  const zC = (x, y) => (vC(x, y) < nd ? ZMAX : ZT[zbC(x, y)]), zF = (x, y) => (vF(x, y) < nd ? ZMAX : ZT[zbF(x, y)]);
+  // inside the reef first (INSIDE): fine cells within INSIDE.end m of an end point; EDGE the zone bits it closes
+  const IN = { ...INSIDE, ...(opt.insideOpt ?? {}) }, EDGE = IN.bits ?? (ZONE_OUT | ZONE_FRONT);
+  const endF = Math.round(IN.end / cellM((a[1] + b[1]) / 2)), endF2 = endF * endF;
+  const nearEnd = (x, y) => { const ax = x - fa0[0], ay = y - fa0[1], bx = x - fb0[0], by = y - fb0[1];
+    return ax * ax + ay * ay <= endF2 || bx * bx + by * by <= endF2; };
+  const nearEndC = (x, y) => nearEnd(x * F + 4, y * F + 4);
   const model = (okv) => {
     const mc = model0(okv);
     if (!zoned || !mc.costC) return mc;
@@ -1300,9 +1323,10 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
              costF: (x, y) => { const v = vF(x, y); return (dterm(v) + hF(x, y, v) + fF(x, y) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y); } };
   };
   let costF = null;
-  const done = (path, shallowMode) => {
+  // openF: the cells a straightened line may cross (deep mode; the inside search's cells for its route)
+  const done = (path, shallowMode, openF = deepF) => {
     const t4 = performance.now(), pc = opt.pull === 'plain' ? null : costF;
-    const ps = shallowMode ? pieces(path, deepF, waterF, pc) : [{ shallow: false, cells: stringPull(deepF, path, pc) }];
+    const ps = shallowMode ? pieces(path, deepF, waterF, pc) : [{ shallow: false, cells: stringPull(openF, path, pc) }];
     st.pull_ms = performance.now() - t4; st.cells = path.length;
     const toLL = ([x, y]) => cellLonLat(x + 0.5, y + 0.5, ZF);
     const out = ps.map((p) => ({ shallow: p.shallow, coords: p.cells.map(toLL) }));
@@ -1319,6 +1343,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
           th9 = thinRuns(ps, (x, y) => flagged(x, y) && !z7(x, y) && !onNet(x, y));
     const netR = thinRuns(ps, onNet, true), outR = thinRuns(ps, (x, y) => (depth.zn(x >> 3, y >> 3) & ZONE_OUT) !== 0, true);
     const bankR = thinRuns(ps, (x, y) => (depth.zn(x >> 3, y >> 3) & ZONE_BANK) !== 0, true);
+    const edgeR = zoned ? thinRuns(ps, (x, y) => (zbF(x, y) & EDGE) !== 0 && !nearEnd(x, y), true) : { km: 0 };
     // survey quality (0027 item 3: CATZOC C, D, U and GEBCO, amber) and inferred depths (0049/0050: codes 7, 9,
     // orange), per run of cells the drawn line crosses; GEBCO (code 10) also on its own for the route note
     const isInf = (x, y) => inferredCode(depth.zoc(x, y));
@@ -1331,7 +1356,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
              thin: th7.segs.concat(th9.segs), thin_km: th7.km + th9.km, thin7_km: th7.km, loose_km: th9.km,
              shoalest: sh, shoalest_code: sx == null ? null : depth.zoc(sx, sy),
              zoc: zr.segs, zoc_km: zr.km, gebco_km: gr.km, inf: ir.segs, inf_km: ir.km, net_km: netR.km,
-             out_km: outR.km, bank_km: bankR.km, raw: path, stats: st };
+             out_km: outR.km, bank_km: bankR.km, edge_km: edgeR.km, raw: path, stats: st };
   };
   // A: water at least d all the way
   const fa = snap(deepF, waterF, fa0, LA.sn), fb = snap(deepF, waterF, fb0, LB.sn);
@@ -1339,9 +1364,68 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   let limA = false;
   const modeA = () => { const mc = model((v) => v !== NODATA && v >= nd); costF = mc.costF;
     return { openC: deepC, openF: deepF, okv: (v) => v !== NODATA && v >= nd, floodFirst: true, nd, ...mc }; };
+  // the deep search again with the reef front and the water outside it closed but near the ends (INSIDE)
+  const inside = async (r) => {
+    if (!zoned || opt.inside === false || !(r.edge_km > IN.min)) return r;
+    const t = performance.now(), first = { ...st }, info = { tried: true, first_km: lineKm(r.coords), first_edge_km: r.edge_km, exp: 0 };
+    const okv = (v) => v !== NODATA && v >= nd;
+    const run = async (m) => {
+      if (opt.mem) { opt.mem.release(); opt.mem.cor = opt.mem.pt = opt.mem.flood = opt.mem.clear = opt.mem.band = 0; }
+      const si = {};
+      let p = null;
+      try { p = await findPath(depth, fa, fb, m, opt, si); }
+      catch (e) { if (!e || e.name !== 'MemLimit') throw e; si.mem = true; }
+      info.exp += (si.coarse_exp ?? 0) + (si.fine_exp ?? 0);
+      if (si.mem) info.mem = true;
+      return p;
+    };
+    // 1. the reef front and outside closed but near the ends (their tiles are loaded with the coarse window; past it
+    //    a cell is open only near an end)
+    let zk = -1, zh = false;
+    const zoneOk = (X, Y) => { const k = (X >> 8) * 16384 + (Y >> 8); if (k !== zk) { zk = k; zh = depth.c.has(`c/${X >> 8}/${Y >> 8}`); }
+      return zh && !(depth.zn(X, Y) & EDGE); };
+    const mA = modeA(), oC = mA.openC, oF = mA.openF;
+    const shut = { ...mA, openC: (x, y) => oC(x, y) && (zoneOk(x, y) || chanC(x, y) || nearEndC(x, y)),
+                   openF: (x, y) => oF(x, y) && (zoneOk(x >> 3, y >> 3) || chanF(x, y) || nearEnd(x, y)), floodFirst: false };
+    let p = await run({ ...shut, okv: null }), how = 'closed';           // okv null: no flood fill (it reads depths only)
+    // 2. else those cells cost x IN.k (the route leaves the lagoon only where it is closed at the slider)
+    if (!p) {
+      const mc = model0(okv), ZI = ZT.map((v, z) => (z & EDGE ? Math.max(v, IN.k) : v));
+      const zCi = (x, y) => { const z = zbC(x, y); return z & EDGE && !nearEndC(x, y) ? ZI[z] : ZT[z]; };
+      const zFi = (x, y) => { const z = zbF(x, y); return z & EDGE && !nearEnd(x, y) ? ZI[z] : ZT[z]; };
+      const m = { openC: deepC, openF: deepF, okv, floodFirst: true, nd, zoned: true, zoneF: zFi,
+                  costC: (x, y) => mc.costC(x, y) * zCi(x, y), costF: (x, y) => mc.costF(x, y) * zFi(x, y) };
+      costF = m.costF;
+      p = await run(m); how = 'cost';
+    }
+    const back = () => { for (const k of Object.keys(st)) delete st[k]; Object.assign(st, first, { inside: info }); info.ms = Math.round(performance.now() - t); };
+    if (!p) { info.found = false; back(); return r; }
+    const ri = done(p, false), k = lineKm(ri.coords);
+    Object.assign(info, { found: how, km: k, edge_km: ri.edge_km });
+    if (k > IN.max * info.first_km) { info.longer = true; back(); return r; }
+    if (!(ri.edge_km < r.edge_km - IN.min)) { info.same = true; back(); return r; }
+    info.used = true; info.ms = Math.round(performance.now() - t); st.inside = info; st.inside_exp = info.exp;
+    return ri;
+  };
   if (fa && fb) {
     const p = await findPath(depth, fa, fb, modeA(), opt, st);
-    if (p) return done(p, false);
+    if (p) return inside(done(p, false));
+    // zones make long legs that must run outside dearer to search (x 3 over most of the way): a zoned search that ran
+    // out without proving anything is run once more without them, as before zones (pg-run #332: Staniel Cay ->
+    // George Town at 3 ft). A route it finds goes outside where the zoned search found no way at all.
+    if (zoned && !st.proof && opt.unzonedRetry !== false) {
+      const t = performance.now(), first = { ...st };
+      if (opt.mem) { opt.mem.release(); opt.mem.cor = opt.mem.pt = opt.mem.flood = opt.mem.clear = opt.mem.band = 0; }
+      const okv = (v) => v !== NODATA && v >= nd, mc = model0(okv), si = {};
+      costF = mc.costF;
+      let p2 = null;
+      try { p2 = await findPath(depth, fa, fb, { openC: deepC, openF: deepF, okv, floodFirst: true, nd, ...mc }, opt, si); }
+      catch (e) { if (!e || e.name !== 'MemLimit') throw e; }
+      for (const k of Object.keys(st)) delete st[k];
+      Object.assign(st, first, { unzoned: { found: !!p2, ms: Math.round(performance.now() - t), exp: (si.coarse_exp ?? 0) + (si.fine_exp ?? 0) } });
+      if (si.proof) st.proof = si.proof;
+      if (p2) return done(p2, false);
+    }
     reason = st.proof ? `no passage at ${dft} ft` : `search limit reached at ${dft} ft`;
     limit = limA = !st.proof;
   } else reason = `no water at ${dft} ft within 500 m of ${!fa ? 'start' : 'end'}`;
@@ -1375,7 +1459,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   st.fallback = true; st.deep_fine_exp = st.fine_exp ?? 0; st.deep_fine_ms = st.fine_ms ?? 0; st.deep_proof = st.proof;
   st.proof = undefined; limit = false;
   const sa = snap(waterF, waterF, fa0, LA.sn), sb = snap(waterF, waterF, fb0, LB.sn);
-  const modeB = () => { const mc = cm ? model((v) => v !== NODATA && v >= 1)
+  const modeB = (zones = true) => { const okB = (v) => v !== NODATA && v >= 1, mc = cm ? (zones ? model(okB) : model0(okB))
       : { costC: (x, y) => dterm(vC(x, y)), costF: (x, y) => dterm(vF(x, y)) };
     // no diagonal past a shallow corner where two deep straight steps exist (astarSteps: cost.corner); pieces() draws
     // such a step red although neither of its end cells is under the slider (pg-run #246 finding 1)
@@ -1385,7 +1469,23 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   const optB = { ...opt, repairs: opt.repairsShallow ?? (opt.legacy ? 0 : REPAIRS_SHALLOW), maxExp: opt.maxExpShallow ?? opt.maxExp };
   if (sa && sb) {
     const p = await findPath(depth, sa, sb, modeB(), optB, st);
-    if (p) return done(p, true);
+    if (p) {
+      const r = done(p, true);
+      // depth first (pg-run #332): a zoned route with red is checked against the route without zones, and the one
+      // with less red is taken (the reef side never buys red; Exumas legs took 0.1-0.2 km more)
+      if (!zoned || !(r.shallow_km > 0) || opt.unzonedRetry === false) return r;
+      const t = performance.now(), first = { ...st }, si = {};
+      if (opt.mem) { opt.mem.release(); opt.mem.cor = opt.mem.pt = opt.mem.flood = opt.mem.clear = opt.mem.band = 0; }
+      let p2 = null;
+      try { p2 = await findPath(depth, sa, sb, modeB(false), optB, si); }
+      catch (e) { if (!e || e.name !== 'MemLimit') throw e; }
+      const r2 = p2 ? done(p2, true) : null;
+      const info = { found: !!p2, shallow_km: r2 ? r2.shallow_km : null, ms: Math.round(performance.now() - t) };
+      if (r2 && r2.shallow_km < r.shallow_km - 0.05) { info.used = true; st.unzoned_b = info; return r2; }
+      for (const k of Object.keys(st)) delete st[k];
+      Object.assign(st, first, { unzoned_b: info });
+      return r;
+    }
     reason = st.proof ? 'no passage through charted water' : 'search limit reached';
     limit = !st.proof;
   } else reason = `no charted water within 500 m of ${!sa ? 'start' : 'end'}`;
