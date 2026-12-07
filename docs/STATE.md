@@ -30,7 +30,8 @@ Updated 2026-12-06. Reader: the owner and the next session.
   route case tests/test_waterroute_owner_route_cases.py. Bahamas 0.1.22 released on data-2026.12 (owner, 2026-12-05: "Push").
 - Bahamas 0.1.23 built on the box 2026-12-06 (routing0123:bahamas + assemble + bundle, pg-run #190, peak 2.53 GB
   under a 20 GB cap; per-step peaks in docs/status/long_jobs.yaml): packs/_dist/bahamas-0.1.23/bahamas-0.1.23-1of1.tar
-  and bundle.json. Not released (0014; owner item 2). GEBCO bridge as the dry run said: 47 lines, 6 runs, 1,567 cells,
+  and bundle.json. Released on data-2026.12 with salish-cascades 0.1.7 (owner, 2026-12-06: "publish and push everything
+  possible for GISnav"). GEBCO bridge as the dry run said: 47 lines, 6 runs, 1,567 cells,
   none blocked.
 - Bimini - Morgan's Bluff (owner, 2026-12-06: "add this route to the Bahamas router"): owner line
   own-bimini-morgans-bluff (scripts/oneoff/owner_route_morgans_bluff_2026_12_06.py), in the 0.1.23 pack. Both ways
@@ -47,7 +48,10 @@ Updated 2026-12-06. Reader: the owner and the next session.
   the owner's channel lines and passages only; in the rasters since 0.1.23. Only the two Haulover passages bridge; the
   cut lines stop 2-4 km short of deep water (owner item 18).
 - Releases: see the release commits after this file's date; South Florida 0.1.26 (passages), Bahamas 0.1.21 (0051
-  rebuild, jobs sdbgrid0122 .. bundle0122) and 0.1.22 (Bimini - Chub Cay line) on data-2026.12. Jobs pack0121, bundle0121 and channels0121 are held and
+  rebuild, jobs sdbgrid0122 .. bundle0122), 0.1.22 (Bimini - Chub Cay line), Bahamas 0.1.23 and salish-cascades 0.1.7
+  on data-2026.12 (six packs). Salish known limit: the trail network is 76 % one piece (stats
+  largest_component_km_share 0.7634); tests/test_routing.py::test_pack_graph_connectivity[salish-cascades] (> 0.8)
+  fails on that pack until the trail network is joined. Jobs pack0121, bundle0121 and channels0121 are held and
   superseded by 0122: do not release them.
 - Merged and done: bahamas-sdb, Phase 5 code and pilot (0040), owner items 1, 5, 6, 11, 12.
 - Worktrees: `.claude/worktrees/bahamas-sdb`, `../OFFLINE GIS NAV.worktrees/phase5-code` and `rebaseline-bahamas-cases`

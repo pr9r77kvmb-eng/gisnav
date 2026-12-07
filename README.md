@@ -24,13 +24,14 @@ Demo video (2:30): https://pr9r77kvmb-eng.github.io/gisnav/demo/ shows the insta
 | Region | Version | Size |
 | --- | --- | --- |
 | South Florida (marked channels; water routes prefer them; readable charted depths; Haulover Inlet - Bimini and - West End passages with magnetic courses) | 0.1.26 | 1,204 MB |
-| Bahamas (satellite-derived depths, composite imagery to 800 m past the bank edge, coral-avoiding routes; routes use the satellite depth less 1 ft, flagged within 1.5 ft; owner channels; inferred depths where no charted reading within 250 m; the router uses inferred and GEBCO deep-water depths where the chart is no help (0051); the Haulover passages; the Bimini - Chub Cay line on the owner's red line) | 0.1.22 | 1,542 MB |
+| Bahamas (satellite-derived depths, composite imagery to 800 m past the bank edge, coral-avoiding routes; routes use the satellite depth less 1 ft, flagged within 1.5 ft; owner channels; inferred depths where no charted reading within 250 m; the router uses inferred and GEBCO deep-water depths where the chart is no help (0051); the Haulover passages; the Bimini - Chub Cay line on the owner's red line; the Bimini - Morgan's Bluff owner line; GEBCO deep water bridged along the owner's lines) | 0.1.23 | 1,543 MB |
 | Greater Yellowstone | 0.1.14 | 1,031 MB |
 | Canyon Country | 0.1.10 | 1,409 MB |
 | Sierra Nevada and Lake Tahoe | 0.1.6 | 1,525 MB |
+| Salish Sea and Cascades (Puget Sound, San Juan Islands, Olympic, North Cascades, Mount Rainier, Mount Baker; known limit: the trail network is 76 % one piece) | 0.1.7 | 1,527 MB |
 
 Regions are defined in `regions/regions.yaml`. Phase 5 (`salish-cascades`, Washington: Salish Sea, Olympics and
-North Cascades) is in progress under decision 0040; lessons from Phases 1-4 are in `docs/phase5-lessons.md`.
+North Cascades) is built under decision 0040 and released as 0.1.7; lessons from Phases 1-4 are in `docs/phase5-lessons.md`.
 
 ## Status
 
