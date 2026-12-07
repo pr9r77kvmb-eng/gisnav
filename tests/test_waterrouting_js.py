@@ -55,6 +55,7 @@ window.piecesOf = (path, grid, nd) => {
   const v = (x, y) => (grid[y] && grid[y][x] !== undefined ? grid[y][x] : 0);
   return WR.pieces(path, (x, y) => v(x, y) >= nd, (x, y) => v(x, y) >= 1).map((p) => [p.shallow, p.cells]);
 };
+window.WR = WR;
 window.ready = true;
 </script></body></html>"""
 
@@ -263,3 +264,25 @@ def test_first_coarse_search_cap_for_long_legs(page):
     assert f[4] == f[5] == 1.4e6
     assert f[6] == pytest.approx(7e5 * 300 / 120) and f[7] == 2e6
     assert all(a >= b for a, b in r)
+
+
+def test_least_shallow_search_takes_no_diagonal_past_a_shallow_corner(page):
+    """pg-run #259 (red on deep, #246 finding 1): with cost.corner (the least-shallow fine search), a diagonal step
+    past a corner cell under the slider costs as a step into a shallow cell, so the search takes the two straight steps
+    through deep cells; without it (the old search) it cuts the corner, which pieces() then draws red."""
+    pg, errors = page
+    r = pg.evaluate("""() => {
+      // 3 x 3 cells, all charted water; (1, 0) is under the slider, every other cell deep
+      const v = (x, y) => (x === 1 && y === 0 ? 5 : 100), open = (x, y) => v(x, y) >= 1, deep = (x, y) => v(x, y) >= 13;
+      const cost = (x, y) => (deep(x, y) ? 1 : 20);
+      const withc = (x, y) => cost(x, y); withc.corner = deep; withc.cornerK = 20;
+      const sp = () => WR.windowSpace(0, 0, 3, 3);
+      const old = WR.astar(open, sp(), [0, 0], [2, 1], 1e4, cost).path;
+      const now = WR.astar(open, sp(), [0, 0], [2, 1], 1e4, withc).path;
+      const red = (p) => WR.pieces(p, deep, open).filter((q) => q.shallow).length;
+      return { old, now, redOld: red(old), redNow: red(now) };
+    }""")
+    assert errors == []
+    assert r["old"] == [[0, 0], [1, 1], [2, 1]] and r["redOld"] == 1, r
+    assert r["now"] == [[0, 0], [0, 1], [1, 1], [2, 1]], r
+    assert r["redNow"] == 0, r
