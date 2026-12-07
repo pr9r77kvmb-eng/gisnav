@@ -2388,37 +2388,37 @@
    "km_under_4ft": 0.06
   },
   "south-east-branch": {
-   "km": 21.5,
-   "points": 443,
-   "sketch_m_median": 50,
-   "sketch_m_p90": 148,
-   "sketch_m_max": 242,
-   "on_kept_pct": 19.9,
-   "on_traced_pct": 73.7,
-   "km_under_3ft": 1.96,
-   "km_under_4ft": 4.16
+   "km": 21.58,
+   "points": 425,
+   "sketch_m_median": 39,
+   "sketch_m_p90": 122,
+   "sketch_m_max": 194,
+   "on_kept_pct": 17.7,
+   "on_traced_pct": 63.9,
+   "km_under_3ft": 3.52,
+   "km_under_4ft": 6.38
   },
   "north-west-branch": {
-   "km": 18.08,
-   "points": 336,
+   "km": 18.17,
+   "points": 337,
    "sketch_m_median": 24,
-   "sketch_m_p90": 103,
-   "sketch_m_max": 222,
+   "sketch_m_p90": 95,
+   "sketch_m_max": 201,
    "on_kept_pct": 0.0,
-   "on_traced_pct": 57.9,
-   "km_under_3ft": 3.33,
-   "km_under_4ft": 6.06
+   "on_traced_pct": 55.4,
+   "km_under_3ft": 3.77,
+   "km_under_4ft": 6.5
   },
   "north-exit": {
-   "km": 13.65,
-   "points": 198,
+   "km": 13.73,
+   "points": 202,
    "sketch_m_median": 14,
-   "sketch_m_p90": 98,
+   "sketch_m_p90": 96,
    "sketch_m_max": 146,
    "on_kept_pct": 0.0,
-   "on_traced_pct": 40.8,
-   "km_under_3ft": 5.34,
-   "km_under_4ft": 8.31
+   "on_traced_pct": 39.6,
+   "km_under_3ft": 5.46,
+   "km_under_4ft": 8.38
   },
   "south-exit": {
    "km": 12.62,

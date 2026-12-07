@@ -18,7 +18,10 @@ add them as owner lines, rebuild the pack, check east-west routes across Andros 
    (1 + depth penalty 3 x (24 - dm) / 24 for water under 2.4 m + (distance to the sketch / 150 m)^2) x 0.5 on a kept
    traced piece of the #332 channel network (data/work/bahamas/channelnet/channelnet-kept.geojson, the 4,135 pieces
    0.1.25 ships), x 0.7 on any traced piece (channelnet.geojson, 41,037 before pruning); no-data 30, land 1000. So the
-   line takes the traced pieces where they match the sketch and the deepest water along it where none does.
+   line takes the traced pieces where they match the sketch and the deepest water along it where none does. Each
+   line keeps to its own stroke's side: a cell nearer another line's stroke (and over 60 m from its own) is closed,
+   except within 400 m of the line's own ends (an independent check found the south-east branch on the north-west
+   branch's stroke for 2.1 km above the bend without this rule).
    Topology: the branches start where the entrance ends (near Tiamo), the north-west branch ends on the south-east
    branch at the bend, both exits start where the south-east branch ends, the cross-link joins the two branches.
 4. Record: owner-channel lines own-andros-south-bight-*, positions as snapped (simplified to 4 m, channel_review.
@@ -259,21 +262,33 @@ def main():
     traced = piece_raster(CN / "channelnet.geojson", dep.shape)
     CORR = 60
     snapped = {}
+    sketches = {lid: [p for piece in LINES[lid][1] for p in sketch(piece, reds)] for lid in LINES}
+
+    def dist_to(lines, x0, y0, x1, y1):
+        im = Image.new("L", (x1 - x0, y1 - y0), 0)
+        for sk in lines:
+            ImageDraw.Draw(im).line([(x - x0, y - y0) for x, y in sk], fill=1, width=1)
+        return ndi.distance_transform_edt(np.asarray(im) == 0) * CELL
 
     def snap(lid, start=None, end_on=None):
-        sk = [p for piece in LINES[lid][1] for p in sketch(piece, reds)]
+        sk = sketches[lid]
         xs_, ys_ = np.array(sk).T
         y0, y1 = int(ys_.min()) - CORR - 2, int(ys_.max()) + CORR + 2
         x0, x1 = int(xs_.min()) - CORR - 2, int(xs_.max()) + CORR + 2
-        im = Image.new("L", (x1 - x0, y1 - y0), 0)
-        ImageDraw.Draw(im).line([(x - x0, y - y0) for x, y in sk], fill=1, width=1)
-        d = ndi.distance_transform_edt(np.asarray(im) == 0) * CELL
+        d = dist_to([sk], x0, y0, x1, y1)
+        # own side (independent check of this snap, 2026-12-07: the south-east branch rode the north-west branch's
+        # stroke for 2.1 km above the bend): a cell nearer another line's stroke than this line's, and over 60 m from
+        # this one, is closed, but within 400 m of this line's own ends, where lines join
+        do = dist_to([v for k, v in sketches.items() if k != lid], x0, y0, x1, y1)
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        ends = np.minimum(np.hypot(xx - sk[0][0], yy - sk[0][1]), np.hypot(xx - sk[-1][0], yy - sk[-1][1])) * CELL
+        other_side = (do < d) & (d > 60) & (ends > 400)
         v = dep[y0:y1, x0:x1].astype(float)
         c = 1 + 3 * np.clip((24 - v) / 24, 0, 1) + (d / 150) ** 2
         c[v == W.NODATA] = 30
         c *= np.where(kept[y0:y1, x0:x1], 0.5, np.where(traced[y0:y1, x0:x1], 0.7, 1.0))
         c[v == W.LAND] = 1000
-        c[d > CORR * CELL] = np.inf
+        c[(d > CORR * CELL) | other_side] = np.inf
 
         def near_ok(x, y):
             yy, xx = np.nonzero(np.isfinite(c) & (c < 1000))

@@ -3935,8 +3935,24 @@
       24.036862
      ],
      [
+      -77.736897,
+      24.03694
+     ],
+     [
+      -77.737498,
+      24.03694
+     ],
+     [
+      -77.73767,
+      24.036783
+     ],
+     [
+      -77.737842,
+      24.036783
+     ],
+     [
       -77.737927,
-      24.037881
+      24.036862
      ],
      [
       -77.737927,
@@ -4700,7 +4716,7 @@
     "id": "own-andros-south-bight-north-exit",
     "kind": "owner-channel",
     "name": "South Bight west, north exit to the open water west of Andros",
-    "note": "Owner, 2026-12-07 ~11:20 ET: four Google Maps satellite screenshots with red lines through the South Bight (docs/screenshots/owner/2026-12-07-south-bight-*.jpg); \"Trace your lines onto the traced channel network, add them as owner lines, rebuild the pack, check east-west routes across Andros at 3/4 ft\". This line: sketch 4's upper west line and sketch 5's northern line out through the creek mouth. Screenshots georeferenced on the pack's Sentinel-2 imagery, the line snapped to the traced channel network (#332) or the deepest water along the sketch (scripts/oneoff/owner_lines_south_bight_2026_12_07.py): 13.65 km, 40.8 % on traced pieces; from the sketch median 14 m, 90 % within 98 m, at most 146 m. No depth stated; on the 0.1.25 routing raster 5.34 km under 3 ft and 8.31 km under 4 ft (satellite depths, not raised by this line).",
+    "note": "Owner, 2026-12-07 ~11:20 ET: four Google Maps satellite screenshots with red lines through the South Bight (docs/screenshots/owner/2026-12-07-south-bight-*.jpg); \"Trace your lines onto the traced channel network, add them as owner lines, rebuild the pack, check east-west routes across Andros at 3/4 ft\". This line: sketch 4's upper west line and sketch 5's northern line out through the creek mouth. Screenshots georeferenced on the pack's Sentinel-2 imagery, the line snapped to the traced channel network (#332) or the deepest water along the sketch (scripts/oneoff/owner_lines_south_bight_2026_12_07.py): 13.73 km, 39.6 % on traced pieces; from the sketch median 14 m, 90 % within 96 m, at most 146 m. No depth stated; on the 0.1.25 routing raster 5.46 km under 3 ft and 8.38 km under 4 ft (satellite depths, not raised by this line).",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
@@ -5747,6 +5763,14 @@
       24.075815
      ],
      [
+      -77.708144,
+      24.07558
+     ],
+     [
+      -77.70823,
+      24.075501
+     ],
+     [
       -77.70823,
       24.075266
      ],
@@ -6043,24 +6067,20 @@
       24.049717
      ],
      [
-      -77.709517,
-      24.047757
+      -77.70823,
+      24.04956
      ],
      [
-      -77.709517,
-      24.047444
+      -77.70823,
+      24.049482
      ],
      [
-      -77.709603,
-      24.047287
+      -77.707286,
+      24.048619
      ],
      [
-      -77.709947,
-      24.046973
-     ],
-     [
-      -77.709947,
-      24.04666
+      -77.707286,
+      24.045876
      ]
     ]
    },
@@ -6068,7 +6088,7 @@
     "id": "own-andros-south-bight-north-west-branch",
     "kind": "owner-channel",
     "name": "South Bight, north-west branch (Tiamo to the bend)",
-    "note": "Owner, 2026-12-07 ~11:20 ET: four Google Maps satellite screenshots with red lines through the South Bight (docs/screenshots/owner/2026-12-07-south-bight-*.jpg); \"Trace your lines onto the traced channel network, add them as owner lines, rebuild the pack, check east-west routes across Andros at 3/4 ft\". This line: sketch 2's western branch, sketch 3's north-western line (west of the long island) and sketch 4's line from the north down to the bend. Screenshots georeferenced on the pack's Sentinel-2 imagery, the line snapped to the traced channel network (#332) or the deepest water along the sketch (scripts/oneoff/owner_lines_south_bight_2026_12_07.py): 18.08 km, 57.9 % on traced pieces; from the sketch median 24 m, 90 % within 103 m, at most 222 m. No depth stated; on the 0.1.25 routing raster 3.33 km under 3 ft and 6.06 km under 4 ft (satellite depths, not raised by this line).",
+    "note": "Owner, 2026-12-07 ~11:20 ET: four Google Maps satellite screenshots with red lines through the South Bight (docs/screenshots/owner/2026-12-07-south-bight-*.jpg); \"Trace your lines onto the traced channel network, add them as owner lines, rebuild the pack, check east-west routes across Andros at 3/4 ft\". This line: sketch 2's western branch, sketch 3's north-western line (west of the long island) and sketch 4's line from the north down to the bend. Screenshots georeferenced on the pack's Sentinel-2 imagery, the line snapped to the traced channel network (#332) or the deepest water along the sketch (scripts/oneoff/owner_lines_south_bight_2026_12_07.py): 18.17 km, 55.4 % on traced pieces; from the sketch median 24 m, 90 % within 95 m, at most 201 m. No depth stated; on the 0.1.25 routing raster 3.77 km under 3 ft and 6.5 km under 4 ft (satellite depths, not raised by this line).",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
@@ -7139,8 +7159,16 @@
       24.080987
      ],
      [
-      -77.688575,
-      24.080516
+      -77.688403,
+      24.080908
+     ],
+     [
+      -77.688403,
+      24.080751
+     ],
+     [
+      -77.688661,
+      24.080281
      ],
      [
       -77.688661,
@@ -7460,243 +7488,163 @@
      ],
      [
       -77.703595,
-      24.059122
+      24.058417
+     ],
+     [
+      -77.703338,
+      24.058182
+     ],
+     [
+      -77.703338,
+      24.054028
+     ],
+     [
+      -77.703681,
+      24.053714
+     ],
+     [
+      -77.703681,
+      24.053401
+     ],
+     [
+      -77.703853,
+      24.053244
+     ],
+     [
+      -77.703853,
+      24.05293
      ],
      [
       -77.704024,
-      24.05873
+      24.052774
      ],
      [
       -77.704024,
-      24.058495
-     ],
-     [
-      -77.704711,
-      24.05779
-     ],
-     [
-      -77.70514,
-      24.057006
-     ],
-     [
-      -77.705312,
-      24.056849
-     ],
-     [
-      -77.705483,
-      24.056457
-     ],
-     [
-      -77.705655,
-      24.056301
-     ],
-     [
-      -77.705655,
-      24.056144
-     ],
-     [
-      -77.705827,
-      24.055987
-     ],
-     [
-      -77.705827,
-      24.055752
-     ],
-     [
-      -77.705998,
-      24.055438
-     ],
-     [
-      -77.705998,
-      24.055282
-     ],
-     [
-      -77.707286,
-      24.053087
-     ],
-     [
-      -77.707372,
-      24.052695
-     ],
-     [
-      -77.707458,
       24.052617
      ],
      [
-      -77.707458,
-      24.05246
+      -77.705226,
+      24.05152
      ],
      [
-      -77.707543,
-      24.052382
-     ],
-     [
-      -77.707543,
-      24.052147
-     ],
-     [
-      -77.707715,
-      24.051833
-     ],
-     [
-      -77.707715,
-      24.051676
-     ],
-     [
-      -77.707801,
-      24.051598
-     ],
-     [
-      -77.707801,
-      24.051441
-     ],
-     [
-      -77.707887,
+      -77.705226,
       24.051363
      ],
      [
-      -77.707887,
-      24.051206
-     ],
-     [
-      -77.707973,
-      24.051128
-     ],
-     [
-      -77.707973,
+      -77.705655,
       24.050971
      ],
      [
-      -77.708058,
-      24.050893
+      -77.705655,
+      24.050501
      ],
      [
-      -77.708058,
-      24.050736
+      -77.705741,
+      24.050422
      ],
      [
-      -77.70823,
-      24.050579
+      -77.705741,
+      24.049011
      ],
      [
-      -77.70823,
-      24.050187
+      -77.706084,
+      24.048698
      ],
      [
-      -77.708402,
-      24.049874
+      -77.706084,
+      24.048541
      ],
      [
-      -77.708402,
-      24.049717
+      -77.706256,
+      24.048384
      ],
      [
-      -77.709517,
-      24.047757
+      -77.706256,
+      24.048228
      ],
      [
-      -77.709517,
-      24.047444
+      -77.706599,
+      24.047914
      ],
      [
-      -77.709603,
-      24.047287
-     ],
-     [
-      -77.709947,
+      -77.706599,
       24.046973
      ],
      [
-      -77.709947,
+      -77.706771,
+      24.046817
+     ],
+     [
+      -77.706771,
       24.04666
      ],
      [
-      -77.710118,
-      24.046503
+      -77.707114,
+      24.046346
      ],
      [
-      -77.710118,
-      24.046268
+      -77.707114,
+      24.046033
      ],
      [
-      -77.71029,
-      24.046111
-     ],
-     [
-      -77.71029,
+      -77.707543,
       24.045641
      ],
      [
-      -77.710462,
+      -77.707629,
       24.045484
      ],
      [
-      -77.710547,
-      24.045249
+      -77.707629,
+      24.044622
      ],
      [
-      -77.710977,
-      24.044857
-     ],
-     [
-      -77.710977,
-      24.0447
-     ],
-     [
-      -77.71132,
+      -77.707973,
       24.044308
      ],
      [
-      -77.71132,
-      24.044073
+      -77.707973,
+      24.043995
      ],
      [
-      -77.711835,
-      24.043603
+      -77.708144,
+      24.043838
      ],
      [
-      -77.711835,
-      24.043446
+      -77.708144,
+      24.043681
      ],
      [
-      -77.712007,
-      24.043289
+      -77.709603,
+      24.042349
      ],
      [
-      -77.712007,
-      24.043133
+      -77.709603,
+      24.042192
      ],
      [
-      -77.712693,
-      24.042506
-     ],
-     [
-      -77.712693,
-      24.042427
-     ],
-     [
-      -77.712865,
-      24.04227
-     ],
-     [
-      -77.712865,
-      24.042114
-     ],
-     [
-      -77.712951,
-      24.042035
-     ],
-     [
-      -77.712951,
+      -77.710032,
       24.0418
      ],
      [
-      -77.712779,
+      -77.710032,
       24.041643
      ],
      [
-      -77.712779,
-      24.038978
+      -77.711148,
+      24.040624
+     ],
+     [
+      -77.711148,
+      24.040546
+     ],
+     [
+      -77.711749,
+      24.039997
+     ],
+     [
+      -77.711749,
+      24.039919
      ],
      [
       -77.716556,
@@ -7864,7 +7812,7 @@
     "id": "own-andros-south-bight-south-east-branch",
     "kind": "owner-channel",
     "name": "South Bight, south-east branch (Tiamo to the bend, then west)",
-    "note": "Owner, 2026-12-07 ~11:20 ET: four Google Maps satellite screenshots with red lines through the South Bight (docs/screenshots/owner/2026-12-07-south-bight-*.jpg); \"Trace your lines onto the traced channel network, add them as owner lines, rebuild the pack, check east-west routes across Andros at 3/4 ft\". This line: sketch 2's eastern branch, sketch 3's south-eastern line (east of the long island) and sketch 4's line round the bend into the west-running channel, to where it splits. Screenshots georeferenced on the pack's Sentinel-2 imagery, the line snapped to the traced channel network (#332) or the deepest water along the sketch (scripts/oneoff/owner_lines_south_bight_2026_12_07.py): 21.5 km, 73.7 % on traced pieces; from the sketch median 50 m, 90 % within 148 m, at most 242 m. No depth stated; on the 0.1.25 routing raster 1.96 km under 3 ft and 4.16 km under 4 ft (satellite depths, not raised by this line).",
+    "note": "Owner, 2026-12-07 ~11:20 ET: four Google Maps satellite screenshots with red lines through the South Bight (docs/screenshots/owner/2026-12-07-south-bight-*.jpg); \"Trace your lines onto the traced channel network, add them as owner lines, rebuild the pack, check east-west routes across Andros at 3/4 ft\". This line: sketch 2's eastern branch, sketch 3's south-eastern line (east of the long island) and sketch 4's line round the bend into the west-running channel, to where it splits. Screenshots georeferenced on the pack's Sentinel-2 imagery, the line snapped to the traced channel network (#332) or the deepest water along the sketch (scripts/oneoff/owner_lines_south_bight_2026_12_07.py): 21.58 km, 63.9 % on traced pieces; from the sketch median 39 m, 90 % within 122 m, at most 194 m. No depth stated; on the 0.1.25 routing raster 3.52 km under 3 ft and 6.38 km under 4 ft (satellite depths, not raised by this line).",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
