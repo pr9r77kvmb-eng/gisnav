@@ -1,6 +1,6 @@
 # State (overwritten, never appended; history is in git)
 
-Updated 2026-12-06. Reader: the owner and the next session.
+Updated 2026-12-07. Reader: the owner and the next session.
 
 ## Where things stand
 - Bahamas 10 m satellite depths refreshed on the box 2026-12-06 after the 10 m reflectance rebuild (pg-run #179, 7
@@ -28,11 +28,15 @@ Updated 2026-12-06. Reader: the owner and the next session.
 - Route case Cat Cay - Bimini: bounded by the owner's own line (49.2 km) since 7943537 (owner).
 - Bimini - Chub Cay dog leg fixed (docs/bimini-chub-dog-leg.md): rt-bimini-chub-bank rebuilt on the owner's red line;
   route case tests/test_waterroute_owner_route_cases.py. Bahamas 0.1.22 released on data-2026.12 (owner, 2026-12-05: "Push").
-- Bahamas 0.1.23 built on the box 2026-12-06 (routing0123:bahamas + assemble + bundle, pg-run #190, peak 2.53 GB
-  under a 20 GB cap; per-step peaks in docs/status/long_jobs.yaml): packs/_dist/bahamas-0.1.23/bahamas-0.1.23-1of1.tar
-  and bundle.json. Released on data-2026.12 with salish-cascades 0.1.7 (owner, 2026-12-06: "publish and push everything
-  possible for GISnav"). GEBCO bridge as the dry run said: 47 lines, 6 runs, 1,567 cells,
-  none blocked.
+- Bahamas 0.1.24 built on the box 2026-12-07 for the owner's live test (routing0124:bahamas + connectors blocks +
+  assemble + bundle, pg-run #311, 52 min, largest process 4.82 GB under a 20 GB cap; per-step peaks in
+  docs/status/long_jobs.yaml): #308's band-edge fix, #307's crossing line, #304's whole-Bahamas connectors and #310's
+  imagery-traced pilot, all traced from raster 46ac7931. packs/_dist/bahamas-0.1.24/bahamas-0.1.24-1of1.tar
+  (1,547,622,400 B, sha256 7ba29568...). NOT uploaded: src/gisnav/viewer/packs.json and packs/_dist/packs.json name it
+  (salish-cascades left at the released 0.1.7; packs/_dist/packs.with-salish-0.1.8.json also names #313's 0.1.8).
+  Route cases (scripts/oneoff/bahamas_0124_cases_2026_12_07, 184 cases x connectors+pilot / pilot off / none): no
+  un-red piece over a cell under the slider on any of 552 routes; Bimini -> Andros Town 3 and 4 ft and the owner's
+  crossing no red. Bahamas 0.1.23 (pg-run #190) is the released one, with salish-cascades 0.1.7.
 - Bimini - Morgan's Bluff (owner, 2026-12-06: "add this route to the Bahamas router"): owner line
   own-bimini-morgans-bluff (scripts/oneoff/owner_route_morgans_bluff_2026_12_06.py), in the 0.1.23 pack. Both ways
   follow it at 4 ft: Morgan's Bluff -> Bimini 148.84 km, Bimini -> Morgan's Bluff 148.68 km (owner item 26 closed: each
@@ -49,8 +53,8 @@ Updated 2026-12-06. Reader: the owner and the next session.
   209.9 km, 0.75 red); 4 ft 211.3 km, 0.017 km red on the charted 1 dm column at lon -78.1667 (item 31). Built for the
   Bimini - Andros box only (data/work/bahamas/connectors; 459 KB, 72 s, 18 GB peak); whole Bahamas and shipping: item 32.
 - Imagery-led channel network, decision 0055 PROPOSED, PILOT LIVE 2026-12-07 for the owner's test (pg-run #309
-  design, #310 wiring; owner 2026-12-06: "I want to test it live tomorrow morning", "Both"). Ships with the next
-  Bahamas pack (nothing rebuilt yet; the conductor's 0.1.24 rebuild): for the Bimini - Andros bank, the overlay
+  design, #310 wiring; owner 2026-12-06: "I want to test it live tomorrow morning", "Both"). In pack 0.1.24
+  (pg-run #311; overlay 1.32 MB, 233 KB gzipped, 4,382 pieces; loads in the viewer): for the Bimini - Andros bank, the overlay
   routing/channelnet.json (classes A / B / C, a tap gives class, least depth, source) and the traced A / B pieces as
   plane 1 of routing/connectors.pmtiles; assemble traces them again when the raster changed (about 4 min, 2.7 GB;
   GISNAV_CHANNELNET=off skips). Viewer: Menu switch "Channels traced from imagery (pilot)", default on, turns overlay
@@ -63,18 +67,18 @@ Updated 2026-12-06. Reader: the owner and the next session.
   now all-touched, capped at the other band's DRVAL1. Whole-Bahamas scratch run: 157,483 cells (11.9 km2) change,
   all from 1 dm, at most 18 ft; 1-cell walls 75,198 -> 173 cells. What-if raster: Bimini -> Andros Town 4 ft 211.4 km
   no red, 3 ft 210.4 km 0.26 km red (satellite shallows at 25.357 N 78.142 W, not an edge); the owner's crossing
-  33.5 km, no red. Not in a pack yet: the next Bahamas rebuild (`depthconf routing` onward) carries it;
-  tests/test_band_edge_walls.py then checks the pack (skips on 0.1.23).
+  33.5 km, no red. In pack 0.1.24 (pg-run #311); tests/test_band_edge_walls.py checks it there (passes).
 - GEBCO gap (0051 amendment 2026-12-05, owner: "Open along owner lines"): deepwater.bridge opens the 500 m gap along
   the owner's channel lines and passages only; in the rasters since 0.1.23. Only the two Haulover passages bridge; the
   cut lines stop 2-4 km short of deep water (owner item 18).
 - Whole-Bahamas bank connectors (decision 0054 amendment 1, pg-run #304; owner items 28, 30, 32): connector
   paths traced offline from the pack's own depths, nothing deepened; the router tries them when its open search runs
-  out (fallback only; item 29 open, recommendation: keep it so). Whole Bahamas staged in data/work/bahamas/connectors
-  (2.52 MB, 63 blocks, seams checked) for raster c8d86c37 (0.1.23). Assemble ships it only with that raster, else
-  stops: after any routing-raster change run `python -m gisnav.connectors blocks --region bahamas --workers 2`
+  out (fallback only; item 29 open, recommendation: keep it so). In pack 0.1.24 (pg-run #311): re-traced on raster 46ac7931,
+  2.54 MB (2.60 MB with the pilot's plane 1), seams checked. Assemble ships it only with the raster it was traced from,
+  else stops: after any routing-raster change run `python -m gisnav.connectors blocks --region bahamas --workers 2`
   (about 50 min) between `channels routing` and `build --layers assemble`. Known failing pack case with connectors (xfail, item 38):
-  test_owner_bimini_andros_town_routes_along_the_owner_lines (3 ft, 245.8 km by the connectors; amendment 1).
+  test_owner_bimini_andros_town_routes_along_the_owner_lines (on 0.1.24: 212.2 km, no red, within 1.0 km of the
+  Morgan's Bluff line, but found by the connector search, not the known-channel search the case asserts).
 - Releases: see the release commits after this file's date; South Florida 0.1.26 (passages), Bahamas 0.1.21 (0051
   rebuild, jobs sdbgrid0122 .. bundle0122), 0.1.22 (Bimini - Chub Cay line), Bahamas 0.1.23 and salish-cascades 0.1.7
   on data-2026.12 (six packs). Salish known limit: the trail network is 76 % one piece (stats
@@ -113,7 +117,7 @@ Source `docs/status/owner_queue.yaml`; the block is rendered by the shared runne
 16. 2026-12-05 salish-cascades download total after the NAIP cap raise (0028 amendment 1): long-job downloads 3.2 GB + 3DEP <= 5.6 GB + NAIP 89.7 GB planned (cap 93.9 GB) = 98.5 GB planned, up to 102.7 GB at the cap, against the CLAUDE.md 100 GB guard (written for Phase 0 downloads). The owner's "A" (about 90 GB of NAIP) covers the imagery; this item only records the sum. Default: proceed; the owner's answer "A" is taken as covering the total. Recommended: proceed
 22. 2026-12-05 South Florida satellite depths (0052, question d): shallow mask and depth cap. Built with the default 2026-12-05: ENC depth areas with DRVAL1 < 18 m, best band, minus land: 22,343 km2 (mask.gpkg layer shallow). Default: water the charts show at most 18 m deep, as 0021 / 0032 (no GEBCO grid needed; none for Florida is on disk). Recommended: ENC DRVAL1 < 18 m
 23. 2026-12-05 South Florida satellite depths (0052, question e): 10 m run. It reads about 4 x the 20 m bytes per tile (20 m: 2.04 GB for all 11 tiles). Default: 20 m everywhere; 10 m only for tiles the owner names (suggested: Biscayne Bay 17RNJ, upper Keys 17RNH), added to regions.yaml south-florida rules.sdb.tiles_10m. Recommended: 20 m first; decide 10 m after the fit report
-38. 2026-12-06 With the whole-Bahamas connectors loaded (as the app will in 0.1.24), the owner case Bimini -> Andros Town at 3 ft no longer meets its criteria: the connector search finds the leg before the known-channel search runs, 245.8 km, no red, up to 26.8 km off your two lines (132 of its 246 km more than 500 m off them). The case was set on the known-channel route: at most 219.5 km and within 5.5 km of the Bimini - Morgan's Bluff line, which crosses 0.28 km of water under 3 ft (red). The case is marked as a known failure (it still runs and is reported) so it does not stop the merge; its criteria are unchanged. Default: keep it marked as known until the 0.1.24 rebuild (#308's fix of the 1 dm column may change the 3 ft route), then re-measure and propose new criteria for the connector route (found, no red, length and offset from the 0.1.24 run). Recommended: re-baseline on the connector route after 0.1.24 (no red is what "Route around them" asked)
+38. 2026-12-06 With the whole-Bahamas connectors loaded (as the app will in 0.1.24), the owner case Bimini -> Andros Town at 3 ft no longer meets its criteria: the connector search finds the leg before the known-channel search runs, 245.8 km, no red, up to 26.8 km off your two lines (132 of its 246 km more than 500 m off them). The case was set on the known-channel route: at most 219.5 km and within 5.5 km of the Bimini - Morgan's Bluff line, which crosses 0.28 km of water under 3 ft (red). The case is marked as a known failure (it still runs and is reported) so it does not stop the merge; its criteria are unchanged. Default: keep it marked as known; re-measured on 0.1.24 (pg-run #311): the connector route is 212.2 km, no red, at most 1.0 km off the Bimini - Morgan's Bluff line, inside the case's 219.5 km and 5.5 km. Proposed new criteria: found (by any search), no red, at most 219.5 km, within 5.5 km of the line; they pass on 0.1.24. Recommended: re-baseline on the connector route after 0.1.24 (no red is what "Route around them" asked)
 24. 2026-12-05 South Florida satellite depths (0052, question f): tiles that fail the 0032 gate, likely in turbid water (Florida Bay, Ten Thousand Islands, the Gulf side). Default: no depths there and no routing-only exceptions (the Bahamas exceptions were validated by the owner per tile). Recommended: no depths on failed tiles
 25. 2026-12-05 South Florida satellite depths (0052, question g): datum. The Bahamas shift one mean tide level per MGRS tile. Over the 229 South Florida stations MTL - MLLW runs 0.07-0.68 m (median 0.25 m, 10-90 % 0.13-0.44 m): Keys channels and Florida Bay lowest, the Gulf coast highest. Default: one value if the spread is under 0.1 m, else the nearest station's: the spread is 0.61 m, so each pixel takes its nearest station's value (regions.yaml south-florida rules.sdb.z0: pixel). Recommended: nearest station per pixel
 28. 2026-12-06 A "road" network for the banks (owner, 2026-12-06: "it maps a 'road' network in troughs/areas where depth is shallow (less than 15feet). This allows routes to find connectors easily minimizing exposure to shallow patches yet allowing passage over the generally shallow banks in an efficient way taking into account the draft limit set by the slider"). Not built in #245: the network has to be made from the depth raster when the pack is built (troughs traced, each edge tagged with its least depth) and shipped in the pack, which is a pack format change and a rebuild; #245 allowed neither. What #245 does instead: a leg whose search runs out is searched again inside the water round the channel lines the pack already has (owner lines, charted channels), which routes Bimini -> Andros Town at 3 ft. It does not help where no line runs. Owner, 2026-12-06 (box chat, about 21:30 ET): "A GISnav router note for whichever agent it should go to: the best way to find channels using out chart is with satellite imagery and inferred depth readings, look at the pictures and infer from the underwater features the bathymetry corroborate with nearby estimates and then pitch your way through obstructions. This is how poorly charted waters are navigated by locals using Google Maps satellite imagery. Our principles should be the same, we just have different sat imagery sources." That settles the approach: read the picture and the inferred depths, check against nearby estimates, pick a way through. Pilot on the Bimini - Andros bank (decision 0055 PROPOSED, pg-run #309, pack 0.1.23, nothing shipped): 5,011 channel pieces traced from the shape of the satellite depth surface (3,637 km), each checked on the pack's own cells: 871 km join at 3 ft or more and are backed by a laser track, an owner line, AIS traffic or a chart; 2,053 km join on the satellite estimate alone; 168 km are channels the picture shows but the pack's cells close (Fresh Creek at Andros Town, the Joulter Cays, the Berry Islands creeks). In the router the pieces change no bench route beside #259's connectors when used as a fallback (16 of 17 legs identical), and one when tried first (the Andros reef strip stays nearer your line). Today's cell search already picks its way: the red left at 4 ft is the charted column of item 31. Your tracks are closed at 4 ft by shoal patches the drawn line clips and by flats that read 4.0 ft after the 1 ft margin, not by noisy pixels. Pictures: /data/runner/tasks/309/out/ on the box. Default: nothing ships now. (1) The feature tracer and the per-edge class go into the connector builder of 0054 after #304's whole-Bahamas numbers: one network file, no second one. (2) The 168 km of visible channels the pack closes go to your channel review (0048) as candidates to confirm or reject on the phone; none routes unconfirmed. (3) No traced-channel overlay on the map yet. (4) Network first on long legs stays with item 29. (5) The 1 ft margin does not shrink where an edge is backed by another source. Recommended: take the defaults

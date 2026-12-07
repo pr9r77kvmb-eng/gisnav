@@ -77,3 +77,19 @@ def test_bench_legs_with_connectors_draw_red_only_on_shallow_cells():
             if chk["under_not_red"] or chk["red_on_deep"]:
                 bad.append((g["name"], ft, chk["examples"]))
     assert not bad, bad
+
+
+@pytest.mark.pack
+@needs
+def test_bimini_andros_town_with_the_traced_pieces_off():
+    """routebench pilot=False is the Menu's "Channels traced from imagery (pilot)" switch off (decision 0055): plane 0
+    of the connectors only. On pack 0.1.24 (pg-run #311) the 4 ft leg is found either way, the two routes differ
+    (213.18 km off against 212.69 km on), and neither crosses a cell under the slider un-red."""
+    from gisnav import routebench as RB
+    on = RB.run_legs([AT_LEG], 4, RASTER, {})[0]
+    off = RB.run_legs([AT_LEG], 4, RASTER, {}, pilot=False)[0]
+    assert on["connectors"] and off["connectors"]
+    assert on["found"] and off["found"], (on["reason"], off["reason"])
+    for r in (on, off):
+        chk = _check(r, 4)
+        assert chk["under_not_red"] == 0 and chk["red_on_deep"] == 0, chk["examples"]

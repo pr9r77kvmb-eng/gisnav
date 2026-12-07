@@ -29,11 +29,12 @@ async function arch(name) {
   await p.getHeader();
   return async (z, x, y) => { const r = await p.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; };
 }
-window.runLegs = async (legs, d, opt, conn) => {
+window.runLegs = async (legs, d, opt, conn, pilot) => {
   const out = [];
   for (const [a, b] of legs) {
     const depth = new WR.Depth(await arch('depth.pmtiles'));            // cold cache per leg
     if (conn && depth.connectors) depth.connectors(await arch('connectors.pmtiles'));   // as plan.js does (older routers: none)
+    if (pilot === false) depth.pilot = false;                          // the Menu's imagery-traced switch off (0055)
     const r = await WR.routeLeg(depth, a, b, d, opt);
     const shoal = r.shoalest ?? 255;                                   // under the drawn line, not the search path
     out.push({ found: !!r.coords, reason: r.reason ?? null, coords: r.coords,
@@ -66,10 +67,11 @@ def connectors_for(depth: Path) -> Path | None:
 
 
 def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: str = "chromium",
-             module: bytes | None = None, connectors="auto") -> list[dict]:
+             module: bytes | None = None, connectors="auto", pilot: bool = True) -> list[dict]:
     """module: another waterrouting.js to run instead of the checkout's (e.g. `git show <rev>:...`), for comparisons.
     connectors: "auto" (as the app: module docstring), a Path, or None. Each result carries "connectors": the file
-    loaded or None."""
+    loaded or None. pilot: the viewer's "Channels traced from imagery (pilot)" switch (decision 0055; default on, as
+    the app): False reads plane 0 of the connectors only."""
     from playwright.sync_api import sync_playwright
     conn = connectors_for(depth) if connectors == "auto" else (Path(connectors) if connectors else None)
     files = {"index.html": PAGE.encode(), "waterrouting.js": VIEWER / "waterrouting.js",
@@ -95,8 +97,8 @@ def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: st
         page.route(ORIGIN + "**", handler)
         page.goto(ORIGIN + "index.html")
         page.wait_for_function("window.ready === true", timeout=30000)
-        res = page.evaluate("([l, d, o, c]) => window.runLegs(l, d, o, c)",
-                            [[[list(a), list(b)] for a, b in legs], dft, opt or {}, conn is not None])
+        res = page.evaluate("([l, d, o, c, p]) => window.runLegs(l, d, o, c, p)",
+                            [[[list(a), list(b)] for a, b in legs], dft, opt or {}, conn is not None, bool(pilot)])
         br.close()
     if errs:
         raise RuntimeError("; ".join(errs))

@@ -680,16 +680,20 @@ items:
     known-channel route: at most 219.5 km and within 5.5 km of the Bimini - Morgan''s Bluff line, which crosses 0.28 km
     of water under 3 ft (red). The case is marked as a known failure (it still runs and is reported) so it does not
     stop the merge; its criteria are unchanged.'
-  default: 'Default: keep it marked as known until the 0.1.24 rebuild (#308''s fix of the 1 dm column may change the
-    3 ft route), then re-measure and propose new criteria for the connector route (found, no red, length and offset
-    from the 0.1.24 run).'
+  default: 'Default: keep it marked as known; re-measured on 0.1.24 (pg-run #311): the connector route is 212.2 km, no
+    red, at most 1.0 km off the Bimini - Morgan''s Bluff line, inside the case''s 219.5 km and 5.5 km. Proposed new
+    criteria: found (by any search), no red, at most 219.5 km, within 5.5 km of the line; they pass on 0.1.24.'
   status: null
   state: open
   blocks: []
   reversible: 'yes'
   options: [re-baseline the case on the connector route (no red; longer and off your lines), 'make the router try your
       lines (known-channel search) before the connectors, keeping 0.28 km of red', keep it marked as known]
-  latest_attempt: '2026-12-06 pg-run #304: case run with the whole-Bahamas set; xfail when connectors are loaded'
+  latest_attempt: '2026-12-07 pg-run #311, pack 0.1.24 (raster 46ac7931): with the connectors and the traced pieces
+    loaded as the app does, 3 ft 212.2 km, no red, at most 1.0 km off the Morgan''s Bluff line, found by the connector
+    search (1.8 s); with the connectors off 210.1 km, 0.26 km red (satellite shallows at 25.357 N 78.142 W). The
+    length, red and offset limits now hold; only the case''s "found by the known-channel search" assertion fails, so it
+    stays xfail. 4 ft: 212.7 km, no red (connectors), 211.3 km no red without them'
   recommendation: re-baseline on the connector route after 0.1.24 (no red is what "Route around them" asked)
   confidence: medium
   evidence: [docs/decisions/0054-bank-connectors.md, tests/test_waterroute_owner_route_cases.py]
@@ -741,8 +745,9 @@ items:
   options: [keep both lines (routes take the Morgan's Bluff line), 'the crossing replaces the Morgan''s Bluff line
       between the crossing''s ends (that line split there; routes follow the crossing, 1.6 km longer)', prefer the
       newest owner line where two run side by side (a router change)]
-  latest_attempt: '2026-12-06 pg-run #307: line added to curated/bahamas-channels-owner.geojson, depths and route
-    cases measured on 0.1.23 and two what-if rasters (not shipped)'
+  latest_attempt: '2026-12-07 pg-run #311: in pack 0.1.24 (bridge_lines 48). Routes between its ends still take the
+    Morgan''s Bluff line (33.5 km, up to 3.2 km off the crossing, no red at 3 and 4 ft); tapped along it, 34.8 km, no
+    red. Before, #307: line added to curated/bahamas-channels-owner.geojson, measured on 0.1.23 and two what-if rasters'
   recommendation: the crossing replaces that piece of the Morgan's Bluff line (you sent it as the crossing you use)
   confidence: medium
   evidence: [tests/test_waterroute_owner_route_cases.py, scripts/oneoff/owner_route_bimini_andros_crossing_2026_12_07.py]
