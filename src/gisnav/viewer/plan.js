@@ -487,7 +487,7 @@ export function legend(water, bottom) {
           ['shoal', 'shallower than the slider'],
           ['off', 'to the nearest deep-enough water'],
           ['none', 'no passage, or none found'],
-          ['thin', 'thin water (under 1.5 ft below keel; 1 ft kept in hand) or outside the checked range (2 ft kept)'],
+          ['thin', 'thin water (under 1.5 ft below keel; 1 ft kept) or outside the checked range and under slider + 1.5 ft'],
           ['zoc', 'poorly surveyed'],
           [null, 'Andros: routes stay inside the reef where the slider allows, and off drying banks.'],
           ...(bottom ? [[null, 'Coral and rock avoided, sand preferred; the depth rule is unchanged.']] : [])];
@@ -554,7 +554,7 @@ export function waterText(t, n, dft) {
     notes.push(`Too shallow (red): ${nm(t.shallow_m)} under ${dft} ft${on}`);
   }
   if (t.thin7_m > 0) notes.push(`Thin water (yellow): ${nm(t.thin7_m)} under 1.5 ft below keel`);
-  if (t.loose_m > 0) notes.push(`Outside checked range (yellow): ${nm(t.loose_m)}`);
+  if (t.loose_m > 0) notes.push(`Outside checked range (yellow): ${nm(t.loose_m)} under ${dft + 1.5} ft`);
   const hard = t.hard_m >= M_PER_NM / 100;
   if (hard) notes.push(`Coral or rock: ${nm(t.hard_m)} with ${t.hard_max_ft} ft or less`);
   const details = [];

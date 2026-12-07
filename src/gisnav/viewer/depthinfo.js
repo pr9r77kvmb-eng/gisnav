@@ -106,9 +106,10 @@ export function describe(v, code, band, opt = {}) {
   }
   if (code === CONF_SDB_LOOSE) {
     // 0051: the satellite estimate where the model's routing check could not vouch for the pixel; the router counts
-    // it 2 ft shallower and flags every stretch over it
+    // it 2 ft shallower and flags a stretch over it where that routed depth is under the slider + 1.5 ft (owner
+    // item 42, 2026-12-07)
     const dd = bandTxt || ft == null || unreadChart ? d : `about ${ft + 2} ft by the satellite estimate (routed depth ${ft} ft)`;
-    return { depth: dd, source: `inferred: satellite-derived (Sentinel-2) outside the model's checked range, so the router keeps 2 ft in hand and flags the route here${bandTxt ? `; held inside the ${bandTxt}` : unreadChart ? zoomIn : ', no chart here'}`,
+    return { depth: dd, source: `inferred: satellite-derived (Sentinel-2) outside the model's checked range, so the router keeps 2 ft in hand and flags a route here with under 1.5 ft over the slider${bandTxt ? `; held inside the ${bandTxt}` : unreadChart ? zoomIn : ', no chart here'}`,
              confidence: 'low', inferred: true };
   }
   if (!band && !opt.chartHere && (code === 4 || code === 5)) {

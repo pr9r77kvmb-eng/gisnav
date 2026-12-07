@@ -246,8 +246,8 @@ sections:
       - {label: "Planned route", line: {color: "#6a1b9a", width: 3, casing: "#ffffff"}}
       - {label: "Route leg shallower than your draft (by the charted depth, or by the routed depth over satellite depths; the route notes say which)",
          line: {color: "#d50000", width: 3}}
-      - {label: "Route leg with under 1.5 ft below the keel by the satellite estimate, or over an estimate outside the
-           model's checked range", line: {color: "#ffd600", width: 3, dash: [1, 1]}}
+      - {label: "Route leg with under 1.5 ft below the keel by the satellite estimate, or with under 1.5 ft over your draft by
+           the routed depth of an estimate outside the model's checked range", line: {color: "#ffd600", width: 3, dash: [1, 1]}}
       - {label: "Route leg over inferred (satellite) depth (orange edge)", line: {color: "#9a3d00", width: 5, dash: [1.5, 1]}}
       - {label: "Route leg through a poorly surveyed zone, or over the GEBCO global grid (amber edge)",
          line: {color: "#ff8f00", width: 5, dash: [1.5, 1]}}

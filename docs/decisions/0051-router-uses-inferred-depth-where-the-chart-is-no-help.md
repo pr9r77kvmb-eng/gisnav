@@ -118,3 +118,11 @@ The text above is unchanged.
   routing0123:bahamas, held.
 - Tests: tests/test_deepwater_bridge.py (synthetic bank, gap and basin: the JS router crosses only with the line and
   inside its corridor; hazards and land stay closed; no other cell changes).
+
+## Amendment (owner item 42, 2026-12-07, laptop chat): code 9 flagged only under the need + 1.5 ft
+- Owner: "Flag under need + 1.5 ft". Item 2's "flags every open code-9 cell, whatever the slider" becomes: an open
+  code-9 cell is flagged (yellow, "Outside checked range", and the flag cost) only where its routed depth (the estimate
+  less 2 ft) is under the slider + 1.5 ft (waterrouting.js looseFlagMax). Deeper code-9 water keeps the orange inferred
+  casing and the tap text. Why: verify #331 finding 3, 93-100 % of the yellow on the Andros legs was code 9 at least
+  twice the slider.
+- Viewer only; no pack rebuild. Tests: test_waterrouting_js.py, test_viewer_nav.py, test_waterroute_reef_js.py.

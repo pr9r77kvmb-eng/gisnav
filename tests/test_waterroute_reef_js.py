@@ -4,7 +4,7 @@ the route should look cleaner"). waterrouting.js on a synthetic raster in headle
 - a reef (land) with a gap between a lagoon and the outside: the way round outside is the shorter; with the zone
   plane the route keeps inside through the gap, without it (opt.zones false, or no plane) it goes round outside;
 - the gap closed at the slider: the route still goes outside (the zone costs, it never closes);
-- a stretch over loose satellite cells on a traced piece open at the slider is not marked loose (yellow), and is
+- a stretch over loose satellite cells (routed under the need + 1.5 ft, owner item 42) on a traced piece open at the slider is not marked loose (yellow), and is
   marked where the piece is not open at the slider; red never changes."""
 import mimetypes
 
@@ -65,10 +65,10 @@ window.reefLeg = async (gap, zones, opt = {}) => {
   return { found: !!r.coords, km: r.coords ? WR.lineKm(r.coords) : 0, shallow_km: r.shallow_km, out_km: r.out_km ?? null,
            edge_km: r.edge_km ?? null, inside: r.stats.inside ?? null, ymin: Math.min(...ys), ymax: Math.max(...ys) };
 };
-// loose satellite cells (code 9) at 60 dm in x 300..340, the rest 60 dm charted; a traced piece (plane 1) at the given
+// loose satellite cells (code 9) at 15 dm (4.9 ft: flagged at 4 ft, under 5.5 ft; owner item 42) in x 300..340, the rest 60 dm charted; a traced piece (plane 1) at the given
 // level along y 192..207 over the whole width
 window.netLeg = async (level) => {
-  const fine = box(0, 0, 700, 400, (x, y) => [60, x >= 300 && x <= 340 ? 9 : 3]);
+  const fine = box(0, 0, 700, 400, (x, y) => (x >= 300 && x <= 340 ? [15, 9] : [60, 3]));
   const d = makeDepth(fine, null, level ? (cx, cy) => (cy >= 192 && cy < 208 ? level : 0) : null);
   const r = await WR.routeLeg(d, ll(100, 200), ll(600, 200), 4, { flag: false });
   return { found: !!r.coords, loose_km: r.loose_km, thin_km: r.thin_km, inf_km: r.inf_km, net_km: r.net_km, shallow_km: r.shallow_km };

@@ -34,7 +34,7 @@ looks prohibitively bad"): a wide band whose shoal limit is charted 0 ft (routin
 DRVAL2", which closes every slider) counts as no figure, so the 250 m readings rule does not hold the satellite
 candidate back there; the 3 x 3 sounding cap, the hazard cap and DRVAL2 still do (published figures win).
 Plane 1 of a filled cell carries the source of its depth instead of the band's CATZOC: CONF_SDB (7), CONF_SDB_LOOSE (9,
-0051: the estimate less 2 ft outside the model's routable mask, always flagged) or CONF_OWNER (8).
+0051: the estimate less 2 ft outside the model's routable mask, flagged under the need + 1.5 ft) or CONF_OWNER (8).
 The viewer marks routes over 4-7 amber (C, D, U, satellite inside a band) and reads 8 as the owner's.
 
 Owner depths over satellite-only water (task owner-depth-over-satellite, decisions 0049 / 0050; owner 2026-12-03, east

@@ -36,8 +36,9 @@
 // the flagged stretches (thin, thin_km) for the thin-margin warning on the drawn route. What may be routed does not
 // change.
 // Satellite estimates outside the model's routable mask (decision 0051, owner 2026-12-04): plane-1 code 9 cells hold
-// the estimate less 2.0 ft (gisnav.sdb.layers SAT_LOOSE_MARGIN_FT); every open code-9 cell is flagged, whatever the
-// slider.
+// the estimate less 2.0 ft (gisnav.sdb.layers SAT_LOOSE_MARGIN_FT); an open code-9 cell is flagged where its routed
+// depth is under the need + 1.5 ft, v < (d + LOOSE_FLAG_FT) x 3.048 (owner item 42, 2026-12-07: "Flag under need +
+// 1.5 ft"; before, 0051 answer 2 flagged it at any depth).
 // Memory (decision 0053): a leg may hold MEM_MAX bytes (tiles in the cache and search state, counted by Mem); a
 // search keeps state for at most SEARCH_CELLS cells, in pages given out as it reaches them. A leg that would pass
 // either ends with MEM_REASON (limit, mem), never with a path it did not finish. The search itself expands the cells
@@ -77,6 +78,9 @@ export const zocLow = (z) => (z >= ZOC_LOW && z <= ZOC_AMBER_MAX) || z === CONF_
 export const KNOWN_MAX = CONF_GEBCO;
 export const inferredCode = (z) => z === CONF_SDB || z === CONF_SDB_LOOSE || z > KNOWN_MAX;
 export const flagMax = (dft) => (dft + FLAG_FT) * 3.048;     // an open code-7 cell with v < flagMax(d) is flagged
+// owner item 42 (2026-12-07): an open code-9 cell with v (routed depth, estimate - 2 ft) < looseFlagMax(d) is flagged
+export const LOOSE_FLAG_FT = 1.5;
+export const looseFlagMax = (dft) => (dft + LOOSE_FLAG_FT) * 3.048;
 const SQ2 = Math.SQRT2;
 
 export function globalCell(lon, lat, z) {
@@ -1279,13 +1283,13 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   const CE = Math.min(2 * CR, CH_RANGE), CEC = Math.min(2 * CRC, CH_RANGE / F);
   const chF = C ? (x, y) => 1 + C * chw(depth.ch(ZF, x, y), CR, CE) : () => 1;
   const chC = C ? (x, y) => 1 + C * chw(depth.ch(ZC, x, y), CRC, CEC) : () => 1;
-  // thin margin on satellite depths (0050): open, code 7, estimate - 1.5 ft < d
-  const fMax = flagMax(dft), FP = cm && opt.flag !== false ? (cm.f ?? 0) : 0;
+  // thin margin on satellite depths (0050): open, code 7, estimate - 1.5 ft < d; code 9 (item 42): routed < d + 1.5 ft
+  const fMax = flagMax(dft), f9Max = looseFlagMax(dft), FP = cm && opt.flag !== false ? (cm.f ?? 0) : 0;
   const flagged = (x, y) => {
     const v = vF(x, y);
     if (v === NODATA || v < nd) return false;
     const z = depth.zoc(x, y);
-    return z === CONF_SDB_LOOSE || (z === CONF_SDB && v < fMax);
+    return (z === CONF_SDB_LOOSE && v < f9Max) || (z === CONF_SDB && v < fMax);
   };
   const fF = FP ? (x, y) => (flagged(x, y) ? FP : 0) : () => 0;
   // zones (0055 amendment): factor by the coarse cell's bits, the largest that applies. They are a plane of the
@@ -1335,7 +1339,8 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     st.vertices = coords.length; st.total_ms = performance.now() - t0;
     const shallow_km = out.filter((p) => p.shallow).reduce((s, p) => s + lineKm(p.coords), 0);
     // flagged stretches by cause (critique finding 10): code 7 with under 1.5 ft below the keel by the estimate
-    // (thin7), code 9 at any depth (loose: outside the model's checked range); drawn alike (yellow dashes)
+    // (thin7), code 9 with a routed depth under the need + 1.5 ft (loose: outside the model's checked range; item 42);
+    // drawn alike (yellow dashes)
     const z7 = (x, y) => depth.zoc(x, y) === CONF_SDB;
     // on a traced piece open at the slider (0055 amendment): high confidence, not marked thin or loose
     const onNet = depth.cget ? (x, y) => depth.net(x >> 3, y >> 3) >= nd : () => false;

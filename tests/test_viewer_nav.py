@@ -5,7 +5,7 @@ test_viewer.py.
 
 Findings covered here: 5 (route notes never call satellite estimates charted; the headline names the shallowest
 figure's source), 6 (satellite depth areas orange, not the chart's blue), 7 (an unknown source code never reads as
-chart), 8 (no-passage headline, left out of the distance), 10 (route texts by cause: code 9 at any depth, GEBCO, no 250 m
+chart), 8 (no-passage headline, left out of the distance), 10 (route texts by cause: code 9 under the need + 1.5 ft (owner item 42), GEBCO, no 250 m
 clause), 14 (the tap readout says when the band was not read), 20 (a not-water cell names its source)."""
 import colorsys
 import json
@@ -46,8 +46,12 @@ const box = (x0, y0, x1, y1, f) => (x, y) => (x < x0 || x > x1 || y < y0 || y > 
 const WORLDS = {
   // 12 ft charted water (B) with a 3 ft satellite flat (code 7) across the whole way: red only by the estimate
   sat_flat: [box(0, 0, 700, 400, (x, y) => [x >= 300 && x <= 320 ? 10 : 37, x >= 300 && x <= 320 ? 7 : 3]), [100, 200], [600, 200], 4],
-  // 38 ft by a loose satellite estimate (code 9) in the middle: flagged for range, not for a thin margin
+  // 38 ft by a loose satellite estimate (code 9) in the middle: over the need + 1.5 ft, not flagged (owner item 42)
   loose_deep: [box(0, 0, 700, 400, (x, y) => [x >= 300 && x <= 340 ? 116 : 60, x >= 300 && x <= 340 ? 9 : 3]), [100, 200], [600, 200], 4],
+  // 5.2 ft (16 dm) by a loose estimate at 4 ft: under 5.5 ft, flagged for range, not for a thin margin
+  loose_thin: [box(0, 0, 700, 400, (x, y) => [x >= 300 && x <= 340 ? 16 : 60, x >= 300 && x <= 340 ? 9 : 3]), [100, 200], [600, 200], 4],
+  // 5.6 ft (17 dm) by a loose estimate at 4 ft: just over 5.5 ft, not flagged
+  loose_edge: [box(0, 0, 700, 400, (x, y) => [x >= 300 && x <= 340 ? 17 : 60, x >= 300 && x <= 340 ? 9 : 3]), [100, 200], [600, 200], 4],
   // GEBCO deep water (code 10) in the middle, CATZOC B elsewhere
   gebco: [box(0, 0, 700, 400, (x, y) => [251, x >= 300 && x <= 340 ? 10 : 3]), [100, 200], [600, 200], 4],
 };
@@ -278,10 +282,11 @@ def test_route_notes_never_call_satellite_estimates_charted(page):
 
 
 def test_route_texts_follow_the_router(page):
-    """Finding 10: code-9 stretches are flagged for the model's range at any depth (not 'under 1.5 ft'); GEBCO is not
+    """Finding 10: code-9 stretches are flagged for the model's range, under the need + 1.5 ft (owner item 42; not
+    'under 1.5 ft below keel'); GEBCO is not
     a survey zone; the inferred note has no 250 m clause."""
     notes = _all(_text(page, loose_m=900, thin_m=900))
-    assert "Outside checked range (yellow): 0.49 nm (0.90 km)" in notes and "under 1.5 ft" not in notes, notes
+    assert "Outside checked range (yellow): 0.49 nm (0.90 km) under 5.5 ft" in notes and "under 1.5 ft" not in notes, notes
     notes = _all(_text(page, thin7_m=900, thin_m=900))
     assert "Thin water (yellow): 0.49 nm (0.90 km) under 1.5 ft below keel" in notes and "checked range" not in notes
     notes = _all(_text(page, zoc_m=5000, gebco_m=5000))
@@ -291,8 +296,11 @@ def test_route_texts_follow_the_router(page):
     notes = _all(_text(page, inf_m=5000))
     assert "Satellite depths: 2.70 nm (5.00 km)." in notes and "250 m" not in notes and "orange" not in notes
     # and the router gives the figures by cause
-    r = _ev(page, "() => window.leg('loose_deep')")
+    r = _ev(page, "() => window.leg('loose_thin')")
     assert r["found"] and r["loose_km"] > 0.3 and r["thin7_km"] == 0 and r["thin_km"] == pytest.approx(r["loose_km"])
+    for name in ("loose_deep", "loose_edge"):                # owner item 42: not under 5.5 ft, not flagged
+        r = _ev(page, f"() => window.leg('{name}')")
+        assert r["found"] and r["loose_km"] == 0 and r["thin_km"] == 0 and r["inf_km"] > 0.3, (name, r)
     r = _ev(page, "() => window.leg('gebco')")
     assert r["found"] and r["gebco_km"] > 0.3 and r["zoc_km"] >= r["gebco_km"] - 1e-9
 
@@ -305,7 +313,7 @@ def test_route_notes_hold_only_what_to_act_on(page):
     t = _text(page, thin7_m=500, loose_m=1352, thin_m=1852, inf_m=18000, net_m=4000, zoc_m=3000, hard_m=2000,
               hard_max_ft=6)
     assert t["notes"] == ["Thin water (yellow): 0.27 nm (0.50 km) under 1.5 ft below keel",
-                          "Outside checked range (yellow): 0.73 nm (1.35 km)",
+                          "Outside checked range (yellow): 0.73 nm (1.35 km) under 5.5 ft",
                           "Coral or rock: 1.08 nm (2.00 km) with 6 ft or less"], t
     d = " ".join(t["details"])
     assert "survey zone C, D or U" in d and "on channels traced from the imagery" in d and "orange" not in d

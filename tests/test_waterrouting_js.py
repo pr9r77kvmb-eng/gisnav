@@ -181,9 +181,10 @@ def test_flag_constants_match_the_pipeline(page):
     assert f"CONF_SDB_LOOSE = {D.CONF_SDB_LOOSE}" in js and D.CONF_SDB_LOOSE == L.CONF_SDB_LOOSE
 
 
-def test_loose_satellite_cells_are_always_flagged(page):
-    """0051: a channel of code-9 cells (estimate less 2 ft) open at the slider is routed and flagged at every depth it
-    opens at, not only within 0.5 ft of the margin."""
+def test_loose_satellite_cells_flagged_only_under_need_plus_1_5_ft(page):
+    """0051 and owner item 42 (2026-12-07, "Flag under need + 1.5 ft"): a channel of code-9 cells (estimate less 2 ft)
+    open at the slider is routed at every slider it opens at, and flagged only where its routed depth is under the
+    need + 1.5 ft: 40 dm (13.1 ft) is flagged at 12 ft (under 13.5 ft), not at 11 ft (12.5 ft) nor at 3 ft."""
     d = np.zeros((W.TILE, W.TILE), dtype=np.uint8)
     z = np.zeros_like(d)
     d[100:161, 20:101] = 100
@@ -194,8 +195,12 @@ def test_loose_satellite_cells_are_always_flagged(page):
     c = W.coarse_from_fine({(TX, TY): d}, TX >> 3, TY >> 3)
     enc = lambda a, b: base64.b64encode(a.tobytes() + b.tobytes()).decode()
     t = {f"14/{TX}/{TY}": enc(d, z), f"11/{TX >> 3}/{TY >> 3}": enc(c, np.zeros_like(c))}
-    r = _run(page, _ll(110, 50), _ll(110, 210), 3, tiles=t)
-    assert r["found"] and r["thin_km"] > 0 and r["shallow_km"] == 0
+    cell_km = 2 * np.pi * W.R * np.cos(np.radians(WEST[1])) / 2 ** W.Z_FINE / W.TILE / 1000
+    for dft, flagged in ((3, False), (11, False), (12, True)):
+        r = _run(page, _ll(110, 50), _ll(110, 210), dft, tiles=t)
+        assert r["found"] and r["shallow_km"] == 0, (dft, r)
+        assert (r["thin_km"] > 0) == flagged, (dft, r["thin_km"])
+    assert 55 * cell_km <= r["thin_km"] <= 62 * cell_km, r["thin_km"]      # the whole 59-cell channel
 
 
 def _coral_tiles():

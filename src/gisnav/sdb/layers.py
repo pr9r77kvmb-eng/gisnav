@@ -26,8 +26,9 @@ model's training range, seen by one scene, or in a tile that failed the 0032 rou
 Decision 0051 (owner, 2026-12-04, "use inferred data when no other data is available close by or if the other data
 looks prohibitively bad"): (1) where a tile that passed its routing gate has the displayed estimate but band 3 is off
 (features outside the model's training range, one scene), the router takes the estimate less SAT_LOOSE_MARGIN_FT,
-plane-1 code CONF_SDB_LOOSE (9), always flagged in the viewer; tiles whose routing gate failed give none; (2) routing-
-only rasters (grid.ROUTE_ONLY, sdb/depth-route) feed read_route like any routable tile and are never drawn.
+plane-1 code CONF_SDB_LOOSE (9), flagged in the viewer under the need + 1.5 ft (owner item 42); tiles whose routing
+gate failed give none; (2) routing-only rasters (grid.ROUTE_ONLY, sdb/depth-route) feed read_route like any routable
+tile and are never drawn.
 Where SDB is drawn and routed (decision 0049, owner direction 2026-12-03, question A default; gisnav.inferred): only
 where published readings are missing, i.e. no charted sounding, depth contour or dredged area within 250 m; inside ENC
 coverage (band 3 and finer) only in a charted depth area, every depth held within that area's DRVAL1-DRVAL2. The
@@ -75,7 +76,7 @@ DROP_FROM_FT = 12.0                                        # small polygons are 
 ROUTE_CAP_FT = 45
 SAT_OPEN_MARGIN_FT = 1.0      # 0050: a satellite cell is open at draft D when estimate - this >= D
 SAT_FLAG_MARGIN_FT = 1.5      # 0050: an open satellite cell with estimate - this < D is flagged (viewer FLAG_FT)
-SAT_LOOSE_MARGIN_FT = 2.0     # 0051: outside the routable mask, open at D when estimate - this >= D; always flagged
+SAT_LOOSE_MARGIN_FT = 2.0     # 0051: outside the routable mask, open at D when estimate - this >= D; flagged under D + 1.5 ft
 MIN_AREA_PX = 12                                           # polygons under this many pixels are dropped
 TILE_CFG = {"minzoom": 10, "maxzoom": 13, "extent": 4096, "simplification": 4, "simplification_maxzoom": 2,
             "max_size": 5000000, "buffer": 8}
@@ -398,7 +399,7 @@ def routable(est: np.ndarray, route: np.ndarray) -> np.ndarray:
     return np.where(route == grid.NODATA, grid.NODATA, est).astype(np.int16)
 
 
-CONF_SDB_LOOSE = 9    # 0051: band-1-only satellite depth (estimate less SAT_LOOSE_MARGIN_FT), always flagged
+CONF_SDB_LOOSE = 9    # 0051: band-1-only satellite depth (estimate less SAT_LOOSE_MARGIN_FT), flagged under need + 1.5 ft
 
 
 def route_pixels(est: np.ndarray, route: np.ndarray, loose: bool) -> tuple[np.ndarray, np.ndarray]:
@@ -547,8 +548,8 @@ def merge_routing(mos: Mosaic, blocks, enc: Path, out: Path, log=print, rule: In
                            f"the displayed estimate less {SAT_OPEN_MARGIN_FT:g} ft in dm rounded down (decision 0050; flagged in "
                            f"the viewer under {SAT_FLAG_MARGIN_FT:g} ft below the keel), at most {ROUTE_CAP_FT} ft; "
                            f"plane-1 code {CONF_SDB}; outside the routable mask (decision 0051) the estimate less "
-                           f"{SAT_LOOSE_MARGIN_FT:g} ft, code {CONF_SDB_LOOSE}, always flagged; routing-only tiles "
-                           f"{', '.join(settings().route_only) or 'none'} (0051)"})
+                           f"{SAT_LOOSE_MARGIN_FT:g} ft, code {CONF_SDB_LOOSE}, flagged in the viewer under the keel "
+                           f"+ 1.5 ft (owner item 42); routing-only tiles {', '.join(settings().route_only) or 'none'} (0051)"})
     tmp.replace(out)
     st.update(fine_tiles=sum(1 for k_ in blobs if k_[0] == zf), coarse_tiles=len(coarse), file_bytes=out.stat().st_size,
               sdb_km2=round(st["sdb_cells"] * (2 * np.pi * R / (256 << zf) * np.cos(np.radians(24.3))) ** 2 / 1e6, 0))

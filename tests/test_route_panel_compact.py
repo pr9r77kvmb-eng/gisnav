@@ -66,7 +66,7 @@ def test_sample_leg_reads_short(page):
     t = _text(page, LEG)
     assert t["head"] == "81.9 nm (151.6 km) · 2 points · shallowest 3 ft (satellite)", t["head"]
     assert t["notes"] == ["Thin water (yellow): 0.01 nm (0.02 km) under 1.5 ft below keel",
-                          "Outside checked range (yellow): 12.1 nm (22.4 km)",
+                          "Outside checked range (yellow): 12.1 nm (22.4 km) under 4.5 ft",
                           "Coral or rock: 0.32 nm (0.60 km) with 16 ft or less"], t["notes"]
     assert all(len(s) <= 65 for s in t["notes"]), t["notes"]
     assert len(t["head"]) <= 65
