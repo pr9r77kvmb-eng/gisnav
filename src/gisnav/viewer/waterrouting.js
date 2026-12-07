@@ -47,6 +47,13 @@
 // limit reached") is searched once more on the coarse level inside the water round the pack's channel cells
 // (findPath: coarseBand), so owner lines and charted channels that meet or come close chain into one route. The
 // fine steps, the depth test and the red marking are those of every route.
+// Connectors (decision 0054 PROPOSED, owner items 28 and 30, 2026-12-06): packs with routing/connectors.pmtiles
+// (gisnav.connectors: trough paths traced from the pack's own depths, the least depth of each per coarse cell) give a
+// leg whose open search at the slider ran out one more deep search, along the connectors at least as deep as the
+// slider (connMask), before the least-shallow one. Nothing is opened by a connector; the fine search and its depth
+// test decide. The phase is kept apart (what it loaded goes if it finds nothing), so a leg it does not find comes out
+// as before. Least-shallow mode (pg-run #259): a diagonal step past a corner cell under the slider costs as a shallow
+// step (astarSteps: cost.corner), so a deep pair of straight steps wins and nothing is drawn red over deep water.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
@@ -111,6 +118,12 @@ export class Depth {
   pin() { this.pins++; }
   unpin() { this.pins = Math.max(0, this.pins - 1); if (!this.pins) this.trim(); }
   drop(k) { const o = this.c.get(k); if (o) this.bytes -= o.length; this.c.delete(k); }
+  // least recently loaded tiles out until at most `bytes` are held (between legs only: nothing pinned)
+  trimBytes(bytes) {
+    if (this.pins) return;
+    for (const k of [...this.c.keys()]) { if (this.bytes <= bytes) break; this.drop(k); }
+    this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.ck = -1; this.lt = this.bt = this.ht = this.zt = this.ct = null;
+  }
   trim() {
     if (this.c.size <= this.cap) return;
     for (const k of [...this.c.keys()]) { if (this.c.size <= this.cap) break; this.drop(k); }
@@ -1143,7 +1156,12 @@ export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0)
 // only). opt.cost = {a, band, b, r, ...} overrides COST (null: length only); opt.flag === false drops the 0050 thin-
 // margin cost; opt.legacy = true is the 0027 search.
 // opt.cancelled: () => true when the request is stale (the search stops with an AbortError at its next pause).
+// MEM_KEEP (pg-run #259 efficiency review): tiles of earlier legs a leg starts with, at most (least recently loaded
+// out first). They count against its ceiling: with more held, a long leg ran over it and searched twice (once more
+// from an empty cache, decision 0053), and the 783 km bench leg reached 251 of 256 MB (pg-run #246 finding 4).
+export const MEM_KEEP = 40e6;
 export async function routeLeg(depth, a, b, dft, opt = {}) {
+  if (!depth.pins && opt.mem !== false && depth.bytes > (opt.memKeep ?? MEM_KEEP)) depth.trimBytes(opt.memKeep ?? MEM_KEEP);
   depth.pin();
   const st = {}, t0 = performance.now();
   // the leg's memory ceiling (decision 0053); opt.mem === false: none (benches of the old behaviour)
@@ -1151,7 +1169,7 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
   const held = depth.c.size;                       // tiles of earlier legs
   let st2 = st, mem2 = mem;
   try {
-    try { return await routeLegPinned(depth, a, b, dft, { ...opt, mem }, st, t0); }
+    try { return await routeLegPinned(depth, a, b, dft, { ...opt, mem, warm: !!held }, st, t0); }
     catch (e) {
       if (!e || e.name !== 'MemLimit') throw e;
       // over the ceiling with tiles of earlier legs held, and no other leg running: once more from an empty cache
@@ -1159,7 +1177,7 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
       depth.clear();
       mem.g = mem.came = mem.op = mem.cc = null; mem.n = 0;          // the first try's arrays go before the retry's come
       st2 = { cold_retry: true }; mem2 = new Mem(depth, mem.max, mem.cells);
-      return await routeLegPinned(depth, a, b, dft, { ...opt, mem: mem2 }, st2, t0);
+      return await routeLegPinned(depth, a, b, dft, { ...opt, mem: mem2, warm: false }, st2, t0);
     }
   } catch (e) {
     if (!e || e.name !== 'MemLimit') throw e;
@@ -1272,8 +1290,9 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   // pack's connectors of at least d (findPath: coarseBand over connMask), then the usual fine search in their corridor
   // (not widened). A leg the open search finds never comes here, so its route does not change. The phase is kept
   // apart: if it finds nothing, or would pass the leg's memory ceiling, the tiles it loaded go and the search goes on
-  // from the cache it found (the least-shallow search then runs as it did before connectors). opt.connectors ===
-  // false: off.
+  // from the cache it found (the least-shallow search then runs as it did before connectors). Over the ceiling with
+  // tiles of earlier legs held, the leg is searched once more from an empty cache (routeLeg, as 0053), so what the
+  // phase finds never depends on the leg before. opt.connectors === false: off.
   if (limA && fa && fb && depth.cget && !opt.legacy && opt.connectors !== false) {
     const tc = performance.now(), sp = st.proof, held = new Set(depth.c.keys());
     st.conn = 'tried'; st.proof = undefined;
@@ -1281,7 +1300,12 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     try {
       const p = await findPath(depth, fa, fb, modeA(), { ...opt, bandOnly: 'conn', flood: false, widenSteps: [(opt.widenSteps ?? WIDEN_STEPS)[0]] }, st);
       if (p) { const r = done(p, false); st.conn = 'found'; st.conn_ms = performance.now() - tc; return r; }
-    } catch (e) { if (!e || e.name !== 'MemLimit') throw e; st.conn = 'mem'; }
+    } catch (e) {
+      if (!e || e.name !== 'MemLimit') throw e;
+      // tiles of earlier legs held: the leg once more from an empty cache (routeLeg), so it routes as it would cold
+      if (opt.warm && depth.pins === 1) throw e;
+      st.conn = 'mem';
+    }
     st.conn_ms = performance.now() - tc; st.proof = sp;
     for (const k of [...depth.c.keys()]) if (!held.has(k)) depth.drop(k);
     depth.lk = depth.bk = depth.hk = depth.zk = depth.ck = -1; depth.lt = depth.bt = depth.ht = depth.zt = depth.ct = null;

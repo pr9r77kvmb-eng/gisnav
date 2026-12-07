@@ -484,3 +484,42 @@ def test_a_failed_connector_search_leaves_the_leg_as_before(page):
     assert errors == []
     assert lost["conn"] == "tried"
     assert {k: lost[k] for k in ("found", "reason", "coords", "tiles", "bytes")} == {k: base[k] for k in ("found", "reason", "coords", "tiles", "bytes")}, (lost, base)
+
+
+def test_connector_search_over_the_ceiling_with_earlier_tiles_held_routes_as_cold(page):
+    """A connector search that passes the ceiling only because tiles of an earlier leg are held: the leg is searched
+    once more from an empty cache (as decision 0053 does for the other searches), so it comes out as it does cold.
+    Before (pg-run #259 bench, Bimini -> Andros Town at 3 ft after a Bimini - Chub Cay leg) it fell back to the old
+    route with red, while the same leg cold went along the connectors with none."""
+    pg, errors = page
+    a, b = (20, 30), (2950, 1400)
+    js = "([a, b, o, c, before]) => window.leg(a, b, o, before, null, null, c)"
+    small = {"coarseMaxExp": 4000, "bandGap": 2, "bandEnd": 3, "connEnd": 3, "memKeep": 1e12}
+    before = [[20, 1400], [900, 1400]]
+    cold = pg.evaluate(js, [a, b, small, [LINE, 40], None])
+    warm = pg.evaluate(js, [a, b, small, [LINE, 40], before])
+    assert cold["found"] and cold["conn"] == "found" and warm["held"] > 0, (cold, warm)
+    # a ceiling the leg fits cold, but not with the earlier leg's tiles on top
+    tight = pg.evaluate(js, [a, b, {**small, "memMax": cold["peak"] + warm["held"] / 4}, [LINE, 40], before])
+    assert errors == []
+    assert tight["cold"] and tight["conn"] == "found" and tight["coords"] == cold["coords"], tight
+
+
+def test_tiles_of_earlier_legs_are_trimmed_to_mem_keep_before_a_leg(page):
+    """MEM_KEEP (pg-run #259): before a leg the cache drops its least recently loaded tiles until at most MEM_KEEP
+    bytes are held (they count against the leg's ceiling); the route is the one it is cold."""
+    pg, errors = page
+    r = pg.evaluate("""async () => {
+      const d = new WR.Depth(async (z, x, y) => new Uint8Array(65536));
+      await d.load(14, [[1, 1], [2, 1], [3, 1], [4, 1]]);
+      const before = d.bytes; d.trimBytes(2 * 65536);
+      return { keep: WR.MEM_KEEP, before, after: d.bytes, keys: [...d.c.keys()] };
+    }""")
+    assert errors == []
+    assert r["keep"] == 40e6 and r["before"] == 4 * 65536 and r["after"] == 2 * 65536
+    assert r["keys"] == ["14/3/1", "14/4/1"]                      # the most recently loaded stay
+    a, b = (20, 30), (2950, 1400)
+    js = "([a, b, o, before]) => window.leg(a, b, o, before)"
+    cold = pg.evaluate(js, [a, b, {}, None])
+    warm = pg.evaluate(js, [a, b, {"memKeep": 1e6}, [[20, 1400], [900, 1400]]])
+    assert warm["held"] > 1e6 and warm["coords"] == cold["coords"] and warm["found"] == cold["found"], (warm, cold)

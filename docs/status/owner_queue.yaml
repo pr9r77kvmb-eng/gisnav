@@ -497,12 +497,17 @@ items:
     if the page reloads or the route comes back.'
   default: 'Default: 256 MB stays. If the phone reloads on either leg, lower it to 200 MB (legs over about 230 km
     of route then ask for a point between).'
-  status: null
-  state: open
+  status: 'Owner, 2026-12-06 (~19:40 ET): "200 MB now". Done in pg-run #259 (decision 0054 section 5, 0053 amended):
+    MEM_MAX 200 MB. Of the 13 bench legs only Bimini entrance -> Matthew Town (783 km) at 3 ft now asks for a point
+    between (it ended "search limit reached" at 256 MB); every route found at 256 MB is found at 200 MB. The same
+    work holds less: coarse windows over 1 M cells are searched through pages, the open search''s arrays go before
+    the next search, and the tile cache is trimmed to 40 MB between legs (Andros legs 183 -> 140 MB held without
+    connectors). The phone check stays useful.'
+  state: closed
   blocks: []
   reversible: 'yes'
   options: [256 MB, 200 MB, another figure after the phone check]
-  latest_attempt: '2026-12-06 pg-run #245: ceiling built and measured in headless browsers'
+  latest_attempt: '2026-12-06 pg-run #259: 200 MB, paged long windows, cache trimmed between legs'
   recommendation: 256 MB, then the phone check
   confidence: medium
   evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md, tests/test_waterroute_memory_js.py]
@@ -520,12 +525,17 @@ items:
   default: 'Default: queue a design-and-pilot task (Fable): trace the network offline on the Bahamas raster, measure
     its size, the load time and the memory on the phone, route the bench legs on it and compare with today''s
     routes; a PROPOSED decision with the numbers, no release.'
-  status: null
-  state: open
+  status: 'Owner, 2026-12-06: this is pg-run #259 ("No, don''t override satellite data. Have the agent look at the pack
+    and find specifically a series of connectors in those shallow nooks/inter-reef passages"). Built and piloted on
+    the Bimini - Andros box (decision 0054 PROPOSED): connectors traced from the pack''s own depths at the slider''s
+    3-15 ft levels, nothing opened or deepened; a 459 KB pack file (routing/connectors.pmtiles); build 72 s, 18 GB
+    peak (3 levels at once) or 114 s, 6.5 GB (GPU, one level at a time). Bimini -> Andros Town at 3 ft: 240.6 km, no
+    red (was 209.9 km, 0.75 km red). Not shipped: the whole-Bahamas build and its release are item 32.'
+  state: closed
   blocks: []
   reversible: 'yes'
   options: [queue the design-and-pilot task, keep the known-channel search only]
-  latest_attempt: null
+  latest_attempt: '2026-12-06 pg-run #259: connectors piloted on the Bimini - Andros box'
   recommendation: queue the design-and-pilot task
   confidence: medium
   evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md]
@@ -537,13 +547,19 @@ items:
     (2.7-3.0 M coarse and 1.6-4.1 M fine on those legs, about 1 microsecond each); opening fewer cells changes which
     route comes out on some legs, so it needs your word and a re-baseline of the route cases.'
   default: 'Default: no further speed work now; the road network task (item 28) is the place to cut the search.'
-  status: null
+  status: 'Owner, 2026-12-06 (~19:40 ET): "Propose only, I decide". pg-run #259 shipped only route-identical changes
+    (memory, item 27). Profile of the long legs: 45-60 % of the time is the search loop itself (typed arrays, no
+    allocation per step); tile reading and garbage collection are under 5 %. The proposals (each changes routes, none
+    shipped): (a) connectors first on legs over about 100 km in a pack with connectors: skip the open search that runs
+    out (Bimini -> Andros Town at 3 ft: 0.5 of 1.8 s; on legs the open search finds, the route would come from the
+    connector corridor instead); (b) the whole-Bahamas connectors (item 32) for the 436 and 783 km legs, which end
+    "search limit" today. Numbers for (a) on all bench legs need a run with it switched on: say if wanted.'
   state: open
   blocks: []
   reversible: 'yes'
-  options: [leave as is, allow route-changing speed-ups with a re-baseline]
-  latest_attempt: '2026-12-06 pg-run #245: same expansions, less work per cell'
-  recommendation: leave as is
+  options: [leave as is, connectors first on long legs (bench it then decide), allow route-changing speed-ups with a re-baseline]
+  latest_attempt: '2026-12-06 pg-run #259: profile, route-identical memory work, proposals'
+  recommendation: leave as is until the whole-Bahamas connectors (item 32) ship, then bench (a)
   confidence: medium
   evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md]
   card: null
@@ -564,13 +580,60 @@ items:
     decision and a rebuild), keeps the route on the tracks, and sets the regression case at both taps, 3 and 4 ft,
     no red along the tracks. Published depths still win (hard rule): a charted figure that closes a track is
     reported to you, not overridden.'
+  status: 'Owner, 2026-12-06 (~19:40 ET): "no override of satellite data"; point 2 is the Andros Town channel entrance (4
+    ft a lower bound); the two charted 1 dm cells: "Route around them" (the chart stays as is). pg-run #259, point 2 at
+    (-77.7816, 24.7268), 18 dm (5.9 ft), on the channel''s outer end: 3 ft 240.6 km, no red, along the connectors
+    (north round the bank edge, then the Andros east-coast strip; was 209.9 km, 0.75 km red); 4 ft 211.3 km, 0.017 km
+    red (was 0.76 km): 0.72 km of the old red was over water the pack holds at 4 ft (diagonal steps past a shallow
+    corner, fixed in the router); what is left is one cell of the 1 dm charted column at (-78.16665, 25.38432), code
+    5. Going round that column at 4 ft means the 357 km way by the Berry Islands, over the 200 MB ceiling as one leg:
+    item 31. The pocket near (-77.78, 24.72) is land / no data in the raster (Fresh Creek is not resolved at 10 m;
+    a few separate satellite cells of 0-26 dm lie west of it), so a tap there snaps to the nearest water or finds no
+    passage; a tap at the creek mouth routes.'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [queue the follow-up task, accept the route as it is]
+  latest_attempt: '2026-12-06 pg-run #259: connectors, corner fix; regression at 3 and 4 ft'
+  recommendation: queue the follow-up task
+  confidence: medium
+  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md, tests/test_waterroute_owner_route_cases.py]
+  card: null
+- id: 31
+  date: '2026-12-06'
+  text: 'The charted 1 dm column at lon -78.1667 (25.2-25.667 N), the east edge of ENC US3FL1CH''s 0-5.4 m depth
+    area (CATZOC D), one 10 m cell wide, closes every Bimini - Andros / Morgan''s Bluff / Chub route at 4 ft; water
+    either side is 4 ft or more. You said "Route around them" and that the chart stays. At 4 ft the only way round is by
+    the Berry Islands: 357 km for Bimini -> Andros Town (211 km across), over the 200 MB ceiling as one leg. Today the
+    4 ft route crosses it and shows 17 m red there.'
+  default: 'Default: leave it: the 4 ft route crosses the column with that one cell red; for the way round, tap a via
+    point (e.g. Chub Cay) so each leg fits.'
   status: null
   state: open
   blocks: []
   reversible: 'yes'
-  options: [queue the follow-up task, accept the route as it is]
-  latest_attempt: '2026-12-06 pg-run #245: leg routes through the known-channel search; tracks checked cell by cell'
-  recommendation: queue the follow-up task
+  options: [leave it (17 m red shown), route the 357 km way round (via points or a ceiling change), 'treat the column
+      as a band-edge artefact (a pack change; it is CATZOC D, but a charted figure)']
+  latest_attempt: '2026-12-06 pg-run #259: traced cell by cell (3,566 of 6,022 rows hold 1 dm)'
+  recommendation: leave it
   confidence: medium
-  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md, tests/test_waterroute_owner_route_cases.py]
+  evidence: [docs/decisions/0054-bank-connectors.md]
+  card: null
+- id: 32
+  date: '2026-12-06'
+  text: 'Bank connectors (decision 0054 PROPOSED) exist for the Bimini - Andros box only, in data/work, not in a pack.
+    The whole Bahamas is about 21 times the area; built in one piece it would need far more than this box''s memory
+    (18 GB for the box at 3 levels at once, 6.5 GB one level at a time), so it has to be built in overlapping
+    blocks. Shipping it is a pack rebuild and your release.'
+  default: 'Default: a build task does the whole Bahamas in overlapping blocks (one level at a time, GPU distance
+    transform), checks the joins, and stages routing/connectors.pmtiles for the next pack; nothing is published.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [queue the whole-Bahamas build, keep the pilot only, drop connectors]
+  latest_attempt: '2026-12-06 pg-run #259: pilot built, measured, routed'
+  recommendation: queue the whole-Bahamas build
+  confidence: medium
+  evidence: [docs/decisions/0054-bank-connectors.md]
   card: null

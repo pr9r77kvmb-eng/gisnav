@@ -10,9 +10,9 @@ know for. It's easy to look at the sat imagery and draw smooth lines between fea
 cells the raster already holds at or above its level, and carries the least depth it crosses.
 
 Method (input: routing/depth.pmtiles as shipped, planes 0 depth, 1 source code, 2 hard bottom, 4 channel distance):
-1. Work grid z13 (2 x 2 fine cells, 17 m at lat 25): depth = the least of the 2 x 2 (no-data and land close), so any
-   line inside open work cells crosses only fine cells at least as deep. Satellite depths are held on a 2 x 2 grid
-   already, so little is lost.
+1. Work grid z12 (4 x 4 fine cells, 35 m at lat 25): depth = the least of the 4 x 4 (no data and land close), so any
+   line inside open work cells crosses only fine cells at least as deep. Passages narrower than about 35 m are lost
+   (on the Bimini - Andros box the fine and the work grid join the same water at 3 and 4 ft; z11, 70 m, does not).
 2. Levels LEVELS (dm = need(ft) of the slider's 3, 4, 5, 6, 8, 10 and 15 ft). At each level L a cell is open when its
    depth is >= L. Cost of a step = its length x the mean of its two cells' costs:
      1 + A x (share of BAND dm above L the cell lacks)        prefer depth over the level (troughs)
@@ -21,13 +21,14 @@ Method (input: routing/depth.pmtiles as shipped, planes 0 depth, 1 source code, 
        + S on loose satellite estimates (code 9)
      x CH in a known channel cell (owner lines, charted and OSM channels: plane 4 = 0), so connectors join them.
    Diagonal steps only where both side cells are open (the router's move rule).
-3. Hubs: a square lattice of `spacing_km`, each point moved to the cheapest open cell within a third of the spacing;
-   kept where shallow bank (< SHALLOW_DM) lies within the spacing; and one hub per CH_SPACING_KM square along the
-   open cells of known channels and owner lines (plane 4), so narrow passages along them are not missed. Neighbours: the Delaunay edges of the hubs up to
-   MAX_EDGE x spacing long.
-4. For each hub, one Dijkstra over a window round it and its neighbours gives the least-cost path to each neighbour;
-   a path more than DETOUR x the straight distance is dropped. Paths that meet share troughs, so the union is a
-   road network through the deeper water.
+3. Hubs: a square lattice of `spacing_km`, each point moved to the cheapest open cell within a third of the spacing,
+   kept where shallow bank (< SHALLOW_DM) lies within the spacing; and one hub per CH_SPACING_KM square along the open
+   cells of known channels and owner lines, so narrow passages along them get hubs of their own.
+4. One Dijkstra from all hubs at once gives every open cell its nearest hub by cost (a geodesic Voronoi diagram); each
+   pair of hubs whose regions touch is joined by the cheapest path across their border (the geodesic Delaunay graph).
+   The regions tile each body of open water, so every hub of it is joined to the others: the network has no gap where
+   the water has none. A pair's path more than DETOUR x the straight distance is dropped unless the minimum spanning
+   tree of the crossings needs it. Paths that meet share troughs: the union is a road network through deeper water.
 5. Router plane (z11, the router's coarse grid, one uint8 plane per tile; tiles without connectors are absent):
    for each coarse cell, the largest over the paths through it of the least depth (dm) that path crosses inside the
    cell; 0 = none. Paths are made 4-connected first (a diagonal step takes the deeper side cell), so the coarse cells
@@ -55,7 +56,6 @@ SHALLOW_DM = 46                             # 15 ft: the banks (owner: "shallow 
 COST = {"a": 1.0, "band": 15, "b": 1.0, "r": 3, "h": 2.0, "hm": 3, "s": 0.5, "ch": 0.6}
 SPACING_KM = 5.0
 CH_SPACING_KM = 2.0                         # hubs along known channel / owner lines
-MAX_EDGE = 2.2
 DETOUR = 2.5
 ZW = 12                                     # work grid zoom (4 x 4 fine cells, 35 m at lat 25)
 TILE = 256
@@ -516,8 +516,8 @@ def main(argv=None) -> int:
     if a.bbox:
         bbox = tuple(float(v) for v in a.bbox.split(","))
     else:
-        from .regions import load_regions
-        bbox = tuple(load_regions()[a.region]["bbox"])
+        from . import regions
+        bbox = tuple(regions.get(a.region).box.bbox)
     out = a.out or paths.work(a.region, "connectors")
     levels = tuple(int(v) for v in a.levels.split(",")) if a.levels else LEVELS
     build(raster, bbox, out, a.spacing_km, levels=levels, jobs=a.jobs)

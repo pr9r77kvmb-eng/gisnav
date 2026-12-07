@@ -203,3 +203,18 @@ during the retry from an empty cache (fixed).
   `tests/test_viewer_robust.py` (Stop / Undo / Clear while routing), `tests/test_viewer_nav.py` (the "Too long"
   text), `tests/test_waterroute_owner_route_cases.py` (Bimini - Andros Town at 3 ft). Bench:
   `scripts/waterroute_bench/run_ab.py`.
+
+## Amendment 1 (pg-run #259, 2026-12-06): owner answers; 200 MB; section 4's open points go to 0054
+Owner answers, 2026-12-06 (~19:40 ET, box chat; owner queue items 27-30):
+- Item 27, the ceiling: "200 MB now". `MEM_MAX` is 200 MB (section 2). The same work holds less (0054 section 5):
+  coarse windows over 1 M cells searched through pages, the open search's arrays released before the next search,
+  the tile cache trimmed to 40 MB before a leg. On the 13 bench legs only Bimini entrance -> Matthew Town (783 km) at
+  3 ft now asks for a point between (at 256 MB it ended "search limit reached").
+- Item 28, the road network: built as bank connectors, decision 0054 (PROPOSED). "No, don't override satellite data."
+- Item 29, speed: "Propose only, I decide". Route-changing speed-ups are proposed in the owner queue, not shipped.
+- Item 30 and the two charted 1 dm cells on the tracks: "Route around them"; the chart stays as is. Point 2 is the
+  Andros Town channel entrance; 4 ft is a lower bound.
+Section 4's correction (the red at 4 ft, the route off the tracks): the red over water the pack holds at the slider
+came from diagonal steps past a shallow corner in the least-shallow search, fixed (0054 section 1); legs the open
+search gives up on try the connectors before the least-shallow search (0054 section 4). What stays red on Bimini ->
+Andros Town at 4 ft is the charted column at lon -78.1667 (owner item 31).
