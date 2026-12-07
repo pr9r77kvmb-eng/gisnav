@@ -42,16 +42,22 @@ Updated 2026-12-06. Reader: the owner and the next session.
   Clear work while a leg routes; a memory ceiling a leg (over it: "leg too long for this device: add a point
   between"), 200 MB since #259 (owner item 27); a leg whose search runs out is searched once more along the pack's
   channel lines. Not checked on the iPhone. Bench: scripts/waterroute_bench/run_ab.py.
-- Bank connectors, decision 0054 PROPOSED (pg-run #259 pilot, #304 whole Bahamas; owner items 28, 30, 32): connector
+- Bank connectors, decision 0054 PROPOSED (pg-run #259, owner items 28 and 30; branch runner/259, not merged when
+  written): connector paths traced offline from the pack's own depths (`python -m gisnav.connectors build`, nothing
+  deepened), a pack file routing/connectors.pmtiles the router tries when the open search runs out; no diagonal past
+  a shallow corner in the least-shallow search. Bimini -> Andros Town channel entrance: 3 ft 240.6 km no red (was
+  209.9 km, 0.75 red); 4 ft 211.3 km, 0.017 km red on the charted 1 dm column at lon -78.1667 (item 31). Built for the
+  Bimini - Andros box only (data/work/bahamas/connectors; 459 KB, 72 s, 18 GB peak); whole Bahamas and shipping: item 32.
+- GEBCO gap (0051 amendment 2026-12-05, owner: "Open along owner lines"): deepwater.bridge opens the 500 m gap along
+  the owner's channel lines and passages only; in the rasters since 0.1.23. Only the two Haulover passages bridge; the
+  cut lines stop 2-4 km short of deep water (owner item 18).
+- Whole-Bahamas bank connectors (decision 0054 amendment 1, pg-run #304; owner items 28, 30, 32): connector
   paths traced offline from the pack's own depths, nothing deepened; the router tries them when its open search runs
   out (fallback only; item 29 open, recommendation: keep it so). Whole Bahamas staged in data/work/bahamas/connectors
   (2.52 MB, 63 blocks, seams checked) for raster c8d86c37 (0.1.23). Assemble ships it only with that raster, else
   stops: after any routing-raster change run `python -m gisnav.connectors blocks --region bahamas --workers 2`
   (about 50 min) between `channels routing` and `build --layers assemble`. Known failing pack case with connectors (xfail, item 38):
   test_owner_bimini_andros_town_routes_along_the_owner_lines (3 ft, 245.8 km by the connectors; amendment 1).
-- GEBCO gap (0051 amendment 2026-12-05, owner: "Open along owner lines"): deepwater.bridge opens the 500 m gap along
-  the owner's channel lines and passages only; in the rasters since 0.1.23. Only the two Haulover passages bridge; the
-  cut lines stop 2-4 km short of deep water (owner item 18).
 - Releases: see the release commits after this file's date; South Florida 0.1.26 (passages), Bahamas 0.1.21 (0051
   rebuild, jobs sdbgrid0122 .. bundle0122), 0.1.22 (Bimini - Chub Cay line), Bahamas 0.1.23 and salish-cascades 0.1.7
   on data-2026.12 (six packs). Salish known limit: the trail network is 76 % one piece (stats
