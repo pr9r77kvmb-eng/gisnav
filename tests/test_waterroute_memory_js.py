@@ -209,16 +209,27 @@ function tile(z, x, y) {
   return c;
 }
 const ll = (x, y) => WR.cellLonLat(ORG[0] + x + 0.5, ORG[1] + y + 0.5, 14);
-window.leg = async (a, b, opt, before, dims, lines) => {
-  [window.Wd, window.Hd] = dims || [3000, 1500]; window.CH = lines || null;
+// connector tiles (decision 0054): value v on the coarse cells of the lines window.CN = [lines, v] (fine cells)
+function ctile(x, y) {
+  if (!window.CN) return null;
+  const [lines, v] = window.CN, t = new Uint8Array(65536); let any = false;
+  for (const [p, q] of lines) WR.walk((fx, fy) => {
+    const i = (fx >> 3) + ORG[0] / 8 - x * 256, j = (fy >> 3) + ORG[1] / 8 - y * 256;
+    if (i >= 0 && j >= 0 && i < 256 && j < 256) { t[j * 256 + i] = v; any = true; } return true; }, p, q);
+  return any ? t : null;
+}
+window.leg = async (a, b, opt, before, dims, lines, conn) => {
+  [window.Wd, window.Hd] = dims || [3000, 1500]; window.CH = lines || null; window.CN = conn || null;
   const depth = new WR.Depth(async (z, x, y) => tile(z, x, y));
+  if (conn) depth.connectors(async (z, x, y) => ctile(x, y));
   if (before) await WR.routeLeg(depth, ll(...before[0]), ll(...before[1]), 4, {});
   const held = depth.bytes;
   let err = null, r = null;
   try { r = await WR.routeLeg(depth, ll(...a), ll(...b), 4, opt || {}); } catch (e) { err = String(e); }
   if (!r) return { err };
   return { err, found: !!r.coords, coords: JSON.stringify(r.coords), reason: r.reason ?? null, limit: !!r.limit, mem: !!r.mem,
-           pieces: r.pieces.length, peak: r.stats.mem_peak, cold: !!r.stats.cold_retry, band: !!r.stats.band, band_exp: r.stats.band_exp ?? 0, paged: r.stats.paged ?? 0, exp: [r.stats.coarse_exp, r.stats.fine_exp],
+           pieces: r.pieces.length, peak: r.stats.mem_peak, conn: r.stats.conn ?? null, conn_exp: r.stats.conn_exp ?? 0,
+           fallback: !!r.stats.fallback, red: r.shallow_km, cold: !!r.stats.cold_retry, band: !!r.stats.band, band_exp: r.stats.band_exp ?? 0, paged: r.stats.paged ?? 0, exp: [r.stats.coarse_exp, r.stats.fine_exp],
            pins: depth.pins, held, bytes: depth.bytes, tiles: depth.c.size, max: WR.MEM_MAX, cells: WR.SEARCH_CELLS, text: WR.MEM_REASON };
 };
 window.ready = true;
@@ -402,6 +413,113 @@ def test_a_leg_the_open_search_finds_is_not_searched_along_channels(page):
 
 
 def test_ceiling_constants():
-    """The documented figures (decision 0053): 256 MB a leg, state for 6 M cells a search at 14 bytes a cell."""
+    """The documented figures (decision 0053; owner item 27, 2026-12-06: "200 MB now"): 200 MB a leg, state for 6 M
+    cells a search at 14 bytes a cell."""
     src = (VIEWER / "waterrouting.js").read_text(encoding="utf-8")
-    assert "export const MEM_MAX = 256e6, SEARCH_CELLS = 6e6, SEARCH_BYTES = 14, PAGED_START = 1 << 20;" in src
+    assert "export const MEM_MAX = 200e6, SEARCH_CELLS = 6e6, SEARCH_BYTES = 14, PAGED_START = 1 << 20;" in src
+
+
+# 5. Connectors (decision 0054, owner items 28 and 30)
+CONN_JS = """() => {
+  // 30 x 12 coarse cells; connector cells (value 20) on row 3 from X = 2 to 27 and (value 9) on row 8
+  const w = { cx0: 1000, cy0: 2000, cw: 30, ch: 12 };
+  const depth = { cn: (x, y) => { const X = x - 1000, Y = y - 2000; return Y === 3 && X >= 2 && X <= 27 ? 20 : Y === 8 ? 9 : 0; } };
+  const rows = (m) => { const r = []; for (let Y = 0; Y < 12; Y++) r.push(Array.from(m.subarray(Y * 30, Y * 30 + 30), (v) => (v ? '#' : '.')).join('')); return r; };
+  return { at13: rows(WR.connMask(depth, w, 13, [1001, 2010], [1028, 2001], 1)), at7: rows(WR.connMask(depth, w, 7, [1001, 2010], [1028, 2001], 0)) };
+}"""
+
+
+def test_connector_mask_is_the_connectors_at_the_slider_and_the_ends(page):
+    """connMask: the coarse cells whose connector least depth is at least the slider's need, and the end discs; a
+    connector shallower than the slider is not in it."""
+    pg, errors = page
+    r = pg.evaluate(CONN_JS)
+    assert errors == []
+    a = r["at13"]
+    assert a[3][2:28] == "#" * 26 and a[3][1] == "." and a[3][28] == "."
+    assert a[8] == "." * 30                                   # the 9 dm connector is out
+    assert a[10][1] == "#" and a[9][1] == "#" and a[10][2] == "#" and a[11][1] == "#" and a[10][3] == "."
+    assert r["at7"][8] == "#" * 30 and r["at7"][3][2:28] == "#" * 26
+
+
+def test_connectors_find_a_leg_the_open_search_gives_up_on(page):
+    """A leg whose open search hits its caps: with a connector line between the ends (value over the slider) it is
+    found along it, deep, before any least-shallow or channel search; with the connector under the slider, or with
+    opt.connectors = false, the answer is the one of before. Never over closed cells."""
+    pg, errors = page
+    a, b = (20, 30), (2950, 1400)
+    js = "([a, b, o, c]) => window.leg(a, b, o, null, null, null, c)"
+    small = {"coarseMaxExp": 4000, "bandGap": 2, "bandEnd": 3, "connEnd": 3}
+    none = pg.evaluate(js, [a, b, small, None])
+    deep = pg.evaluate(js, [a, b, small, [LINE, 40]])
+    under = pg.evaluate(js, [a, b, small, [LINE, 12]])
+    off = pg.evaluate(js, [a, b, {**small, "connectors": False}, [LINE, 40]])
+    assert errors == []
+    assert not none["found"] and none["limit"] and none["conn"] is None, none
+    assert deep["found"] and deep["conn"] == "found" and not deep["fallback"] and not deep["band"], deep
+    assert deep["red"] == 0 and 0 < deep["conn_exp"] <= 2 * 4000, deep
+    for r in (under, off):
+        assert {k: r[k] for k in ("found", "reason", "limit", "coords")} == {k: none[k] for k in ("found", "reason", "limit", "coords")}, r
+    assert under["conn"] == "tried" and off["conn"] is None
+    xs = pg.evaluate("""(c) => JSON.parse(c).map(([lo, la]) => { const g = WR.globalCell(lo, la, 14);
+        const o = WR.globalCell(-78.5, 25.5, 14).map((v) => (v >> 11) << 11); return [g[0] - o[0], g[1] - o[1]]; })""",
+                     deep["coords"])
+    for (x0, y0), (x1, y1) in zip(xs, xs[1:]):
+        n = max(abs(x1 - x0), abs(y1 - y0), 1)
+        for k in range(n + 1):
+            x, y = round(x0 + (x1 - x0) * k / n), round(y0 + (y1 - y0) * k / n)
+            assert not (x % 300 > 280 and y % 600 > 60), (x, y)
+
+
+def test_a_failed_connector_search_leaves_the_leg_as_before(page):
+    """The connector phase is kept apart: a connector search that passes the ceiling or finds nothing drops what it
+    loaded, and the leg then comes out exactly as without connectors (same route or answer, same tiles held)."""
+    pg, errors = page
+    a, b = (20, 30), (2950, 1400)
+    js = "([a, b, o, c]) => window.leg(a, b, o, null, null, null, c)"
+    small = {"coarseMaxExp": 4000, "bandGap": 2, "bandEnd": 3, "connEnd": 3}
+    base = pg.evaluate(js, [a, b, {**small, "connectors": False}, [LINE, 40]])
+    # a connector that leads nowhere near b: the coarse search along it cannot reach b's disc
+    lost = pg.evaluate(js, [a, b, small, [[[[20, 30], [900, 30]]], 40]])
+    assert errors == []
+    assert lost["conn"] == "tried"
+    assert {k: lost[k] for k in ("found", "reason", "coords", "tiles", "bytes")} == {k: base[k] for k in ("found", "reason", "coords", "tiles", "bytes")}, (lost, base)
+
+
+def test_connector_search_over_the_ceiling_with_earlier_tiles_held_routes_as_cold(page):
+    """A connector search that passes the ceiling only because tiles of an earlier leg are held: the leg is searched
+    once more from an empty cache (as decision 0053 does for the other searches), so it comes out as it does cold.
+    Before (pg-run #259 bench, Bimini -> Andros Town at 3 ft after a Bimini - Chub Cay leg) it fell back to the old
+    route with red, while the same leg cold went along the connectors with none."""
+    pg, errors = page
+    a, b = (20, 30), (2950, 1400)
+    js = "([a, b, o, c, before]) => window.leg(a, b, o, before, null, null, c)"
+    small = {"coarseMaxExp": 4000, "bandGap": 2, "bandEnd": 3, "connEnd": 3, "memKeep": 1e12}
+    before = [[20, 1400], [900, 1400]]
+    cold = pg.evaluate(js, [a, b, small, [LINE, 40], None])
+    warm = pg.evaluate(js, [a, b, small, [LINE, 40], before])
+    assert cold["found"] and cold["conn"] == "found" and warm["held"] > 0, (cold, warm)
+    # a ceiling the leg fits cold, but not with the earlier leg's tiles on top
+    tight = pg.evaluate(js, [a, b, {**small, "memMax": cold["peak"] + warm["held"] / 4}, [LINE, 40], before])
+    assert errors == []
+    assert tight["cold"] and tight["conn"] == "found" and tight["coords"] == cold["coords"], tight
+
+
+def test_tiles_of_earlier_legs_are_trimmed_to_mem_keep_before_a_leg(page):
+    """MEM_KEEP (pg-run #259): before a leg the cache drops its least recently loaded tiles until at most MEM_KEEP
+    bytes are held (they count against the leg's ceiling); the route is the one it is cold."""
+    pg, errors = page
+    r = pg.evaluate("""async () => {
+      const d = new WR.Depth(async (z, x, y) => new Uint8Array(65536));
+      await d.load(14, [[1, 1], [2, 1], [3, 1], [4, 1]]);
+      const before = d.bytes; d.trimBytes(2 * 65536);
+      return { keep: WR.MEM_KEEP, before, after: d.bytes, keys: [...d.c.keys()] };
+    }""")
+    assert errors == []
+    assert r["keep"] == 40e6 and r["before"] == 4 * 65536 and r["after"] == 2 * 65536
+    assert r["keys"] == ["14/3/1", "14/4/1"]                      # the most recently loaded stay
+    a, b = (20, 30), (2950, 1400)
+    js = "([a, b, o, before]) => window.leg(a, b, o, before)"
+    cold = pg.evaluate(js, [a, b, {}, None])
+    warm = pg.evaluate(js, [a, b, {"memKeep": 1e6}, [[20, 1400], [900, 1400]]])
+    assert warm["held"] > 1e6 and warm["coords"] == cold["coords"] and warm["found"] == cold["found"], (warm, cold)

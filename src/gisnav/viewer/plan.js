@@ -83,6 +83,9 @@ function depthRaster() {
   const arch = ctx.packArchive(ctx.manifest().routing.depth.file);
   if (!arch) return null;
   P.depth = new WR.Depth(async (z, x, y) => { const r = await arch.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; });
+  // bank connectors (decision 0054; packs with routing/connectors.pmtiles): the router's connector search
+  const cn = ctx.manifest().routing.connectors, carch = cn ? ctx.packArchive(cn.file) : null;
+  if (carch) P.depth.connectors(async (z, x, y) => { const r = await carch.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; });
   return P.depth;
 }
 

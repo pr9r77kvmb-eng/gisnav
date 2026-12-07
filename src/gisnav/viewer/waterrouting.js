@@ -47,6 +47,13 @@
 // limit reached") is searched once more on the coarse level inside the water round the pack's channel cells
 // (findPath: coarseBand), so owner lines and charted channels that meet or come close chain into one route. The
 // fine steps, the depth test and the red marking are those of every route.
+// Connectors (decision 0054 PROPOSED, owner items 28 and 30, 2026-12-06): packs with routing/connectors.pmtiles
+// (gisnav.connectors: trough paths traced from the pack's own depths, the least depth of each per coarse cell) give a
+// leg whose open search at the slider ran out one more deep search, along the connectors at least as deep as the
+// slider (connMask), before the least-shallow one. Nothing is opened by a connector; the fine search and its depth
+// test decide. The phase is kept apart (what it loaded goes if it finds nothing), so a leg it does not find comes out
+// as before. Least-shallow mode (pg-run #259): a diagonal step past a corner cell under the slider costs as a shallow
+// step (astarSteps: cost.corner), so a deep pair of straight steps wins and nothing is drawn red over deep water.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
@@ -83,8 +90,12 @@ export const CH_FAR = 255;                         // channel plane value of a t
 // while it runs, however many it needs; the cache is trimmed back to `cap` when the last running leg ends.
 export const DEPTH_CAP = 150;
 export class Depth {
-  constructor(getTile, cap = DEPTH_CAP) { this.get = getTile; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
+  constructor(getTile, cap = DEPTH_CAP) { this.get = getTile; this.cget = null; this.ck = -1; this.ct = null; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
+  // Connector tiles (decision 0054, the pack's routing/connectors.pmtiles, gisnav.connectors): z11, one plane, the
+  // least depth (dm) of the connector paths through each coarse cell, 0 = none. Held in the same cache under zoom 'c'
+  // (counted, pinned and trimmed as the depth tiles). connectors(getter): the archive's getter, or null for none.
+  connectors(getTile) { this.cget = getTile; for (const k of [...this.c.keys()]) if (k.startsWith('c/')) this.drop(k); this.ck = -1; this.ct = null; }
   // bytes: the tiles held (decision 0053: they count against a leg's memory ceiling); tmax: the largest tile seen
   // (a 5-plane tile until then), the estimate for a tile not loaded yet
   put(k, t) {
@@ -96,10 +107,10 @@ export class Depth {
     await Promise.all(tiles.map(async ([x, y]) => {
       const k = this.key(z, x, y);
       if (this.c.has(k)) { this.put(k, this.c.get(k)); return; }   // most recent last
-      const t = await this.get(z, x, y);
+      const t = await (z === 'c' ? this.cget : this.get)(z === 'c' ? ZC : z, x, y);
       this.put(k, t);
     }));
-    this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1;
+    this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.ck = -1;
     if (!this.pins) this.trim();
   }
   // tiles of `tiles` that are not held yet
@@ -107,12 +118,25 @@ export class Depth {
   pin() { this.pins++; }
   unpin() { this.pins = Math.max(0, this.pins - 1); if (!this.pins) this.trim(); }
   drop(k) { const o = this.c.get(k); if (o) this.bytes -= o.length; this.c.delete(k); }
+  // least recently loaded tiles out until at most `bytes` are held (between legs only: nothing pinned)
+  trimBytes(bytes) {
+    if (this.pins) return;
+    for (const k of [...this.c.keys()]) { if (this.bytes <= bytes) break; this.drop(k); }
+    this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.ck = -1; this.lt = this.bt = this.ht = this.zt = this.ct = null;
+  }
   trim() {
     if (this.c.size <= this.cap) return;
     for (const k of [...this.c.keys()]) { if (this.c.size <= this.cap) break; this.drop(k); }
-    this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.lt = this.bt = this.ht = this.zt = null;
+    this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.ck = -1; this.lt = this.bt = this.ht = this.zt = this.ct = null;
   }
-  clear() { this.c.clear(); this.bytes = 0; this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.lt = this.bt = this.ht = this.zt = null; }
+  clear() { this.c.clear(); this.bytes = 0; this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.ck = -1; this.lt = this.bt = this.ht = this.zt = this.ct = null; }
+  // connector value at coarse cell (gx, gy): 0 where no connector runs or the tile is absent or not loaded
+  cn(gx, gy) {
+    const tx = gx >> 8, ty = gy >> 8, k = tx * 16384 + ty;
+    if (k !== this.ck) { this.ck = k; this.ct = this.c.get(`c/${tx}/${ty}`) ?? null; }
+    const t = this.ct;
+    return t ? t[(gy & 255) * T + (gx & 255)] : 0;
+  }
   // value at global cell (gx, gy) of zoom z; NODATA when the tile is absent or not loaded. The last tile read is kept
   // (most reads fall in the tile of the previous one).
   v(z, gx, gy) {
@@ -159,8 +183,12 @@ export class Depth {
 // SEARCH_CELLS: the most cells one search holds state for. A window or corridor with more cells is searched through
 // a paged space (pagedWindowSpace, corridorSpace): state only for the 16 x 16 pages (corridor: 8 x 8 blocks) the
 // search reaches, the same expansions in the same order, so the same path as a search over the whole space.
-export const MEM_MAX = 256e6, SEARCH_CELLS = 6e6, SEARCH_BYTES = 14, PAGED_START = 1 << 20;
+export const MEM_MAX = 200e6, SEARCH_CELLS = 6e6, SEARCH_BYTES = 14, PAGED_START = 1 << 20;
 export const MEM_REASON = 'leg too long for this device: add a point between';
+// PAGE_FROM (pg-run #259 efficiency review): a coarse window of more cells is searched through pages even under
+// SEARCH_CELLS, so a long leg holds state for the cells its searches reach (Bimini - Andros Town: 74 MB of state for
+// a 6 M-cell window); the search is the same (decision 0053: paged and flat expand the same cells in the same order).
+export const PAGE_FROM = 1 << 20;
 const memErr = () => Object.assign(new Error(MEM_REASON), { name: 'MemLimit' });
 const abortErr = () => Object.assign(new Error('superseded'), { name: 'AbortError' });
 export class Mem {
@@ -173,11 +201,19 @@ export class Mem {
     return (this.depth ? this.depth.bytes : 0) + this.n * (SEARCH_BYTES - 1) + this.closed[0] + this.closed[1]
       + this.heap + this.cor + this.pt + this.flood + this.clear + this.band;
   }
+  // the search arrays go (a new search mode allocates what it needs; their contents never carry over)
+  release() { this.g = this.came = this.op = this.cc = null; this.n = 0; this.closed = [0, 0]; this.heap = 0; }
   // more: bytes about to be taken
   check(more = 0) {
     const b = this.bytes() + more;
-    if (b > this.max) throw memErr();
-    if (b > this.peak) this.peak = b;
+    if (b > this.max) { this.parts(more); throw memErr(); }
+    if (b > this.peak) { this.peak = b; if (b > this.max / 2) this.parts(more); }
+  }
+  // what the bytes were at the peak (or at the step refused), MB, for the stats
+  parts(more) {
+    const M = (v) => Math.round(v / 1e5) / 10;
+    this.at = { tiles: M(this.depth ? this.depth.bytes : 0), state: M(this.n * (SEARCH_BYTES - 1) + this.closed[0] + this.closed[1]),
+      heap: M(this.heap), corridor: M(this.cor + this.pt), flood: M(this.flood), clearance: M(this.clear), band: M(this.band), more: M(more) };
   }
   // state arrays for a search over n cells (zeroed state; g, came and cost are valid only where the state says so)
   arrays(n) {
@@ -382,7 +418,7 @@ export async function astarAsync(opt, ...args) {
 }
 
 // State of a cell (one byte): 1 open, 2 blocked (neither: not looked at yet), 4 reached (g and came hold values),
-// 8 cost computed. With it the arrays need no fill and can serve search after search (Mem.arrays).
+// 8 cost computed, 16 corner test done, 32 corner test passed (cost.corner). With it the arrays need no fill and can serve search after search (Mem.arrays).
 // The order of the pushes is the 2026-12-05 router's (neighbours by dy, then dx), and g and the cell costs are held
 // as Float32 as they were, so every search expands the same cells in the same order and returns the same path.
 export function* astarSteps(open, sp, s, t, maxExp = 2e6, cost = null, out = null, mem = null) {
@@ -416,6 +452,10 @@ export function* astarSteps(open, sp, s, t, maxExp = 2e6, cost = null, out = nul
   const hf = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return Math.max(dx, dy) + (SQ2 - 1) * Math.min(dx, dy); };
   const heap = new Heap(mem); g[si] = 0; op[si] |= 4; heap.push(hf(s[0], s[1]), si);
   const J = new Int32Array(10), O = new Uint8Array(8);
+  // cost.corner (least-shallow fine search, 2026-12-06): the deep test; a diagonal step past a corner cell that fails it
+  // costs at least cost.cornerK (as a step into a shallow cell), so the search takes the two straight steps through
+  // deep cells where they exist instead of a step that pieces() must draw red (pg-run #259: "red on deep")
+  const cn = cost && cost.corner ? cost.corner : null, cK = cn ? cost.cornerK : 0;
   let exp = 0;
   while (heap.size) {
     const i = heap.pop();
@@ -443,6 +483,12 @@ export function* astarSteps(open, sp, s, t, maxExp = 2e6, cost = null, out = nul
       const nx = x + NDX[k], ny = y + NDY[k];
       let c = 1;
       if (cc) { if (!(op[j] & 8)) { cc[j] = cost(nx, ny); op[j] |= 8; } c = cc[j]; }
+      if (cn && diag && c < cK) {                   // a diagonal past a corner cell under the slider costs as a shallow cell
+        const ja = J[k < 3 ? 1 : 6], jb = J[k === 0 || k === 5 ? 3 : 4];
+        if (!(op[ja] & 16)) op[ja] |= cn(x, ny) ? 48 : 16;
+        if (!(op[jb] & 16)) op[jb] |= cn(nx, y) ? 48 : 16;
+        if (!(op[ja] & op[jb] & 32)) c = cK;
+      }
       const ng = gi + (diag ? SQ2 : 1) * c;
       if (!(op[j] & 4) || ng < g[j]) { g[j] = ng; op[j] |= 4; came[j] = i; heap.push(ng + hf(nx, ny), j); }
     }
@@ -837,6 +883,22 @@ export function bandMask(depth, w, open, a, b, gap, end) {
   }
   return mask;
 }
+// Connector search (decision 0054, owner 2026-12-06: "it maps a 'road' network in troughs ... taking into account the
+// draft limit set by the slider"): the coarse cells a connector of at least nd dm runs through, and every cell within
+// `end` cells of a or b (the end connections). The connectors were traced from the pack's own depths (gisnav.connectors);
+// a cell's value is the least depth its connector crosses there, so the slider filters them here and nothing is opened.
+export const CONN_END = 100;
+export function connMask(depth, w, nd, a, b, end) {
+  const { cx0, cy0, cw, ch } = w, mask = new Uint8Array(cw * ch);
+  for (let Y = 0; Y < ch; Y++) for (let X = 0; X < cw; X++) if (depth.cn(cx0 + X, cy0 + Y) >= nd) mask[Y * cw + X] = 1;
+  for (const [px, py] of [a, b]) {
+    for (let dy = -end; dy <= end; dy++) for (let dx = -end; dx <= end; dx++) {
+      const X = px - cx0 + dx, Y = py - cy0 + dy;
+      if (X >= 0 && Y >= 0 && X < cw && Y < ch && dx * dx + dy * dy <= end * end) mask[Y * cw + X] = 1;
+    }
+  }
+  return mask;
+}
 async function findPath(depth, fa, fb, m, opt, st) {
   const PAD = opt.pad ?? 48, steps = opt.widenSteps ?? WIDEN_STEPS;
   const blocked = new Set(), bk = (x, y) => x * 4194304 + y;
@@ -866,16 +928,21 @@ async function findPath(depth, fa, fb, m, opt, st) {
     if (!bandM) {
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
       await loadMem(depth, ZC, ct, opt);
+      if (opt.bandOnly === 'conn') await loadMem(depth, 'c', ct, opt);
       if (opt.mem) { opt.mem.band = 0; opt.mem.check(5 * w.cw * w.ch); }
-      bandM = bandMask(depth, w, m.openC, A, B, opt.bandGap ?? BAND_GAP, opt.bandEnd ?? BAND_END);
+      bandM = opt.bandOnly === 'conn' ? connMask(depth, w, m.nd, A, B, opt.connEnd ?? CONN_END)
+        : bandMask(depth, w, m.openC, A, B, opt.bandGap ?? BAND_GAP, opt.bandEnd ?? BAND_END);
       if (opt.mem) opt.mem.band = w.cw * w.ch;
       if (opt.cancelled && opt.cancelled()) throw abortErr();
     }
     const mask = bandM, cap = opt.coarseMaxExp ?? COARSE_EXP;
+    const big = !!opt.mem && w.cw * w.ch > (opt.pageFrom ?? PAGE_FROM);
     const c = await astarAsync(opt, (x, y) => mask[(y - w.cy0) * w.cw + (x - w.cx0)] === 1 && openC(x, y),
-                               windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC, null);
+                               big ? pagedWindowSpace(w.cx0, w.cy0, w.cw, w.ch, opt.mem.cells) : windowSpace(w.cx0, w.cy0, w.cw, w.ch), A, B, cap, m.costC, null);
+    if (c.mem) throw memErr();
     st.coarse_ms = (st.coarse_ms ?? 0) + performance.now() - t1; st.coarse_exp = (st.coarse_exp ?? 0) + c.exp;
-    st.band_exp = (st.band_exp ?? 0) + c.exp; (st.band_caps ??= []).push(cap);   // coarse_caps: the open search's
+    const sk = opt.bandOnly === 'conn' ? 'conn' : 'band';
+    st[sk + '_exp'] = (st[sk + '_exp'] ?? 0) + c.exp; (st[sk + '_caps'] ??= []).push(cap);   // coarse_caps: the open search's
     if (c.path) win = w;
     return c.path;
   };
@@ -891,8 +958,10 @@ async function findPath(depth, fa, fb, m, opt, st) {
       const first = !win && !capped && !blocked.size && w === ws[0];
       let cap = first ? Math.max(base, opt.coarseMaxExpFirst ?? base) : base;
       if (w.wide) cap = Math.min(cap, opt.coarseMaxExpWide ?? COARSE_EXP_WIDE);
-      // a window with more cells than one search may hold state for is searched page by page (decision 0053)
-      const big = !!opt.mem && w.cw * w.ch > opt.mem.cells;
+      // a window with more cells than one search may hold state for is searched page by page (decision 0053); so is
+      // one of more than PAGE_FROM cells (pg-run #259: state for the pages the search reaches, not the whole window;
+      // the same expansions in the same order)
+      const big = !!opt.mem && w.cw * w.ch > Math.min(opt.mem.cells, opt.pageFrom ?? PAGE_FROM);
       const spc = big ? pagedWindowSpace(w.cx0, w.cy0, w.cw, w.ch, opt.mem.cells) : windowSpace(w.cx0, w.cy0, w.cw, w.ch);
       const c = await astarAsync(opt, openC, spc, A, B, cap, m.costC, outC);
       if (big) st.paged = (st.paged ?? 0) + 1;
@@ -1087,7 +1156,12 @@ export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0)
 // only). opt.cost = {a, band, b, r, ...} overrides COST (null: length only); opt.flag === false drops the 0050 thin-
 // margin cost; opt.legacy = true is the 0027 search.
 // opt.cancelled: () => true when the request is stale (the search stops with an AbortError at its next pause).
+// MEM_KEEP (pg-run #259 efficiency review): tiles of earlier legs a leg starts with, at most (least recently loaded
+// out first). They count against its ceiling: with more held, a long leg ran over it and searched twice (once more
+// from an empty cache, decision 0053), and the 783 km bench leg reached 251 of 256 MB (pg-run #246 finding 4).
+export const MEM_KEEP = 40e6;
 export async function routeLeg(depth, a, b, dft, opt = {}) {
+  if (!depth.pins && opt.mem !== false && depth.bytes > (opt.memKeep ?? MEM_KEEP)) depth.trimBytes(opt.memKeep ?? MEM_KEEP);
   depth.pin();
   const st = {}, t0 = performance.now();
   // the leg's memory ceiling (decision 0053); opt.mem === false: none (benches of the old behaviour)
@@ -1095,7 +1169,7 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
   const held = depth.c.size;                       // tiles of earlier legs
   let st2 = st, mem2 = mem;
   try {
-    try { return await routeLegPinned(depth, a, b, dft, { ...opt, mem }, st, t0); }
+    try { return await routeLegPinned(depth, a, b, dft, { ...opt, mem, warm: !!held }, st, t0); }
     catch (e) {
       if (!e || e.name !== 'MemLimit') throw e;
       // over the ceiling with tiles of earlier legs held, and no other leg running: once more from an empty cache
@@ -1103,13 +1177,13 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
       depth.clear();
       mem.g = mem.came = mem.op = mem.cc = null; mem.n = 0;          // the first try's arrays go before the retry's come
       st2 = { cold_retry: true }; mem2 = new Mem(depth, mem.max, mem.cells);
-      return await routeLegPinned(depth, a, b, dft, { ...opt, mem: mem2 }, st2, t0);
+      return await routeLegPinned(depth, a, b, dft, { ...opt, mem: mem2, warm: false }, st2, t0);
     }
   } catch (e) {
     if (!e || e.name !== 'MemLimit') throw e;
     st2.mem_limit = true; st2.total_ms = performance.now() - t0;
     return { coords: null, pieces: [], shallow_km: 0, reason: MEM_REASON, limit: true, mem: true, stats: st2 };
-  } finally { if (mem2) { st2.mem_peak = Math.max(mem.peak, mem2.peak); st2.tile_bytes = depth.bytes; } depth.unpin(); }
+  } finally { if (mem2) { st2.mem_peak = Math.max(mem.peak, mem2.peak); st2.mem_at = (mem2.peak >= mem.peak ? mem2 : mem).at ?? null; st2.tile_bytes = depth.bytes; } depth.unpin(); }
 }
 
 async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
@@ -1205,13 +1279,38 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   let reason, limit = false;                       // limit: no route found and none ruled out (router review 2026-12-05)
   let limA = false;
   const modeA = () => { const mc = model((v) => v !== NODATA && v >= nd); costF = mc.costF;
-    return { openC: deepC, openF: deepF, okv: (v) => v !== NODATA && v >= nd, floodFirst: true, ...mc }; };
+    return { openC: deepC, openF: deepF, okv: (v) => v !== NODATA && v >= nd, floodFirst: true, nd, ...mc }; };
   if (fa && fb) {
     const p = await findPath(depth, fa, fb, modeA(), opt, st);
     if (p) return done(p, false);
     reason = st.proof ? `no passage at ${dft} ft` : `search limit reached at ${dft} ft`;
     limit = limA = !st.proof;
   } else reason = `no water at ${dft} ft within 500 m of ${!fa ? 'start' : 'end'}`;
+  // Connectors (decision 0054): the open search at d ran out without ruling a route out. Search again along the
+  // pack's connectors of at least d (findPath: coarseBand over connMask), then the usual fine search in their corridor
+  // (not widened). A leg the open search finds never comes here, so its route does not change. The phase is kept
+  // apart: if it finds nothing, or would pass the leg's memory ceiling, the tiles it loaded go and the search goes on
+  // from the cache it found (the least-shallow search then runs as it did before connectors). Over the ceiling with
+  // tiles of earlier legs held, the leg is searched once more from an empty cache (routeLeg, as 0053), so what the
+  // phase finds never depends on the leg before. opt.connectors === false: off.
+  if (limA && fa && fb && depth.cget && !opt.legacy && opt.connectors !== false) {
+    const tc = performance.now(), sp = st.proof, held = new Set(depth.c.keys());
+    st.conn = 'tried'; st.proof = undefined;
+    if (opt.mem) opt.mem.release();               // the open search's arrays (up to 84 MB on a long leg) go first
+    try {
+      const p = await findPath(depth, fa, fb, modeA(), { ...opt, bandOnly: 'conn', flood: false, widenSteps: [(opt.widenSteps ?? WIDEN_STEPS)[0]] }, st);
+      if (p) { const r = done(p, false); st.conn = 'found'; st.conn_ms = performance.now() - tc; return r; }
+    } catch (e) {
+      if (!e || e.name !== 'MemLimit') throw e;
+      // tiles of earlier legs held: the leg once more from an empty cache (routeLeg), so it routes as it would cold
+      if (opt.warm && depth.pins === 1) throw e;
+      st.conn = 'mem';
+    }
+    st.conn_ms = performance.now() - tc; st.proof = sp;
+    for (const k of [...depth.c.keys()]) if (!held.has(k)) depth.drop(k);
+    depth.lk = depth.bk = depth.hk = depth.zk = depth.ck = -1; depth.lt = depth.bt = depth.ht = depth.zt = depth.ct = null;
+    if (opt.mem) { opt.mem.release(); opt.mem.cor = opt.mem.pt = opt.mem.flood = opt.mem.clear = opt.mem.band = 0; }
+  }
   if (opt.fallback === false) { st.total_ms = performance.now() - t0; return { coords: null, pieces: [], shallow_km: 0, reason, limit, stats: st }; }
   // B (0027 amendment 1): least-shallow route through any charted water
   st.fallback = true; st.deep_fine_exp = st.fine_exp ?? 0; st.deep_fine_ms = st.fine_ms ?? 0; st.deep_proof = st.proof;
@@ -1219,6 +1318,9 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   const sa = snap(waterF, waterF, fa0, LA.sn), sb = snap(waterF, waterF, fb0, LB.sn);
   const modeB = () => { const mc = cm ? model((v) => v !== NODATA && v >= 1)
       : { costC: (x, y) => dterm(vC(x, y)), costF: (x, y) => dterm(vF(x, y)) };
+    // no diagonal past a shallow corner where two deep straight steps exist (astarSteps: cost.corner); pieces() draws
+    // such a step red although neither of its end cells is under the slider (pg-run #246 finding 1)
+    if (!opt.legacy && opt.corner !== false) { const f = mc.costF; mc.costF = (x, y) => f(x, y); mc.costF.corner = deepF; mc.costF.cornerK = K; }
     costF = mc.costF;
     return { openC: waterC, openF: waterF, okv: (v) => v !== NODATA && v >= 1, ...mc }; };
   const optB = { ...opt, repairs: opt.repairsShallow ?? (opt.legacy ? 0 : REPAIRS_SHALLOW), maxExp: opt.maxExpShallow ?? opt.maxExp };
