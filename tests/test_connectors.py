@@ -155,3 +155,139 @@ def test_voronoi_joins_every_hub_of_a_water_body():
     assert len(set(lab[:5])) == 1 and lab[5] == lab[6] and lab[5] != lab[0]
     for _, _, p in pl:
         assert np.isfinite(cost[p[:, 0], p[:, 1]]).all()
+
+
+# ---------------------------------------------------------------- whole region in blocks (item 32, pg-run #304)
+def test_hub_lattice_is_global_so_overlapping_blocks_agree():
+    """hubs(origin): a window cut from a larger array, given its global origin, puts the same hubs as the whole array
+    away from its edges (the lattice and the shallow-bank sampling are laid in global cells)."""
+    rng = np.random.default_rng(3)
+    depth = rng.integers(5, 40, (400, 500)).astype(np.uint8)
+    cost = (1 + rng.random((400, 500))).astype(np.float32)
+    chan = np.zeros((400, 500), bool)
+    chan[200, :] = True
+    full = {tuple(h) for h in C.hubs(cost, depth, 40, chan, 16).tolist()}
+    oy, ox = 37, 91
+    win = C.hubs(cost[oy:oy + 250, ox:ox + 300], depth[oy:oy + 250, ox:ox + 300], 40, chan[oy:oy + 250, ox:ox + 300],
+                 16, origin=(oy, ox))
+    inner = lambda y, x: oy + 40 <= y < oy + 210 and ox + 40 <= x < ox + 260
+    got = {(y + oy, x + ox) for y, x in win.tolist() if inner(y + oy, x + ox)}
+    assert got and got == {h for h in full if inner(*h)}
+
+
+def test_block_plan_partitions_the_box():
+    bb = (-80.75, 20.80, -72.60, 27.60)
+    plan = C.block_plan(bb, 1.0, 0.2)
+    assert len(plan) == 9 * 7
+    area = sum((b["core"][2] - b["core"][0]) * (b["core"][3] - b["core"][1]) for b in plan)
+    assert area == pytest.approx((bb[2] - bb[0]) * (bb[3] - bb[1]), rel=1e-5)
+    for b in plan:
+        assert b["calc"][0] <= b["core"][0] and b["calc"][2] >= b["core"][2]
+        assert bb[0] <= b["calc"][0] and b["calc"][2] <= bb[2] and bb[1] <= b["calc"][1] and b["calc"][3] <= bb[3]
+
+
+@pytest.fixture(scope="module")
+def blocks_built(tmp_path_factory):
+    """The synthetic bank in 3 x 3 blocks with small margins (each block well under the bank's size)."""
+    tmp = tmp_path_factory.mktemp("connb")
+    d, hard = _bank()
+    _write(tmp / "depth.pmtiles", d, hard)
+    bb = _bbox()
+    core = (bb[2] - bb[0]) / 3 + 1e-9
+    rep = C.build_blocks(tmp / "depth.pmtiles", bb, tmp / "out", core_deg=core, margin_deg=core / 3, workers=2,
+                         levels=(10, 13, 25), spacing_km=0.6, log=lambda *a: None)
+    return tmp, rep, d
+
+
+def test_blocks_join_at_their_seams(blocks_built):
+    """Built in 9 blocks: the seam check finds one connector network per body of open water at every level, the
+    network never runs on water under its level, and the trough still joins the two basins at 10 and 13 dm only."""
+    tmp, rep, d = blocks_built
+    assert rep["coverage"] == "region" and rep["blocks"]["n"] == 9
+    assert rep["seams"]["pass"], rep["seams"]
+    for lv in rep["seams"]["levels"]:
+        assert lv["cells_on_closed"] == 0 and lv["extra_pieces"] == []
+    g = json.loads((tmp / "out" / "connectors.geojson").read_text())
+    x0 = TX * 256
+    for L, want in ((10, True), (13, True), (25, False)):
+        par = {}                                          # lines joined at shared ends (hubs: same cell in every block)
+
+        def find(a):
+            while par.setdefault(a, a) != a:
+                a = par[a]
+            return a
+        west, east = set(), set()
+        for f in g["features"]:
+            if f["properties"]["level_dm"] != L:
+                continue
+            ends = [tuple(f["geometry"]["coordinates"][i]) for i in (0, -1)]
+            par[find(ends[0])] = find(ends[1])
+            for e in ends:
+                x = C.global_cell(*e, 14)[0] - x0
+                (west if x < 150 else east if x > 362 else set()).add(e)
+        assert any(find(w) == find(e) for w in west for e in east) == want, L
+
+
+def test_seam_check_finds_a_cut_network(blocks_built, tmp_path):
+    """The check is not vacuous: with every block's path cells removed in a strip across the trough (a network cut
+    where the water is not), the trough's body of water at 13 dm holds two network pieces."""
+    import shutil
+    tmp, rep, d = blocks_built
+    bd = tmp_path / "blocks"
+    shutil.copytree(tmp / "out" / "blocks", bd)
+    plan = json.loads((bd / "plan.json").read_text())["blocks"]
+    x0 = TX * 256 // 4                                    # work cells
+    for b in plan:
+        z = dict(np.load(bd / b["id"] / "cells.npz"))
+        cut = (z["gx_13"] - x0 >= 60) & (z["gx_13"] - x0 < 64)
+        z["gx_13"], z["gy_13"] = z["gx_13"][~cut], z["gy_13"][~cut]
+        np.savez(bd / b["id"] / "cells.npz", **z)
+    res = C.seam_check(bd / "raster.pmtiles", _bbox(), bd, plan, (13,), log=lambda *a: None)
+    assert not res["pass"] and res["levels"][0]["extra_pieces"]
+    ok = C.seam_check(tmp / "out" / "blocks" / "raster.pmtiles", _bbox(), tmp / "out" / "blocks", plan, (13,),
+                      log=lambda *a: None)
+    assert ok["pass"]
+
+
+def _stage(tmp_path, monkeypatch, coverage, raster_bytes, staged_sha):
+    import hashlib
+    monkeypatch.setattr(C.paths, "DATA", tmp_path / "data")
+    pack = tmp_path / "pack"
+    (pack / "routing").mkdir(parents=True)
+    (pack / "routing" / "depth.pmtiles").write_bytes(raster_bytes)
+    wd = tmp_path / "data" / "work" / "bahamas" / "connectors"
+    wd.mkdir(parents=True)
+    (wd / "connectors.pmtiles").write_bytes(b"conn")
+    sha = hashlib.sha256(raster_bytes).hexdigest() if staged_sha is None else staged_sha
+    (wd / "report.json").write_text(json.dumps({"coverage": coverage, "raster_sha256": sha, "bbox": [0, 0, 1, 1],
+                                                "levels_dm": [10]}))
+    return pack
+
+
+def test_ship_copies_the_whole_region_set_of_the_shipped_raster(tmp_path, monkeypatch):
+    monkeypatch.delenv("GISNAV_CONNECTORS", raising=False)
+    pack = _stage(tmp_path, monkeypatch, "region", b"raster", None)
+    e = C.ship("bahamas", pack)
+    assert e["file"] == C.PACK_PATH and (pack / C.PACK_PATH).read_bytes() == b"conn"
+    assert C.for_pack("bahamas", pack) == pack / C.PACK_PATH
+
+
+@pytest.mark.parametrize("coverage,sha,why", [("box", None, "box"), ("region", "0" * 64, "traced from raster")])
+def test_ship_fails_loudly_on_the_pilot_or_another_raster(tmp_path, monkeypatch, coverage, sha, why):
+    """pg-run #260 note 3: neither the pilot box nor connectors of another raster ship, and the assembly stops with
+    what to rebuild instead of dropping them silently."""
+    monkeypatch.delenv("GISNAV_CONNECTORS", raising=False)
+    pack = _stage(tmp_path, monkeypatch, coverage, b"raster", sha)
+    (pack / C.PACK_PATH).write_bytes(b"old")
+    with pytest.raises(C.ConnectorsStale, match=why) as e:
+        C.ship("bahamas", pack)
+    assert "connectors blocks" in str(e.value)
+    assert not (pack / C.PACK_PATH).exists()
+    assert C.for_pack("bahamas", pack) is None
+
+
+def test_ship_off_on_purpose(tmp_path, monkeypatch):
+    pack = _stage(tmp_path, monkeypatch, "box", b"raster", "0" * 64)
+    monkeypatch.setenv("GISNAV_CONNECTORS", "off")
+    with pytest.warns(UserWarning, match="without bank connectors"):
+        assert C.ship("bahamas", pack) is None

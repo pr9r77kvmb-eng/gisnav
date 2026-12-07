@@ -152,14 +152,17 @@ def level_cost(w: dict, L: int, cm: dict = COST, nd=None) -> tuple[np.ndarray, f
 
 
 # ------------------------------------------------------------------------------------------------ hubs
-def channel_hubs(cost: np.ndarray, chan: np.ndarray, step: int) -> list[tuple[int, int]]:
+def channel_hubs(cost: np.ndarray, chan: np.ndarray, step: int, origin=(0, 0)) -> list[tuple[int, int]]:
     """One hub per `step` x `step` square holding open channel cells (owner lines, charted and OSM channels): the
-    open channel cell nearest the square's centre, so narrow passages along known lines get their own hubs."""
+    open channel cell nearest the square's centre, so narrow passages along known lines get their own hubs.
+    origin: the global work cell (row, col) of cost[0, 0]; the squares are laid in global cells, so overlapping
+    blocks of a block build put the same hubs in the same places."""
     ys, xs = np.nonzero(chan & np.isfinite(cost))
     if not len(ys):
         return []
-    by, bx = ys // step, xs // step
-    d = (ys - (by * step + step // 2)) ** 2 + (xs - (bx * step + step // 2)) ** 2
+    oy, ox = origin
+    by, bx = (ys + oy) // step, (xs + ox) // step
+    d = (ys + oy - (by * step + step // 2)) ** 2 + (xs + ox - (bx * step + step // 2)) ** 2
     key = by * (1 << 20) + bx
     o = np.lexsort((d, key))
     first = np.ones(len(o), bool)
@@ -168,19 +171,22 @@ def channel_hubs(cost: np.ndarray, chan: np.ndarray, step: int) -> list[tuple[in
 
 
 def hubs(cost: np.ndarray, depth: np.ndarray, spacing: int, chan: np.ndarray | None = None,
-         ch_step: int = 0) -> np.ndarray:
+         ch_step: int = 0, origin=(0, 0)) -> np.ndarray:
     """(n, 2) rows, cols: lattice points moved to the cheapest open cell within spacing / 3, near shallow bank; and
-    channel hubs every ch_step cells along open channel cells."""
+    channel hubs every ch_step cells along open channel cells. origin: the global work cell (row, col) of
+    cost[0, 0]; the lattice and the shallow-bank sampling are laid in global cells (block builds, build_blocks)."""
     from scipy.ndimage import maximum_filter
     H, W = cost.shape
+    oy, ox = origin
     r = max(1, spacing // 3)
     shallow = (depth > 0) & (depth < SHALLOW_DM)
     k = max(1, spacing // 8)
-    near = maximum_filter(shallow[::k, ::k], size=2 * (spacing // k) + 1)
+    sy, sx = (-oy) % k, (-ox) % k                  # first sampled row / col: a global multiple of k
+    near = maximum_filter(shallow[sy::k, sx::k], size=2 * (spacing // k) + 1)
     out = []
-    for y in range(spacing // 2, H, spacing):
-        for x in range(spacing // 2, W, spacing):
-            if not near[min(y // k, near.shape[0] - 1), min(x // k, near.shape[1] - 1)]:
+    for y in range((spacing // 2 - oy) % spacing, H, spacing):
+        for x in range((spacing // 2 - ox) % spacing, W, spacing):
+            if not near[min(max(y - sy, 0) // k, near.shape[0] - 1), min(max(x - sx, 0) // k, near.shape[1] - 1)]:
                 continue
             y0, y1, x0, x1 = max(0, y - r), min(H, y + r + 1), max(0, x - r), min(W, x + r + 1)
             win = cost[y0:y1, x0:x1]
@@ -191,7 +197,7 @@ def hubs(cost: np.ndarray, depth: np.ndarray, spacing: int, chan: np.ndarray | N
             i = int(np.argmin(score))
             out.append((y0 + i // (x1 - x0), x0 + i % (x1 - x0)))
     if chan is not None and ch_step:
-        out += channel_hubs(cost, chan, ch_step)
+        out += channel_hubs(cost, chan, ch_step, origin)
     return np.array(sorted(set(out)), dtype=np.int64).reshape(-1, 2)
 
 
@@ -239,9 +245,11 @@ def voronoi_paths(cost: np.ndarray, hs: np.ndarray, detour: float = DETOUR) -> l
     h, w = cost.shape
     node = np.full(h * w, -1, np.int64)
     node[flat] = np.arange(len(flat))
-    src = node[hs[:, 0] * w + hs[:, 1]]
+    src = node[hs[:, 0] * w + hs[:, 1]] if len(hs) else np.zeros(0, np.int64)
     keep = src >= 0
     hs, src = hs[keep], src[keep]
+    if len(src) < 2:                                # no pair to join (open ocean, a block without bank)
+        return []
     dist, pred, sources = dijkstra(G, directed=True, indices=src, min_only=True, return_predecessors=True)
     del G
     hub_of = np.full(len(flat), -1, np.int64)
@@ -290,13 +298,13 @@ def four_connected(p: np.ndarray, depth: np.ndarray) -> np.ndarray:
     return np.array(out)
 
 
-def level_paths(w: dict, L: int, spacing: int, ch_step: int, nd=None) -> dict:
-    """One level: hubs, paths (4-connected), timings."""
+def level_paths(w: dict, L: int, spacing: int, ch_step: int, nd=None, origin=(0, 0)) -> dict:
+    """One level: hubs, paths (4-connected), timings. origin: see hubs (block builds lay the lattice globally)."""
     t0 = time.time()
     cost, t_edt = level_cost(w, L, nd=nd)
-    hs = hubs(cost, w["depth"], spacing, w["chan"], ch_step)
+    hs = hubs(cost, w["depth"], spacing, w["chan"], ch_step, origin)
     t1 = time.time()
-    pl = voronoi_paths(cost, hs)
+    pl = voronoi_paths(cost, hs) if len(hs) >= 2 else []
     del cost
     p4 = [((a, b), four_connected(p, w["depth"])) for a, b, p in pl]
     return {"level": L, "hubs": len(hs), "paths": p4, "edt_s": round(t_edt, 2), "search_s": round(time.time() - t1, 1),
@@ -468,33 +476,423 @@ def build(raster: Path, bbox, out_dir: Path, spacing_km: float = SPACING_KM, lev
     return rep
 
 
+# ------------------------------------------------------------------------------------------------ block build
+# The whole region (item 32, owner 2026-12-06 "Queue it after #260") in overlapping blocks, so one process stays near
+# 4 GB (the Bimini - Andros box, 2.66 deg2, took 6.2 GB one level at a time): each block traces its core plus a margin
+# with the hub lattice laid in global work cells (hubs(origin)), so two blocks put the same hubs, and in the overlap
+# the same paths, in the same places. A block keeps a connected group of its paths only when the group reaches its
+# core (a group lying wholly in its margin is the neighbour's to trace, with more water round it); the router plane is
+# the union (per cell the largest value) of every block's. seam_check then labels the open water of the whole region
+# at each level and counts the network pieces in each body of water: one network per body is what one seamless build
+# gives (voronoi_paths), so a second piece is a break.
+CORE_DEG = 1.0
+MARGIN_DEG = 0.2
+GB_PER_DEG2 = 2.4                           # measured peak of a block process per deg2 of its calc box (see report)
+FREE_GB = 4.0                               # never start a block that would leave less memory available than this
+
+
+def spacing_cells(bbox, spacing_km: float = SPACING_KM) -> tuple[int, int]:
+    """(hub spacing, channel hub step) in work cells, one value for the whole region (its middle latitude)."""
+    lat = (bbox[1] + bbox[3]) / 2
+    return (max(8, int(round(spacing_km * 1000 / cell_m(lat)))),
+            max(4, int(round(CH_SPACING_KM * 1000 / cell_m(lat)))))
+
+
+def block_plan(bbox, core_deg: float = CORE_DEG, margin_deg: float = MARGIN_DEG) -> list[dict]:
+    """Blocks tiling bbox: core boxes of about core_deg (a partition of bbox), calc = core + margin_deg, clipped to
+    bbox. Ids r<row from north>c<col from west>."""
+    W, S, E, N = bbox
+    nx, ny = max(1, math.ceil((E - W) / core_deg - 1e-9)), max(1, math.ceil((N - S) / core_deg - 1e-9))
+    dx, dy = (E - W) / nx, (N - S) / ny
+    r6 = lambda t: [round(v, 6) for v in t]
+    out = []
+    for j in range(ny):
+        for i in range(nx):
+            core = (W + i * dx, N - (j + 1) * dy, W + (i + 1) * dx, N - j * dy)
+            calc = (max(W, core[0] - margin_deg), max(S, core[1] - margin_deg), min(E, core[2] + margin_deg),
+                    min(N, core[3] + margin_deg))
+            out.append({"id": f"r{j}c{i}", "core": r6(core), "calc": r6(calc)})
+    return out
+
+
+def _deg2(b) -> float:
+    return (b[2] - b[0]) * (b[3] - b[1])
+
+
+def _core_cells(core) -> tuple[int, int, int, int]:
+    """Global work cells (gx0, gy0, gx1, gy1), end exclusive, of a core box."""
+    gx0, gy0 = global_cell(core[0], core[3], ZW)
+    gx1, gy1 = global_cell(core[2], core[1], ZW)
+    return gx0, gy0, gx1 + 1, gy1 + 1
+
+
+def keep_core_groups(paths_l, x0: int, y0: int, core_cells) -> list:
+    """The paths of the connected groups (hubs joined by paths) that reach the core (global cells, end exclusive)."""
+    par: dict = {}
+
+    def find(a):
+        while par.setdefault(a, a) != a:
+            par[a] = par[par[a]]
+            a = par[a]
+        return a
+    for (a, b), _ in paths_l:
+        par[find(a)] = find(b)
+    gx0, gy0, gx1, gy1 = core_cells
+    reach = set()
+    for (a, _), p in paths_l:
+        gy, gx = p[:, 0] + y0, p[:, 1] + x0
+        if ((gx >= gx0) & (gx < gx1) & (gy >= gy0) & (gy < gy1)).any():
+            reach.add(find(a))
+    return [(k, p) for k, p in paths_l if find(k[0]) in reach]
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def build_block(raster: Path, blk: dict, bdir: Path, params: dict, log=print) -> dict:
+    """One block (run in its own process by build_blocks): tiles.npz (z11 router plane tiles, "tx_ty"), cells.npz
+    (per level the 4-connected path cells in global work cells: gy_L, gx_L, n_L path lengths), features.geojson.gz,
+    block.json (stats, the params it was built with, peak memory)."""
+    import resource
+    t0 = time.time()
+    bdir.mkdir(parents=True, exist_ok=True)
+    from .gpu import ndimage
+    nd = ndimage()
+    w = read_work(raster, blk["calc"])
+    x0, y0 = w["x0"], w["y0"]
+    cc = _core_cells(blk["core"])
+    tiles: dict = {}
+    cells: dict = {}
+    feats: list = []
+    rep_l = []
+    for L in params["levels_dm"]:
+        r = level_paths(w, L, params["spacing"], params["ch_step"], nd, origin=(y0, x0))
+        kept = keep_core_groups(r["paths"], x0, y0, cc)
+        for k, t in coarse_plane(kept, w["depth"], x0, y0).items():
+            tiles[k] = np.maximum(tiles[k], t) if k in tiles else t
+        cells[f"gy_{L}"] = np.concatenate([p[:, 0] + y0 for _, p in kept]).astype(np.int32) if kept else np.zeros(0, np.int32)
+        cells[f"gx_{L}"] = np.concatenate([p[:, 1] + x0 for _, p in kept]).astype(np.int32) if kept else np.zeros(0, np.int32)
+        cells[f"n_{L}"] = np.array([len(p) for _, p in kept], np.int32)
+        f = features(L, kept, w["depth"], x0, y0)
+        feats += f
+        rep_l.append({"level_dm": L, "hubs": r["hubs"], "paths": len(r["paths"]), "kept": len(kept),
+                      "km": round(sum(x["properties"]["km"] for x in f), 1), "s": r["s"]})
+    np.savez_compressed(bdir / "tiles.npz", **{f"{x}_{y}": t for (x, y), t in tiles.items()})
+    np.savez_compressed(bdir / "cells.npz", **cells)
+    with gzip.open(bdir / "features.geojson.gz", "wt", encoding="utf-8") as fh:
+        json.dump({"type": "FeatureCollection", "features": feats}, fh)
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2
+    rep = {**blk, "params": params, "levels": rep_l, "work_cells": int(w["depth"].size), "coarse_tiles": len(tiles),
+           "seconds": round(time.time() - t0, 1), "peak_gb": round(peak, 2), "gpu": bool(nd.gpu)}
+    (bdir / "block.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    log(f"  block {blk['id']}: {rep['seconds']} s, peak {rep['peak_gb']} GB, "
+        f"paths {[x['kept'] for x in rep_l]}")
+    return rep
+
+
+def _mem_available_gb() -> float:
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) / 1024 ** 2
+    except OSError:
+        pass
+    return 1e9
+
+
+def build_blocks(raster: Path, bbox, out_dir: Path, core_deg: float = CORE_DEG, margin_deg: float = MARGIN_DEG,
+                 workers: int = 1, levels=LEVELS, spacing_km: float = SPACING_KM, gpu: bool = False,
+                 check: bool = True, region_bbox=None, log=print) -> dict:
+    """The whole region in blocks (block_plan), each in its own process, at most `workers` at once and only while the
+    memory available stays over FREE_GB after the block's estimate (GB_PER_DEG2 x its area, raised to the largest
+    measured). Resumable: a block whose block.json holds the same params is kept. The raster is first copied into
+    out_dir/blocks (a rebuild of the work raster during the run cannot change what is traced). Then merge and, with
+    check, seam_check; report.json records all of it."""
+    import shutil
+    import subprocess
+    t0 = time.time()
+    bd = out_dir / "blocks"
+    bd.mkdir(parents=True, exist_ok=True)
+    snap = bd / "raster.pmtiles"
+    sha = _sha256(raster)
+    if not snap.exists() or _sha256(snap) != sha:
+        shutil.copyfile(raster, snap)
+    spacing, ch_step = spacing_cells(bbox, spacing_km)
+    params = {"raster_sha256": sha, "levels_dm": list(levels), "spacing": spacing, "ch_step": ch_step,
+              "core_deg": core_deg, "margin_deg": margin_deg, "cost": COST, "detour": DETOUR, "zw": ZW}
+    plan = block_plan(bbox, core_deg, margin_deg)
+    (bd / "plan.json").write_text(json.dumps({"params": params, "blocks": plan}, indent=1), encoding="utf-8")
+
+    def done(b):
+        f = bd / b["id"] / "block.json"
+        return f.exists() and json.loads(f.read_text(encoding="utf-8")).get("params") == params
+    todo = [b for b in plan if not done(b)]
+    log(f"  {len(plan)} blocks ({core_deg} deg + {margin_deg} deg margin), {len(plan) - len(todo)} done, "
+        f"spacing {spacing} cells, raster {sha[:12]}")
+    per = GB_PER_DEG2
+    running: list = []
+    env = dict(os.environ, **({"GISNAV_GPU": "1"} if gpu else {}))
+    src_dir = str(Path(__file__).resolve().parents[1])          # the block processes run this very code
+    env["PYTHONPATH"] = os.pathsep.join([src_dir] + [v for v in env.get("PYTHONPATH", "").split(os.pathsep) if v])
+    while todo or running:
+        for p, b, t in list(running):
+            if p.poll() is not None:
+                running.remove((p, b, t))
+                if p.returncode != 0:
+                    raise RuntimeError(f"block {b['id']} failed (exit {p.returncode}); see {bd / b['id'] / 'log.txt'}")
+                rep = json.loads((bd / b["id"] / "block.json").read_text(encoding="utf-8"))
+                per = max(per, rep["peak_gb"] / max(_deg2(b["calc"]), 1e-6))
+                log(f"  block {b['id']} done: {rep['seconds']} s, peak {rep['peak_gb']} GB "
+                    f"({len(plan) - len(todo) - len(running)}/{len(plan)})")
+        while todo and len(running) < workers:
+            b = todo[0]
+            need = per * _deg2(b["calc"])
+            if running and _mem_available_gb() - need < FREE_GB:
+                break
+            todo.pop(0)
+            (bd / b["id"]).mkdir(exist_ok=True)
+            lf = (bd / b["id"] / "log.txt").open("w")
+            cmd = [sys.executable, "-m", "gisnav.connectors", "block", "--raster", str(snap), "--out",
+                   str(bd / b["id"]), "--block", json.dumps(b), "--params", json.dumps(params)]
+            running.append((subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, env=env), b, time.time()))
+        time.sleep(1.0)
+    whole = region_bbox is None or [round(v, 6) for v in region_bbox] == [round(v, 6) for v in bbox]
+    rep = merge_blocks(bd, plan, params, out_dir, bbox, coverage="region" if whole else "box", log=log)
+    rep["raster"] = str(raster)
+    if check:
+        rep["seams"] = seam_check(snap, bbox, bd, plan, levels, log=log)
+    blocks = [json.loads((bd / b["id"] / "block.json").read_text(encoding="utf-8")) for b in plan]
+    rep["blocks"] = {"n": len(plan), "core_deg": core_deg, "margin_deg": margin_deg, "workers": workers,
+                     "peak_gb_max": max(b["peak_gb"] for b in blocks),
+                     "block_seconds_sum": round(sum(b["seconds"] for b in blocks), 1),
+                     "slowest": max(blocks, key=lambda b: b["seconds"])["id"]}
+    rep["seconds"] = round(time.time() - t0, 1)
+    (out_dir / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    log(f"  connectors: {json.dumps({k: v for k, v in rep.items() if k not in ('levels', 'seams')})}")
+    return rep
+
+
+def merge_blocks(bd: Path, plan: list[dict], params: dict, out_dir: Path, bbox, coverage: str = "region",
+                 log=print) -> dict:
+    """connectors.pmtiles (the union of the blocks' router planes, per cell the largest), connectors.geojson (the
+    blocks' lines, a line traced the same by two blocks kept once) and the report's common part."""
+    tiles: dict = {}
+    for b in plan:
+        z = np.load(bd / b["id"] / "tiles.npz")
+        for k in z.files:
+            key = tuple(int(v) for v in k.split("_"))
+            t = z[k]
+            tiles[key] = np.maximum(tiles[key], t) if key in tiles else t
+    pm = out_dir / "connectors.pmtiles"
+    size = write_pmtiles(tiles, pm, bbox)
+    gj = out_dir / "connectors.geojson"
+    tmp = gj.with_suffix(".tmp")
+    seen: set = set()
+    per_level: dict = {}
+    n = dup = 0
+    with tmp.open("w", encoding="utf-8") as out:
+        out.write('{"type": "FeatureCollection", "features": [')
+        for b in plan:
+            with gzip.open(bd / b["id"] / "features.geojson.gz", "rt", encoding="utf-8") as fh:
+                feats = json.load(fh)["features"]
+            for f in feats:
+                key = (f["properties"]["level_dm"], json.dumps(f["geometry"]["coordinates"]))
+                h = hash(key)
+                if h in seen:
+                    dup += 1
+                    continue
+                seen.add(h)
+                out.write(("," if n else "") + json.dumps(f))
+                n += 1
+                L = f["properties"]["level_dm"]
+                s = per_level.setdefault(L, {"level_dm": L, "lines": 0, "km": 0.0})
+                s["lines"] += 1
+                s["km"] += f["properties"]["km"]
+        out.write("]}")
+    tmp.replace(gj)
+    for s in per_level.values():
+        s["km"] = round(s["km"], 1)
+    rep = {"raster_sha256": params["raster_sha256"], "bbox": list(bbox), "coverage": coverage,
+           "spacing_km": SPACING_KM, "spacing_cells": params["spacing"], "levels_dm": params["levels_dm"],
+           "levels": [per_level[L] for L in sorted(per_level)], "duplicate_lines_dropped": dup,
+           "coarse_tiles": len(tiles), "coarse_cells": int(sum(int((t > 0).sum()) for t in tiles.values())),
+           "pmtiles_bytes": size, "geojson_bytes": gj.stat().st_size, "cost": COST}
+    log(f"  merged {len(plan)} blocks: {size} bytes, {len(tiles)} tiles, {n} lines ({dup} duplicates dropped)")
+    return rep
+
+
+def read_depth(raster: Path, bbox) -> tuple[np.ndarray, int, int]:
+    """Work-grid depth (read_work's, the least of the 4 x 4 fine cells; no data 0) over bbox, and its global origin."""
+    from pmtiles.reader import MmapSource, Reader
+    gx0, gy1 = global_cell(bbox[0], bbox[1], 14)
+    gx1, gy0 = global_cell(bbox[2], bbox[3], 14)
+    tx0, ty0, tx1, ty1 = gx0 // TILE, gy0 // TILE, gx1 // TILE, gy1 // TILE
+    k = TILE // POOL
+    depth = np.zeros(((ty1 - ty0 + 1) * k, (tx1 - tx0 + 1) * k), np.uint8)
+    n = TILE * TILE
+    memo: dict = {}
+    with raster.open("rb") as fh:
+        rd = Reader(MmapSource(fh))
+        for ty in range(ty0, ty1 + 1):
+            for tx in range(tx0, tx1 + 1):
+                d = rd.get(14, tx, ty)
+                if d is None:
+                    continue
+                key = (len(d), hash(d))                  # open ocean tiles repeat (deduplicated in the archive)
+                blk = memo.get(key)
+                if blk is None:
+                    p0 = np.frombuffer(gzip.decompress(d), np.uint8)[:n].reshape(TILE, TILE).copy()
+                    p0[p0 == NODATA] = 0
+                    blk = p0.reshape(k, POOL, k, POOL).min(axis=(1, 3))
+                    if len(memo) < 8192:
+                        memo[key] = blk
+                depth[(ty - ty0) * k:(ty - ty0 + 1) * k, (tx - tx0) * k:(tx - tx0 + 1) * k] = blk
+    return depth, tx0 * k, ty0 * k
+
+
+def seam_check(raster: Path, bbox, bd: Path, plan: list[dict], levels=LEVELS, log=print) -> dict:
+    """Per level: label the open work cells of the whole region (4-connected: the router's moves, a diagonal only past
+    two open side cells, join the same cells), join the blocks' path cells into network pieces (4-neighbours), and
+    count the pieces in each body of water. One piece per body is a seamless network; every further piece is listed
+    with its place and its distance to the nearest inner block edge (a calc box side inside the region)."""
+    from scipy import ndimage as ndi
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    t0 = time.time()
+    depth, X0, Y0 = read_depth(raster, bbox)
+    H, W = depth.shape
+    log(f"  seam check: work grid {W} x {H}, read {time.time() - t0:.0f} s")
+    edges_x, edges_y = set(), set()                # inner calc box sides, global work cells
+    for b in plan:
+        c = _core_cells(b["calc"])
+        for v, lim in ((b["calc"][0], bbox[0]), (b["calc"][2], bbox[2])):
+            if abs(v - lim) > 1e-9:
+                edges_x.add(global_cell(v, b["calc"][1], ZW)[0])
+        for v, lim in ((b["calc"][1], bbox[1]), (b["calc"][3], bbox[3])):
+            if abs(v - lim) > 1e-9:
+                edges_y.add(global_cell(b["calc"][0], v, ZW)[1])
+        del c
+    ex, ey = np.array(sorted(edges_x)), np.array(sorted(edges_y))
+    out = []
+    for L in levels:
+        t1 = time.time()
+        lab, nlab = ndi.label(depth >= L)
+        gy = np.concatenate([np.load(bd / b["id"] / "cells.npz")[f"gy_{L}"] for b in plan]).astype(np.int64)
+        gx = np.concatenate([np.load(bd / b["id"] / "cells.npz")[f"gx_{L}"] for b in plan]).astype(np.int64)
+        key = np.unique((gy - Y0) * W + (gx - X0))
+        if not len(key):
+            out.append({"level_dm": L, "pieces": 0, "bodies": 0, "split_bodies": 0, "extra_pieces": []})
+            del lab
+            continue
+        ia, ib = [], []
+        for d, ok in ((1, (key % W) < W - 1), (W, key < (H - 1) * W)):
+            j = np.searchsorted(key, key + d)
+            j = np.minimum(j, len(key) - 1)
+            m = ok & (key[j] == key + d)
+            ia.append(np.nonzero(m)[0])
+            ib.append(j[m])
+        ia, ib = np.concatenate(ia), np.concatenate(ib)
+        g = coo_matrix((np.ones(len(ia), np.int8), (ia, ib)), shape=(len(key), len(key)))
+        npc, pc = connected_components(g, directed=False)
+        body = lab.ravel()[key]
+        bad_cells = int((body == 0).sum())          # a path cell on closed water: never (the paths keep to it)
+        del lab
+        # pieces per body
+        pb = np.full(npc, -1, np.int64)
+        pb[pc] = body
+        size = np.bincount(pc, minlength=npc)
+        order = np.lexsort((-size, pb))
+        first = np.ones(npc, bool)
+        first[1:] = pb[order][1:] != pb[order][:-1]
+        extra = order[~first]
+        rows = []
+        for p in extra[np.argsort(-size[extra])].tolist():
+            sel = key[pc == p]
+            cy, cx = sel // W + Y0, sel % W + X0
+            my, mx = int(np.median(cy)), int(np.median(cx))
+            lon, lat = cell_lonlat(mx + 0.5, my + 0.5, ZW)
+            dx = int(np.abs(ex[:, None] - cx[None, :]).min()) if len(ex) else 10 ** 9
+            dy = int(np.abs(ey[:, None] - cy[None, :]).min()) if len(ey) else 10 ** 9
+            rows.append({"cells": int(size[p]), "at": [round(lon, 4), round(lat, 4)],
+                         "edge_km": round(min(dx, dy) * cell_m(lat) / 1000, 1)})
+        out.append({"level_dm": L, "pieces": int(npc), "bodies": int(len(np.unique(body[body > 0]))),
+                    "split_bodies": int(len(np.unique(pb[extra]))), "path_cells": int(len(key)),
+                    "cells_on_closed": bad_cells, "extra_pieces": rows, "s": round(time.time() - t1, 1)})
+        log(f"  seam check {L} dm: {out[-1]['pieces']} pieces in {out[-1]['bodies']} bodies, "
+            f"{len(rows)} extra pieces {rows[:5]}")
+    return {"levels": out, "seconds": round(time.time() - t0, 1),
+            "pass": all(not r["extra_pieces"] and not r.get("cells_on_closed") for r in out)}
+
+
 PILOT_BBOX = (-79.45, 24.55, -77.55, 25.95)    # Bimini - Andros Town (owner item 30)
 PACK_PATH = "routing/connectors.pmtiles"
 
 
+class ConnectorsStale(RuntimeError):
+    """The staged connectors do not belong to the pack being assembled (another raster, or the pilot box only)."""
+
+
+def rebuild_hint(region_id: str) -> str:
+    return (f"rebuild them from the raster the pack ships, after `python -m gisnav.channels routing` and before "
+            f"`python -m gisnav build --region {region_id} --layers assemble`: `python scripts/peak.py nice -n 10 "
+            f"python -m gisnav.connectors blocks --region {region_id} --workers 2` (whole Bahamas: see "
+            f"data/work/{region_id}/connectors/report.json for the last run's time and peak); or ship without "
+            f"connectors on purpose with GISNAV_CONNECTORS=off")
+
+
 def ship(region_id: str, pack_dir: Path) -> dict | None:
-    """Copy the built connectors into the pack (routing/connectors.pmtiles) and return the manifest entry, only when
-    they were traced from the very raster the pack ships (routing/depth.pmtiles, by sha256); else remove a stale
-    copy. The router never opens a cell by a connector, but connectors of another raster would guide it badly."""
-    import hashlib
+    """Copy the built connectors into the pack (routing/connectors.pmtiles) and return the manifest entry. Only the
+    whole-region build (build_blocks, report coverage "region") traced from the very raster the pack ships
+    (routing/depth.pmtiles, by sha256) is copied. Staged connectors of another raster or of a box only (the
+    Bimini - Andros pilot) raise ConnectorsStale, so a rebuild never ships the pilot or stale connectors and never
+    drops them silently (pg-run #260 note 3). A region without staged connectors ships none. GISNAV_CONNECTORS=off:
+    none, on purpose (a stale copy is removed)."""
     import shutil
-    wd = paths.work(region_id, "connectors")
+    import warnings
+    wd = paths.DATA / "work" / region_id / "connectors"
     src, rep_f, dst = wd / "connectors.pmtiles", wd / "report.json", pack_dir / PACK_PATH
     depth = pack_dir / "routing" / "depth.pmtiles"
-    ok = src.exists() and rep_f.exists() and depth.exists()
-    if ok:
-        rep = json.loads(rep_f.read_text(encoding="utf-8"))
-        h = hashlib.sha256()
-        with depth.open("rb") as fh:
-            for chunk in iter(lambda: fh.read(1 << 20), b""):
-                h.update(chunk)
-        ok = rep.get("raster_sha256") == h.hexdigest()
-    if not ok:
+    if os.environ.get("GISNAV_CONNECTORS", "").lower() in ("off", "0", "no"):
+        dst.unlink(missing_ok=True)
+        warnings.warn("GISNAV_CONNECTORS=off: the pack ships without bank connectors", stacklevel=2)
+        return None
+    if not (src.exists() and rep_f.exists() and depth.exists()):
         dst.unlink(missing_ok=True)
         return None
+    rep = json.loads(rep_f.read_text(encoding="utf-8"))
+    why = []
+    if rep.get("coverage") != "region":
+        why.append(f"they cover the box {rep.get('bbox')} only, not the whole region")
+    sha = _sha256(depth)
+    if rep.get("raster_sha256") != sha:
+        why.append(f"they were traced from raster {str(rep.get('raster_sha256'))[:12]}, the pack ships "
+                   f"{sha[:12]} ({depth})")
+    if why:
+        dst.unlink(missing_ok=True)
+        raise ConnectorsStale(f"{src}: not shipped: {'; '.join(why)}. {rebuild_hint(region_id)}")
     shutil.copyfile(src, dst)
     return {"file": PACK_PATH, "format": "gisnav-connectors-v1", "zoom": 11, "levels_dm": rep.get("levels_dm", list(LEVELS)),
             "bbox": rep["bbox"], "note": PLANE_NOTE}
+
+
+def for_pack(region_id: str, pack_dir: Path) -> Path | None:
+    """The connectors the app would load with this pack: the pack's own routing/connectors.pmtiles, else the staged
+    whole-region file the next assemble would ship (same raster sha256), else None. For pack tests and benches."""
+    own = pack_dir / PACK_PATH
+    if own.exists():
+        return own
+    wd = paths.DATA / "work" / region_id / "connectors"
+    src, rep_f, depth = wd / "connectors.pmtiles", wd / "report.json", pack_dir / "routing" / "depth.pmtiles"
+    if not (src.exists() and rep_f.exists() and depth.exists()):
+        return None
+    rep = json.loads(rep_f.read_text(encoding="utf-8"))
+    return src if rep.get("coverage") == "region" and rep.get("raster_sha256") == _sha256(depth) else None
 
 
 def main(argv=None) -> int:
@@ -509,7 +907,46 @@ def main(argv=None) -> int:
     b.add_argument("--out", type=Path)
     b.add_argument("--gpu", action="store_true", help="distance transform on the GPU (GISNAV_GPU=1)")
     b.add_argument("--levels", help="comma-separated dm (default: all of LEVELS)")
+    k = sub.add_parser("blocks", help="the whole region in overlapping blocks (item 32), merged and seam-checked")
+    k.add_argument("--region", default="bahamas")
+    k.add_argument("--raster", type=Path, help="default: the raster the next assemble ships (waterroute.ship_source)")
+    k.add_argument("--bbox", help="W,S,E,N (default: the region's)")
+    k.add_argument("--core-deg", type=float, default=CORE_DEG)
+    k.add_argument("--margin-deg", type=float, default=MARGIN_DEG)
+    k.add_argument("--workers", type=int, default=1)
+    k.add_argument("--levels", help="comma-separated dm (default: all of LEVELS)")
+    k.add_argument("--out", type=Path)
+    k.add_argument("--gpu", action="store_true")
+    k.add_argument("--no-check", action="store_true")
+    o = sub.add_parser("block", help="one block (run by blocks)")
+    o.add_argument("--raster", type=Path, required=True)
+    o.add_argument("--out", type=Path, required=True)
+    o.add_argument("--block", required=True)
+    o.add_argument("--params", required=True)
+    s = sub.add_parser("seams", help="seam check of a finished block build")
+    s.add_argument("--region", default="bahamas")
+    s.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
+    if a.cmd == "block":
+        build_block(a.raster, json.loads(a.block), a.out, json.loads(a.params))
+        return 0
+    if a.cmd == "seams":
+        out = a.out or paths.work(a.region, "connectors")
+        plan = json.loads((out / "blocks" / "plan.json").read_text(encoding="utf-8"))
+        from . import regions
+        r = seam_check(out / "blocks" / "raster.pmtiles", tuple(regions.get(a.region).box.bbox), out / "blocks",
+                       plan["blocks"], tuple(plan["params"]["levels_dm"]))
+        (out / "seams.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
+        return 0 if r["pass"] else 1
+    if a.cmd == "blocks":
+        from . import regions, waterroute
+        raster = a.raster or waterroute.ship_source(a.region) or paths.PACKS / a.region / "routing" / "depth.pmtiles"
+        bbox = tuple(float(v) for v in a.bbox.split(",")) if a.bbox else tuple(regions.get(a.region).box.bbox)
+        levels = tuple(int(v) for v in a.levels.split(",")) if a.levels else LEVELS
+        rep = build_blocks(raster, bbox, a.out or paths.work(a.region, "connectors"), a.core_deg, a.margin_deg,
+                           a.workers, levels, gpu=a.gpu, check=not a.no_check,
+                           region_bbox=tuple(regions.get(a.region).box.bbox))
+        return 0 if rep.get("seams", {}).get("pass", True) else 1
     if a.gpu:
         os.environ["GISNAV_GPU"] = "1"
     raster = a.raster or paths.PACKS / a.region / "routing" / "depth.pmtiles"

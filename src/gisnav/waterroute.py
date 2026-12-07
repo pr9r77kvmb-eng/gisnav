@@ -423,14 +423,17 @@ def depth_source(region_id: str, filled: bool = True) -> tuple[Path, bool]:
     return base, sdb
 
 
-def ship(region_id: str, pack_dir: Path) -> dict | None:
-    """Copy the built raster into the pack (routing/depth.pmtiles) and return its manifest entry; remove a stale
-    copy when the region has none."""
-    import shutil
+def ship_source(region_id: str) -> Path | None:
+    """The raster ship() copies into the pack (depth, then hard bottom and channel planes when current), or None when
+    the region has none. gisnav.connectors traces from this file before assembly (decision 0054)."""
+    pick = _ship_pick(region_id)
+    return pick[0] if pick else None
+
+
+def _ship_pick(region_id: str) -> tuple[Path, bool, bool, bool, bool] | None:
+    """(raster, sdb, filled, bottom, chan) of the raster that ships, or None."""
     raster, report = work_files(region_id)
-    dst = pack_dir / PACK_PATH
     if not raster.exists() or not report.exists():
-        dst.unlink(missing_ok=True)
         return None
     raster, sdb = depth_source(region_id)
     filled = raster.name == FILLED
@@ -454,7 +457,21 @@ def ship(region_id: str, pack_dir: Path) -> dict | None:
         import warnings
         warnings.warn(f"{with_ch} is stale (older than {raster.name} or channels.gpkg, or built from another "
                       f"raster): shipping without channels; rerun python -m gisnav.channels routing --region "
-                      f"{region_id}", stacklevel=2)
+                      f"{region_id}", stacklevel=3)
+    return raster, sdb, filled, bottom, chan
+
+
+def ship(region_id: str, pack_dir: Path) -> dict | None:
+    """Copy the built raster into the pack (routing/depth.pmtiles) and return its manifest entry; remove a stale
+    copy when the region has none."""
+    import shutil
+    dst = pack_dir / PACK_PATH
+    pick = _ship_pick(region_id)
+    if pick is None:
+        dst.unlink(missing_ok=True)
+        return None
+    raster, sdb, filled, bottom, chan = pick
+    report = work_files(region_id)[1]
     if not dst.exists() or dst.read_bytes() != raster.read_bytes():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(raster, dst)
