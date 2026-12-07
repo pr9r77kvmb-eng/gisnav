@@ -479,3 +479,53 @@ items:
   confidence: medium
   evidence: [/data/runner/reports/verify-gisnav-router-channels-fable.md, docs/decisions/0051-router-uses-inferred-depth-where-the-chart-is-no-help.md]
   card: null
+- id: 43
+  date: '2026-12-07'
+  text: 'Depth for the South Bight owner lines. The six own-andros-south-bight-* lines (Bahamas 0.1.26) carry no
+    depth, so routes across the western bight stay red: Driggs Hill -> open water west is 35 of 46 km on your lines
+    but 6.3 km red at 3 ft and 12.7 km at 4 ft (satellite depths 0.1-1 m there). State a depth to lift the
+    satellite-only cells along them?'
+  default: 'Default: leave the depth empty (published and inferred depths win).'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [give a depth per line (feet), one depth for all six lines, leave empty]
+  latest_attempt: null
+  recommendation: give the depth you know for each line; it goes in the next Bahamas build
+  confidence: null
+  evidence: [curated/bahamas-channels-owner.geojson, scripts/oneoff/south_bight_cases_2026_12_07.py]
+  card: null
+- id: 44
+  date: '2026-12-07'
+  text: 'Chart hatches and slope under the "Inferred features" switch. The overscale hatch (marine-overscale), the
+    no-chart coast hatch (coast-nochart-hatch) and slope are now under "Inferred features" in every pack and off by
+    default. Keep that, or give the chart hatches their own switch?'
+  default: 'Default: keep them under Inferred features; decision 0040 criterion 3 (the Haro Strait hatch screenshot) is
+    checked with the switch on.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [keep under Inferred features, own switch for the chart hatches]
+  latest_attempt: null
+  recommendation: keep under Inferred features
+  confidence: null
+  evidence: [tests/test_salish_switches.py]
+  card: null
+- id: 45
+  date: '2026-12-07'
+  text: 'Salish coastal imagery. Salish 0.1.8 has lake imagery only (the shallow-water imagery mask was only ever built
+    for South Florida), so the Imagery switch shows nothing at sea; the viewer now labels it "Imagery (lakes only)".
+    Rebuild Salish with a coastal shallow-water imagery mask in batch 2 push 2 (pack to stay under 2 GB)?'
+  default: 'Default: yes, in push 2 (Salish 0.1.9).'
+  status: null
+  state: open
+  blocks: [Salish 0.1.9]
+  reversible: 'yes'
+  options: [coastal imagery in Salish 0.1.9, lakes only]
+  latest_attempt: null
+  recommendation: coastal imagery in 0.1.9
+  confidence: null
+  evidence: [src/gisnav/viewer/app.js]
+  card: null

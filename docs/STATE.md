@@ -4,11 +4,14 @@ Updated 2026-12-07. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
-- Packs: the viewer's packs.json (src/gisnav/viewer/packs.json) offers Bahamas 0.1.25, canyon-country 0.1.10,
+- Packs: the viewer's packs.json (src/gisnav/viewer/packs.json) offers Bahamas 0.1.26, canyon-country 0.1.10,
   greater-yellowstone 0.1.14, salish-cascades 0.1.8, sierra-tahoe 0.1.6, south-florida 0.1.26, release data-2026.12.
-  Bahamas 0.1.25 (whole-bank channel network, reef zones, rule drying banks; pg-run #332, #341) is staged in
-  packs/_dist/bahamas-0.1.25 (1,546,782,720 B, sha256 7fa3f945...06e9b4); the conductor uploads it and pushes
-  (standing permission). 0.1.24's tree: data/work/bahamas/packs-prev/bahamas-0.1.24.
+  Bahamas 0.1.26 (owner's South Bight lines own-andros-south-bight-*, 6 lines, no depth; built on the laptop during
+  the box RAM swap) is in packs/_dist/bahamas-0.1.26 (1,547,018,240 B, sha256 b5039580...94803a). Driggs Hill ->
+  open water west: 35 of 46 km on the owner lines, red about 0.4 km more than 0.1.25 (no depth, item 43); Bimini,
+  Chub Cay and Morgan's Bluff cases identical to 0.1.25. 0.1.25's tree: data/work/bahamas/packs-prev/bahamas-0.1.25.
+- channelnet and reef build on Windows too (no fork start method needed).
+- Salish: overlays switch under "Inferred features"; coastal imagery waits for the batch 2 push 2 rebuild (item 45).
 - Bahamas router: decision 0055 (ACCEPTED for routing by the owner, 2026-12-07). The router always uses the kept traced
   channel pieces (plane 1 of routing/connectors.pmtiles, format v3) and reef zones (plane 2); motorboat routes that ride
   the reef front are searched again inside the reef. Route cases vs 0.1.24: 0055 "Whole bank" results. Weak points:
