@@ -148,8 +148,10 @@ def main() -> int:
             url = f"http://127.0.0.1:{port}/?pack={pack}&palette={palette}&level={level}&sw=0#map={z}/{lat}/{lon}"
             page.goto(url)
             page.wait_for_selector("body[data-ready='1']", timeout=120_000)
-            if name.endswith(("+imgp", "+boat")):    # choose a layer preset
-                page.select_option("#preset", "imagery" if name.endswith("+imgp") else "boating")
+            if name.endswith(("+imgp", "+boat")):    # one view since 2b40542: the Imagery switch is the preset
+                want = name.endswith("+imgp")
+                if page.locator("#imagery-row").is_visible() and page.locator("#imagery").is_checked() != want:
+                    page.click("#imagery")
                 page.wait_for_timeout(500)
             page.wait_for_function("window.gisnav.map.loaded() && window.gisnav.map.areTilesLoaded()",
                                    timeout=120_000)

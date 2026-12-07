@@ -1064,8 +1064,8 @@ def screenshots(raster: Path | None = None, places=None, modes=None, out: Path =
                 page.goto(f"http://127.0.0.1:{port}/?sw=0&pack={pack}#map={z}/{lat}/{lon}")
                 page.wait_for_selector("body[data-ready='1']", timeout=120_000)
                 # the menu is closed at phone width: drive the controls the way a tap would
-                page.evaluate("""(on) => { const s = document.querySelector('#preset'); s.value = 'boating';
-                    s.dispatchEvent(new Event('change'));
+                # one view since 2b40542 (no #preset menu): only the inferred-features switch is set
+                page.evaluate("""(on) => {
                     const c = document.querySelector('#inferred'); if (c.checked !== on) { c.checked = on;
                     c.dispatchEvent(new Event('change')); } }""", mode == "on")
                 if page.locator("#panel").is_visible():
