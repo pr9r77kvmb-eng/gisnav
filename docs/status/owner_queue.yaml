@@ -645,3 +645,30 @@ items:
   confidence: medium
   evidence: [docs/decisions/0054-bank-connectors.md]
   card: null
+- id: 33
+  date: '2026-12-06'
+  text: 'Bimini - Andros crossing (item 30 follow-up). Asked for the crossing you use, you sent a GPX drawn in the web
+    viewer, no text; it is now owner line own-bimini-andros-crossing (34.8 km, 25.4745 N 78.4259 W to 25.3638 N
+    78.1163 W, no depth). Pack 0.1.23, 1 m samples along it: 19 dm (6.2 ft) or more except one 10 m crossing of the
+    charted 0.1 m column at 25.4090 N 78.1667 W (your answer on that column, "Fix the 40m, there''s a way around", is
+    task #308). Its ends lie 54 m and 360 m from your Bimini - Morgan''s Bluff line, between them up to 3.2 km north
+    of it (that piece 33.2 km, 1.6 km shorter). From Bimini to its west end 95 km and from its east end to Andros Town
+    82 km route at 3 and 4 ft with no red. The line reaches the router only with the next Bahamas pack build (the
+    channel plane is built into the pack): the one planned for the whole-Bahamas connectors (#304). On a what-if
+    raster with it in the channel plane the router still takes the Morgan''s Bluff line between these ends (33.5 km,
+    the shorter of two owner lines): your crossing would be drawn but not routed. Without the Morgan''s Bluff line''s
+    middle piece the route follows your crossing within 62 m (34.7 km).'
+  default: 'Default: keep both lines as drawn; routes there stay on the Morgan''s Bluff line.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [keep both lines (routes take the Morgan's Bluff line), 'the crossing replaces the Morgan''s Bluff line
+      between the crossing''s ends (that line split there; routes follow the crossing, 1.6 km longer)', prefer the
+      newest owner line where two run side by side (a router change)]
+  latest_attempt: '2026-12-06 pg-run #307: line added to curated/bahamas-channels-owner.geojson, depths and route
+    cases measured on 0.1.23 and two what-if rasters (not shipped)'
+  recommendation: the crossing replaces that piece of the Morgan's Bluff line (you sent it as the crossing you use)
+  confidence: medium
+  evidence: [tests/test_waterroute_owner_route_cases.py, scripts/oneoff/owner_route_bimini_andros_crossing_2026_12_07.py]
+  card: null

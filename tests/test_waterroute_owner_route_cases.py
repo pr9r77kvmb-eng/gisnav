@@ -253,3 +253,106 @@ def test_owner_bimini_andros_town_routes_along_the_owner_lines():
     assert max(route.distance(line.interpolate(t)) for t in np.linspace(0, line.length, 60)) < BA_OFF_M
     off = RB.run_legs([BA_LEG], BA_DFT, RASTER, {"band": False})[0]
     assert not off["found"] and off["reason"] == "search limit reached"      # the answer of before, kept for the record
+
+
+# ---------------------------------------------------- Bimini - Andros crossing (owner GPX, 2026-12-06 evening, item 30)
+# Offered a check of "the crossing you use" after the one red spot on the 4 ft Bimini -> Andros Town route (the 0.1 m
+# chart-edge column at 78.1667 W, CATZOC D, ENC US3FL1CH), the owner sent a GPX drawn in the web viewer, no text:
+# own-bimini-andros-crossing, 34.8 km, 25.4745 N 78.4259 W to 25.3638 N 78.1163 W. Its ends lie 54 m and 360 m from
+# the Bimini - Morgan's Bluff line; between them it runs up to 3.2 km north of that line (33.2 km there).
+# Measured 2026-12-06, router on main (headless Chromium), between the crossing's own ends, 3 and 4 ft, both ways:
+#   pack 0.1.23 (the crossing not in its channel plane): 33.5 km along the Bimini - Morgan's Bluff line (358 m from
+#     it at most), 3.2 km from the crossing; 0.017 km red, the column at 25.3853 N.
+#   what-if, 0.1.23 with the crossing added to plane 4: the same (33.5 km along the Morgan's Bluff line, the shorter of
+#     two owner lines).
+#   what-if, also without the Morgan's Bluff line in plane 4: 34.7 km within 62 m of the crossing, the case's
+#     criteria pass; 0.017 km red, the column at 25.4095 N.
+# Which line wins between these ends is the owner's call (docs/STATE.md); the column is task #308.
+AC_GPX = paths.REPO / "tests" / "fixtures" / "owner-route-bimini-andros-crossing-20261207.gpx"
+AC_ID = "own-bimini-andros-crossing"
+AC_KM_MAX = 36.6           # 1.05 x the line's 34.8 km
+AC_RED_KM_MAX = 0.05       # one chart-edge cell, crossed obliquely (router 0.017 km)
+AC_COLUMN = (-78.1668, -78.1665)   # the 0.1 m column (z14 cell -78.166695 .. -78.166609), one cell either side
+
+
+def _ac_line():
+    import re
+    gpx = AC_GPX.read_text(encoding="utf-8")
+    return [(float(lo), float(la)) for la, lo in re.findall(r'<trkpt lat="([-\d.]+)" lon="([-\d.]+)"', gpx)]
+
+
+def _owner_line(fid):
+    return next(x for x in json.loads((paths.REPO / "curated" / "bahamas-channels-owner.geojson").read_text(
+        encoding="utf-8"))["features"] if x["id"] == fid)
+
+
+def _under(coords, need, step=1.0):
+    """(lon, lat) of the samples every `step` m along a line whose routing-raster depth is under `need` dm."""
+    import geopandas as gpd
+    import numpy as np
+    from gisnav.waterroute import Raster
+    u = _utm(coords)
+    pts = gpd.GeoSeries([u.interpolate(d) for d in np.arange(0, u.length, step)], crs=32617).to_crs(4326)
+    r = Raster(RASTER)
+    try:
+        return [(p.x, p.y) for p in pts if r.cell(p.x, p.y)[0] < need]
+    finally:
+        r.close()
+
+
+def test_crossing_owner_line_matches_the_gpx():
+    """The curated line is the owner's GPX as drawn (6 decimals): owner-channel, no depth, dated from the GPX name."""
+    line = _ac_line()
+    f = _owner_line(AC_ID)
+    p = f["properties"]
+    assert p["kind"] == "owner-channel" and p["source"] == "owner" and p["depth_ft"] is None and p["edited"]
+    assert p["updated"] == p["imported"] == "2026-12-07"
+    assert len(f["geometry"]["coordinates"]) == len(line) == 11
+    for (x, y), (a, b) in zip(f["geometry"]["coordinates"], line):
+        assert abs(x - a) < 1e-6 and abs(y - b) < 1e-6
+    assert _utm(line).length / 1000 == pytest.approx(34.8, abs=0.1)
+
+
+@pytest.mark.pack
+@built
+def test_crossing_owner_line_depths_on_the_pack():
+    """Along the line (1 m samples) the only water under 4 ft (13 dm) is the chart-edge column at 78.1667 W (0.1 m,
+    published, not opened here: task #308); on 0.1.23 a 10 m crossing at 25.4090 N, the rest 19 dm or more."""
+    bad = _under(_ac_line(), 13)
+    assert len(bad) <= 15
+    assert all(AC_COLUMN[0] <= x <= AC_COLUMN[1] for x, _ in bad), bad
+
+
+@pytest.mark.pack
+@built
+@pytest.mark.parametrize("dft", [3, 4])
+@pytest.mark.parametrize("way", ["west-to-east", "east-to-west"])
+def test_owner_bimini_andros_crossing_routes_along_an_owner_line(dft, way):
+    """Between the crossing's ends at 3 and 4 ft, both ways: found, at most AC_KM_MAX, red only in the chart-edge
+    column, and along one of the owner's two lines there (within MAX_OFFSET_M of it along the whole route)."""
+    import numpy as np
+    from gisnav import routebench as RB
+    line = _ac_line()
+    leg = (line[0], line[-1]) if way == "west-to-east" else (line[-1], line[0])
+    r = RB.run_legs([leg], dft, RASTER, {})[0]
+    assert r["found"], r["reason"]
+    assert r["km"] <= AC_KM_MAX and r["shallow_km"] <= AC_RED_KM_MAX
+    bad = _under(r["coords"], math.ceil(dft * 3.048))
+    assert all(AC_COLUMN[0] <= x <= AC_COLUMN[1] for x, _ in bad), bad
+    route = _utm(r["coords"])
+    off = {fid: max(_utm(_owner_line(fid)["geometry"]["coordinates"]).distance(route.interpolate(t))
+                    for t in np.linspace(0, route.length, 200)) for fid in (AC_ID, MB_ID)}
+    assert min(off.values()) <= MAX_OFFSET_M, off
+
+
+@pytest.mark.pack
+@built
+@pytest.mark.xfail(strict=True, reason="owner decision pending: with both owner lines in the channel plane the router "
+                   "takes the shorter Bimini - Morgan's Bluff line (what-if, 2026-12-06); passes once the owner's "
+                   "crossing wins there")
+def test_owner_bimini_andros_crossing_follows_the_crossing():
+    """The route between the crossing's ends follows the owner's crossing (the case's criteria against it)."""
+    from gisnav import routebench as RB
+    line = _ac_line()
+    r = RB.run_legs([(line[0], line[-1])], DFT, RASTER, {})[0]
+    assert r["found"] and check(r["coords"], line) == []

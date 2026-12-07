@@ -116,6 +116,20 @@
    "withdrawn": 0,
    "older_skipped": 0,
    "stale_skipped": 0
+  },
+  {
+   "file": "owner GPX 2026-12-07 (Bimini - Andros crossing, drawn in the web viewer)",
+   "exported": null,
+   "candidates_build": null,
+   "imported": "2026-12-07",
+   "accepted": 0,
+   "rejected": 0,
+   "drawn": 1,
+   "deleted": 0,
+   "notes": 0,
+   "withdrawn": 0,
+   "older_skipped": 0,
+   "stale_skipped": 0
   }
  ],
  "confirmed_candidates": [
@@ -3094,6 +3108,74 @@
     "edited": false,
     "updated": "2026-12-04T00:15:07.186Z",
     "imported": "2026-12-03"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "own-bimini-andros-crossing",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -78.425914,
+      25.474496
+     ],
+     [
+      -78.303512,
+      25.46071
+     ],
+     [
+      -78.23696,
+      25.441218
+     ],
+     [
+      -78.181163,
+      25.414385
+     ],
+     [
+      -78.160692,
+      25.406836
+     ],
+     [
+      -78.157224,
+      25.395252
+     ],
+     [
+      -78.145611,
+      25.383085
+     ],
+     [
+      -78.134497,
+      25.373532
+     ],
+     [
+      -78.126768,
+      25.369836
+     ],
+     [
+      -78.120919,
+      25.366152
+     ],
+     [
+      -78.116251,
+      25.363825
+     ]
+    ]
+   },
+   "properties": {
+    "id": "own-bimini-andros-crossing",
+    "kind": "owner-channel",
+    "name": "Bimini - Andros crossing (Great Bahama Bank)",
+    "note": "Owner, 2026-12-06 evening, owner item 30 follow-up: offered \"send a GPX or coordinates of the crossing you use, and I'll check that line against the pack\" after the one red spot on the 4 ft Bimini -> Andros Town route (the 0.1 m chart-edge column at 78.1667 W), the owner answered with a GPX drawn in the web viewer and no text (\"Route 2026-12-07 2055\", 11 points, 25.4745 N 78.4259 W east-south-east to 25.3638 N 78.1163 W; tests/fixtures/owner-route-bimini-andros-crossing-20261207.gpx), positions as drawn. No depth stated. The GPX has no time: updated and imported are the date in its name. The line crosses the 78.1667 W column; the owner's answer on that column is task #308, not this line.",
+    "depth_ft": null,
+    "depth_m": null,
+    "source": "owner",
+    "confidence": "owner",
+    "from_candidate": null,
+    "candidate_source": null,
+    "edited": true,
+    "updated": "2026-12-07",
+    "imported": "2026-12-07"
    }
   },
   {
