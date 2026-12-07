@@ -674,15 +674,21 @@ IMAGERY_MIN_KM = 0.3
 
 def imagery_candidates(src: Path = IMAGERY_GEOJSON) -> list[dict]:
     """Class C pieces of gisnav.channelnet: visible channels the pack's cells close, to confirm or reject (0055 owner
-    question 2 default; conductor 2026-12-06: "none routes unconfirmed")."""
+    question 2 default; conductor 2026-12-06: "none routes unconfirmed"). Pieces more than half inside a drying bank
+    (curated/<region>-drying-banks.geojson; owner 2026-12-07, 0055 amendment) are no candidates."""
     if not Path(src).exists():
         return []
     import shapely
     from .channelnet import LEVEL_FT
+    from .reef import bank_polygons
+    banks = bank_polygons(REGION)
     out = []
     for f in json.loads(Path(src).read_text(encoding="utf-8"))["features"]:
         p = f["properties"]
         if p.get("cls") != "C" or p.get("km", 0) < IMAGERY_MIN_KM:
+            continue
+        ln = shapely.LineString(f["geometry"]["coordinates"])
+        if any(ln.intersection(g).length > 0.5 * ln.length for g in banks):
             continue
         cs = simplify_ll(f["geometry"]["coordinates"], 5.0)
         if len(cs) < 2:

@@ -34,14 +34,15 @@ window.runLegs = async (legs, d, opt, conn, pilot) => {
   for (const [a, b] of legs) {
     const depth = new WR.Depth(await arch('depth.pmtiles'));            // cold cache per leg
     if (conn && depth.connectors) depth.connectors(await arch('connectors.pmtiles'));   // as plan.js does (older routers: none)
-    if (pilot === false) depth.pilot = false;                          // the Menu's imagery-traced switch off (0055)
+    if (pilot === false) depth.pilot = false;                          // bench only: plane 0 alone (0055)
     const r = await WR.routeLeg(depth, a, b, d, opt);
     const shoal = r.shoalest ?? 255;                                   // under the drawn line, not the search path
     out.push({ found: !!r.coords, reason: r.reason ?? null, coords: r.coords,
                pieces: r.pieces.map((p) => ({ shallow: p.shallow, coords: p.coords })),
                km: r.coords ? WR.lineKm(r.coords) : 0, shallow_km: r.shallow_km, shoalest: shoal,
                hard_km: r.hard_km ?? null, hard_max_dm: r.hard_max_dm ?? null, thin_km: r.thin_km ?? null,
-               zoc_km: r.zoc_km ?? null, inf_km: r.inf_km ?? null,
+               zoc_km: r.zoc_km ?? null, inf_km: r.inf_km ?? null, out_km: r.out_km ?? null,
+               net_km: r.net_km ?? null, bank_km: r.bank_km ?? null, loose_km: r.loose_km ?? null,
                stats: r.stats });
   }
   return out;
@@ -70,8 +71,8 @@ def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: st
              module: bytes | None = None, connectors="auto", pilot: bool = True) -> list[dict]:
     """module: another waterrouting.js to run instead of the checkout's (e.g. `git show <rev>:...`), for comparisons.
     connectors: "auto" (as the app: module docstring), a Path, or None. Each result carries "connectors": the file
-    loaded or None. pilot: the viewer's "Channels traced from imagery (pilot)" switch (decision 0055; default on, as
-    the app): False reads plane 0 of the connectors only."""
+    loaded or None. pilot: False reads plane 0 of the connectors only (bench comparisons; the app has had no switch
+    since the 0055 amendment 2026-12-07 and always reads the traced pieces)."""
     from playwright.sync_api import sync_playwright
     conn = connectors_for(depth) if connectors == "auto" else (Path(connectors) if connectors else None)
     files = {"index.html": PAGE.encode(), "waterrouting.js": VIEWER / "waterrouting.js",

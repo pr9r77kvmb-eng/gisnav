@@ -39,7 +39,6 @@
   <div class="row switches">
     <label class="switch" id="imagery-row" hidden><input id="imagery" type="checkbox"> Imagery</label>
     <label class="switch" id="inferred-row" hidden><input id="inferred" type="checkbox"> Inferred features</label>
-    <label class="switch" id="channelnet-row" hidden title="Decision 0055, pilot: green backed by another source, blue satellite estimate only, orange dashes visible but closed by the pack's depths (not routed). Off: no overlay, and the router ignores the traced pieces."><input id="channelnet" type="checkbox"> Channels traced from imagery (pilot)</label>
   </div>
   <p class="small" id="inferred-note" hidden></p>
   <div class="row btns" id="lastrow">
@@ -103,7 +102,6 @@
         <output id="pl-depth-v" for="pl-depth">4 ft</output></label>
     </div>
     <p id="pl-stats" aria-live="polite"></p>
-    <p id="pl-tide" class="small"></p>
     <p id="pl-legs" class="small"></p>
     <p id="pl-note" class="small"></p>
     <div class="row">
@@ -113,8 +111,12 @@
       <button id="pl-save" type="button">Save as track</button>
       <button id="pl-gpx" type="button">GPX</button>
     </div>
-    <p id="pl-help" class="small">Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way;
-      grey points are off the network and join with a straight dashed line.</p>
+    <details id="pl-more" class="small"><summary>Details</summary>
+      <p id="pl-tide"></p>
+      <p id="pl-detail"></p>
+      <p id="pl-help">Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way;
+        grey points are off the network and join with a straight dashed line.</p>
+    </details>
   </div>
   <div id="tracks" role="tabpanel" aria-labelledby="tab-tracks" hidden>
     <p class="small">Recording (Menu &gt; Rec) works while gisnav is open on screen. When the phone locks or another app

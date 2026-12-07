@@ -1,7 +1,7 @@
 # 0055 Imagery-led channel network for the banks: design and pilot (owner item 28; builds 0051, 0053, 0054)
-Status: PROPOSED
-Pilot: PILOT LIVE 2026-12-07 (owner test): overlay, review candidates, pieces in the connector file; routing unchanged
-(pg-run #310; see "Pilot live" at the end). Not accepted: the owner decides after the test.
+Status: ACCEPTED for routing (owner, 2026-12-07, after the live test; see "Amendment 2026-12-07" at the end: the router
+uses the channel network, motorboat routes stay inside the reef, no overlay). The rest stays PROPOSED.
+Pilot: PILOT LIVE 2026-12-07 (owner test of pack 0.1.24; pg-run #310). Superseded for routing by the amendment.
 Date: 2026-12-06
 
 SCREENING: one bank, one pack version, times from single runs on a busy box. No pack format change, no rebuild, no
@@ -231,3 +231,78 @@ m on the router's fine cells there), no runs, 24 cells on owner lines. Full tabl
 Weak points added: the overlay covers the pilot box only (the whole-Bahamas connectors do not get plane 1 elsewhere);
 the tile seam at 79.03 W still traces as a false trough (it carries a real strict level); 198 candidates is a long
 review list.
+
+## Amendment 2026-12-07: the router uses the network (owner's word; pg-run #329, Andros)
+Owner, 2026-12-07, after testing pack 0.1.24 in the app (Bimini -> Morgan's Bluff -> Andros Town at 5 ft): "It gets
+there, but fails at a couple things, it's is too busy with explainer text and colors and shows those colors in areas we
+are very sure from sat imagery to be safe. When our confidence level is high and inferred features are on the route
+should look cleaner. Also in the case of sailboats, sailers know to stay outside of reef lines when travelling.
+However, motorboaters have good reason to stay inside the reef and the depth constraint is actually more applicable to
+them. So the router being built around motorboaters should stay inside the reef of Andros, which it doesn't at 5 ft
+though we know from the channel work done on sat imagery that there are multiple paths through. Fix the router, delete
+the channel data not useful for routing (short stretches that don't connect and go now where particular in terms of
+POI or feature). Also upgrade the router for the rest of the Bahamas bank. [...] when this work is done remove the
+option to display channels, the router will be how we see only the ones that get used to get us to our destination."
+
+Status of this decision for routing: ACCEPTED, by those words. What changed (Andros here; the rest of the bank is the
+follow-up, see "Rest of the bank" below):
+
+1. Reef side, motorboat default. The router is built for a motorboat: where a way inside the reef is open at the
+   slider, the route keeps inside it. No sail / motor switch (the owner's "sail: outside the reef" is owner item 39).
+   - Reef line, from data the pack build already has: the Allen Coral Atlas geomorphic map (the source of the hard-
+     bottom plane, 0044; `data/raw` zip Northern-Caribbean--Florida---Bahamas-20230310014129). The reef system is
+     every atlas class but "Reef Slope" and "Sheltered Reef Slope", on the coarse (z11, about 70 m) grid, closed by 2
+     cells and holes filled. Outside the reef: water not in the system, within 2.5 km of it and within 2.5 km of water
+     deeper than 25 m on the router's own raster (coarse 251 dm). Reef front: system cells within 600 m of the outside
+     (the atlas reef crest lies a median 465 m, p75 838 m, inside the system's seaward edge). Area: Andros, box
+     -78.40, 23.55, -77.40, 25.32 (`gisnav.reef.AREAS`). On raster 46ac7931: 108,612 atlas polygons, reef system
+     8,485.6 km2, outside 437.3 km2, front 152.9 km2.
+   - In the pack: plane 2 of `routing/connectors.pmtiles` (format gisnav-connectors-v3), bits outside 1, drying bank 2,
+     reef front 4. The router multiplies its step cost there (outside x 3, front x 2, bank x 5; `COST.zone` in
+     waterrouting.js), in the coarse and fine search and in the flood-fill retry (0.1.24's 5 ft leg went outside
+     because that retry measured length only). A zone never closes a cell: where no way inside is open at the slider,
+     the route goes outside (tests/test_waterroute_reef_js.py).
+2. The network routes. The kept traced pieces are plane 1 always (no switch; `Depth.pilot` and the overlay are gone);
+   the fine search still tests every cell against the slider. A stretch on a kept piece open at the slider is not
+   marked as less certain (yellow).
+3. Pruning ("delete the channel data not useful for routing"; `gisnav.reef.prune`, run by `channelnet.ship` at
+   assemble). A piece stays if each end joins another kept piece (150 m), a known channel (the raster's plane 4, 17
+   cells), a POI within 1 km (search names of kind place / access / poi and the chart's anchorages) or open water at
+   least 46 dm (15 ft) within 8 cells; leaves are removed until none is left. Dropped as well: class C (never routed),
+   pieces deep all along (line at least 46 dm: open water needs no channel), and pieces more than half inside a drying
+   bank. Raster 46ac7931, pilot box: 4,418 pieces, 3,144.4 km before (4,220 A / B, 2,976.7 km); 1,830 pieces,
+   1,276.6 km after (A 521, 391.9 km; B 1,309, 884.7 km). Dropped: 198 class C, 8 drying bank, 959 deep, 1,423 loose
+   ends (8 rounds). Ends anchored by open water 4,938, a channel 332, a POI 364 (701 POIs).
+4. Drying bank (owner's photo 4, the bank north and west of the Joulter Cays): `curated/bahamas-drying-banks.geojson`,
+   223.5 km2, traced from the router raster (cells at most 6 dm in the box -78.32, 25.205, -78.02, 25.48, `python -m
+   gisnav.reef bank`), checked against the photo. No piece in it is kept; routing pays x 5 there.
+5. Display ("too busy"): no orange inferred casing; yellow only where the satellite depth is less certain and the route
+   is not on a kept piece open at the slider; red unchanged. The explainer is the head line plus at most the red line
+   and one yellow line; the rest (the shallowest-depth sentence, survey zones, inferred, hard bottom, tide) is behind
+   "Details". The Menu switch "Channels traced from imagery (pilot)" and `routing/channelnet.json` are removed.
+
+Results on pack 0.1.25 built locally (not released; raster 46ac7931, connectors v3 2,596,308 B; viewer's own router in
+headless Chromium, `gisnav.routebench`), the owner's points (Bimini, Morgan's Bluff, Andros Town); "outside" is the km
+of the drawn line over outside-the-reef cells:
+
+| leg | 5 ft | 4 ft | 3 ft |
+|---|---|---|---|
+| Bimini -> Morgan's Bluff | 146.22 km | 143.30 km | 145.16 km |
+| Morgan's Bluff -> Andros Town | 66.81 km, outside 0.10 | 62.39 km, outside 0.06 | 61.00 km, outside 0.21 |
+| Andros Town -> Morgan's Bluff | 64.62 km, outside 0.13 | 62.41 km, outside 0.08 | 61.05 km, outside 0.05 |
+
+No red on any. On 0.1.24 the Morgan's Bluff -> Andros Town leg was 59.2-59.7 km and ran outside the reef for 33.5 km
+at 5 ft, 22.6 km at 4 ft and 23.0 km at 3 ft (same zone plane, sampled every 10 m). The outside km left are the reef
+cuts by the legs' ends. 184 route cases (scripts/oneoff/
+bahamas_0124_cases_2026_12_07, as the app routes): 176 identical to 0.1.24, 8 slightly longer (at most +3.1 km, Bimini
+-> Andros Town entrance at 4 ft 212.69 -> 215.78 km), red unchanged, 179 of 184 found as before. Leg memory 71-75 MB
+on the Andros legs (ceiling 200 MB, 0053). Tests: tests/test_reef.py, tests/test_waterroute_reef_js.py,
+tests/test_waterroute_reef_cases.py (on a pack with the zone plane).
+
+Weak points: the outside zone needs water deeper than 25 m within 2.5 km, so a reef with a wide shallow fore-reef is
+not marked; the atlas classes are from 2018-2020 imagery at 5 m; the zone factors (x 3 / x 2 / x 5) are set on the
+owner's three legs only; the POI list counts settlements and anchorages, not dive sites.
+
+Rest of the bank (follow-up task): add areas to `gisnav.reef.AREAS["bahamas"]` (name, box), extend the trace box of
+`channelnet` beyond the pilot box and add drying banks to the curated file; `channelnet.ship` then writes their zones
+and kept pieces into the same plane 1 and 2. Nothing else in the router changes.

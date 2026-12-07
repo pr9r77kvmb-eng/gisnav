@@ -569,8 +569,11 @@ items:
   reversible: 'yes'
   options: [take the defaults, ship the traced pieces with the next Bahamas pack, route visible channels flagged without
       review, keep the connectors of 0054 only]
-  latest_attempt: '2026-12-06 pg-run #310: pilot wired live (overlay, review candidates, connectors plane 1, pilot switch;
-    no pack rebuilt here, the conductor''s 0.1.24 rebuild ships it), report /data/runner/reports/gisnav-wire-channel-network-live-opus.md'
+  latest_attempt: '2026-12-07 pg-run #329 (owner after the live test: "Fix the router, delete the channel data not useful
+    for routing [...] remove the option to display channels"; 0055 ACCEPTED for routing): the router uses the kept
+    pieces always, no overlay and no switch; pieces pruned 4,418 -> 1,830 (3,144 -> 1,277 km); motorboat routes stay
+    inside the Andros reef (connectors plane 2). Bahamas 0.1.25 built locally, not released. Andros only; the rest of
+    the bank is item 40.'
   recommendation: take the defaults
   confidence: medium
   evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md, docs/decisions/0055-imagery-led-channel-network.md,
@@ -693,7 +696,8 @@ items:
     loaded as the app does, 3 ft 212.2 km, no red, at most 1.0 km off the Morgan''s Bluff line, found by the connector
     search (1.8 s); with the connectors off 210.1 km, 0.26 km red (satellite shallows at 25.357 N 78.142 W). The
     length, red and offset limits now hold; only the case''s "found by the known-channel search" assertion fails, so it
-    stays xfail. 4 ft: 212.7 km, no red (connectors), 211.3 km no red without them'
+    stays xfail. 4 ft: 212.7 km, no red (connectors), 211.3 km no red without them. 2026-12-07 pg-run #329, local pack
+    0.1.25 (reef zones, pruned pieces): 3 ft 212.8 km, 4 ft 215.8 km, no red; same assertions pass and fail'
   recommendation: re-baseline on the connector route after 0.1.24 (no red is what "Route around them" asked)
   confidence: medium
   evidence: [docs/decisions/0054-bank-connectors.md, tests/test_waterroute_owner_route_cases.py]
@@ -818,4 +822,41 @@ items:
   recommendation: none now
   confidence: high
   evidence: [/data/runner/reports/gisnav-salish-trail-connectivity-opus.md]
+  card: null
+- id: 39
+  date: '2026-12-07'
+  text: 'Sail: outside the reef. Owner, 2026-12-07: "in the case of sailboats, sailers know to stay outside of reef lines
+    when travelling. However, motorboaters have good reason to stay inside the reef [...] the router being built around
+    motorboaters should stay inside the reef of Andros". The router is now built for a motorboat (decision 0055
+    amendment 2026-12-07): it prefers water inside the reef where a way is open at the slider. There is no sail / motor
+    switch. A sail mode would turn the preference round (outside the reef preferred, the reef front and the lagoon
+    costed) from the same zone plane, a viewer change only, no rebuild.'
+  default: 'Default: motorboat only, no switch; add a sail / motor switch (Menu, next to the slider) if you ask for it.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [motorboat only (no switch), 'add a sail / motor switch: sail prefers outside the reef', sail as the default]
+  latest_attempt: null
+  recommendation: motorboat only until you route a sailboat; the switch is a small viewer change on the same pack data
+  confidence: medium
+  evidence: [docs/decisions/0055-imagery-led-channel-network.md, src/gisnav/reef.py]
+  card: null
+- id: 40
+  date: '2026-12-07'
+  text: 'Rest of the Bahamas bank (owner, 2026-12-07: "Also upgrade the router for the rest of the Bahamas bank"). pg-run
+    #329 did Andros: reef side zones for the Andros box only, the traced pieces of the Bimini - Andros pilot box only,
+    one drying bank (Joulter Cays). The follow-up: trace the whole bank (channelnet box), add reef areas (Exumas, Berry
+    Islands, Eleuthera, Abacos, Grand Bahama) to gisnav.reef.AREAS and drying banks you know of to
+    curated/bahamas-drying-banks.geojson, rebuild, re-run the route cases. Same code; a build and data task.'
+  default: 'Default: queue it after you have tested 0.1.25 on Andros; same rules (motorboat inside the reef, pruning).'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [queue after the Andros test, queue now, Andros only]
+  latest_attempt: null
+  recommendation: queue after the Andros test, so the zone factors are tuned on one area first
+  confidence: medium
+  evidence: [docs/decisions/0055-imagery-led-channel-network.md]
   card: null

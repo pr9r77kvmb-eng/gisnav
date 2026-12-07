@@ -253,6 +253,11 @@ def _text(page, n=2, dft=4, **kw):
     return _ev(page, "([t, n, d]) => window.PL.waterText(t, n, d)", [{**BASE, **kw}, n, dft])
 
 
+def _all(t):
+    """Notes and details (behind the Details tap) together."""
+    return " ".join(t["notes"] + t["details"])
+
+
 def test_route_notes_never_call_satellite_estimates_charted(page):
     """Finding 5: red over satellite estimates says so; the headline's shallowest figure names its source."""
     t = _text(page, shallow_m=800, shallow_inf_m=800, shoalest_ft=3, shoalest_code=7)
@@ -267,27 +272,43 @@ def test_route_notes_never_call_satellite_estimates_charted(page):
     assert _text(page, shoalest_code=8)["head"].endswith("by the owner's depth")
     assert _text(page, shoalest_code=23)["head"].endswith("source unknown to this app version")
     t = _text(page, hard_m=2000, hard_max_ft=6)
-    assert "coral or rock with 6 ft or less of water" in " ".join(t["notes"]) and "charted" not in " ".join(t["notes"])
+    assert "coral or rock with 6 ft or less of water" in _all(t) and "charted" not in _all(t)
 
 
 def test_route_texts_follow_the_router(page):
     """Finding 10: code-9 stretches are flagged for the model's range at any depth (not 'under 1.5 ft'); GEBCO is not
     a survey zone; the inferred note has no 250 m clause."""
-    notes = " ".join(_text(page, loose_m=900, thin_m=900)["notes"])
+    notes = _all(_text(page, loose_m=900, thin_m=900))
     assert "outside the model's checked range" in notes and "under 1.5 ft" not in notes, notes
-    notes = " ".join(_text(page, thin7_m=900, thin_m=900)["notes"])
+    notes = _all(_text(page, thin7_m=900, thin_m=900))
     assert "under 1.5 ft below a 4 ft keel by the satellite estimate" in notes and "checked range" not in notes
-    notes = " ".join(_text(page, zoc_m=5000, gebco_m=5000)["notes"])
+    notes = _all(_text(page, zoc_m=5000, gebco_m=5000))
     assert "GEBCO global grid" in notes and "survey zone" not in notes, notes
-    notes = " ".join(_text(page, zoc_m=7000, gebco_m=5000)["notes"])
+    notes = _all(_text(page, zoc_m=7000, gebco_m=5000))
     assert "1.08 nm (2.00 km) over survey zone C, D or U" in notes and "GEBCO" in notes, notes
-    notes = " ".join(_text(page, inf_m=5000)["notes"])
-    assert "inferred satellite depths" in notes and "250 m" not in notes
+    notes = _all(_text(page, inf_m=5000))
+    assert "inferred satellite depths" in notes and "250 m" not in notes and "orange" not in notes
     # and the router gives the figures by cause
     r = _ev(page, "() => window.leg('loose_deep')")
     assert r["found"] and r["loose_km"] > 0.3 and r["thin7_km"] == 0 and r["thin_km"] == pytest.approx(r["loose_km"])
     r = _ev(page, "() => window.leg('gebco')")
     assert r["found"] and r["gebco_km"] > 0.3 and r["zoc_km"] >= r["gebco_km"] - 1e-9
+
+
+def test_route_notes_hold_only_what_to_act_on(page):
+    """Owner, 2026-12-07: "too busy with explainer text and colors". The notes: no route, red, and one line for the
+    yellow stretches (both causes summed); everything else (amber, coral, the yellow by cause, the satellite share) is
+    in the details; no orange edge is named anywhere."""
+    t = _text(page, thin7_m=500, loose_m=1352, thin_m=1852, inf_m=18000, net_m=4000, zoc_m=3000, hard_m=2000,
+              hard_max_ft=6)
+    assert t["notes"] == ["1.00 nm (1.85 km) on less certain satellite depths (yellow dashes)."], t
+    d = " ".join(t["details"])
+    assert "under 1.5 ft below" in d and "checked range" in d and "survey zone C, D or U" in d and "coral" in d
+    assert "on channels traced from the imagery" in d and "orange" not in d
+    t = _text(page, shallow_m=800, inf_m=18000)
+    assert len(t["notes"]) == 1 and "shallower than 4 ft (red)" in t["notes"][0]
+    assert _text(page, inf_m=18000)["notes"] == []                     # all on good satellite depths: no note
+    assert _text(page, shoalest_ft=6, shoalest_code=7)["head"].endswith("shallowest 6 ft routed depth (satellite less 1 ft)")
 
 
 def test_router_reports_red_over_satellite_and_the_shoalest_source(page):

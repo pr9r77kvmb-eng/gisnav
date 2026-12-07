@@ -54,6 +54,14 @@
 // test decide. The phase is kept apart (what it loaded goes if it finds nothing), so a leg it does not find comes out
 // as before. Least-shallow mode (pg-run #259): a diagonal step past a corner cell under the slider costs as a shallow
 // step (astarSteps: cost.corner), so a deep pair of straight steps wins and nothing is drawn red over deep water.
+// Channel network and reef side (decision 0055 amendment 2026-12-07, owner: "the router being built around
+// motorboaters should stay inside the reef of Andros"): the imagery-traced pieces (connectors plane 1, pruned) are a
+// routing plane with no switch; connectors plane 2 is a zone plane (gisnav.reef: ZONE_OUT outside the reef line,
+// ZONE_FRONT the reef front inside it, ZONE_BANK a drying bank). A cell in a zone costs (1 + ZONE[...]) x its cost on
+// both levels (the fine level reads its coarse cell's zone), so a route stays inside the reef where a way there is open
+// at the slider and goes outside where none is; nothing opens or closes. opt.zones === false: off. Route marking:
+// stretches on a traced piece open at the slider are not marked thin or loose (owner: "When our confidence level is
+// high and inferred features are on the route should look cleaner"); red never changes.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
@@ -95,10 +103,11 @@ export class Depth {
   // Connector tiles (decision 0054, the pack's routing/connectors.pmtiles, gisnav.connectors): z11, one plane, the
   // least depth (dm) of the connector paths through each coarse cell, 0 = none. Held in the same cache under zoom 'c'
   // (counted, pinned and trimmed as the depth tiles). connectors(getter): the archive's getter, or null for none.
-  // Imagery-traced pieces (decision 0055, PILOT LIVE 2026-12-07, owner test): tiles they cross carry a second plane,
-  // their strict level (dm: the slider level at which the pack's fine cells join along them). Read only while `pilot`
-  // is on (the viewer's "Channels traced from imagery (pilot)" switch; plan.setChannelnet), as more connectors: the
-  // fine search still tests every cell, so a route never runs under the slider unmarked. Off: plane 0 alone (0054).
+  // Imagery-traced pieces (decision 0055; a routing plane by the owner's word 2026-12-07): tiles they cross carry a
+  // second plane, their strict level (dm: the slider level at which the pack's fine cells join along them), read as
+  // more connectors (the fine search still tests every cell, so a route never runs under the slider unmarked) and by
+  // the route marking (done(): onNet). There is no switch in the app since 2026-12-07; `pilot` = false (benches only)
+  // reads plane 0 alone in the connector search. A third plane holds the zones (zn, gisnav.reef).
   connectors(getTile) { this.cget = getTile; for (const k of [...this.c.keys()]) if (k.startsWith('c/')) this.drop(k); this.ck = -1; this.ct = null; }
   // bytes: the tiles held (decision 0053: they count against a leg's memory ceiling); tmax: the largest tile seen
   // (a 5-plane tile until then), the estimate for a tile not loaded yet
@@ -134,6 +143,20 @@ export class Depth {
     this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.ck = -1; this.lt = this.bt = this.ht = this.zt = this.ct = null;
   }
   clear() { this.c.clear(); this.bytes = 0; this.lk = -1; this.bk = -1; this.hk = -1; this.zk = -1; this.ck = -1; this.lt = this.bt = this.ht = this.zt = this.ct = null; }
+  // zone bits (gisnav.reef, connectors plane 2) at coarse cell (gx, gy): 0 where none or the tile is absent or not loaded
+  zn(gx, gy) {
+    const tx = gx >> 8, ty = gy >> 8, k = tx * 16384 + ty;
+    if (k !== this.ck) { this.ck = k; this.ct = this.c.get(`c/${tx}/${ty}`) ?? null; }
+    const t = this.ct;
+    return t && t.length >= 3 * T * T ? t[2 * T * T + (gy & 255) * T + (gx & 255)] : 0;
+  }
+  // traced-piece level (connectors plane 1) at coarse cell (gx, gy), 0 where none
+  net(gx, gy) {
+    const tx = gx >> 8, ty = gy >> 8, k = tx * 16384 + ty;
+    if (k !== this.ck) { this.ck = k; this.ct = this.c.get(`c/${tx}/${ty}`) ?? null; }
+    const t = this.ct;
+    return t && t.length >= 2 * T * T ? t[T * T + (gy & 255) * T + (gx & 255)] : 0;
+  }
   // connector value at coarse cell (gx, gy): 0 where no connector runs or the tile is absent or not loaded
   cn(gx, gy) {
     const tx = gx >> 8, ty = gy >> 8, k = tx * 16384 + ty;
@@ -708,7 +731,11 @@ export const CHANNEL = { c: 1, cr: 32 };
 // Thin margin on satellite depths (decision 0050): + f on the fine cost of a flagged cell (about 1.2 -> 1.7 x its
 // length), so a path through clearer water wins when it is up to about 40 % longer.
 export const FLAG = { f: 0.5 };
-export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD, ...CHANNEL, ...FLAG };
+// Zones (decision 0055 amendment 2026-12-07; gisnav.reef bits): extra cost outside the reef line (x 3: a way inside up
+// to about three times as long wins), on the reef front inside it (x 2) and on a drying bank (x 5)
+export const ZONE_OUT = 1, ZONE_BANK = 2, ZONE_FRONT = 4;
+export const ZONE = { out: 2, front: 1, bank: 4 };
+export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD, ...CHANNEL, ...FLAG, zone: ZONE };
 export const REPAIRS = 4, REPAIRS_SHALLOW = 4, WIDEN_STEPS = [3, 9, 27];
 // Expansion caps: fine search per corridor (0039); coarse search (decision 0047): COARSE_EXP on legs up to COARSE_KM
 // straight-line km (Miami - Florida Bay needs about 600 k); beyond, in proportion to the leg's length, at most
@@ -936,7 +963,7 @@ async function findPath(depth, fa, fb, m, opt, st) {
     if (!bandM) {
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
       await loadMem(depth, ZC, ct, opt);
-      if (opt.bandOnly === 'conn') await loadMem(depth, 'c', ct, opt);
+      if (opt.bandOnly === 'conn' || m.zoned) await loadMem(depth, 'c', ct, opt);
       if (opt.mem) { opt.mem.band = 0; opt.mem.check(5 * w.cw * w.ch); }
       bandM = opt.bandOnly === 'conn' ? connMask(depth, w, m.nd, A, B, opt.connEnd ?? CONN_END)
         : bandMask(depth, w, m.openC, A, B, opt.bandGap ?? BAND_GAP, opt.bandEnd ?? BAND_END);
@@ -961,6 +988,7 @@ async function findPath(depth, fa, fb, m, opt, st) {
       const t1 = performance.now();
       const ct = []; for (let tx = w.cx0 >> 8; tx <= (w.cx0 + w.cw - 1) >> 8; tx++) for (let ty = w.cy0 >> 8; ty <= (w.cy0 + w.ch - 1) >> 8; ty++) ct.push([tx, ty]);
       await loadMem(depth, ZC, ct, opt);
+      if (m.zoned) await loadMem(depth, 'c', ct, opt);    // zone plane (0055 amendment): read by the cost on both levels
       const base = capped ? (opt.coarseMaxExpAfter ?? opt.coarseMaxExp ?? COARSE_EXP) : (opt.coarseMaxExp ?? COARSE_EXP);
       // the mode's first search (first window, nothing closed) may run on to coarseMaxExpFirst (long legs, owner item 26)
       const first = !win && !capped && !blocked.size && w === ws[0];
@@ -1047,10 +1075,14 @@ async function findPath(depth, fa, fb, m, opt, st) {
     if (si === 0) cpath = cpath0;                   // repairs did not help: widen around the first corridor
   }
   if (hit) {
-    // the shortest way through the cells the flood reached (length only), then the usual search in its corridor
+    // the shortest way through the cells the flood reached (length only; weighed by the zones where the flooded blocks
+    // touch one, 0055 amendment: else the way round outside the reef is the shortest), then the usual search in its
+    // corridor
     const t7 = performance.now();
     if (opt.mem) { opt.mem.cor = 0; opt.mem.check(4 * boxCells(hit.cells, 0)); opt.mem.cor = 4 * boxCells(hit.cells, 0); }
-    const r2 = await astarAsync(opt, m.openF, corridorSpace(hit.cells, opt.mem ? opt.mem.cells : Infinity), fa, fb, Number.MAX_SAFE_INTEGER, null);   // bounded by the flooded blocks
+    const zc = m.zoneF && hit.cells.some(([X, Y]) => depth.zn(X, Y) !== 0) ? m.zoneF : null;
+    if (zc) st.flood_zoned = true;
+    const r2 = await astarAsync(opt, m.openF, corridorSpace(hit.cells, opt.mem ? opt.mem.cells : Infinity), fa, fb, Number.MAX_SAFE_INTEGER, zc);   // bounded by the flooded blocks
     if (r2.mem) throw memErr();
     st.flood_exp = r2.exp; st.flood_ms += performance.now() - t7;
     if (r2.path) {
@@ -1246,7 +1278,20 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     return z === CONF_SDB_LOOSE || (z === CONF_SDB && v < fMax);
   };
   const fF = FP ? (x, y) => (flagged(x, y) ? FP : 0) : () => 0;
+  // zones (0055 amendment): factor by the coarse cell's bits, the largest that applies. They are a plane of the
+  // connector file, so opt.connectors false (benches: the file off) leaves them off as well.
+  const ZN = cm && opt.zones !== false && opt.connectors !== false && depth.cget ? (cm.zone ?? ZONE) : null;
+  const ZT = new Float32Array(8).fill(1);
+  if (ZN) for (let z = 1; z < 8; z++) ZT[z] = 1 + Math.max(z & ZONE_OUT ? ZN.out ?? 0 : 0, z & ZONE_FRONT ? ZN.front ?? 0 : 0, z & ZONE_BANK ? ZN.bank ?? 0 : 0);
+  const zoned = !!ZN && ZT.some((v) => v > 1);
+  const zC = (x, y) => ZT[depth.zn(x, y) & 7], zF = (x, y) => ZT[depth.zn(x >> 3, y >> 3) & 7];
   const model = (okv) => {
+    const mc = model0(okv);
+    if (!zoned || !mc.costC) return mc;
+    const c = mc.costC, f = mc.costF;
+    return { zoned, zoneF: zF, costC: (x, y) => c(x, y) * zC(x, y), costF: (x, y) => f(x, y) * zF(x, y) };
+  };
+  const model0 = (okv) => {
     if (!cm) return { costC: null, costF: null };
     const clr = cm.b > 0 ? new Clearance(depth, okv, LM.r, opt.mem ?? null) : null, R = clr ? clr.r : 1;
     if (!H) return { costC: (x, y) => dterm(vC(x, y)) * chC(x, y),
@@ -1268,7 +1313,12 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     // flagged stretches by cause (critique finding 10): code 7 with under 1.5 ft below the keel by the estimate
     // (thin7), code 9 at any depth (loose: outside the model's checked range); drawn alike (yellow dashes)
     const z7 = (x, y) => depth.zoc(x, y) === CONF_SDB;
-    const th7 = thinRuns(ps, (x, y) => flagged(x, y) && z7(x, y)), th9 = thinRuns(ps, (x, y) => flagged(x, y) && !z7(x, y));
+    // on a traced piece open at the slider (0055 amendment): high confidence, not marked thin or loose
+    const onNet = depth.cget ? (x, y) => depth.net(x >> 3, y >> 3) >= nd : () => false;
+    const th7 = thinRuns(ps, (x, y) => flagged(x, y) && z7(x, y) && !onNet(x, y)),
+          th9 = thinRuns(ps, (x, y) => flagged(x, y) && !z7(x, y) && !onNet(x, y));
+    const netR = thinRuns(ps, onNet, true), outR = thinRuns(ps, (x, y) => (depth.zn(x >> 3, y >> 3) & ZONE_OUT) !== 0, true);
+    const bankR = thinRuns(ps, (x, y) => (depth.zn(x >> 3, y >> 3) & ZONE_BANK) !== 0, true);
     // survey quality (0027 item 3: CATZOC C, D, U and GEBCO, amber) and inferred depths (0049/0050: codes 7, 9,
     // orange), per run of cells the drawn line crosses; GEBCO (code 10) also on its own for the route note
     const isInf = (x, y) => inferredCode(depth.zoc(x, y));
@@ -1280,7 +1330,8 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     return { coords, pieces: out, shallow_km, shallow_inf_km: sir.km, hard_km: hardKm(ps, hardAt), hard_max_dm: nd + hFade - 1,
              thin: th7.segs.concat(th9.segs), thin_km: th7.km + th9.km, thin7_km: th7.km, loose_km: th9.km,
              shoalest: sh, shoalest_code: sx == null ? null : depth.zoc(sx, sy),
-             zoc: zr.segs, zoc_km: zr.km, gebco_km: gr.km, inf: ir.segs, inf_km: ir.km, raw: path, stats: st };
+             zoc: zr.segs, zoc_km: zr.km, gebco_km: gr.km, inf: ir.segs, inf_km: ir.km, net_km: netR.km,
+             out_km: outR.km, bank_km: bankR.km, raw: path, stats: st };
   };
   // A: water at least d all the way
   const fa = snap(deepF, waterF, fa0, LA.sn), fb = snap(deepF, waterF, fb0, LB.sn);

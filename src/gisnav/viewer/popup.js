@@ -4,7 +4,6 @@
 // S-57 code meanings: IHO S-57 Ed 3.1 attribute catalogue, as shipped with GDAL (s57expectedinput.csv); some are
 // shortened (meaning kept). A code not in a table shows as "<attribute> <code>".
 
-import * as channelnet from './channelnet.js';
 
 const S57 = {
   catobs: { 1: 'snag or stump', 2: 'wellhead', 3: 'diffuser', 4: 'crib', 5: 'fish haven', 6: 'foul area',
@@ -129,7 +128,6 @@ export function describe(sl, p, layerId = '') {
     case 'morfac': return { rank: R.nav, text: titled('Mooring', p, [decode('catmor', p.catmor)]) };
     case 'slcons': return { rank: R.nav, text: titled('Shoreline structure', p, [decode('catslc', p.catslc),
       decode('watlev', p.watlev)]) };
-    case 'gisnav-channelnet': return { rank: R.nav, text: channelnet.describe(p) };   // 0055 pilot overlay
     case 'channels': return { rank: R.nav, text: titled(CHANNEL[p.kind] || 'Channel', p,
       [has(p.depth_ft) ? `${+p.depth_ft} ft` : null]) };
     case 'zones': return { rank: R.nav, text: `${cap(words(p.class)) || 'Boating'} zone: ${p.rule || words(p.subclass) || p.name || ''}`.replace(/: $/, '') };

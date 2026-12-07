@@ -1462,9 +1462,9 @@ def test_route_planner_water_mode(browser, tmp_path):
         page.wait_for_function("/planned route · \\d+\\.\\d\\d nm/.test(document.querySelector('#tr-list').innerText)")
         page.click("#tab-plan")
         page.wait_for_function("document.querySelector('#pl-tide').textContent.length > 0")
-        tide = page.locator("#pl-tide").inner_text()                         # 0027 item 5: tide now, first point
+        tide = page.locator("#pl-tide").text_content()                       # 0027 item 5: tide now, first point (details)
         assert tide.startswith("Tide now ") and "ft above MLLW" in tide and "Alpha Marina" in tide, tide
-        assert l0["zoc_m"] > 0.9 * l0["dist_m"] - 600 and "survey zone C, D or U" in page.locator("#pl-note").inner_text()
+        assert l0["zoc_m"] > 0.9 * l0["dist_m"] - 600 and "survey zone C, D or U" in page.locator("#pl-detail").text_content()
         # slider to 16 ft (release): every leg re-routed, the 12 ft basin is now red too
         page.evaluate("""() => { const s = document.querySelector('#pl-depth'); s.value = '16';
                                   s.dispatchEvent(new Event('change')); }""")
@@ -1483,7 +1483,7 @@ def test_route_planner_water_mode(browser, tmp_path):
         page.wait_for_function("!window.gisnav.plan._state.busy && window.gisnav.plan._state.legs.length === 2")
         assert page.evaluate("window.gisnav.plan._state.legs[0].offTrail") is True
         assert page.locator("#pl-depth-l").is_hidden()
-        assert page.locator("#pl-tide").inner_text() == ""
+        assert page.locator("#pl-tide").text_content() == ""
         assert not page.evaluate("!!window.gisnav.map.getLayer('gisnav-plan-tint')")
         assert not [e for e in errors if "404" not in e], errors
         ctx.close()
@@ -1543,16 +1543,17 @@ def _water_pack(tmp_path, basin_m=3.6, shoal_m=0.9, version=None):
     return root, pack
 
 
-def test_channelnet_pilot_switch_overlay_and_router_plane(browser, tmp_path):
-    """Decision 0055, PILOT LIVE 2026-12-07: a pack without routing.channelnet shows no switch; with it the switch
-    "Channels traced from imagery (pilot)" is on by default, the overlay holds the pieces (classes A and C here) and
-    the router reads connectors plane 1 (plan cnet); off hides the overlay, stops plane 1 and is kept per pack."""
+def test_no_channel_overlay_or_switch(browser, tmp_path):
+    """Owner, 2026-12-07 (decision 0055 amendment): "remove the option to display channels, the router will be how we
+    see only the ones that get used". No switch, no overlay layer, even for a pack whose manifest still lists the
+    0.1.24 overlay; the route panel keeps its details behind one tap."""
     import json as _json
 
-    pytest.importorskip("numpy", reason="pipeline library (channel tracer); not in the CI viewer job")
-    from gisnav import channelnet as CN
-    from gisnav import manifest as _manifest
     root, pack = _water_pack(tmp_path)
+    m = _json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
+    m["routing"]["channelnet"] = {"file": "routing/channelnet.json", "format": "gisnav-channelnet-overlay-v1",
+                                  "pilot": True}
+    (pack / "manifest.json").write_text(_json.dumps(m, indent=2), encoding="utf-8")
     app = serve.create_app(packs_dir=root)
     with Server(app) as srv:
         ctx = browser.new_context(viewport={"width": 1000, "height": 700})
@@ -1561,47 +1562,11 @@ def test_channelnet_pilot_switch_overlay_and_router_plane(browser, tmp_path):
         page.goto(srv.url + "/?sw=0")
         wait_ready(page)
         page.wait_for_function("window.gisnav.state.manifest && window.gisnav.state.manifest.routing")
-        assert page.evaluate("document.getElementById('channelnet-row').hidden") is True
-        assert not page.locator("#channelnet-row").is_visible()                 # [hidden] wins over label.switch
-        feats = [{"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[-80.26, 25.54], [-80.24, 25.545]]},
-                  "properties": {"cls": "A", "strict_dm": 31, "feat_dm": 31, "line_dm": 34, "km": 2.0, "backed": ["laser"],
-                                 "laser_n": 4, "ais": 0}},
-                 {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[-80.25, 25.555], [-80.24, 25.56]]},
-                  "properties": {"cls": "C", "strict_dm": 0, "feat_dm": 16, "line_dm": 0, "km": 1.1, "backed": []}}]
-        f = pack / CN.OVERLAY_PATH
-        f.write_text(_json.dumps(CN.overlay(feats, (-80.3, 25.5, -80.2, 25.6))), encoding="utf-8")
-        m = _json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
-        m["routing"]["channelnet"] = {"file": CN.OVERLAY_PATH, "format": CN.FORMAT_OVERLAY, "pilot": True,
-                                      "bbox": [-80.3, 25.5, -80.2, 25.6], "router_plane": False}
-        m["files"].append({"path": CN.OVERLAY_PATH, "size_bytes": f.stat().st_size, "sha256": _manifest.sha256(f)})
-        m["total_bytes"] = sum(x["size_bytes"] for x in m["files"])
-        m["pack_version"] = "9.9.9"
-        _manifest.validate(m)
-        (pack / "manifest.json").write_text(_json.dumps(m, indent=2), encoding="utf-8")
-        page.reload()
-        wait_ready(page)
-        page.wait_for_function("window.gisnav.channelnet._state.data && window.gisnav.map.getLayer('gisnav-channelnet-ab')")
-        st = page.evaluate("""() => ({ row: document.getElementById('channelnet-row').hidden,
-            on: document.getElementById('channelnet').checked, n: window.gisnav.channelnet._state.data.features.length,
-            vis: window.gisnav.map.getLayoutProperty('gisnav-channelnet-ab', 'visibility'),
-            visc: window.gisnav.map.getLayoutProperty('gisnav-channelnet-c', 'visibility'),
-            cnet: window.gisnav.plan._state.cnet,
-            card: window.gisnav.channelnet.describe(window.gisnav.channelnet._state.data.features[0].properties),
-            cardc: window.gisnav.channelnet.describe(window.gisnav.channelnet._state.data.features[1].properties) })""")
-        assert st["row"] is False and st["on"] is True and st["n"] == 2 and st["cnet"] is True, st
-        assert st["vis"] == "visible" and st["visc"] == "visible", st
-        assert "class A" in st["card"] and "10 ft or more" in st["card"] and "ICESat-2 laser depths" in st["card"], st
-        assert "class C" in st["cardc"] and "about 5 ft" in st["cardc"] and "not routed" in st["cardc"], st
-        assert page.locator("#channelnet-row").is_visible()
-        page.uncheck("#channelnet")
-        page.wait_for_function("window.gisnav.plan._state.cnet === false")
-        assert page.evaluate("window.gisnav.map.getLayoutProperty('gisnav-channelnet-ab', 'visibility')") == "none"
-        page.reload()
-        wait_ready(page)
-        page.wait_for_function("window.gisnav.state.manifest && window.gisnav.state.manifest.routing.channelnet")
-        page.wait_for_function("window.gisnav.channelnet._state.packId === 'fixture-tiny'")
-        assert page.evaluate("document.getElementById('channelnet').checked") is False
-        assert page.evaluate("window.gisnav.plan._state.cnet") is False
+        assert page.locator("#channelnet").count() == 0 and page.locator("#channelnet-row").count() == 0
+        assert page.evaluate("window.gisnav.channelnet === undefined")
+        assert page.evaluate("window.gisnav.map.getStyle().layers.filter((l) => l.id.startsWith('gisnav-channelnet')).length") == 0
+        assert page.evaluate("document.querySelector('#pl-more > summary').textContent") == "Details"
+        assert page.evaluate("['pl-tide', 'pl-detail', 'pl-help'].every((id) => document.getElementById(id).closest('#pl-more'))")
         assert errors == [], errors
         ctx.close()
 
