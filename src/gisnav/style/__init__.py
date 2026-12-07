@@ -15,6 +15,18 @@ UNDRAWN_GROUPS = RETIRED_GROUPS
 # draws it only while "Inferred features" is on. compose() ships it hidden (visibility none) so a reader that
 # knows nothing of the switch shows published data only.
 INFERRED = "gisnav:inferred"
+# Overlays that are not published map content go under the same switch (owner, 2026-12-07, Salish pack 0.1.8:
+# "inferred features are not toggle able"; 0049: "this may apply to inferences we make on land packs too"): the slope
+# shading is computed from the elevation model, the purple hatch marks a chart shown past its compilation scale, the
+# grey hatch marks salt water with no chart in the pack. The data and the plain fills under them stay. Each carries
+# gisnav:inferred-note, its line in the switch's callout (the viewer's SWITCHED_LAYERS applies the same to older packs;
+# tests/test_salish_switches.py keeps the two equal).
+INFERRED_NOTE = "gisnav:inferred-note"
+SWITCHED_LAYERS = {
+    "slope": "Slope shading (27 deg and steeper): computed from the elevation model",
+    "marine-overscale": "Purple hatching: the chart is drawn larger than its scale",
+    "coast-nochart-hatch": "Grey hatching: water with no chart in this pack",
+}
 PRESETS = Path(__file__).resolve().parents[1] / "config" / "presets.yaml"
 
 
@@ -34,6 +46,9 @@ def load_fragments(groups: list[str] | None = None) -> list[dict]:
     for f in sorted(FRAGMENTS.glob("*.json")):
         frag = json.loads(f.read_text(encoding="utf-8"))
         if groups is None or frag["group"] in groups:
+            for lyr in frag.get("layers", []):
+                if lyr["id"] in SWITCHED_LAYERS:
+                    lyr.setdefault("metadata", {}).update({INFERRED: True, INFERRED_NOTE: SWITCHED_LAYERS[lyr["id"]]})
             out.append(frag)
     return out
 

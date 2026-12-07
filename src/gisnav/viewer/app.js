@@ -22,6 +22,15 @@ const $ = (id) => document.getElementById(id);
 // quality (CATZOC) (0049 question D default: the orange inferred figures replace it).
 const UNDRAWN_GROUPS = new Set(['Bottom type', 'Data quality (CATZOC)']);
 const INFERRED = 'gisnav:inferred';   // layer metadata: an inference, drawn only while the switch is on (0049)
+const INFERRED_NOTE_KEY = 'gisnav:inferred-note';   // an inferred layer's own line in the switch's callout
+// Overlays that are not published map content, under the same switch (owner, 2026-12-07, Salish 0.1.8: "inferred
+// features are not toggle able"): gisnav.style.SWITCHED_LAYERS marks them in new packs; packs built before get the same
+// marks here (tests/test_salish_switches.py keeps the two equal).
+const SWITCHED_LAYERS = {"slope": "Slope shading (27 deg and steeper): computed from the elevation model", "marine-overscale": "Purple hatching: the chart is drawn larger than its scale", "coast-nochart-hatch": "Grey hatching: water with no chart in this pack"};
+function markSwitched(l) {
+  if (!Object.prototype.hasOwnProperty.call(SWITCHED_LAYERS, l.id)) return l;
+  return { ...l, metadata: { ...(l.metadata || {}), [INFERRED]: true, [INFERRED_NOTE_KEY]: SWITCHED_LAYERS[l.id] } };
+}
 
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', protocol.tile);
@@ -38,6 +47,8 @@ const state = {
   review: false,       // the channel review (?review=channels) sets its own groups until the next pack load
   inferred: false,     // "Inferred features" (0049): off by default, remembered per pack
   legendInferred: [],  // labels of the inferred layers' gisnav:legend: the callout under the switches
+  notesInferred: [],   // the inferred overlays' own callout lines (gisnav:inferred-note)
+  depthInferred: false,   // the pack has an inferred layer without its own note (satellite depths)
   serverHere: false,   // this page is served by a gisnav pack server (GET ./packs works)
   searchIndex: null,   // search.makeIndex() of the open pack's search/names.json, loaded on first use
 };
@@ -314,6 +325,8 @@ async function loadStyle() {
   style.layers = style.layers.map(depthinfo.inferredAreaPaint);
   // fewer inferred lines and figures at mid zoom, in packs built before that rule (owner, 2026-12-07)
   style.layers = depthinfo.declutterInferred(style.layers);
+  // slope shading and the chart hatches under the "Inferred features" switch, in packs built before that rule
+  style.layers = style.layers.map(markSwitched);
   readLayers(style);
   arrange(style);
   $('pack').value = `${state.packWhere}:${state.packId}`;
@@ -342,9 +355,18 @@ function readLayers(style) {
   // The inferred layers' gisnav:legend is the one callout under the switches (it carries the pack's own distance rule,
   // 250 m since 0.1.19). Every other symbol is on the Symbols page, the same for all packs (owner, 2026-12-04).
   state.legendInferred = [];
+  state.notesInferred = [];   // gisnav:inferred-note lines, in style order
+  state.depthInferred = false;   // an inferred layer without its own note: the inferred-depth sentence leads
   for (const l of style.layers) {
     const md = l.metadata || {};
     if (md[INFERRED] !== true) continue;
+    // an overlay with its own callout line (gisnav:inferred-note: slope shading, chart hatches) skips its colour legend
+    const own = typeof md[INFERRED_NOTE_KEY] === 'string' ? md[INFERRED_NOTE_KEY].replace(/[.\s]+$/, '') : '';
+    if (own) {
+      if (!state.notesInferred.includes(own)) state.notesInferred.push(own);
+      continue;
+    }
+    state.depthInferred = true;
     const leg = md['gisnav:legend'];
     const items = Array.isArray(leg) ? leg.filter((x) => x && x.label) : typeof leg === 'string' && leg ? [{ label: leg }] : [];
     for (const it of items) if (!state.legendInferred.includes(it.label)) state.legendInferred.push(it.label);
@@ -366,21 +388,36 @@ const ONE_VIEW = ['boating', 'hiking'];
 const ONE_VIEW_GROUPS = new Set(["base", "inland", "Depths", "Satellite depths", "Lake depths", "Topobathy relief", "Chart land", "Regulated areas", "Routes", "Channels", "Cables and pipelines", "Bridges", "Hazards", "Lights", "Aids to navigation", "inland-hazards", "inland-bridges", "inland-structures", "inland-access", "inland-gauges", "inland-zones", "labels", "Chart labels", "Overscale", "land cover", "ownership", "Relief", "Slope angle", "Contours", "boundaries", "roads", "trails", "points of interest", "campsites"]);
 const IMAGERY = 'Imagery';
 const COVERS = new Set(['fill', 'raster', 'hillshade', 'color-relief', 'fill-extrusion', 'background']);
+// A pack whose only imagery is the lake mosaic (imagery-lakes, decision 0017: NAIP over lakes of 0.5 km2 and more)
+// says so on the switch, so turning it on over salt water or land is not a silent no-op (owner, 2026-12-07, Salish
+// 0.1.8: "Salish sea has no imagery viewable").
+const lakesOnly = () => {
+  const ids = state.layers.filter((l) => l.group === IMAGERY).map((l) => l.id);
+  return ids.length > 0 && ids.every((id) => /^imagery-lakes(-\d+)?$/.test(id));
+};
 function renderSwitches() {
   $('imagery-row').hidden = !state.groups.includes(IMAGERY);
   $('imagery').checked = state.imagery;
+  const label = $('imagery-row').lastChild;   // the text after the checkbox
+  if (label && label.nodeType === Node.TEXT_NODE) label.textContent = lakesOnly() ? ' Imagery (lakes only)' : ' Imagery';
   $('inferred-row').hidden = !state.layers.some((l) => l.inferred);
   $('inferred').checked = state.inferred;
   renderNote();
 }
 // One callout for the inferred features (owner, 2026-12-04: the switch note and the legend line compacted into one),
-// shown while the switch is on.
+// shown while the switch is on: the inferred-depth sentence when the pack has inferred depths, then one line per
+// overlay with its own note (slope shading, chart hatches).
 const INFERRED_NOTE = 'Orange figures and lines: inferred depth';
 function renderNote() {
   const note = $('inferred-note');
   note.hidden = !state.inferred || $('inferred-row').hidden;
-  const first = (state.legendInferred.join('. ') || INFERRED_NOTE).replace(/[.\s]+$/, '');
-  note.textContent = `${first}. Figures in the chart's own colour are published.`;
+  const parts = [];
+  if (state.depthInferred) {
+    const first = (state.legendInferred.join('. ') || INFERRED_NOTE).replace(/[.\s]+$/, '');
+    parts.push(`${first}. Figures in the chart's own colour are published.`);
+  }
+  for (const n of state.notesInferred || []) parts.push(`${n}.`);
+  note.textContent = parts.join(' ');
 }
 function setGroups() {
   const ps = state.presets.filter((p) => ONE_VIEW.includes(p.id));
