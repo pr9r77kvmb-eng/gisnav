@@ -29,7 +29,7 @@ const M_PER_MI = 1609.344, M_PER_FT = 0.3048;
 let ctx = null;
 const P = { on: false, packId: null, packKey: null, graph: null, loading: null, pts: [], legs: [],
             mode: 'land', dft: DFT_DEFAULT, depth: null, gen: 0, busy: false, failed: null, restoring: null,
-            pending: null, cnet: true };
+            pending: null };
 // gen (critique finding 17): every change that makes a running request stale (pack switch, re-route, Clear) bumps it;
 // a request checks it after each await and drops its result if it changed, and a running search stops at its next
 // pause (waterrouting.js opt.cancelled). busy: a leg or re-route is running; a tap waits with a message; Stop, Undo
@@ -83,10 +83,10 @@ function depthRaster() {
   const arch = ctx.packArchive(ctx.manifest().routing.depth.file);
   if (!arch) return null;
   P.depth = new WR.Depth(async (z, x, y) => { const r = await arch.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; });
-  // bank connectors (decision 0054; packs with routing/connectors.pmtiles): the router's connector search
+  // bank connectors (decision 0054; packs with routing/connectors.pmtiles): the router's connector search; plane 1 the
+  // traced channel pieces and plane 2 the zones (reef side, drying banks; 0055 amendment 2026-12-07), read always
   const cn = ctx.manifest().routing.connectors, carch = cn ? ctx.packArchive(cn.file) : null;
   if (carch) P.depth.connectors(async (z, x, y) => { const r = await carch.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; });
-  P.depth.pilot = P.cnet;                            // imagery-traced pieces (0055 pilot): connectors plane 1
   return P.depth;
 }
 
@@ -122,7 +122,7 @@ async function waterLeg(a, b, gen) {
   return { coords, dist_m: dist, up_m: 0, down_m: 0, edges: [], water: true, pieces, shallow_m: r.shallow_km * 1000,
            shallow_inf_m: km('shallow_inf_km'), shoalest_ft: vToFt(r.shoalest), shoalest_code: r.shoalest_code ?? null,
            zoc: r.zoc || [], zoc_m: km('zoc_km'), gebco_m: km('gebco_km'), inf: r.inf || [],
-           inf_m: km('inf_km'), fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
+           inf_m: km('inf_km'), net_m: km('net_km'), fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
            hard_m: km('hard_km'), hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null,
            thin: r.thin || [], thin_m: km('thin_km'), thin7_m: km('thin7_km'), loose_m: km('loose_km') };
 }
@@ -253,13 +253,13 @@ export function clear() {
 // the router's memory ceiling (decision 0053); no_route holds them all.
 export function totals(legs = P.legs) {
   const t = { dist_m: 0, up_m: 0, down_m: 0, off_m: 0, shallow_m: 0, shallow_inf_m: 0, shoalest_ft: Infinity,
-              shoalest_code: null, zoc_m: 0, gebco_m: 0, inf_m: 0, thin_m: 0, thin7_m: 0, loose_m: 0, hard_m: 0,
+              shoalest_code: null, zoc_m: 0, gebco_m: 0, inf_m: 0, net_m: 0, thin_m: 0, thin7_m: 0, loose_m: 0, hard_m: 0,
               hard_max_ft: 0, no_route: [], limit: [], mem: [] };
   legs.forEach((l, i) => {
     if (l.noRoute) { t.no_route.push(i + 1); if (l.mem) t.mem.push(i + 1); else if (l.limit) t.limit.push(i + 1); return; }
     t.dist_m += l.dist_m; t.up_m += l.up_m || 0; t.down_m += l.down_m || 0; if (l.offTrail) t.off_m += l.dist_m;
     if (!l.water) return;
-    for (const k of ['shallow_m', 'shallow_inf_m', 'zoc_m', 'gebco_m', 'inf_m', 'thin_m', 'thin7_m', 'loose_m', 'hard_m']) {
+    for (const k of ['shallow_m', 'shallow_inf_m', 'zoc_m', 'gebco_m', 'inf_m', 'net_m', 'thin_m', 'thin7_m', 'loose_m', 'hard_m']) {
       t[k] += l[k] || 0;
     }
     t.hard_max_ft = Math.max(t.hard_max_ft, l.hard_max_ft || 0);
@@ -315,16 +315,6 @@ export async function setDepth(dft) {
   if (waterOn() || P.failed) await reroute(); else render();
 }
 
-// "Channels traced from imagery (pilot)" switch (decision 0055, PILOT LIVE 2026-12-07; channelnet.js): on, the
-// router's connector search also follows the traced pieces (connectors plane 1); a change re-routes the water legs.
-export async function setChannelnet(on, again = true) {
-  on = !!on;
-  if (on === P.cnet) return;
-  P.cnet = on;
-  if (P.depth) P.depth.pilot = on;
-  if (again && waterOn() && P.pts.length > 1) await reroute();
-}
-
 export function coords() {
   const out = [];
   for (const l of P.legs) for (const c of l.coords) {
@@ -345,10 +335,8 @@ function features() {
         f.push({ type: 'Feature', properties: { off: false, shoal: false, zoc: true },
                  geometry: { type: 'LineString', coordinates: [[a[0], a[1]], [b[0], b[1]]] } });
       }
-      for (const [a, b] of (l.inf || [])) {
-        f.push({ type: 'Feature', properties: { off: false, shoal: false, zoc: true, inferred: true },
-                 geometry: { type: 'LineString', coordinates: [[a[0], a[1]], [b[0], b[1]]] } });
-      }
+      // no orange edge over satellite depths (owner, 2026-12-07: "too busy with explainer text and colors"): the
+      // yellow dashes mark the stretches that are not high confidence (waterrouting.js done(): off the traced network)
       for (const [a, b] of (l.thin || [])) {
         f.push({ type: 'Feature', properties: { off: false, shoal: false, thin: true },
                  geometry: { type: 'LineString', coordinates: [[a[0], a[1]], [b[0], b[1]]] } });
@@ -461,6 +449,7 @@ function render() {
   for (const l of P.legs) for (const nm of (P.graph ? routing.legNames(P.graph, l) : [])) if (names[names.length - 1] !== nm) names.push(nm);
   $('pl-legs').textContent = names.length ? 'Via ' + names.slice(0, 12).join(' → ') + (names.length > 12 ? ' ...' : '') : '';
   $('pl-note').textContent = notes.join(' ');
+  $('pl-detail').textContent = '';
   for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n && !P.busy;
   for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = n < 2;
   renderTide(0);
@@ -480,8 +469,10 @@ function renderModes() {
   $('pl-help').textContent = water
     ? 'Tap the water to add points. Each leg keeps to water whose routed depth is at least the slider (the charted'
       + ' depth, or the satellite estimate less 1-2 ft where the chart has no figure; no tide added). Red: shallower than the'
-      + ' slider; purple dashes: to the nearest such water; red dashes: no passage, or none found. Orange edge: over satellite'
-      + ' depths; yellow dashes: little water under the keel by the satellite estimate; amber edge: poorly surveyed.'
+      + ' slider; purple dashes: to the nearest such water; red dashes: no passage, or none found. Yellow dashes: less certain'
+      + ' satellite depths (little water under the keel by the estimate, or outside the model\'s checked range), not marked'
+      + ' on the channels traced from the imagery; amber edge: poorly surveyed. Inside a reef (Andros) routes keep between'
+      + ' the reef and the shore where the slider allows, and they keep off drying banks.'
       + (hasBottom() ? ' Where the pack maps coral and rock, routes keep off them and prefer sand; that never changes'
                        + ' what counts as deep enough.' : '')
     : 'Tap the map to add points. Each leg follows trails, tracks and quiet roads by the shortest way; grey points '
@@ -500,7 +491,10 @@ export function sourceWord(code) {
   return 'source unknown to this app version';
 }
 
-// Headline and notes of a water route (pure; tests/test_viewer_nav.py). t: totals(); n: points; dft: slider (ft).
+// Headline, notes and details of a water route (pure; tests/test_viewer_nav.py). t: totals(); n: points; dft: slider
+// (ft). Notes: only what the skipper must act on (owner, 2026-12-07: "too busy with explainer text"): no route, red,
+// and one line for the yellow (less certain) stretches; the rest (amber, coral, the yellow by cause, satellite share)
+// goes to details, behind the Details tap.
 export function waterText(t, n, dft) {
   const nm = fmtNm;
   const shoal = Number.isFinite(t.shoalest_ft)
@@ -536,20 +530,22 @@ export function waterText(t, n, dft) {
     else if (inf > 0) s += `, ${nm(inf)} of it by the routed depth over satellite depths, not the chart`;
     notes.push(s + '.');
   }
-  const zocOnly = t.zoc_m - (t.gebco_m || 0);
-  if (zocOnly > 1) notes.push(`${nm(zocOnly)} over survey zone C, D or U (amber).`);
-  if ((t.gebco_m || 0) > 1) notes.push(`${nm(t.gebco_m)} over the GEBCO global grid, not surveyed for navigation (amber).`);
+  const yellow = (t.thin7_m || 0) + (t.loose_m || 0), details = [];
+  if (yellow > 0) notes.push(`${nm(yellow)} on less certain satellite depths (yellow dashes).`);
   if (t.thin7_m > 0) {
-    notes.push(`${nm(t.thin7_m)} with under 1.5 ft below a ${dft} ft keel by the satellite estimate (yellow dashes; the `
-               + 'router keeps 1 ft in hand there).');
+    details.push(`${nm(t.thin7_m)} with under 1.5 ft below a ${dft} ft keel by the satellite estimate (yellow dashes; the `
+                 + 'router keeps 1 ft in hand there).');
   }
   if (t.loose_m > 0) {
-    notes.push(`${nm(t.loose_m)} over satellite estimates outside the model's checked range (yellow dashes; the router `
-               + 'keeps 2 ft in hand there).');
+    details.push(`${nm(t.loose_m)} over satellite estimates outside the model's checked range (yellow dashes; the router `
+                 + 'keeps 2 ft in hand there).');
   }
-  if (t.inf_m > 0) notes.push(`${nm(t.inf_m)} over inferred satellite depths (orange edge).`);
-  if (t.hard_m >= M_PER_NM / 100) notes.push(`${nm(t.hard_m)} over coral or rock with ${t.hard_max_ft} ft or less of water (Allen Coral Atlas).`);
-  return { head, notes };
+  const zocOnly = t.zoc_m - (t.gebco_m || 0);
+  if (zocOnly > 1) details.push(`${nm(zocOnly)} over survey zone C, D or U (amber).`);
+  if ((t.gebco_m || 0) > 1) details.push(`${nm(t.gebco_m)} over the GEBCO global grid, not surveyed for navigation (amber).`);
+  if (t.inf_m > 0) details.push(`${nm(t.inf_m)} over inferred satellite depths${t.net_m > 0 ? `, ${nm(t.net_m)} of it on channels traced from the imagery` : ''}.`);
+  if (t.hard_m >= M_PER_NM / 100) details.push(`${nm(t.hard_m)} over coral or rock with ${t.hard_max_ft} ft or less of water (Allen Coral Atlas).`);
+  return { head, notes, details };
 }
 
 function renderFailed(n) {
@@ -558,6 +554,7 @@ function renderFailed(n) {
   $('pl-legs').textContent = '';
   $('pl-note').textContent = `The old route was removed: it was not checked${waterOn() ? ` at ${P.dft} ft` : ''}. `
     + 'Move the slider, switch mode, Undo or tap again to retry.';
+  $('pl-detail').textContent = '';
   for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n && !P.busy;   // both end a running search
   for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = true;
   renderTide(n);
@@ -567,10 +564,11 @@ function renderWater(t, n) {
   const $ = ctx.$;
   if (P.failed && !P.busy) { renderFailed(n); return; }
   const bad = P.legs.find((l) => l.noRoute), ruled = P.legs.find((l) => l.noRoute && !l.limit);
-  const { head, notes } = waterText({ ...t, reason: ruled && ruled.reason }, n, P.dft);
+  const { head, notes, details } = waterText({ ...t, reason: ruled && ruled.reason }, n, P.dft);
   $('pl-stats').textContent = P.busy ? 'Routing ...' : head;
   $('pl-legs').textContent = '';
   $('pl-note').textContent = notes.join(' ');
+  $('pl-detail').textContent = details.join(' ');
   for (const id of ['pl-undo', 'pl-clear']) $(id).disabled = !n && !P.busy;   // both end a running search
   for (const id of ['pl-save', 'pl-gpx']) $(id).disabled = n < 2 || P.busy || !!bad;
   renderTide(n);

@@ -481,8 +481,9 @@ def test_a_failed_connector_search_leaves_the_leg_as_before(page):
     js = "([a, b, o, c]) => window.leg(a, b, o, null, null, null, c)"
     small = {"coarseMaxExp": 4000, "bandGap": 2, "bandEnd": 3, "connEnd": 3}
     base = pg.evaluate(js, [a, b, {**small, "connectors": False}, [LINE, 40]])
-    # a connector that leads nowhere near b: the coarse search along it cannot reach b's disc
-    lost = pg.evaluate(js, [a, b, small, [[[[20, 30], [900, 30]]], 40]])
+    # a connector that leads nowhere near b: the coarse search along it cannot reach b's disc. Zones off: with them on
+    # the open search reads the connector tiles for their zone plane (0055 amendment), which is not the phase's residue
+    lost = pg.evaluate(js, [a, b, {**small, "zones": False}, [[[[20, 30], [900, 30]]], 40]])
     assert errors == []
     assert lost["conn"] == "tried"
     assert {k: lost[k] for k in ("found", "reason", "coords", "tiles", "bytes")} == {k: base[k] for k in ("found", "reason", "coords", "tiles", "bytes")}, (lost, base)

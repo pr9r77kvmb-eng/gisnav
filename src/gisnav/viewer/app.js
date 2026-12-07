@@ -14,7 +14,6 @@ import * as depthinfo from './depthinfo.js';
 import * as popup from './popup.js';
 import * as compass from './compass.js';
 import * as velocity from './velocity.js';
-import * as channelnet from './channelnet.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -84,7 +83,7 @@ map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-window.gisnav = { map, state, store, packio, tracks, plan, tides, review, channelnet, loadStyle: () => loadStyle(),
+window.gisnav = { map, state, store, packio, tracks, plan, tides, review, loadStyle: () => loadStyle(),
   loadPack: (where, id, fit) => loadPack(where, id, fit),
                   setImagery: (on) => setImagery(on) };
 
@@ -248,7 +247,6 @@ async function loadPack(where, id, fit) {
     }
     state.manifest = rec.manifest;
     plan.onPack(id, packVersionKey(rec.manifest, rec));
-    channelnet.onPack(id, packVersionKey(rec.manifest, rec)).catch(() => {});
     deviceIndex.set(id, { files: store.packFileIndex(rec) });
     // Register every archive with the pmtiles protocol, backed by its OPFS file.
     for (const f of rec.manifest.files.filter((x) => x.path.endsWith('.pmtiles'))) {
@@ -262,7 +260,6 @@ async function loadPack(where, id, fit) {
     if (stale()) return;
     state.manifest = m;
     plan.onPack(id, packVersionKey(state.manifest, null));
-    channelnet.onPack(id, packVersionKey(state.manifest, null)).catch(() => {});
   }
   state.groupOn = {};
   state.groups = [];
@@ -1457,7 +1454,4 @@ tracks.init({ map, pos, startGps, stopGps, status, $, tides: packTides, water: p
 plan.init({ map, $, status, packText, packArchive, tides: packTides, manifest: () => state.manifest, saveRoute: tracks.saveRoute,
             download: tracks.download })
   .catch((e) => status('Route: ' + e.message, 6000));
-// Channels traced from imagery (decision 0055, pilot live 2026-12-07): overlay and router pieces, one switch
-channelnet.init({ map, $, status, packText, manifest: () => state.manifest,
-                  raise: () => { tracks.raise(); plan.raise(); }, setRouting: plan.setChannelnet });
 window.gisnav.started = true;

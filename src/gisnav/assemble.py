@@ -116,8 +116,8 @@ def assemble(region: Region) -> dict:
     depth = waterroute.ship(region.id, pack)           # water routing (0027): routing/depth.pmtiles
     from . import connectors
     conn = connectors.ship(region.id, pack) if depth else None   # bank connectors (0054): routing/connectors.pmtiles
-    from . import channelnet                           # imagery-traced channels (0055, PILOT LIVE 2026-12-07):
-    cnet = channelnet.ship(region.id, pack, conn) if depth else None   # routing/channelnet.json + connectors plane 1
+    from . import channelnet                           # imagery-traced channels and reef zones (0055 amendment):
+    cnet = channelnet.ship(region.id, pack, conn) if depth else None   # connectors planes 1 (pieces) and 2 (zones)
     if cnet and cnet["connectors"]:
         conn = cnet["connectors"]
     from . import tides

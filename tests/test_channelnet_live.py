@@ -1,6 +1,7 @@
-"""Decision 0055, PILOT LIVE 2026-12-07 (owner test): the imagery-traced channel network shipped with the pack.
-gisnav.channelnet.ship (overlay routing/channelnet.json, connectors plane 1), the manifest schema entries, and the
-class C pieces as channel-review candidates (gisnav.channel_review, decision 0048)."""
+"""Decision 0055 (pilot live 2026-12-07; amendment 2026-12-07, the owner's word: a routing plane, no overlay): the
+imagery-traced channel network shipped with the pack. gisnav.channelnet.ship (connectors plane 1, the pruned pieces;
+plane 2, the zones of gisnav.reef; no routing/channelnet.json), the manifest schema entries, and the class C pieces as
+channel-review candidates (gisnav.channel_review, decision 0048)."""
 import json
 
 import jsonschema
@@ -70,28 +71,40 @@ def test_overlay_is_slim_and_keeps_class_levels_and_backing():
 
 
 def _stage(tmp_path, monkeypatch, sha=None):
-    """A pack with a routing raster and 0054 connectors, and a staged trace in the work area."""
+    """A pack with a routing raster and 0054 connectors, a staged trace in the work area, and gisnav.reef's pruning,
+    plane and zones stubbed (they read the real raster and the coral atlas; tests/test_reef.py covers them)."""
+    from gisnav import reef
     monkeypatch.setattr(paths, "DATA", tmp_path / "data")
     monkeypatch.delenv("GISNAV_CHANNELNET", raising=False)
     pack = tmp_path / "pack"
     (pack / "routing").mkdir(parents=True)
     (pack / "routing" / "depth.pmtiles").write_bytes(b"raster bytes")
+    (pack / CN.OVERLAY_PATH).write_text("{}")                          # an old pilot overlay: removed by ship
     base = {(10, 20): _plane(13, [(1, 1)])}
     CN.write_connectors_v2({k: v[None] for k, v in base.items()}, pack / "routing" / "connectors.pmtiles",
                            (-79, 24, -78, 25), CN.LEVELS, "0054")
     wd = tmp_path / "data" / "work" / "bahamas" / "channelnet"
     wd.mkdir(parents=True)
-    CN.write_pmtiles({(10, 20): np.stack([_plane(31, [(3, 3)]), _plane(31, [(3, 3)]), _plane(1, [(3, 3)])]),
-                      (12, 20): np.stack([_plane(16, [(7, 7)])] * 2 + [_plane(2, [(7, 7)])])},
-                     wd / "channelnet-own.pmtiles", (-79, 24, -78, 25))
-    (wd / "channelnet-overlay.json").write_text(json.dumps(CN.overlay([_feat("C", 0, 16, [[-78, 25], [-78.01, 25.01]])],
-                                                                      CN.PILOT_BBOX)))
+    feats = [_feat("A", 31, 31, [[-78, 25], [-78.01, 25.01]]), _feat("B", 16, 16, [[-78.2, 25.2], [-78.21, 25.2]]),
+             _feat("C", 0, 16, [[-78, 25], [-78.01, 25.01]])]
+    (wd / "channelnet.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feats}))
     rep = {"bbox": list(CN.PILOT_BBOX), "raster_sha256": sha or CN.sha256(pack / "routing" / "depth.pmtiles"),
            "network": {"classes": {"A": {"pieces": 1, "km": 1.0}, "C": {"pieces": 1, "km": 1.2}}}}
     (wd / "report.json").write_text(json.dumps(rep))
+    seen = {}
+
+    def prune(fs, raster, pack_dir, banks, log=print):
+        seen["prune"] = [f["properties"]["cls"] for f in fs]
+        kept = [f for f in fs if f["properties"]["cls"] == "A"]
+        return kept, {"before": {"pieces": len(fs)}, "after": {"pieces": len(kept)}}
+    monkeypatch.setattr(reef, "prune", prune)
+    monkeypatch.setattr(reef, "bank_polygons", lambda region: [])
+    monkeypatch.setattr(reef, "plane_of", lambda kept: {(10, 20): _plane(31, [(3, 3)]), (12, 20): _plane(31, [(7, 7)])})
+    monkeypatch.setattr(reef, "zones", lambda region, raster, log=print: (
+        {(10, 20): _plane(reef.ZONE_OUT, [(4, 4)]), (13, 20): _plane(reef.ZONE_BANK, [(9, 9)])}, {"areas": []}))
     conn = {"file": "routing/connectors.pmtiles", "format": "gisnav-connectors-v1", "zoom": 11,
             "levels_dm": list(CN.LEVELS), "bbox": [-79, 24, -78, 25], "note": "0054"}
-    return pack, conn
+    return pack, conn, seen
 
 
 def _routing_schema():
@@ -99,53 +112,54 @@ def _routing_schema():
     return {**full["properties"]["routing"], "$defs": full["$defs"]}
 
 
-def test_ship_writes_overlay_and_plane_1_and_entries_validate(tmp_path, monkeypatch):
-    pack, conn = _stage(tmp_path, monkeypatch)
+def test_ship_writes_planes_1_and_2_and_no_overlay(tmp_path, monkeypatch):
+    pack, conn, seen = _stage(tmp_path, monkeypatch)
     r = CN.ship("bahamas", pack, conn, log=lambda *_: None)
-    ov = pack / CN.OVERLAY_PATH
-    assert ov.exists() and json.loads(ov.read_text())["gisnav_channelnet"]["pilot"] is True
+    assert seen["prune"] == ["A", "B", "C"]                             # every traced piece goes to the pruning
+    assert not (pack / CN.OVERLAY_PATH).exists() and r["overlay"] is None
     t = CN.read_tiles(pack / "routing" / "connectors.pmtiles")
-    assert t[(10, 20)].shape == (2, T, T) and t[(10, 20)][0, 1, 1] == 13 and t[(10, 20)][1, 3, 3] == 31
-    assert t[(12, 20)].shape == (2, T, T) and t[(12, 20)][1, 7, 7] == 16
-    assert r["overlay"]["router_plane"] is True and r["connectors"]["format"] == CN.FORMAT_CONNECTORS_V2
-    assert r["connectors"]["pilot_plane"] == 1
-    jsonschema.validate({"connectors": r["connectors"], "channelnet": r["overlay"]}, _routing_schema())
-    # assemble twice: connectors.ship copies the staged one-plane file again; the result is the same
-    again = CN.ship("bahamas", pack, conn, log=lambda *_: None)
-    assert again["overlay"] == r["overlay"]
+    assert t[(10, 20)].shape == (3, T, T) and t[(10, 20)][0, 1, 1] == 13 and t[(10, 20)][1, 3, 3] == 31
+    assert t[(10, 20)][2, 4, 4] == 1                                    # zone plane
+    assert t[(12, 20)].shape == (2, T, T) and t[(12, 20)][1, 7, 7] == 31   # pieces, no zone: two planes
+    assert t[(13, 20)].shape == (3, T, T) and not t[(13, 20)][:2].any() and t[(13, 20)][2, 9, 9] == 2
+    c = r["connectors"]
+    assert c["format"] == CN.FORMAT_CONNECTORS_V3 and c["channel_plane"] == 1 and c["zone_plane"] == 2
+    assert "pilot_plane" not in c and c["network"]["after"]["pieces"] == 1
+    jsonschema.validate({"connectors": c}, _routing_schema())
+    from pmtiles.reader import MmapSource, Reader
+    with (pack / "routing" / "connectors.pmtiles").open("rb") as fh:
+        meta = Reader(MmapSource(fh)).metadata()
+    assert meta["format"] == CN.FORMAT_CONNECTORS_V3 and len(meta["planes"]) == 3
 
 
-def test_ship_without_connectors_ships_the_overlay_only(tmp_path, monkeypatch):
-    pack, _ = _stage(tmp_path, monkeypatch)
+def test_ship_without_connectors_ships_nothing_and_removes_the_overlay(tmp_path, monkeypatch):
+    pack, _, _ = _stage(tmp_path, monkeypatch)
     before = (pack / "routing" / "connectors.pmtiles").read_bytes()
-    r = CN.ship("bahamas", pack, None, log=lambda *_: None)
-    assert (pack / CN.OVERLAY_PATH).exists() and r["connectors"] is None and r["overlay"]["router_plane"] is False
+    assert CN.ship("bahamas", pack, None, log=lambda *_: None) is None
+    assert not (pack / CN.OVERLAY_PATH).exists()
     assert (pack / "routing" / "connectors.pmtiles").read_bytes() == before
 
 
 def test_ship_off_and_other_regions_ship_nothing(tmp_path, monkeypatch):
-    pack, conn = _stage(tmp_path, monkeypatch)
-    CN.ship("bahamas", pack, conn, log=lambda *_: None)
-    staged = tmp_path / "staged.pmtiles"
-    CN.write_connectors_v2({(10, 20): _plane(13, [(1, 1)])[None]}, staged, (-79, 24, -78, 25), CN.LEVELS, "0054")
-    (pack / "routing" / "connectors.pmtiles").write_bytes(staged.read_bytes())   # as connectors.ship copies it
+    pack, conn, _ = _stage(tmp_path, monkeypatch)
+    staged = (pack / "routing" / "connectors.pmtiles").read_bytes()
     monkeypatch.setenv("GISNAV_CHANNELNET", "off")
     assert CN.ship("bahamas", pack, conn, log=lambda *_: None) is None
     assert not (pack / CN.OVERLAY_PATH).exists()
-    assert (pack / "routing" / "connectors.pmtiles").read_bytes() == staged.read_bytes()
+    assert (pack / "routing" / "connectors.pmtiles").read_bytes() == staged
     monkeypatch.delenv("GISNAV_CHANNELNET")
     assert CN.ship("salish-cascades", pack, conn, log=lambda *_: None) is None
 
 
 def test_ship_of_another_raster_fails_loudly_without_retrace(tmp_path, monkeypatch):
-    pack, conn = _stage(tmp_path, monkeypatch, sha="0" * 64)
+    pack, conn, _ = _stage(tmp_path, monkeypatch, sha="0" * 64)
     with pytest.raises(CN.ChannelnetError, match="traced from raster 000000000000"):
         CN.ship("bahamas", pack, conn, log=lambda *_: None, retrace=False)
     assert not (pack / CN.OVERLAY_PATH).exists()
 
 
 def test_ship_retraces_on_the_packs_raster(tmp_path, monkeypatch):
-    pack, conn = _stage(tmp_path, monkeypatch, sha="0" * 64)
+    pack, conn, _ = _stage(tmp_path, monkeypatch, sha="0" * 64)
     seen = {}
 
     def fake_pilot(region, bbox, out_dir, log=print, raster=None):
@@ -156,7 +170,7 @@ def test_ship_retraces_on_the_packs_raster(tmp_path, monkeypatch):
     monkeypatch.setattr(CN, "pilot", fake_pilot)
     r = CN.ship("bahamas", pack, conn, log=lambda *_: None)
     assert seen["raster"] == pack / "routing" / "depth.pmtiles" and seen["bbox"] == CN.PILOT_BBOX
-    assert r["overlay"]["router_plane"] is True
+    assert r["connectors"]["format"] == CN.FORMAT_CONNECTORS_V3
 
 
 def test_schema_accepts_v1_connectors_alone():
@@ -193,11 +207,10 @@ def test_viewer_candidates_hold_the_imagery_channels():
     assert {f["properties"]["source"] for f in fc["features"]} >= {"router", "research", "imagery-trace"}
 
 
-def test_viewer_wires_the_pilot_switch():
+def test_viewer_has_no_channel_switch():
+    """Owner, 2026-12-07: "remove the option to display channels"."""
     v = paths.REPO / "src" / "gisnav" / "viewer"
     html = (v / "index.html").read_text(encoding="utf-8")
-    assert 'id="channelnet"' in html and "Channels traced from imagery (pilot)" in html
-    assert "'channelnet.js'" in (v / "sw.js").read_text(encoding="utf-8")
-    js = (v / "channelnet.js").read_text(encoding="utf-8")
-    assert "pref() !== 'false'" in js                                               # default on
-    assert "setRouting" in js and "setChannelnet" in (v / "app.js").read_text(encoding="utf-8")
+    assert 'id="channelnet"' not in html and "Channels traced from imagery" not in html
+    assert "channelnet.js" not in (v / "sw.js").read_text(encoding="utf-8") and not (v / "channelnet.js").exists()
+    assert "channelnet" not in (v / "app.js").read_text(encoding="utf-8")

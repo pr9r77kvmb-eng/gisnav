@@ -1,10 +1,11 @@
-"""Imagery-led channel network for the banks: PILOT (owner principle 2026-12-06, owner item 28; decision 0055 PROPOSED,
-PILOT LIVE 2026-12-07 for the owner's test: overlay, review candidates, pieces in the connector file; routing as 0054).
+"""Imagery-led channel network for the banks (owner principle 2026-12-06, owner item 28; decision 0055, ACCEPTED for
+routing by the owner's word 2026-12-07: the pruned pieces are a routing plane, no overlay, no switch).
 
     python -m gisnav.channelnet pilot [--region bahamas] [--bbox W,S,E,N] [--gpu] [--connectors connectors.pmtiles]
                                       [--raster routing/depth.pmtiles]
         -> data/work/<region>/channelnet/channelnet.geojson, channelnet-own.pmtiles, channelnet-overlay.json, report.json
-    assemble: ship() -> the pack's routing/channelnet.json and plane 1 of routing/connectors.pmtiles (see "pilot live")
+    assemble: ship() -> planes 1 (pruned pieces) and 2 (zones, gisnav.reef) of routing/connectors.pmtiles (see
+              "routing plane")
 
 Owner, 2026-12-06: "the best way to find channels using out chart is with satellite imagery and inferred depth
 readings, look at the pictures and infer from the underwater features the bathymetry corroborate with nearby estimates
@@ -832,21 +833,22 @@ def pilot(region: str, bbox, out_dir: Path, connectors: Path | None = None, jobs
     return rep
 
 
-# ------------------------------------------------------------------------------------------------ pilot live
-# PILOT LIVE 2026-12-07 (owner test; decision 0055): the owner asked to see the network on the phone ("I want to test
-# it live tomorrow morning", "Both"). What ships, at the next assemble, for the pilot box only:
-#   routing/channelnet.json      the overlay "Channels traced from imagery (pilot)": every class A / B / C piece with
-#                                its class, levels and backing (`overlay`), drawn by the viewer (channelnet.js);
-#   routing/connectors.pmtiles   the bank connectors of 0054 as staged, plus a second plane (`merge_connectors`) in
-#                                the tiles the traced A / B pieces cross: their strict level (dm). The router reads
-#                                plane 1 only while the viewer's pilot switch is on, and only in its connector search
-#                                (0054: a fallback when the open search runs out); the fine search still tests every
-#                                cell. Class C is in no plane: those go to the owner's channel review (0048) instead.
-# GISNAV_CHANNELNET=off ships neither (the connectors stay as staged).
+# ------------------------------------------------------------------------------------------------ routing plane
+# Owner, 2026-12-07 (live test of 0.1.24): "Fix the router, delete the channel data not useful for routing [...] when
+# this work is done remove the option to display channels, the router will be how we see only the ones that get used
+# to get us to our destination." Decision 0055 amendment 2026-12-07. What ships, at assemble, for the traced box:
+#   routing/connectors.pmtiles   the bank connectors of 0054 as staged (plane 0), plane 1 the traced A / B pieces kept
+#                                by gisnav.reef.prune (their strict level, dm), plane 2 the zones of gisnav.reef (outside
+#                                the reef line, reef front, drying banks). Plane 1 is read always (no switch): by the
+#                                connector search (0054) and by the route marking (a stretch on a piece open at the
+#                                slider is not marked thin or loose); plane 2 by the cost of every cell.
+# No overlay: routing/channelnet.json is no longer shipped (an old one is removed). Class C is in no plane: those stay
+# candidates in the owner's channel review (0048). GISNAV_CHANNELNET=off ships the connectors as staged.
 SHIP_REGIONS = {"bahamas": PILOT_BBOX}
 OVERLAY_PATH = "routing/channelnet.json"
 FORMAT_OVERLAY = "gisnav-channelnet-overlay-v1"
 FORMAT_CONNECTORS_V2 = "gisnav-connectors-v2"
+FORMAT_CONNECTORS_V3 = "gisnav-connectors-v3"
 LEVEL_FT = {need(f): f for f in (3, 4, 5, 6, 8, 10, 15)}
 BACKED_TEXT = {"owner": "owner line", "channel": "known channel", "ais": "AIS traffic 2023",
                "laser": "ICESat-2 laser depths", "chart": "charted depths"}
@@ -856,6 +858,8 @@ OVERLAY_NOTE = ("pilot (decision 0055): channel centre-lines traced from the sha
                 "it (not routed; a candidate in the channel review). No depth changed")
 PLANES_V2 = ["connector least depth dm (0054)", "imagery-traced strict level dm (0055 pilot; read only while the "
              "viewer's pilot switch is on)"]
+PLANES_V3 = ["connector least depth dm (0054)", "imagery-traced strict level dm, pieces kept for routing (0055 "
+             "amendment 2026-12-07)", "zone bits: 1 outside the reef line, 4 reef front, 2 drying bank (gisnav.reef)"]
 
 
 class ChannelnetError(RuntimeError):
@@ -912,8 +916,9 @@ def merge_connectors(base: dict, own: dict) -> dict:
     return out
 
 
-def write_connectors_v2(tiles: dict, out: Path, bbox, levels_dm, note: str) -> int:
-    """tiles: {(tx, ty): (1 or 2, 256, 256)}; each tile is written with the planes it has."""
+def write_connectors_v2(tiles: dict, out: Path, bbox, levels_dm, note: str, fmt: str = FORMAT_CONNECTORS_V2,
+                        planes: list | None = None) -> int:
+    """tiles: {(tx, ty): (1 to 3, 256, 256)}; each tile is written with the planes it has."""
     from pmtiles.tile import Compression, TileType, zxy_to_tileid
     from pmtiles.writer import Writer
     tmp = out.with_name(out.name + ".tmp")
@@ -927,7 +932,7 @@ def write_connectors_v2(tiles: dict, out: Path, bbox, levels_dm, note: str) -> i
                     "max_zoom": ZC, "min_lon_e7": e7(bbox[0]), "min_lat_e7": e7(bbox[1]), "max_lon_e7": e7(bbox[2]),
                     "max_lat_e7": e7(bbox[3]), "center_zoom": ZC, "center_lon_e7": e7((bbox[0] + bbox[2]) / 2),
                     "center_lat_e7": e7((bbox[1] + bbox[3]) / 2)},
-                   {"name": "gisnav connectors", "format": FORMAT_CONNECTORS_V2, "planes": PLANES_V2, "note": note,
+                   {"name": "gisnav connectors", "format": fmt, "planes": planes or PLANES_V2, "note": note,
                     "levels_dm": list(levels_dm)})
     tmp.replace(out)
     return out.stat().st_size
@@ -938,59 +943,59 @@ def _off() -> bool:
 
 
 def ship(region_id: str, pack_dir: Path, conn: dict | None, log=print, retrace: bool = True) -> dict | None:
-    """At assemble, after the connectors are copied (gisnav.connectors.ship). Writes routing/channelnet.json and adds
-    plane 1 to routing/connectors.pmtiles (when the pack ships connectors); returns {"overlay": manifest entry,
-    "connectors": the connectors entry updated, or None}. The network must be traced from the very raster the pack
-    ships: when the staged trace (data/work/<region>/channelnet/report.json) is of another raster it is traced again
-    here (the pilot box: about 1.5 to 2 minutes, 2.5 GB), or with retrace=False ChannelnetError is raised. None (and
-    a stale overlay removed) for a region outside the pilot, a pack without a routing raster, or GISNAV_CHANNELNET=off."""
-    from . import paths
+    """At assemble, after the connectors are copied (gisnav.connectors.ship). Prunes the traced pieces
+    (gisnav.reef.prune), writes them as plane 1 and the zones (gisnav.reef.zones) as plane 2 of
+    routing/connectors.pmtiles, and removes an old routing/channelnet.json (no overlay since 2026-12-07); returns
+    {"overlay": None, "connectors": the connectors entry updated, or None}. The network must be traced from the very
+    raster the pack ships: when the staged trace (data/work/<region>/channelnet/report.json) is of another raster it is
+    traced again here (the traced box: about 1.5 to 4 minutes, 2.7 GB), or with retrace=False ChannelnetError is
+    raised. None for a region outside the traced boxes, a pack without a routing raster, or GISNAV_CHANNELNET=off."""
+    from . import paths, reef
     ov = pack_dir / OVERLAY_PATH
+    ov.unlink(missing_ok=True)                     # owner, 2026-12-07: no channel display
     depth = pack_dir / "routing" / "depth.pmtiles"
     if _off() or region_id not in SHIP_REGIONS or not depth.exists():
-        if _off() and ov.exists():
+        if _off():
             log("  channel network: GISNAV_CHANNELNET=off, not shipped")
-        ov.unlink(missing_ok=True)
         return None
     wd = paths.DATA / "work" / region_id / "channelnet"
     rep_f = wd / "report.json"
     rep = json.loads(rep_f.read_text(encoding="utf-8")) if rep_f.exists() else {}
     sha = sha256(depth)
-    need_files = [wd / "channelnet-overlay.json", wd / "channelnet-own.pmtiles"]
-    if rep.get("raster_sha256") != sha or not all(f.exists() for f in need_files):
+    if rep.get("raster_sha256") != sha or not (wd / "channelnet.geojson").exists():
         why = (f"traced from raster {str(rep.get('raster_sha256'))[:12]}, the pack ships {sha[:12]}" if rep
                else "not traced yet")
         if not retrace:
-            ov.unlink(missing_ok=True)
             raise ChannelnetError(f"{wd}: {why}. Run `python -m gisnav.channelnet pilot --raster {depth}` or set "
                                   f"GISNAV_CHANNELNET=off")
-        log(f"  channel network: {why}; tracing the pilot box again on the pack's raster")
+        log(f"  channel network: {why}; tracing the box again on the pack's raster")
         try:
             rep = pilot(region_id, tuple(rep.get("bbox") or SHIP_REGIONS[region_id]), wd, log=log, raster=depth)
         except Exception as e:                                         # inputs missing on this machine
-            ov.unlink(missing_ok=True)
             raise ChannelnetError(f"{wd}: {why}, and the trace failed ({type(e).__name__}: {e}). Run `python -m "
                                   f"gisnav.channelnet pilot --raster {depth}` where the satellite inputs are, or set "
                                   f"GISNAV_CHANNELNET=off") from e
-    ov.parent.mkdir(parents=True, exist_ok=True)
-    import shutil
-    shutil.copyfile(wd / "channelnet-overlay.json", ov)
-    classes = {k: {"pieces": v["pieces"], "km": v["km"]} for k, v in rep["network"]["classes"].items()}
-    entry = {"file": OVERLAY_PATH, "format": FORMAT_OVERLAY, "pilot": True, "bbox": rep["bbox"],
-             "classes": classes, "router_plane": False, "note": OVERLAY_NOTE}
-    new_conn = None
+    feats = json.loads((wd / "channelnet.geojson").read_text(encoding="utf-8"))["features"]
+    kept, prep = reef.prune(feats, depth, pack_dir, reef.bank_polygons(region_id), log=log)
+    (wd / "channelnet-kept.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": kept}),
+                                                encoding="utf-8")
     cf = pack_dir / conn["file"] if conn else None
-    if cf is not None and cf.exists():
-        tiles = merge_connectors(read_tiles(cf), read_plane(wd / "channelnet-own.pmtiles"))
-        size = write_connectors_v2(tiles, cf, conn.get("bbox") or rep["bbox"], conn.get("levels_dm", LEVELS),
-                                   (conn.get("note") or "") + "; plane 1: " + PLANE_NOTE)
-        new_conn = {**conn, "format": FORMAT_CONNECTORS_V2, "planes": PLANES_V2, "pilot_plane": 1}
-        entry["router_plane"] = True
-        log(f"  channel network: overlay {ov.stat().st_size:,} B; connectors with plane 1 {size:,} B "
-            f"({sum(1 for t in tiles.values() if t.shape[0] == 2)} two-plane tiles)")
-    else:
-        log(f"  channel network: overlay {ov.stat().st_size:,} B; no connectors in this pack, so no router plane")
-    return {"overlay": entry, "connectors": new_conn}
+    if cf is None or not cf.exists():
+        log("  channel network: no connectors in this pack, so no router plane")
+        return None
+    zt, zrep = reef.zones(region_id, depth, log=log)
+    tiles = reef.add_zone_plane(merge_connectors(read_tiles(cf), reef.plane_of(kept)), zt)
+    size = write_connectors_v2(tiles, cf, conn.get("bbox") or rep["bbox"], conn.get("levels_dm", LEVELS),
+                               (conn.get("note") or "") + "; plane 1: " + PLANE_NOTE + "; plane 2: " + reef.NOTE,
+                               fmt=FORMAT_CONNECTORS_V3, planes=PLANES_V3)
+    new_conn = {k: v for k, v in conn.items() if k != "pilot_plane"}
+    new_conn.update({"format": FORMAT_CONNECTORS_V3, "planes": PLANES_V3, "channel_plane": 1, "zone_plane": 2,
+                     "network": {"bbox": rep["bbox"], "raster_sha256": sha, **prep},
+                     "zones": {"bits": {"outside the reef": reef.ZONE_OUT, "drying bank": reef.ZONE_BANK,
+                                        "reef front": reef.ZONE_FRONT}, **zrep}})
+    log(f"  channel network: connectors v3 {size:,} B ({sum(1 for t in tiles.values() if t.shape[0] >= 2)} tiles with "
+        f"plane 1, {sum(1 for t in tiles.values() if t.shape[0] == 3)} with plane 2)")
+    return {"overlay": None, "connectors": new_conn}
 
 
 def main(argv=None) -> int:
