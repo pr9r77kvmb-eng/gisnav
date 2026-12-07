@@ -629,6 +629,10 @@ class _Fine:
 _R: dict = {}
 
 
+def _role_init(feats: list[dict], raster: Path) -> None:
+    _R.update(feats=feats, raster=raster)
+
+
 def _role_job(idx: list[int]) -> list[tuple]:
     fine = _Fine(_R["raster"])
     out = []
@@ -653,7 +657,11 @@ def roles(feats: list[dict], raster: Path, jobs: int = 0) -> list[tuple]:
     chunks = [order[k:k + 200] for k in range(0, len(order), 200)]
     _R.update(feats=feats, raster=raster)
     try:
-        with mp.get_context("fork").Pool(jobs) as pool:
+        if "fork" in mp.get_all_start_methods():     # the workers share _R
+            pool = mp.get_context("fork").Pool(jobs)
+        else:                                         # Windows: each worker gets the features once
+            pool = mp.get_context("spawn").Pool(jobs, initializer=_role_init, initargs=(feats, raster))
+        with pool:
             parts = pool.map(_role_job, chunks)
     finally:
         _R.clear()
