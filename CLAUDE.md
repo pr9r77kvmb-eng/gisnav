@@ -1,7 +1,7 @@
 # CLAUDE.md: project conventions
 
 ## Machine and platform
-- Windows 11 laptop (Lenovo 7 pro rtx5090 64g ram Legion), PowerShell. This laptop is the master data store and runs the pipeline and the LAN pack server.
+- Runs on the laptop (Windows, PowerShell) and on the box (Linux); machine facts are in each machine's global CLAUDE.md.
 - iPhone. The HTML web viewer (src/gisnav/viewer) is the only supported app; the native app is frozen (decision 0025).
 
 ## Hard rules
@@ -33,9 +33,11 @@
 
 ## Working style
 - Check before inventing: look for an existing convention in this file and docs/ before adding a new one.
-- Commit at sensible checkpoints with descriptive messages. Never push unless the owner says so.
-- Handoffs (root CLAUDE.md "Session handoff"): at the end of a session or when the owner asks, never on context size (auto-compaction handles long sessions). Handoff prompts go to docs/handoffs/YYYY-MM-DD-<topic>.md. docs/STATE.md is the one current-state file: overwrite it, never append (old handoffs: docs/archive/handoffs/).
-- Unattended work: the shared runner (../RUNNER; decision 0037). Queues in docs/status/; the owner queue renders into docs/STATE.md.
+- Docs index: docs/INDEX.md (which file holds state, owner items, decisions in force, plans).
+- Commit at sensible checkpoints with descriptive messages. Never push unless the owner says so, or under the conductor's standing GISNAV release permission (~/setup/CLAUDE.md).
+- Handoffs (root CLAUDE.md "Session handoff"): at the end of a session or when the owner asks, never on context size (auto-compaction handles long sessions). Handoff prompts go to docs/handoffs/YYYY-MM-DD-<topic>.md. docs/STATE.md is the one current-state file: overwrite it, never append, at most 8 KB, current state only (tests/test_state_size.py) (old handoffs: docs/archive/handoffs/).
+- Unattended work: pg-run on the box (its queue.db is the task queue; the laptop is a pull-only worker). docs/status/task_queue.yaml is not maintained. The owner queue (docs/status/owner_queue.yaml, open items; closed ones in docs/status/archive/) renders into docs/status/owner_items.md.
+- Tasks run by pg-run do not edit docs/STATE.md, HANDOFF or docs/status/owner_queue.yaml. They end their report with `## For the state file` (<= 5 lines) and `## Owner items` (YAML items, no id), which pg-run applies at merge.
 
 ## Git identity
 - Before the first commit of every session, run: git config user.name "PETRAGARRIGA" and git config user.email "362543284+pr9r77kvmb-eng@users.noreply.github.com". Never commit as pg@users.noreply.github.com: GitHub maps that address to an unrelated account named "pg".

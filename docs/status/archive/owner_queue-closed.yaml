@@ -1,0 +1,424 @@
+# Closed owner items, moved out of docs/status/owner_queue.yaml (live file: open and
+# default_taken items only). Same fields. Ids are never reused: a new item takes the next id
+# above every id here and in the live file. Append closed items at the end.
+items:
+- id: 1
+  date: '2026-12-01'
+  text: 'Land layer tiling loss: the land layer uses the GDAL MVT writer with its default buffer and
+    unoriented polygons, so OSM land cover may lose parts the way vegetation did (0030). Queue a
+    check and, if needed, the fix?'
+  default: 'Default: a screening task runs a coverage test like the one in 0030; if it shows a loss,
+    the same fix (orient the polygons, BUFFER 0 for fills) goes in with packs rebuilt only on the
+    owner''s release.'
+  status: 'Closed 2026-12-02: coverage check found no loss, no 0030 fix (26ebed0).'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [queue the check and fix, leave it]
+  latest_attempt: null
+  recommendation: queue the check and fix (no pack rebuild without the owner)
+  confidence: null
+  evidence: [docs/archive/handoffs/handoff-phase5.md, docs/decisions/0030-usgs-vegetation-and-wetland-symbols.md]
+  card: null
+- id: 3
+  date: '2026-12-01'
+  text: 'Great Bahama Bank depth from imagery (0027 ruling): own SDB from Sentinel-2 calibrated with
+    NASA ICESat-2 ATL24 (free Earthdata login: the owner signs up). Work is in progress on branch
+    bahamas-sdb (worktree .claude/worktrees/bahamas-sdb, decisions 0032-0036, its own handoff
+    docs/handoff-bahamas-sdb.md), not on main; that worktree has uncommitted changes.'
+  default: 'Default: the bahamas-sdb branch carries this; main is unchanged until the owner merges it.'
+  status: 'Closed: bahamas-sdb merged into main; Bahamas SDB shipped in 0.1.x packs.'
+  state: closed
+  blocks: [merge of bahamas-sdb]
+  reversible: 'yes'
+  options: [finish on bahamas-sdb then merge, park the branch]
+  latest_attempt: null
+  recommendation: finish on bahamas-sdb, then merge into main by the owner's word
+  confidence: null
+  evidence: [branch bahamas-sdb, docs/archive/handoffs/handoff-phase5.md]
+  card: null
+- id: 5
+  date: '2026-12-01'
+  text: 'Sevier Lake playa: the dry playa (119 km2) is counted as a lake and imaged, about 15 % of
+    the canyon-country imagery area. Drop NHD lakes with ftype playa or intermittent?'
+  default: 'Default: a screening task measures the km2 removed in canyon-country and checks that
+    greater-yellowstone''s lake list is unchanged; imagery is rebuilt only if it saves more than 50 MB.'
+  status: 'Closed 2026-12-02: the filter saves 38 MB, under the 50 MB bar, so no filter (54ed4d2).'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [drop playa/intermittent lakes, keep them]
+  latest_attempt: null
+  recommendation: measure first, then drop if it saves more than 50 MB
+  confidence: null
+  evidence: [docs/archive/handoffs/handoff-phase3.md]
+  card: null
+- id: 6
+  date: '2026-12-01'
+  text: 'Lake Tahoe RESARE (40 CFR 140) no-discharge zone draws magenta seams along the ENC cell edges
+    (chart-correct). Dissolve RESARE across cells?'
+  default: 'Default: a screening task dissolves it; acceptance: st-z11-lake-tahoe-boat shows no seam
+    lines and the SF and Bahamas marine tiles are unchanged.'
+  status: 'Closed 2026-12-02: RESARE dissolved across ENC cell edges (2a87d48).'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [dissolve across cells, leave the seams]
+  latest_attempt: null
+  recommendation: dissolve across cells
+  confidence: null
+  evidence: [docs/archive/handoffs/handoff-phase3.md]
+  card: null
+- id: 8
+  date: '2026-12-01'
+  text: 'Phase 5 (salish-cascades) has not started. It needs the WA NWI geodatabase (size not yet
+    checked against the budget guard) and a vegetation fallback outside CONUS.'
+  default: 'Default: Phase 5 starts after bahamas-sdb is merged, as an interactive session (it needs
+    a PROPOSED decision and a pilot); downloads over the budget guard come back here first.'
+  status: 'Closed: Phase 5 started; decision 0040 PROPOSED, owner 2026-12-04 ''Accept all defaults''; pilot d39e725.'
+  state: closed
+  blocks: [Phase 5]
+  reversible: 'yes'
+  options: [start after bahamas-sdb merges, start now on its own branch]
+  latest_attempt: null
+  recommendation: start after bahamas-sdb merges
+  confidence: null
+  evidence: [docs/archive/handoffs/handoff-phase5.md]
+  card: null
+- id: 9
+  date: '2026-12-03'
+  text: 'runner: task phase5-code (Phase 5: implement decision 0040 for salish-cascades (mask, Canada
+    cut, nochart water, vegetation fallback)) failed after 1 attempt(s): session reported ...st]` (33.085
+    vs 32.904 + 0.1 km red). It fails the same way on main 04dc201 code against the current Bahamas pack
+    (`depth.pmtiles` rebuilt 2026-12-03 17:31) and is unrelated to this branch; fix or re-baseline that
+    case, then merge `task/phase5-code`.. Branch task/phase5-code kept; resume: `claude --resume f68a9008-e0aa-473d-966e-906cf8618dd1`
+    in ../OFFLINE GIS NAV.worktrees/phase5-code.'
+  default: 'Default: the task stays failed and its dependents wait; nothing merged.'
+  status: 'Closed: task/phase5-code merged (f6f3e21).'
+  state: closed
+  blocks:
+  - phase5-code
+  reversible: 'yes'
+  options: []
+  latest_attempt: null
+  recommendation: read the branch and session, fix the cause or the brief, then set the task back to pending.
+  confidence: null
+  evidence:
+  - task/phase5-code
+  card: null
+- id: 10
+  date: '2026-12-04'
+  text: 'runner: task verify-bahamas-0117 (Independent check of the rebuilt Bahamas 0.1.17 pack before
+    the owner releases it (0049 owner direction, 0050)) failed after 2 attempt(s): session reported ...cases_unchanged`).
+    Decide on Calabash (default: add a depth to `rt-calabash-cay` and rebuild from depthconf0117) and
+    whether to re-baseline the three cases on the 0.1.17 numbers (default: yes, same limits); details
+    are in `out/verify-0117/report.md`.. Branch task/verify-bahamas-0117 kept; resume: `claude --resume
+    835298e7-a18c-4227-815e-cd0692292ef4` in ../OFFLINE GIS NAV.worktrees/verify-bahamas-0117.'
+  default: 'Default: the task stays failed and its dependents wait; nothing merged.'
+  status: 'Closed: superseded by Bahamas 0.1.18 / 0.1.19 and the Calabash bound (item 11).'
+  state: closed
+  blocks:
+  - verify-bahamas-0117
+  reversible: 'yes'
+  options: []
+  latest_attempt: null
+  recommendation: read the branch and session, fix the cause or the brief, then set the task back to pending.
+  confidence: null
+  evidence:
+  - task/verify-bahamas-0117
+  card: null
+- id: 11
+  date: '2026-12-04'
+  text: 'runner: task rebaseline-bahamas-cases (Re-baseline the Bahamas route cases on the rebuilt 0.1.18
+    rasters (owner accepted the verify-0117 defaults)) failed after 1 attempt(s): session reported BLOCKED:
+    `test_calabash_cay_routes_over_the_sand_flat` fails on the 0.1.18 rasters (2.685 km against the 2.637
+    km limit). The brief says not to loosen it, so the acceptance check cannot pass until the owner decides..
+    Branch task/rebaseline-bahamas-cases kept; resume: `claude --resume fb3add14-00b7-4f85-a185-494ab30381b0`
+    in ../OFFLINE GIS NAV.worktrees/rebaseline-bahamas-cases.'
+  default: 'Default: the task stays failed and its dependents wait; nothing merged.'
+  status: 'Owner 2026-12-04: Calabash length bound +15 % -> +21 %; the hard-off route passes inside the reef line within the depth rule (0050). Merged and pushed.'
+  state: closed
+  blocks:
+  - rebaseline-bahamas-cases
+  reversible: 'yes'
+  options: []
+  latest_attempt: null
+  recommendation: read the branch and session, fix the cause or the brief, then set the task back to pending.
+  confidence: null
+  evidence:
+  - task/rebaseline-bahamas-cases
+  card: null
+- id: 12
+  date: '2026-12-04'
+  text: 'Router and inferred depth (owner 2026-12-04: use inferred data where no other data is close by or the other
+    data looks prohibitively bad; where AIS data exists default to its route, improving it only with a deeper point
+    within 50 m). Questions: (a) MGRS tile 17RPJ (Bimini, all west of -79.03) failed the 0032 display check but passed
+    its routing gate (false-open <= 0.09 % at 1-3 ft): may it give routing-only depths (not drawn)? (b) where the
+    routable mask (band 3) is off but the displayed estimate exists, route on the estimate less 2.0 ft, always
+    flagged? (c) the Bimini - Chub Cay merge (3c7e28c, average of two lines): redo it as the AIS line moved only to
+    deeper points within 50 m? Also (owner, same day, screen recording): east Andros has the same unusable
+    satellite depth; the router should link the two points through the deepest sections and draw the too-shallow
+    parts red (handoff task 2b).'
+  default: 'Default: (a) no until the owner says yes (it changes a pass/fail criterion); (b) yes, 2.0 ft, flagged;
+    (c) yes, the later message wins. Nothing is pushed until the router work is done (owner).'
+  status: 'Closed 2026-12-04 (owner, chat): (a) yes, routing only; (b) yes, 2 ft, flagged; (c) the router line
+    kept (similar unknowns on the bank: pick the router); then applied to every long passage (West End - Great Sale
+    keeps the AIS line: the router line had 48 km under 8 ft). Little Bahama Bank validated on screenshots: 17RQL
+    routing-only, 17RQK routes as through its gate (0051 item 6). East Andros: a drawing-order fix (b9ff50e).'
+  state: closed
+  blocks: [router inferred-depth and AIS work, Bahamas 0.1.20 release, push of 4f611f2 107ff6f 3c7e28c]
+  reversible: 'yes'
+  options: [as the defaults, use 17RPJ for routing too, keep the averaged Chub line]
+  latest_attempt: null
+  recommendation: defaults, plus yes to (a) for routing only, flagged as satellite
+  confidence: medium
+  evidence: [docs/archive/handoffs/2026-12-04-router-inferred-and-ais.md, data/work/bahamas/sdb/fit-report.json]
+  card: null
+- id: 13
+  date: '2026-12-05'
+  text: 'Dense brush drawn in Canada (review pg-run #79, finding 3; /data/runner/reports/gisnav-salish-build-review-fable.md).
+    Decision 0040 D6 and config/vegetation.yaml say no dense brush outside CONUS, but the LANDFIRE EVC window returns
+    real classes over Canada (0.17 % of cells north of 49 N in the brush range 240-299), and
+    vegetation/build.py:256 has no TCC no-data test, so shrubland polygons are drawn in Canada.'
+  default: 'Default: keep D6 as written: add `& (cc != 255)` to the shrub rule (no brush where TCC has no data,
+    i.e. outside CONUS), with a test; applied before the salish vegetation layer is accepted.'
+  status: 'Owner 2026-12-06 (box chat, about 20:00 ET), answering items 13-15: "Fix, rebuild, draft". D6 kept as written:
+    the shrub rule has `& (cc != 255)` (vegetation/build.py cover_masks), test test_no_dense_brush_where_canopy_has_no_data.
+    The salish vegetation layer, pack and bundle are rebuilt by box jobs; the bundle stays a draft (not released).'
+  state: closed
+  blocks: [salish-cascades vegetation layer acceptance (0040 D6)]
+  reversible: 'yes'
+  options: [keep D6 (mask brush outside CONUS), amend D6 to use LANDFIRE brush where the service returns data]
+  latest_attempt: null
+  recommendation: keep D6 (mask brush outside CONUS); the amendment would change a 0040 statement and the source line
+  confidence: medium
+  evidence: [/data/runner/reports/gisnav-salish-build-review-fable.md, src/gisnav/vegetation/build.py, docs/decisions/0040-salish-cascades-coastal-mountain-pack.md]
+  card: null
+- id: 14
+  date: '2026-12-05'
+  text: 'Repair drop, #58 class (review pg-run #79, finding 4): vegetation/__init__.py tile_input (one explode, keep
+    Polygon) and vegetation/build.py minus_water (one get_parts) still drop a repaired polygon whose repair is a
+    collection holding a MultiPolygon; same pattern in build.py _contour_tiled. Not triggered by today''s salish data
+    (19,912 water polygons repair to Polygons/MultiPolygons only); shown on synthetic input.'
+  default: 'Default: a shared "polygon parts of anything" helper (get_parts until no collection is left, keep
+    polygons) used in all three places and in clip_box, with the two synthetic cases as tests; no pack rebuild.'
+  status: 'Owner 2026-12-06 (box chat, about 20:00 ET), answering items 13-15: "Fix, rebuild, draft". Shared helper
+    vegetation/build.py polygon_parts (get_parts until no collection is left, keep polygons), used by single_polygons
+    (clip_box, polygons_only), tile_input, minus_water, _contour_tiled and sieve; the two synthetic cases of the review
+    are tests. Rebuilt with item 13.'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [shared helper and tests, leave until a real case appears]
+  latest_attempt: null
+  recommendation: shared helper and tests (code-only, silent loss otherwise)
+  confidence: high
+  evidence: [/data/runner/reports/gisnav-salish-build-review-fable.md]
+  card: null
+- id: 15
+  date: '2026-12-05'
+  text: 'NAIP catalogue query has no retry (review pg-run #79, finding 5): imagery/stac.py _post makes one attempt
+    (120 s timeout); latest_items crawls every NAIP year (about 30 requests) and runs twice per plan (footprints and
+    items, separate caches). One HTTP error fails salish-imagery-store before the first block and nothing is cached.
+    (The 2026-12-05 --plan-only run cached the footprints, so the store run crawls once more for the item list.)'
+  default: 'Default: three tries with a pause in _post, and the footprint cache built from the item cache so the
+    crawl runs once; with a mocked test.'
+  status: 'Owner 2026-12-06 (box chat, about 20:00 ET), answering items 13-15: "Fix, rebuild, draft". imagery/stac.py _post
+    makes three tries (15 s, then 30 s pause) on network errors, timeouts and HTTP 429/5xx; naip_footprint builds its
+    cache from the NAIP item cache (cached_items now keeps year and gsd), so the catalogue is crawled once.
+    Tests: tests/test_stac.py (mocked).'
+  state: closed
+  blocks: [salish-imagery-store robustness]
+  reversible: 'yes'
+  options: [retry and single crawl, leave (rerun the job by hand on a failure)]
+  latest_attempt: null
+  recommendation: retry and single crawl
+  confidence: high
+  evidence: [/data/runner/reports/gisnav-salish-build-review-fable.md, src/gisnav/imagery/stac.py]
+  card: null
+- id: 17
+  date: '2026-12-05'
+  text: 'Wire NMEA / AIS into the viewer? No viewer code connects to the bridge (GET /nmea/status, WebSocket /nmea/ws):
+    position, speed and course come only from the phone (Fable app critique, pg-run #92, finding 12).'
+  default: 'Default: not yet; do it with the NAVSTATION navigation work and fix the bridge faults first.'
+  status: 'Owner 2026-12-05 (box conductor session), answering "4. Wire NMEA/AIS into the viewer? Recommended: not yet.
+    Do it with NAVSTATION''s navigation work, and fix the bridge bugs then": "Yes to all your recommendations." Deferred
+    to the NAVSTATION navigation work. Before wiring, fix the bridge faults of critique finding 13
+    (/data/runner/reports/gisnav-app-critique-fable.md): (1) a reconnect snapshot marks a dead fix fresh
+    (nmea/bridge.py:243, 179-181); (2) AIS targets re-sent stamped now and never expire (bridge.py:228); (3) HDG without
+    variation output as true heading (nmea/sentences.py:178); (4) GGA quality 6, 7, 8 (dead reckoning, manual,
+    simulator) count as a valid fix (bridge.py:140, 174); (5) a void RMC or GLL overwrites the last good position
+    (bridge.py:129-130, 148-149); (6) UDP / TCP settings changed after the first client do nothing while status
+    reports them (bridge.py:258); the UDP listener binds every interface and accepts any sender (bridge.py:39, 309);
+    (7) one TCP line over 64 KiB ends the TCP task for good, status still listening (bridge.py:296); (8) a truncated
+    AIS payload is zero-padded and decodes to a position (nmea/ais.py:58); (9) lenient mode accepts NaN and inf, which
+    the browser''s JSON parser rejects (sentences.py:81). Line numbers as of d41a481.'
+  state: closed
+  blocks: [NMEA / AIS in the viewer (NAVSTATION navigation work)]
+  reversible: 'yes'
+  options: [wire it now, defer to the NAVSTATION navigation work]
+  latest_attempt: null
+  recommendation: defer to the NAVSTATION navigation work; fix the bridge faults first then
+  confidence: high
+  evidence: [/data/runner/reports/gisnav-app-critique-fable.md]
+  card: null
+- id: 26
+  date: '2026-12-06'
+  text: 'Bimini -> Morgan''s Bluff on the 0.1.23 pack: Morgan''s Bluff -> Bimini follows your line (148.8 km, at most
+    342 m off it; on 0.1.22 up to 12 km off), but Bimini -> Morgan''s Bluff still says "search limit reached". The
+    pack is right: the router''s coarse search cap for a 141 km leg (822 k expansions) runs out in that direction;
+    with 1.4 M it finds 148.7 km on your line (1.0 M is not enough). On the water today: tap a via point (e.g. Russell
+    Light) to split the leg, or route it the other way round.'
+  default: 'Default: a router task (viewer only, no pack rebuild) raises the long-leg coarse cap so a 141 km leg gets
+    at least 1.4 M, benched against decision 0039''s timing limits (hopeless long legs get slower); the strict xfail
+    in tests/test_waterroute_owner_route_cases.py turns into a pass.'
+  status: 'Closed 2026-12-06 (owner: "Fix first, then push"): router change, no pack rebuild. Each search mode''s first
+    coarse search may run on to coarseCapFirst (1.4 M from 140 km; decision 0047 note 2); Bimini -> Morgan''s
+    Bluff found on 0.1.23, 148.68 km, 0.12 km red, on your line; both ways pass. Bench routes found before are unchanged; long
+    legs with no route spent up to 0.57 M more coarse expansions (up to about 0.9 s on the box).'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [raise the long-leg coarse cap (router task), keep the cap and split long legs by hand]
+  latest_attempt: '2026-12-06 pg-run #237: first-search cap'
+  recommendation: raise the long-leg coarse cap (router task)
+  confidence: medium
+  evidence: [tests/test_waterroute_owner_route_cases.py, docs/bimini-chub-dog-leg.md, docs/status/long_jobs.yaml]
+  card: null
+- id: 27
+  date: '2026-12-06'
+  text: 'Router memory ceiling (decision 0053): one leg may hold 256 MB of tiles and search state; over it the leg
+    ends "leg too long for this device: add a point between" instead of growing until the tab reloads. Measured on
+    the box in headless WebKit and Chromium, not on the iPhone: the browser grows by about twice what the leg holds
+    (Bimini -> Morgan''s Bluff at 4 ft, whole app: WebKit +245 MB where it was +785 MB before). The iPhone figure
+    behind 256 MB (a tab is reloaded somewhere above about 1.5 GB) comes from WebKit bug reports and is unverified.
+    Phone check asked: route Bimini -> Morgan''s Bluff at 4 ft and Bimini -> Andros Town at 3 ft on the iPhone; say
+    if the page reloads or the route comes back.'
+  default: 'Default: 256 MB stays. If the phone reloads on either leg, lower it to 200 MB (legs over about 230 km
+    of route then ask for a point between).'
+  status: 'Owner, 2026-12-06 (~19:40 ET): "200 MB now". Done in pg-run #259 (decision 0054 section 5, 0053 amended):
+    MEM_MAX 200 MB. Of the 13 bench legs only Bimini entrance -> Matthew Town (783 km) at 3 ft now asks for a point
+    between (it ended "search limit reached" at 256 MB); every route found at 256 MB is found at 200 MB. The same
+    work holds less: coarse windows over 1 M cells are searched through pages, the open search''s arrays go before
+    the next search, and the tile cache is trimmed to 40 MB between legs (Andros legs 183 -> 140 MB held without
+    connectors). The phone check stays useful.'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [256 MB, 200 MB, another figure after the phone check]
+  latest_attempt: '2026-12-06 pg-run #259: 200 MB, paged long windows, cache trimmed between legs'
+  recommendation: 256 MB, then the phone check
+  confidence: medium
+  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md, tests/test_waterroute_memory_js.py]
+  card: null
+- id: 30
+  date: '2026-12-06'
+  text: 'Bimini -> Andros at 3 and 4 ft (owner, 2026-12-06: "Both points on the Bimini to Andros route were in water,
+    accessible by boat of 4 foot draft on the route(s) (more or less) I gave you"). #245 makes the leg route (210 km)
+    but up to 4.5 km off your tracks and with 0.76 km drawn red at 4 ft. Found so far on pack 0.1.23: your tracks are
+    closed at 4 ft in short runs (79 cells on Bimini - Morgan''s Bluff, 195 on Andros Town - Nicholls, at most 190 m
+    each), nearly all satellite estimates of 1-12 dm; the red is in the approach to Andros Town (0.66 km), east of
+    Bimini (0.07 km) and on an ENC cell edge at -78.1667. Needed from you: the two points as tapped (or tap them
+    again and send the GPX), since the screenshot does not give them to better than a km. Owner, same day: "The points
+    I tapped are not exactly 4 ft, they may well be deeper. In fact I know they are, point 2 is the entrance to Andros
+    town channel." So 4 ft is a lower bound, and the case must end at the channel entrance; the pack holds 13 dm
+    (4.3 ft, owner depth) and satellite cells of 8-12 dm in that approach, which the follow-up has to trace.'
+  default: 'Default: a follow-up task traces each closed run and the pocket near (-77.78, 24.72) to its source,
+    makes owner tracks open at the depth the owner states along their whole length (a pack change, so a PROPOSED
+    decision and a rebuild), keeps the route on the tracks, and sets the regression case at both taps, 3 and 4 ft,
+    no red along the tracks. Published depths still win (hard rule): a charted figure that closes a track is
+    reported to you, not overridden.'
+  status: 'Owner, 2026-12-06 (~19:40 ET): "no override of satellite data"; point 2 is the Andros Town channel entrance (4
+    ft a lower bound); the two charted 1 dm cells: "Route around them" (the chart stays as is). pg-run #259, point 2 at
+    (-77.7816, 24.7268), 18 dm (5.9 ft), on the channel''s outer end: 3 ft 240.6 km, no red, along the connectors
+    (north round the bank edge, then the Andros east-coast strip; was 209.9 km, 0.75 km red); 4 ft 211.3 km, 0.017 km
+    red (was 0.76 km): 0.72 km of the old red was over water the pack holds at 4 ft (diagonal steps past a shallow
+    corner, fixed in the router); what is left is one cell of the 1 dm charted column at (-78.16665, 25.38432), code
+    5. Going round that column at 4 ft means the 357 km way by the Berry Islands, over the 200 MB ceiling as one leg:
+    item 31. The pocket near (-77.78, 24.72) is land / no data in the raster (Fresh Creek is not resolved at 10 m;
+    a few separate satellite cells of 0-26 dm lie west of it), so a tap there snaps to the nearest water or finds no
+    passage; a tap at the creek mouth routes. Follow-up 2026-12-06 (pg-run #308, item 31): the 1 dm column was a
+    band-edge artefact, fixed in the build; with it, Bimini -> Andros Town at 4 ft 211.4 km, no red (what-if raster;
+    the next Bahamas pack carries it).'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [queue the follow-up task, accept the route as it is]
+  latest_attempt: '2026-12-06 pg-run #259: connectors, corner fix; regression at 3 and 4 ft'
+  recommendation: queue the follow-up task
+  confidence: medium
+  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md, tests/test_waterroute_owner_route_cases.py]
+  card: null
+- id: 31
+  date: '2026-12-06'
+  text: 'The charted 1 dm column at lon -78.1667 (25.2-25.667 N), the east edge of ENC US3FL1CH''s 0-5.4 m depth
+    area (CATZOC D), one 10 m cell wide, closes every Bimini - Andros / Morgan''s Bluff / Chub route at 4 ft; water
+    either side is 4 ft or more. You said "Route around them" and that the chart stays. At 4 ft the only way round is by
+    the Berry Islands: 357 km for Bimini -> Andros Town (211 km across), over the 200 MB ceiling as one leg. Today the
+    4 ft route crosses it and shows 17 m red there.'
+  default: 'Default: leave it: the 4 ft route crosses the column with that one cell red; for the way round, tap a via
+    point (e.g. Chub Cay) so each leg fits.'
+  status: 'Owner, 2026-12-06 (earlier in the evening, relayed by the conductor): "Cross it, 17 m red". Then, ~21:15 ET,
+    told that the owner''s own crossing line (#307) is 6.2 ft or more everywhere except where it crosses the column: "Fix the
+    40m, there''s a way around". That replaces "drawn red" for this column. pg-run #308 traced it: not a charted depth
+    of its own but the 0 ft floor (DRVAL1) of US3FL1CH''s 0-18 ft depth area (LNAM 022645980BCF1923, CATZOC D), which
+    ends at lon -78.166662 inside a raster cell; the wide-band fill (0049) went by cell centre, so it skipped that
+    cell, and it also skipped every cell where the band meets another depth area, while 0051 already gives the rest
+    of that band satellite depths. A build artefact: fixed in gisnav.depthconf for every such edge (75,198 wall cells in the
+    Bahamas, longest runs 76 km and 68 km, down to 173 cells, none 10 cells long), so no override was needed. What-if
+    raster: Bimini -> Andros Town 4 ft 211.4 km, no red; your crossing 33.5 km, no red at 3 and 4 ft. Takes effect with
+    the next Bahamas pack build (conductor). Report: /data/runner/reports/gisnav-fix-us3fl1ch-edge-column-opus.md.'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [leave it (17 m red shown), route the 357 km way round (via points or a ceiling change), 'treat the column
+      as a band-edge artefact (a pack change; it is CATZOC D, but a charted figure)']
+  latest_attempt: '2026-12-06 pg-run #308: traced to the fill''s cell-centre rule; fixed in the build, with tests'
+  recommendation: leave it
+  confidence: medium
+  evidence: [docs/decisions/0054-bank-connectors.md]
+  card: null
+- id: 32
+  date: '2026-12-06'
+  text: 'Bank connectors (decision 0054 PROPOSED) exist for the Bimini - Andros box only, in data/work, not in a pack.
+    The whole Bahamas is about 21 times the area; built in one piece it would need far more than this box''s memory
+    (18 GB for the box at 3 levels at once, 6.5 GB one level at a time), so it has to be built in overlapping
+    blocks. Shipping it is a pack rebuild and your release.'
+  default: 'Default: a build task does the whole Bahamas in overlapping blocks (one level at a time, GPU distance
+    transform), checks the joins, and stages routing/connectors.pmtiles for the next pack; nothing is published.'
+  status: 'Owner, 2026-12-06 (~20:55 ET): "Queue it after #260"; ~21:50 ET: "Both" (ships in the 0.1.24 rebuild,
+    pushed whatever happens); ~22:00 ET: "Test them too". pg-run #304 (decision 0054 amendment 1): built for the whole
+    region in 63 overlapping blocks, 2.52 MB, 32 min of blocks (two at once, 4.8 GB the largest) plus about 15 min of
+    checking; seams checked over the whole region (one network per body of water at every level, after joining two
+    pieces on the open sea that no block could join); staged in data/work/bahamas/connectors for the next assemble,
+    which ships it only with the raster it was traced from (else it stops and says to rebuild: about 50 min). Pack
+    tests load it; no route drawn as water over a cell under the slider in 712 bench routes. One owner case fails with
+    it: Bimini -> Andros Town at 3 ft (245.8 km by the connectors, up to 26.8 km off your lines; the case wants the
+    known-channel route within 219.5 km and 5.5 km).'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [queue the whole-Bahamas build, keep the pilot only, drop connectors]
+  latest_attempt: '2026-12-06 pg-run #304: whole Bahamas built in blocks, seams checked, staged, benched'
+  recommendation: queue the whole-Bahamas build
+  confidence: medium
+  evidence: [docs/decisions/0054-bank-connectors.md]
+  card: null
+- id: 36
+  date: '2026-12-06'
+  text: 'Salish logging-track networks: F1 makes the Cascade and Olympic logging-track networks reachable by routing;
+    some are gated timberland without an OSM access tag. Add an access rule?'
+  default: 'Default: no change.'
+  status: 'Owner, 2026-12-06 (box chat, 21:35 ET): "no change to access rules for logging tracks- if this if free use
+    from a license perspective for the public release on GitHub, I don''t see why we wouldn''t use it..." The tracks
+    are OpenStreetMap data under ODbL 1.0, already in the 0.1.7 pack and its manifest attribution: used, no extra
+    access rule. Ways OSM tags access=private/no or foot=no stay out of routing as before.'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [no change, keep routes off untagged logging tracks]
+  latest_attempt: null
+  recommendation: no change
+  confidence: null
+  evidence: [/data/runner/reports/gisnav-salish-trail-connectivity-opus.md]
+  card: null

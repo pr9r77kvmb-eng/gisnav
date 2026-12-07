@@ -26,7 +26,7 @@ queues:
 out_dir: out/runner
 digest: out/owner_digest.md
 state_render: builtin
-state_file: docs/STATE.md
+state_file: docs/status/owner_items.md   # rendered owner block; docs/STATE.md stays under 8 KB (pg-run 337)
 defaults: {model: sonnet, effort: medium, max_minutes: 60}
 task_footer:
   rules_ref: decision 0037
