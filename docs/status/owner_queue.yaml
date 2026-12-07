@@ -844,19 +844,56 @@ items:
   card: null
 - id: 40
   date: '2026-12-07'
-  text: 'Rest of the Bahamas bank (owner, 2026-12-07: "Also upgrade the router for the rest of the Bahamas bank"). pg-run
-    #329 did Andros: reef side zones for the Andros box only, the traced pieces of the Bimini - Andros pilot box only,
-    one drying bank (Joulter Cays). The follow-up: trace the whole bank (channelnet box), add reef areas (Exumas, Berry
-    Islands, Eleuthera, Abacos, Grand Bahama) to gisnav.reef.AREAS and drying banks you know of to
-    curated/bahamas-drying-banks.geojson, rebuild, re-run the route cases. Same code; a build and data task.'
-  default: 'Default: queue it after you have tested 0.1.25 on Andros; same rules (motorboat inside the reef, pruning).'
+  text: 'Rest of the Bahamas bank (owner, 2026-12-07: "Also upgrade the router for the rest of the Bahamas bank").
+    Done in pg-run #332 (decision 0055, section "Whole bank"): the channel network traced over the whole region (51
+    boxes), reef zones and the inside-the-reef search for the whole region, drying banks by the rule of the Joulter
+    bank, local pack built (not released). Left for you: test it on the phone; the release is your call.'
+  default: 'Default: release the locally built pack after your phone test of the Andros and Exumas legs.'
+  status: 'Built 2026-12-07 (pg-run #332); release waits for the owner.'
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: [release after a phone test, release now, keep 0.1.24]
+  latest_attempt: pg-run #332
+  recommendation: release after a phone test of one Andros leg at 5 ft and one Exumas leg
+  confidence: medium
+  evidence: [docs/decisions/0055-imagery-led-channel-network.md, src/gisnav/reef.py, src/gisnav/channelnet.py]
+  card: null
+- id: 41
+  date: '2026-12-07'
+  text: 'Channel pieces that are not the way through. Of the traced pieces, most lie where the water beside them is as
+    deep as the piece (on the Bimini - Andros box 2,801 of 3,218): the router gains nothing from them, since it routes on
+    the depth cells, but they include the north Andros reef channels of your photo 2 ("relatively well connected and
+    useful for a router"), and a kept piece also marks its water as high confidence (no yellow) on a route. pg-run #332
+    keeps them where they link kept pieces, POIs or known channels and drops them where they join nothing (a stray
+    stretch in open water).'
+  default: 'Default: keep them as links of the network (as built); drop them all if you want only the pieces a route
+    needs (gisnav.reef.DROP_REDUNDANT, one constant).'
   status: null
   state: open
   blocks: []
   reversible: 'yes'
-  options: [queue after the Andros test, queue now, Andros only]
-  latest_attempt: null
-  recommendation: queue after the Andros test, so the zone factors are tuned on one area first
+  options: [keep them as links (as built), drop every piece that is not the way through, keep all]
+  latest_attempt: pg-run #332
+  recommendation: keep them as links; they cost nothing in routing and keep the photo-2 network
   confidence: medium
-  evidence: [docs/decisions/0055-imagery-led-channel-network.md]
+  evidence: [src/gisnav/reef.py, /data/runner/reports/verify-gisnav-router-channels-fable.md]
+  card: null
+- id: 42
+  date: '2026-12-07'
+  text: 'Yellow on satellite depths that are far deeper than the keel (verify #331 finding 3). Most of the yellow left on
+    a route is depth code 9 ("outside the model''s checked range"), which decision 0051 (your answer 2) flags at any
+    depth. On the Andros legs 93-100 % of it is at least twice the slider''s depth (median 12-16 ft under a 3-5 ft
+    keel), which matches your "shows those colors in areas we are very sure from sat imagery to be safe". Proposal: flag
+    code 9 only where the routed depth is under 2 x the slider''s need. Viewer only, no rebuild.'
+  default: 'Default: flag code 9 only under 2 x the need (applied when you agree; 0051 answer 2 stands until then).'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options: ['code 9 flagged under 2 x the need', 'code 9 flagged under need + 1.5 ft (as code 7)', keep flagging all of it]
+  latest_attempt: null
+  recommendation: the 2 x rule
+  confidence: medium
+  evidence: [/data/runner/reports/verify-gisnav-router-channels-fable.md, docs/decisions/0051-router-uses-inferred-depth-where-the-chart-is-no-help.md]
   card: null

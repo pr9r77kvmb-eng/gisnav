@@ -303,6 +303,84 @@ Weak points: the outside zone needs water deeper than 25 m within 2.5 km, so a r
 not marked; the atlas classes are from 2018-2020 imagery at 5 m; the zone factors (x 3 / x 2 / x 5) are set on the
 owner's three legs only; the POI list counts settlements and anchorages, not dive sites.
 
-Rest of the bank (follow-up task): add areas to `gisnav.reef.AREAS["bahamas"]` (name, box), extend the trace box of
-`channelnet` beyond the pilot box and add drying banks to the curated file; `channelnet.ship` then writes their zones
-and kept pieces into the same plane 1 and 2. Nothing else in the router changes.
+Rest of the bank: done in pg-run #332, next section.
+
+## Whole bank, 2026-12-07 (owner's word; pg-run #332)
+Owner, 2026-12-07: "Also upgrade the router for the rest of the Bahamas bank. [...] when this work is done remove the
+option to display channels, the router will be how we see only the ones that get used to get us to our destination."
+The display option went in #329 (no switch, no overlay; tests/test_channelnet_live.py). The Fable verify of #329
+(/data/runner/reports/verify-gisnav-router-channels-fable.md) found the app's Morgan's Bluff -> Andros Town route still
+riding the reef edge (finding 1) and the pruning judging ends at 15 ft (finding 2); both are fixed here first.
+
+1. Reef line at the fore reef (finding 1). Off north-east Andros the water past the reef reads 6 m and the 25 m line
+   lies beyond a strip with no depth, so the old rule left the reef edge inside, as "front" at the lagoon's cost. Now
+   the atlas fore-reef pieces ("Reef Slope", "Sheltered Reef Slope") that touch the water beyond the whole system are
+   taken out of the system, and water within 1 km of them (`FORE_REACH_M`) is outside as well as water within 2.5 km of
+   25 m depths. The reef front is the system's cells within 250 m of the outside (was 600 m: it took in narrow
+   lagoons). A reef slope inside a lagoon stays in the system.
+2. Inside the reef as a rule, not a cost (finding 1; `INSIDE` in waterrouting.js). A deep route that runs more than
+   0.2 km on the reef front or outside, farther than 2 km from both ends, is searched again: first with those cells
+   closed but near the ends, then, if that finds nothing, with them costing x 20. The second route is taken when it
+   runs at least 0.2 km less there and is at most 1.5 x as long. Costs alone did not do it: the front and the lagoon
+   behind it cost alike, and the coarse search follows the straighter edge. Two guards keep depth first: a cell under
+   the slider costs the dearest zone's factor everywhere, and a least-shallow (red) route found with zones is compared
+   with the one found without them and the one with less red is taken; a zoned deep search that runs out without a
+   proof runs once more without zones (long legs that must run outside: Staniel Cay -> George Town at 3 ft was lost).
+   `gisnav.routebench.run_legs(shared=True)` routes a plan's legs on one cache, as plan.js does; the reef route cases
+   use it. A known channel cell (plane 4: owner lines, charted channels, AIS tracks) is in no zone: the owner's
+   Bimini - Chub Cay line runs over the reef front off the Berry Islands and the router kept 2 km off it.
+3. Pruning at the piece's own level (finding 2; `gisnav.reef._Fine.role`). In a 1 km window round a piece, the water
+   at least its strict level deep, its own corridor (100 m either side of the line but the last 60 m at each end) left
+   out: an end is open when its water covers 0.25 km2 or leaves the window; the piece is redundant when its two ends
+   join through that water. A redundant piece gets no anchor from open water: it stays only as a link between kept
+   pieces, POIs or known channels. Straight tile-seam lines go. The 15 ft anchor is gone.
+4. The whole region traced (`python -m gisnav.channelnet bank`): 1-degree boxes that meet a satellite-estimate tile
+   (51), each in its own process read 0.03 deg wider, a piece kept by the box holding its middle vertex.
+5. Reef zones over the whole region (`gisnav.reef.AREAS["bahamas"] = "region"`: 2-degree boxes read 0.1 deg wider;
+   zones arise only where the atlas maps a reef system).
+6. Drying banks by the rule of the owner's photo-4 bank (`gisnav.reef.rule_banks`, staged in
+   data/work/bahamas/reef/banks.geojson for the raster): coarse cells where at least half the fine cells are at most
+   6 dm or dry, opened once, closed over 3 cells, holes filled, every piece of at least 5 km2. The curated Joulter
+   polygon stays.
+
+Results on the built pack (0.1.25, raster 46ac7931, not released; scratch data/work/bahamas/reef/w332/packs-next):
+
+- Trace: 51 boxes, 41,037 pieces, 28,806 km (A 5,954, B 21,665, C 1,150 km); 695 s at 3 boxes at once, at most 1.9 GB a
+  process. Pruned at assemble to 4,135 pieces, 3,169 km (A 858, B 2,312 km). Dropped: class C 1,480, drying bank 158,
+  deeper than 25 m 14,594, tile seam 80, redundant with no other anchor 18,083, loose ends 2,507 (14 rounds); 2,822
+  redundant pieces kept as links (owner item 41).
+- Zones: 17 areas with an atlas reef system (131,156 km2 of system), 10,300 km2 outside and 990 km2 front.
+- Drying banks (the photo-4 rule): 80 banks, 7,478 km2, the largest (km2 at a point inside) 849 (-79.15, 24.41), 778
+  (-78.36, 26.71), 750 (-77.97, 24.25), 568 (-77.25, 26.48), 509 (-79.05, 25.23), 508 (-78.29, 24.70), 477 (-77.70,
+  23.75), 370 (-78.07, 25.16: holds the curated Joulter bank), 351 (-77.90, 26.69), 209 (-74.08, 22.63); the full list
+  is data/work/bahamas/reef/banks.geojson. 158 traced pieces lay in them and were dropped.
+- Pack: 1,545.8 MB (0.1.24: 1,546.7 MB); connectors 3.1 MB (548 tiles with pieces, 507 with zones); assemble 136 s,
+  4.2 GB peak. A leg's memory at most 144 MB (ceiling 200 MB, 0053); at most 4.5 s a leg.
+- Route cases, each passage one plan on one cache as the app routes it, 0.1.24 -> 0.1.25 (km; red km; km on the reef
+  front or outside farther than 2 km from the ends, both on the new zone plane, known channels excepted):
+
+  | Passage | 5 ft | 4 ft | 3 ft |
+  |---|---|---|---|
+  | Bimini -> Morgan's Bluff | 146.2 -> 146.2 | 143.3 -> 143.3 | 141.8 -> 145.2 |
+  | Morgan's Bluff -> Andros Town | 59.7 -> 66.2; out 52.7 -> 3.9 | 59.4 -> 62.1; out 42.1 -> 0.0 | 59.2 -> 61.0; out 42.9 -> 0.0 |
+  | Bimini -> Chub Cay | 144.1 -> 144.8; out 1.9 -> 0.05 | 141.4 -> 142.2; out 1.9 -> 0.02 | 143.3 -> 143.8; out 1.9 -> 0.04 |
+  | Chub Cay -> Great Harbour Cay | 47.3 -> 46.6; red 11.1 both; out 0.7 -> 0.2 | 48.0 -> 48.8; red 8.9 both; out 0.7 -> 0.2 | 60.0 -> 66.7; out 0.6 -> 0 |
+  | Nassau -> Allan's Cay | 62.2 same | 61.6 same | 61.5 same |
+  | Allan's Cay -> Staniel Cay | 81.1 -> 82.1; out 23.6 -> 0.04 | 80.8 -> 81.6; out 22.3 -> 0.06 | 80.1 -> 81.5; out 1.6 -> 0.09 |
+  | Staniel Cay -> George Town | 107.3 same; out 77.8 | 107.0 same; out 77.6 | 104.9 same; out 71.3 |
+  | Marsh Harbour -> Hope Town | 17.3 -> 18.2 | 17.3 -> 17.0; out 0.33 -> 0 | 16.4 -> 18.1; out 0.47 -> 0.17 |
+  | Marsh Harbour -> Green Turtle Cay | 36.6 -> 36.7 | 36.7 same | 36.2 same |
+  | Morgan's Bluff -> Red Bay (Andros west) | 69.1 same | 68.3 same | 31.2 -> 64.4; red 5.5 -> 0 |
+  | Bimini -> Cat Cay | 8.0 same | 8.0 same | 8.0 same |
+
+  Wins: the Andros east side (Morgan's Bluff -> Andros Town) and the Exumas (Allan's -> Staniel) keep inside the reef
+  (out 22-53 km -> under 0.1 km, but 5 ft Andros: 3.9 km where the pack closes the lagoon); Morgan's Bluff -> Red Bay
+  at 3 ft loses its 5.5 km of red round the north of Andros. Losses: routes 1-11 % longer for it (Chub Cay -> Great
+  Harbour Cay at 3 ft +6.7 km, Marsh Harbour -> Hope Town at 3 ft +1.6 km); Bimini -> Morgan's Bluff at 3 ft +3.3 km.
+  Unchanged: Staniel Cay -> George Town still runs in Exuma Sound outside the reef (the inside way is closed or more
+  than 1.5 x as long), and the Berry Islands bank-side red at 5 and 4 ft (11.1 / 8.9 km; 7.5 / 5.0 km of the route lies on a rule
+  drying bank, as it did on 0.1.24's line).
+  Red rose nowhere. Scratch: data/work/bahamas/reef/w332/cases4.json.
+- Weak points: zones and banks come from the atlas and the satellite surface, not from charts or boats; the 5 ft
+  lagoon closure is the pack's own depth (published depths win); a piece kept only as a link may still look like a
+  channel where it is not one (item 41).
