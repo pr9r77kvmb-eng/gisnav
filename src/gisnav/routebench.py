@@ -1,7 +1,12 @@
 """Run the viewer's water router (viewer/waterrouting.js) on real routing rasters in headless Chromium, without the
 app: tests on a built pack, the hard-bottom pilot (decision 0044) and its before/after records.
 
-    run_legs(legs, dft, depth=Path, opt={}) -> [{coords, pieces, km, shallow_km, hard_km, stats, ...}]
+    run_legs(legs, dft, depth=Path, opt={}, connectors="auto") -> [{coords, pieces, km, shallow_km, hard_km, stats, ...}]
+
+Bank connectors (decision 0054) are loaded as the app loads them (plan.js: depth.connectors(archive getter) when the
+pack's manifest names routing/connectors.pmtiles): connectors="auto" takes the connectors.pmtiles next to the raster,
+or, for a pack raster (packs/<region>/routing/depth.pmtiles) without one, the staged whole-region file the next
+assemble ships with that very raster (connectors.for_pack); a Path loads that file; None loads none.
 
 Files are served from memory through Playwright's request interception (no server, nothing leaves the machine).
 """
@@ -24,10 +29,11 @@ async function arch(name) {
   await p.getHeader();
   return async (z, x, y) => { const r = await p.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; };
 }
-window.runLegs = async (legs, d, opt) => {
+window.runLegs = async (legs, d, opt, conn) => {
   const out = [];
   for (const [a, b] of legs) {
     const depth = new WR.Depth(await arch('depth.pmtiles'));            // cold cache per leg
+    if (conn && depth.connectors) depth.connectors(await arch('connectors.pmtiles'));   // as plan.js does (older routers: none)
     const r = await WR.routeLeg(depth, a, b, d, opt);
     const shoal = r.shoalest ?? 255;                                   // under the drawn line, not the search path
     out.push({ found: !!r.coords, reason: r.reason ?? null, coords: r.coords,
@@ -43,12 +49,33 @@ window.ready = true;
 </script></body></html>"""
 
 
+def connectors_for(depth: Path) -> Path | None:
+    """The connectors the app would load with this raster (module docstring, connectors="auto")."""
+    depth = Path(depth)
+    own = depth.with_name("connectors.pmtiles")
+    if own.exists():
+        return own
+    try:
+        rel = depth.resolve().relative_to(paths.PACKS.resolve())
+    except ValueError:
+        return None
+    if len(rel.parts) == 3 and rel.parts[1:] == ("routing", "depth.pmtiles"):
+        from . import connectors
+        return connectors.for_pack(rel.parts[0], paths.PACKS / rel.parts[0])
+    return None
+
+
 def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: str = "chromium",
-             module: bytes | None = None) -> list[dict]:
-    """module: another waterrouting.js to run instead of the checkout's (e.g. `git show <rev>:...`), for comparisons."""
+             module: bytes | None = None, connectors="auto") -> list[dict]:
+    """module: another waterrouting.js to run instead of the checkout's (e.g. `git show <rev>:...`), for comparisons.
+    connectors: "auto" (as the app: module docstring), a Path, or None. Each result carries "connectors": the file
+    loaded or None."""
     from playwright.sync_api import sync_playwright
+    conn = connectors_for(depth) if connectors == "auto" else (Path(connectors) if connectors else None)
     files = {"index.html": PAGE.encode(), "waterrouting.js": VIEWER / "waterrouting.js",
              "pmtiles.js": VIEWER / "vendor" / "pmtiles" / "pmtiles.js", "depth.pmtiles": Path(depth)}
+    if conn is not None:
+        files["connectors.pmtiles"] = conn
     blobs = {k: (v if isinstance(v, bytes) else v.read_bytes()) for k, v in files.items()}
     if module is not None:
         blobs["waterrouting.js"] = module
@@ -68,11 +95,13 @@ def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: st
         page.route(ORIGIN + "**", handler)
         page.goto(ORIGIN + "index.html")
         page.wait_for_function("window.ready === true", timeout=30000)
-        res = page.evaluate("([l, d, o]) => window.runLegs(l, d, o)",
-                            [[[list(a), list(b)] for a, b in legs], dft, opt or {}])
+        res = page.evaluate("([l, d, o, c]) => window.runLegs(l, d, o, c)",
+                            [[[list(a), list(b)] for a, b in legs], dft, opt or {}, conn is not None])
         br.close()
     if errs:
         raise RuntimeError("; ".join(errs))
+    for r in res:
+        r["connectors"] = str(conn) if conn is not None else None
     return res
 
 
@@ -210,6 +239,133 @@ def main(argv=None) -> int:
     res = run_legs(legs, float(a[1]), Path(a[2]), json.loads(a[3]) if len(a) > 3 else None)
     print(json.dumps(res))
     return 0
+
+
+
+# ---------------------------------------------------------------- route check against the raster (pack tests)
+class _Fine:
+    """Fine (z14) cells of a routing raster: plane 0 depth dm (255 no data, as are absent tiles), plane 1 code."""
+
+    def __init__(self, path: Path):
+        from pmtiles.reader import MmapSource, Reader
+        self._fh = Path(path).open("rb")
+        self._rd = Reader(MmapSource(self._fh))
+        self._c: dict = {}
+
+    def val(self, x: int, y: int, plane: int = 0) -> int:
+        import gzip
+
+        import numpy as np
+        k = (x >> 8, y >> 8)
+        t = self._c.get(k, False)
+        if t is False:
+            d = self._rd.get(14, *k)
+            t = None if d is None else np.frombuffer(gzip.decompress(d), np.uint8)
+            if len(self._c) > 4000:
+                self._c.pop(next(iter(self._c)))
+            self._c[k] = t
+        if t is None or len(t) < (plane + 1) * 65536:
+            return 255 if plane == 0 else 0
+        return int(t[plane * 65536 + (y & 255) * 256 + (x & 255)])
+
+    def close(self):
+        self._fh.close()
+
+
+def _fine_cell(lon: float, lat: float) -> tuple[int, int]:
+    import math
+    n = 256 * 2 ** 14
+    s = math.sin(math.radians(lat))
+    return (math.floor((lon + 180) / 360 * n), math.floor((0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)) * n))
+
+
+def _crossed(a, b) -> tuple[set, set]:
+    """Cells the segment between the centres of fine cells a and b passes through, and the cells touched only where it
+    runs exactly through a grid corner (the four round it), in exact arithmetic."""
+    from fractions import Fraction
+    (x0, y0), (x1, y1) = a, b
+    dx, dy = x1 - x0, y1 - y0
+    ts = {Fraction(0), Fraction(1)}
+    ts |= {Fraction(2 * i + 1, 2 * abs(dx)) for i in range(abs(dx))}
+    ts |= {Fraction(2 * i + 1, 2 * abs(dy)) for i in range(abs(dy))}
+    ts = sorted(ts)
+    half = Fraction(1, 2)
+    thr = {tuple(a), tuple(b)}
+    for t0, t1 in zip(ts[:-1], ts[1:]):
+        tm = (t0 + t1) / 2
+        thr.add((math_floor(x0 + half + tm * dx), math_floor(y0 + half + tm * dy)))
+    cor = set()
+    for t in ts[1:-1]:
+        px, py = x0 + half + t * dx, y0 + half + t * dy
+        if px.denominator == 1 and py.denominator == 1:
+            cor |= {(int(px) + i, int(py) + j) for i in (-1, 0) for j in (-1, 0)}
+    return thr, cor - thr
+
+
+def math_floor(v) -> int:
+    import math
+    return math.floor(v)
+
+
+def check_route(r: dict, raster: Path, dft: float, fine=None) -> dict:
+    """A routed leg (run_legs) against the raster, cell by cell, the drawn line itself (not the search path):
+    - under_not_red: pieces drawn as water (not red) that cross a cell under the slider or without data (a corner
+      the line runs exactly through counts both side cells). Must be 0: the app would show a passable line where the
+      pack holds less than the slider.
+    - red_on_deep: red pieces without any cell under the slider on them (red drawn over water the pack holds at the
+      slider). Must be 0.
+    - red: every red piece: km, ends, its least cell (dm, code)."""
+    import math
+    nd = math.ceil(round(dft * 3.048, 6))
+    own = fine is None
+    fine = fine or _Fine(raster)
+    out = {"need_dm": nd, "found": bool(r.get("found")), "under_not_red": 0, "red_on_deep": 0, "red_km": 0.0,
+           "red": [], "examples": []}
+    try:
+        for p in r.get("pieces") or []:
+            cs = [_fine_cell(*c) for c in p["coords"]]
+            thr, cor = set(), set()
+            for a, b in zip(cs[:-1], cs[1:]):
+                t, c = _crossed(a, b)
+                thr |= t
+                cor |= c
+            cor -= thr
+            vals = {c: fine.val(*c) for c in thr | cor}
+            under = [(c, v) for c, v in vals.items() if v < nd or v == 255]
+            km = lineKm(p["coords"])
+            if not p["shallow"]:
+                if under:
+                    out["under_not_red"] += 1
+                    c, v = min(under, key=lambda cv: cv[1])
+                    out["examples"].append({"not_red_over": v, "at": _cell_ll(c), "cells": len(under)})
+            else:
+                out["red_km"] += km
+                if not under:
+                    out["red_on_deep"] += 1
+                    out["examples"].append({"red_on_deep_km": round(km, 4), "from": p["coords"][0]})
+                least = min(under, key=lambda cv: cv[1]) if under else None
+                out["red"].append({"km": round(km, 4), "from": [round(v, 5) for v in p["coords"][0]],
+                                   "least": None if not least else {"at": _cell_ll(least[0]), "dm": least[1],
+                                                                    "code": fine.val(*least[0], 1)}})
+    finally:
+        if own:
+            fine.close()
+    out["red_km"] = round(out["red_km"], 4)
+    return out
+
+
+def _cell_ll(c) -> list[float]:
+    import math
+    n = 256 * 2 ** 14
+    lon = (c[0] + 0.5) / n * 360 - 180
+    lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (c[1] + 0.5) / n))))
+    return [round(lon, 5), round(lat, 5)]
+
+
+def lineKm(coords) -> float:
+    import math
+    return sum(math.hypot((b[0] - a[0]) * 111.32 * math.cos(math.radians(a[1])), (b[1] - a[1]) * 110.57)
+               for a, b in zip(coords[:-1], coords[1:]))
 
 
 if __name__ == "__main__":
