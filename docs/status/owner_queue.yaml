@@ -233,8 +233,10 @@ items:
     vegetation/build.py:256 has no TCC no-data test, so shrubland polygons are drawn in Canada.'
   default: 'Default: keep D6 as written: add `& (cc != 255)` to the shrub rule (no brush where TCC has no data,
     i.e. outside CONUS), with a test; applied before the salish vegetation layer is accepted.'
-  status: null
-  state: open
+  status: 'Owner 2026-12-06 (box chat, about 20:00 ET), answering items 13-15: "Fix, rebuild, draft". D6 kept as written:
+    the shrub rule has `& (cc != 255)` (vegetation/build.py cover_masks), test test_no_dense_brush_where_canopy_has_no_data.
+    The salish vegetation layer, pack and bundle are rebuilt by box jobs; the bundle stays a draft (not released).'
+  state: closed
   blocks: [salish-cascades vegetation layer acceptance (0040 D6)]
   reversible: 'yes'
   options: [keep D6 (mask brush outside CONUS), amend D6 to use LANDFIRE brush where the service returns data]
@@ -251,8 +253,11 @@ items:
     (19,912 water polygons repair to Polygons/MultiPolygons only); shown on synthetic input.'
   default: 'Default: a shared "polygon parts of anything" helper (get_parts until no collection is left, keep
     polygons) used in all three places and in clip_box, with the two synthetic cases as tests; no pack rebuild.'
-  status: null
-  state: open
+  status: 'Owner 2026-12-06 (box chat, about 20:00 ET), answering items 13-15: "Fix, rebuild, draft". Shared helper
+    vegetation/build.py polygon_parts (get_parts until no collection is left, keep polygons), used by single_polygons
+    (clip_box, polygons_only), tile_input, minus_water, _contour_tiled and sieve; the two synthetic cases of the review
+    are tests. Rebuilt with item 13.'
+  state: closed
   blocks: []
   reversible: 'yes'
   options: [shared helper and tests, leave until a real case appears]
@@ -269,8 +274,11 @@ items:
     (The 2026-12-05 --plan-only run cached the footprints, so the store run crawls once more for the item list.)'
   default: 'Default: three tries with a pause in _post, and the footprint cache built from the item cache so the
     crawl runs once; with a mocked test.'
-  status: null
-  state: open
+  status: 'Owner 2026-12-06 (box chat, about 20:00 ET), answering items 13-15: "Fix, rebuild, draft". imagery/stac.py _post
+    makes three tries (15 s, then 30 s pause) on network errors, timeouts and HTTP 429/5xx; naip_footprint builds its
+    cache from the NAIP item cache (cached_items now keeps year and gsd), so the catalogue is crawled once.
+    Tests: tests/test_stac.py (mocked).'
+  state: closed
   blocks: [salish-imagery-store robustness]
   reversible: 'yes'
   options: [retry and single crawl, leave (rerun the job by hand on a failure)]

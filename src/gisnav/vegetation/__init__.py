@@ -72,8 +72,7 @@ def tile_input(cover: gpd.GeoDataFrame, wet: gpd.GeoDataFrame, path: Path, lat: 
         # counter-clockwise, holes clockwise.
         g = g.copy()
         g["geometry"] = shapely.make_valid(g.geometry.values)
-        g = g.explode(index_parts=False)
-        g = g[g.geom_type == "Polygon"]
+        g = build.single_polygons(g)       # every polygon part, also inside nested collections (#58 class)
         g["geometry"] = shapely.orient_polygons(g.geometry.values, exterior_cw=False)
         area = g.to_crs(build.CRS).area
         mz = area.map(lambda a: area_minzoom(a, lat, t["minzoom"], t["maxzoom"], t["area_px2"]))

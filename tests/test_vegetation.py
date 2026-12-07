@@ -6,6 +6,7 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import pytest
 import shapely
 from rasterio.transform import from_origin
@@ -97,6 +98,58 @@ def test_cover_masks_rules():
     assert not (m["woodland_closed"] & ~m["woodland"]).any() and not (m["woodland"] & m["shrubland"]).any()
     # canopy no-data (255) is never woodland
     assert not build.cover_masks(np.array([[150]], np.int16), np.array([[255]], np.uint8), c)["woodland"].any()
+
+
+def test_no_dense_brush_where_canopy_has_no_data():
+    """0040 D6: no dense brush outside CONUS. LANDFIRE EVC answers with real brush codes over Canada (pg-run #79
+    finding 3: 0.17 % of Vancouver Island cells in 240-299), so canopy no-data (255) must block shrubland as it blocks
+    native woodland; the WorldCover fallback still gives woodland there, never brush or closed woodland."""
+    c = build.cfg()["classify"]
+    evc = np.array([[260, 260, 150, 299]], dtype=np.int16)
+    cc = np.array([[255, 5, 255, 255]], dtype=np.uint8)
+    m = build.cover_masks(evc, cc, c, fallback_wood=np.array([[False, False, True, False]]))
+    assert m["shrubland"].tolist() == [[0, 1, 0, 0]]
+    assert m["woodland"].tolist() == [[0, 0, 1, 0]] and not m["woodland_closed"].any()
+
+
+# two squares joined by a zero-width corridor: one invalid ring; make_valid -> GeometryCollection[MultiPolygon, LineString]
+CORRIDOR = ("POLYGON((-122.50 47.50,-122.49 47.50,-122.49 47.505,-122.48 47.505,-122.48 47.50,-122.47 47.50,"
+            "-122.47 47.51,-122.48 47.51,-122.48 47.505,-122.49 47.505,-122.49 47.51,-122.50 47.51,-122.50 47.50))")
+
+
+def test_polygon_parts_unnests_collections():
+    gc = shapely.GeometryCollection([shapely.MultiPolygon([shapely.box(0, 0, 1, 1), shapely.box(2, 0, 3, 1)]),
+                                     shapely.GeometryCollection([shapely.box(4, 0, 5, 1), shapely.Point(9, 9)]),
+                                     shapely.LineString([(5, 5), (6, 6)])])
+    parts, idx = build.polygon_parts([shapely.box(10, 0, 11, 1), None, gc, shapely.Polygon()], return_index=True)
+    assert len(parts) == 4 and (shapely.get_type_id(parts) == 3).all() and idx.tolist() == [0, 2, 2, 2]
+    assert shapely.area(parts).sum() == pytest.approx(4.0)
+
+
+def test_tile_input_keeps_a_repair_that_holds_a_multipolygon(tmp_path):
+    """pg-run #79 finding 4, case 1: the corridor polygon repairs to GeometryCollection[MultiPolygon, LineString];
+    make_valid + one explode + a Polygon filter wrote no layer at all (both squares, about 1.7 km2, lost)."""
+    import pyogrio
+    bad = shapely.from_wkt(CORRIDOR)
+    mv = shapely.make_valid(bad)
+    assert mv.geom_type == "GeometryCollection" and "MultiPolygon" in {p.geom_type for p in shapely.get_parts(mv)}
+    cover = gpd.GeoDataFrame({"class": ["woodland"]}, geometry=[bad], crs=4326)
+    conf = vegetation.tile_input(cover, None, tmp_path / "in.gpkg", 47.5)
+    assert conf
+    got = pd.concat([gpd.read_file(tmp_path / "in.gpkg", layer=n) for n, _ in pyogrio.list_layers(tmp_path / "in.gpkg")])
+    assert len(shapely.get_parts(got.geometry.values)) == 2
+    assert got.to_crs(build.CRS).area.sum() == pytest.approx(
+        gpd.GeoSeries([mv], crs=4326).to_crs(build.CRS).area.sum(), rel=1e-6)
+
+
+def test_minus_water_cuts_water_given_as_a_nested_collection():
+    """pg-run #79 finding 4, case 2: water as GeometryCollection[MultiPolygon, LineString] was not cut out
+    (one get_parts left the MultiPolygon, the type filter dropped it): 800 m2 stayed 800, expected 600."""
+    gc = shapely.GeometryCollection([shapely.MultiPolygon([shapely.box(0, 0, 10, 10), shapely.box(20, 0, 30, 10)]),
+                                     shapely.LineString([(0, 0), (50, 50)])])
+    veg = gpd.GeoSeries([shapely.box(-5, -5, 35, 15)], crs=5070)
+    out = build.minus_water(veg, gpd.GeoSeries([gc], crs=5070), 0.0)
+    assert out.area.sum() == pytest.approx(600.0)
 
 
 def test_minus_water_cuts_ponds_and_drops_slivers():

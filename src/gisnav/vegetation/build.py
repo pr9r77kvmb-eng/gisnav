@@ -243,7 +243,8 @@ def cover_masks(evc: np.ndarray, cc: np.ndarray, c: dict | None = None,
                 fallback_wood: np.ndarray | None = None) -> dict[str, np.ndarray]:
     """0/1 masks: woodland, woodland_closed (inside woodland) and shrubland (dense brush outside woodland).
     LANDFIRE EVC codes: 2xx = shrub lifeform with xx % cover; 11 open water; 12 snow/ice; 13-15 and 22-24
-    developed (trees in built-up areas are left out, as on the quads). EVC no-data blocks shrubland only.
+    developed (trees in built-up areas are left out, as on the quads). EVC no-data blocks shrubland only; canopy
+    no-data (255) blocks shrubland and native woodland.
     fallback_wood (decision 0040 D6): woodland from another source (WorldCover), used only where the canopy raster
     has no data (255), whatever EVC reads there (EVC is CONUS only; WorldCover has its own water and built-up
     classes); it never adds closed woodland or brush."""
@@ -253,7 +254,9 @@ def cover_masks(evc: np.ndarray, cc: np.ndarray, c: dict | None = None,
     if fallback_wood is not None:
         wood = wood | ((cc == 255) & fallback_wood)
     closed = wood & (cc != 255) & (cc >= c["closed_min_tcc"])     # no closed tone from the fallback (0040 D6)
-    shrub = ~wood & (evc >= 200 + c["shrub_min_cover"]) & (evc < 300)
+    # no dense brush where the canopy raster has no data (outside CONUS; 0040 D6), although LANDFIRE EVC answers with
+    # real classes over Canada (pg-run #79 finding 3)
+    shrub = ~wood & (cc != 255) & (evc >= 200 + c["shrub_min_cover"]) & (evc < 300)
     return {"shrubland": shrub, "woodland": wood, "woodland_closed": closed}
 
 
@@ -304,16 +307,15 @@ def minus_water(geoms: gpd.GeoSeries, water: gpd.GeoSeries, mmu_m2: float) -> gp
     blur crossed); pieces left under mmu_m2 are dropped."""
     if water.empty or geoms.empty:
         return geoms
-    wv = shapely.get_parts(water.values)
-    wv = wv[shapely.get_type_id(wv) == 3]
+    wv = polygon_parts(water.values)
     tree = shapely.STRtree(wv)
     out = []
     for gm in geoms.values:
         idx = tree.query(gm, predicate="intersects")
         if len(idx):
             gm = shapely.difference(gm, shapely.union_all(wv[idx]))
-        for p in shapely.get_parts(gm):
-            if shapely.get_type_id(p) == 3 and p.area >= mmu_m2:
+        for p in polygon_parts([gm]):
+            if p.area >= mmu_m2:
                 out.append(p)
     return gpd.GeoSeries(out, crs=geoms.crs)
 
@@ -403,8 +405,7 @@ def _contour_tiled(tif: Path, shape: tuple[int, int], t, tdir: Path, step: int, 
         if not out_p:
             return []
         s = shapely.make_valid(shapely.simplify(np.array(out_p, dtype=object), simplify_m, preserve_topology=True))
-        s = shapely.get_parts(s)
-        return list(s[(shapely.get_type_id(s) == 3) & ~shapely.is_empty(s)])
+        return list(polygon_parts(s))
 
     with ThreadPoolExecutor(max_workers=8) as ex:
         parts = [p for lst in ex.map(one, wins) for p in lst]
@@ -414,8 +415,7 @@ def _contour_tiled(tif: Path, shape: tuple[int, int], t, tdir: Path, step: int, 
 
 def sieve(geoms: gpd.GeoSeries, mmu_m2: float, simplify_m: float) -> gpd.GeoSeries:
     """Explode to polygons, drop holes and polygons under mmu_m2, simplify (topology kept per polygon)."""
-    polys = shapely.get_parts(shapely.get_parts(geoms.values))
-    polys = polys[shapely.get_type_id(polys) == 3]
+    polys = polygon_parts(geoms.values)
     out = []
     for p in polys:
         holes = [h for h in p.interiors if shapely.Polygon(h).area >= mmu_m2]
@@ -423,9 +423,7 @@ def sieve(geoms: gpd.GeoSeries, mmu_m2: float, simplify_m: float) -> gpd.GeoSeri
         if q.area >= mmu_m2:
             out.append(q)
     s = shapely.simplify(np.array(out, dtype=object), simplify_m, preserve_topology=True) if out else []
-    g = gpd.GeoSeries(s, crs=geoms.crs).make_valid().explode(index_parts=False)
-    g = g[(g.geom_type == "Polygon") & ~g.is_empty]
-    return g.reset_index(drop=True)
+    return gpd.GeoSeries(polygon_parts(shapely.make_valid(np.asarray(s, dtype=object))), crs=geoms.crs)
 
 
 
@@ -464,18 +462,28 @@ def polygons_only(g: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     return single_polygons(g)
 
 
-_MULTI = ("MultiPolygon", "MultiLineString", "MultiPoint", "GeometryCollection")
+def polygon_parts(geoms, return_index: bool = False):
+    """The non-empty Polygon parts of any geometries (array-like; None and empties allowed), as an object array.
+    get_parts is applied until no multi-part or collection is left: one level is not enough, because make_valid,
+    a clip or a difference can return a GeometryCollection holding a MultiPolygon, and a `type == Polygon` filter
+    after one level drops that MultiPolygon with all its area (#58 class, pg-run #79 finding 4). Lines and points
+    are dropped. return_index: also the input position of each part."""
+    a = np.asarray(geoms, dtype=object).ravel()
+    idx = np.arange(len(a))
+    while True:
+        a, i = shapely.get_parts(a, return_index=True)
+        idx = idx[i]
+        if not np.isin(shapely.get_type_id(a), (4, 5, 6, 7)).any():
+            break
+    keep = (shapely.get_type_id(a) == 3) & ~shapely.is_empty(a)
+    return (a[keep], idx[keep]) if return_index else a[keep]
 
 
 def single_polygons(g: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
-    """Explode until every row is single-part, then keep the non-empty Polygons. One explode is not enough: a
-    GeometryCollection holding a MultiPolygon (make_valid or a clip can return one) explodes to a MultiPolygon row,
-    which a `geom_type == "Polygon"` filter would drop with all its area."""
-    g = g[g.geometry.notna() & ~g.geometry.is_empty]
-    while g.geom_type.isin(_MULTI).any():
-        g = g.explode(index_parts=False)
-        g = g[g.geometry.notna() & ~g.geometry.is_empty]
-    return g[g.geom_type == "Polygon"]
+    """One non-empty Polygon per row (polygon_parts), each row keeping its source row's attributes and index."""
+    parts, idx = polygon_parts(g.geometry.values, return_index=True)
+    out = g.iloc[idx].copy()
+    return out.set_geometry(gpd.GeoSeries(parts, index=out.index, crs=g.crs), crs=g.crs)
 
 
 def clip_box(g: gpd.GeoDataFrame, bbox: list[float]) -> gpd.GeoDataFrame:

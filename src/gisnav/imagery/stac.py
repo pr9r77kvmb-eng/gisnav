@@ -1,19 +1,36 @@
 """NAIP discovery through the Microsoft Planetary Computer STAC API (no account; anonymous SAS token)."""
 from __future__ import annotations
 
+import http.client
 import json
+import time
+import urllib.error
 import urllib.request
 
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
 TOKEN_URL = "https://planetarycomputer.microsoft.com/api/sas/v1/token/naip"
 UA = "gisnav-offline-pipeline/0.1"
+TRIES = 3            # a catalogue crawl is about 30 pages; one HTTP error used to fail the whole plan (pg-run #79)
+PAUSE_S = 15         # pause before the 2nd try; doubled before the 3rd
 
 
-def _post(body: dict) -> dict:
-    req = urllib.request.Request(STAC, json.dumps(body).encode(),
-                                 {"Content-Type": "application/json", "User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        return json.load(r)
+def _post(body: dict, tries: int = TRIES, pause_s: float = PAUSE_S) -> dict:
+    """One STAC search page. Network errors, timeouts and HTTP 429/5xx are retried; other HTTP errors raise."""
+    for k in range(tries):
+        req = urllib.request.Request(STAC, json.dumps(body).encode(),
+                                     {"Content-Type": "application/json", "User-Agent": UA})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code != 429 and e.code < 500 or k == tries - 1:
+                raise
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError,
+                json.JSONDecodeError):
+            if k == tries - 1:
+                raise
+        time.sleep(pause_s * 2 ** k)
+    raise AssertionError("unreachable")
 
 
 def sas_token() -> str:

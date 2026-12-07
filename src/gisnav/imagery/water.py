@@ -81,13 +81,16 @@ def water_mask(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2
 
 
 def naip_footprint(region_id: str, bbox: list[float]):
-    """Union of the newest-year NAIP quad footprints (STAC metadata; cached per region, no token stored)."""
+    """Union of the newest-year NAIP quad footprints (STAC metadata; cached per region, no token stored). Built from
+    the region's NAIP item cache (cached_items), so the catalogue is crawled once for footprints and block sources."""
     cache = workdir(region_id) / f"naip-footprints-{region_id}.geojson"
     if cache.exists():
         fc = json.loads(cache.read_text(encoding="utf-8"))
         geoms = [shape(f["geometry"]) for f in fc["features"]]
     else:
-        items = stac.latest_items(paths_region_bbox(region_id))
+        items = cached_items(region_id, paths_region_bbox(region_id), source="naip")
+        if not all("year" in i and "gsd" in i for i in items):      # an item cache from before year/gsd were kept
+            items = cached_items(region_id, paths_region_bbox(region_id), source="naip", refresh=True)
         fc = {"type": "FeatureCollection", "features": [
             {"type": "Feature", "properties": {"id": i["id"], "year": i["year"], "gsd": i["gsd"]},
              "geometry": i["geometry"]} for i in items]}
@@ -285,15 +288,20 @@ SOURCES = {
 }
 
 
-def cached_items(region_id: str, bbox: list[float], fetch_items=None, source: str = "naip") -> list[dict]:
-    """A source's quads or tiles over bbox (id, href, geometry; no token), cached per region together with the bbox
-    they were queried for. A cache from another bbox (a tiny test run) or in the old bare-list format is queried again."""
+ITEM_KEYS = ("id", "href", "geometry", "year", "gsd")     # year and gsd (when the source gives them) feed the footprints
+
+
+def cached_items(region_id: str, bbox: list[float], fetch_items=None, source: str = "naip",
+                 refresh: bool = False) -> list[dict]:
+    """A source's quads or tiles over bbox (id, href, geometry, year and gsd where known; no token), cached per region
+    together with the bbox they were queried for. A cache from another bbox (a tiny test run) or in the old bare-list
+    format is queried again."""
     cache = workdir(region_id) / f"{SOURCES[source]['cache']}-{region_id}.json"
-    cur = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else None
+    cur = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() and not refresh else None
     if isinstance(cur, dict) and cur.get("bbox") == list(bbox):
         return cur["items"]
-    items = [{"id": i["id"], "href": i["href"], "geometry": i["geometry"]}
-             for i in (fetch_items or SOURCES[source]["fetch"])(list(bbox))]
+    items = [{k: i[k] for k in ITEM_KEYS if k in i} for i in (fetch_items or SOURCES[source]["fetch"])(list(bbox))]
+    cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps({"bbox": list(bbox), "items": items}), encoding="utf-8")
     return items
 
