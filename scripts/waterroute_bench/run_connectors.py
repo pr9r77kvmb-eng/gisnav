@@ -134,7 +134,7 @@ def run(out_dir: Path, variants: list[str], procs: int) -> None:
         rows = [json.loads(s) for s in (out_dir / "legs.jsonl").read_text(encoding="utf-8").splitlines()]
         again = {}
         for x in rows:
-            if x["reason"] == MEM_REASON and not x["opt"]:
+            if x["reason"] == MEM_REASON and not x["opt"] and x["variant"] in variants:
                 g = next(g for g in L if g["id"] == x["id"] and g["ft"] == x["ft"])
                 again.setdefault((x["variant"], x["ft"]), []).append(g)
         for rows2 in pool.imap_unordered(_job, [(v, ft, grp, {"memMax": 256e6}) for (v, ft), grp in again.items()]):
@@ -160,11 +160,95 @@ def times(out_dir: Path, reps: int) -> None:
     f.close()
 
 
+def _owner_offsets(coords) -> dict:
+    """Farthest point of a route from the owner's Bimini - Morgan's Bluff line, and from that line together with
+    the Andros Town - Nicholls line (km, UTM 17N)."""
+    import geopandas as gpd
+    import numpy as np
+    import shapely
+    feats = json.loads((REPO / "curated" / "bahamas-channels-owner.geojson").read_text(encoding="utf-8"))["features"]
+    g = {f["id"]: shapely.geometry.shape(f["geometry"]) for f in feats
+         if f.get("id") in ("own-bimini-morgans-bluff", "rt-andros-town-nicholls")}
+    to = lambda geom: gpd.GeoSeries([geom], crs=4326).to_crs(32617).iloc[0]
+    r = to(shapely.LineString(coords))
+    mb, both = to(g["own-bimini-morgans-bluff"]), to(shapely.union_all(list(g.values())))
+    pts = [r.interpolate(t) for t in np.linspace(0, r.length, 600)]
+    return {"max_off_mb_km": round(max(mb.distance(q) for q in pts) / 1000, 1),
+            "max_off_both_km": round(max(both.distance(q) for q in pts) / 1000, 1),
+            "km_over_500m_off_both": round(sum(both.distance(q) > 500 for q in pts) / len(pts) * r.length / 1000, 1)}
+
+
 def summary(out_dir: Path) -> None:
+    """summary.json and summary.md in out_dir."""
+    from gisnav import routebench as RB
     rows = [json.loads(s) for s in (out_dir / "legs.jsonl").read_text(encoding="utf-8").splitlines()]
-    by = {(x["variant"], x["id"], x["ft"], json.dumps(x["opt"], sort_keys=True)): x for x in rows}
-    print(json.dumps({"rows": len(rows), "under_not_red": sum(x["under_not_red"] for x in rows),
-                      "red_on_deep": sum(x["red_on_deep"] for x in rows)}))
+    base = {(x["variant"], x["id"], x["ft"]): x for x in rows if not x["opt"]}
+    hi = {(x["variant"], x["id"], x["ft"]): x for x in rows if x["opt"]}
+    variants = sorted({x["variant"] for x in rows}, key=["none", "pilot", "full", "first"].index)
+    keys = sorted({(x["id"], x["ft"]) for x in rows})
+    name = {x["id"]: x["name"] for x in rows}
+    straight = {g["id"]: RB.lineKm([g["a"], g["b"]]) for g in legs()}
+    S: dict = {"checks": {}, "too_long": {}, "pilot_to_full": [], "price": [], "first": []}
+    for v in variants:
+        rv = [x for x in rows if x["variant"] == v]
+        S["checks"][v] = {"routes": len(rv), "found": sum(x["found"] for x in rv),
+                          "under_not_red": sum(x["under_not_red"] for x in rv),
+                          "red_on_deep": sum(x["red_on_deep"] for x in rv),
+                          "conn_found": sum(x["conn"] == "found" for x in rv),
+                          "conn_first_found": sum(x.get("conn_first") == "found" for x in rv)}
+        S["too_long"][v] = [{"leg": name[i], "id": i, "ft": ft,
+                             "at_256": (lambda h: None if h is None else {"found": h["found"], "km": h["km"],
+                                                                           "red_km": h["red_km"], "held_mb": h["held_mb"],
+                                                                           "reason": h["reason"]})(hi.get((v, i, ft)))}
+                            for (vv, i, ft), x in base.items() if vv == v and x["reason"] == MEM_REASON]
+    sig = lambda x: (x["found"], x["reason"], json.dumps(x["coords"]))
+    for i, ft in keys:
+        p, f, n = base.get(("pilot", i, ft)), base.get(("full", i, ft)), base.get(("none", i, ft))
+        if p and f and sig(p) != sig(f):
+            S["pilot_to_full"].append({"leg": name[i], "id": i, "ft": ft,
+                                       "pilot": {k: p[k] for k in ("found", "reason", "km", "red_km", "conn")},
+                                       "full": {k: f[k] for k in ("found", "reason", "km", "red_km", "conn")}})
+        if n and f and f["conn"] == "found":
+            S["price"].append({"leg": name[i], "id": i, "ft": ft, "km_none": n["km"] if n["found"] else None,
+                               "red_none": n["red_km"], "reason_none": n["reason"], "km_full": f["km"],
+                               "ratio": round(f["km"] / n["km"], 3) if n["found"] and n["km"] else None})
+        fs = base.get(("first", i, ft))
+        if f and fs and straight[i] >= FIRST_KM:
+            S["first"].append({"leg": name[i], "id": i, "ft": ft, "straight_km": round(straight[i], 1),
+                               "full": {k: f[k] for k in ("found", "reason", "km", "red_km", "held_mb", "ms", "conn")},
+                               "first": {k: fs[k] for k in ("found", "reason", "km", "red_km", "held_mb", "ms",
+                                                            "conn_first")},
+                               "same_route": sig(f) == sig(fs)})
+    tf = out_dir / "times.jsonl"
+    if tf.exists():
+        tr = [json.loads(s) for s in tf.read_text(encoding="utf-8").splitlines()]
+        for e in S["first"]:
+            for v in ("full", "first"):
+                ms = [t["ms"] for t in tr if t["id"] == e["id"] and t["ft"] == e["ft"] and t["variant"] == v]
+                if ms:
+                    e[v]["ms_median"] = statistics.median(ms)
+                    e[v]["reps"] = len(ms)
+    a3 = base.get(("full", "bench00", 3))
+    if a3 and a3["found"]:
+        S["andros_3ft_full"] = {"km": a3["km"], "red_km": a3["red_km"], "conn": a3["conn"], **_owner_offsets(a3["coords"])}
+    ap = base.get(("pilot", "bench00", 3))
+    if ap and ap["found"]:
+        S["andros_3ft_pilot"] = {"km": ap["km"], **_owner_offsets(ap["coords"])}
+    (out_dir / "summary.json").write_text(json.dumps(S, indent=1), encoding="utf-8")
+    print(json.dumps({k: S[k] for k in ("checks", "too_long")}, indent=1))
+    print("pilot -> full changed:", len(S["pilot_to_full"]))
+    for e in S["pilot_to_full"]:
+        print("  ", json.dumps(e))
+    pr = [e for e in S["price"] if e["ratio"]]
+    print("connector routes:", len(S["price"]), "with a route without connectors:", len(pr),
+          "> 1 % longer:", sum(e["ratio"] > 1.01 for e in pr), "max:", max((e["ratio"] for e in pr), default=None))
+    for e in sorted(S["price"], key=lambda e: -(e["ratio"] or 0))[:12]:
+        print("  ", json.dumps(e))
+    print("item 29, long legs:")
+    for e in S["first"]:
+        print("  ", json.dumps(e))
+    for k in ("andros_3ft_full", "andros_3ft_pilot"):
+        print(k, S.get(k))
 
 
 def main(argv=None) -> int:

@@ -242,8 +242,14 @@ def test_seam_check_finds_a_cut_network(blocks_built, tmp_path):
         cut = (z["gx_13"] - x0 >= 60) & (z["gx_13"] - x0 < 64)
         z["gx_13"], z["gy_13"] = z["gx_13"][~cut], z["gy_13"][~cut]
         np.savez(bd / b["id"] / "cells.npz", **z)
-    res = C.seam_check(bd / "raster.pmtiles", _bbox(), bd, plan, (13,), log=lambda *a: None)
-    assert not res["pass"] and res["levels"][0]["extra_pieces"]
+    res = C.seam_check(bd / "raster.pmtiles", _bbox(), bd, plan, (13,), stitch=True, log=lambda *a: None)
+    assert not res["pass"] and res["levels"][0]["extra_pieces"] and res["stitched"] >= 1
+    # stitched: the pieces joined through water at the level only, and the check passes again
+    again = C.seam_check(bd / "raster.pmtiles", _bbox(), bd, plan + [{"id": "stitch"}], (13,), log=lambda *a: None)
+    assert again["pass"], again
+    z = np.load(bd / "stitch" / "cells.npz")
+    xs, ys = z["gx_13"] - x0, z["gy_13"] - TY * 64
+    assert len(xs) and (d.reshape(128, 4, 128, 4).min(axis=(1, 3))[ys, xs] >= 13).all()
     ok = C.seam_check(tmp / "out" / "blocks" / "raster.pmtiles", _bbox(), tmp / "out" / "blocks", plan, (13,),
                       log=lambda *a: None)
     assert ok["pass"]

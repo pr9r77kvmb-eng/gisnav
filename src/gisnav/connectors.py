@@ -45,6 +45,7 @@ import math
 import os
 import sys
 import time
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -633,6 +634,7 @@ def build_blocks(raster: Path, bbox, out_dir: Path, core_deg: float = CORE_DEG, 
         f = bd / b["id"] / "block.json"
         return f.exists() and json.loads(f.read_text(encoding="utf-8")).get("params") == params
     todo = [b for b in plan if not done(b)]
+    shutil.rmtree(bd / "stitch", ignore_errors=True)
     log(f"  {len(plan)} blocks ({core_deg} deg + {margin_deg} deg margin), {len(plan) - len(todo)} done, "
         f"spacing {spacing} cells, raster {sha[:12]}")
     per = GB_PER_DEG2
@@ -666,7 +668,15 @@ def build_blocks(raster: Path, bbox, out_dir: Path, core_deg: float = CORE_DEG, 
     rep = merge_blocks(bd, plan, params, out_dir, bbox, coverage="region" if whole else "box", log=log)
     rep["raster"] = str(raster)
     if check:
-        rep["seams"] = seam_check(snap, bbox, bd, plan, levels, log=log)
+        first = seam_check(snap, bbox, bd, plan, levels, stitch=True, log=log)
+        if first["pass"]:
+            rep["seams"] = first
+        else:                                       # join the pieces, merge again, check again (no stitching)
+            plan2 = plan + [{"id": "stitch"}]
+            rep = {**merge_blocks(bd, plan2, params, out_dir, bbox, coverage=rep["coverage"], log=log),
+                   "raster": str(raster)}
+            rep["seams_before_stitch"] = first
+            rep["seams"] = seam_check(snap, bbox, bd, plan2, levels, log=log)
     blocks = [json.loads((bd / b["id"] / "block.json").read_text(encoding="utf-8")) for b in plan]
     rep["blocks"] = {"n": len(plan), "core_deg": core_deg, "margin_deg": margin_deg, "workers": workers,
                      "peak_gb_max": max(b["peak_gb"] for b in blocks),
@@ -747,7 +757,8 @@ def read_depth(raster: Path, bbox) -> tuple[np.ndarray, int, int]:
                 key = (len(d), hash(d))                  # open ocean tiles repeat (deduplicated in the archive)
                 blk = memo.get(key)
                 if blk is None:
-                    p0 = np.frombuffer(gzip.decompress(d), np.uint8)[:n].reshape(TILE, TILE).copy()
+                    z = zlib.decompressobj(16 + zlib.MAX_WBITS)          # plane 0 only: stop after it
+                    p0 = np.frombuffer(z.decompress(d, n), np.uint8)[:n].reshape(TILE, TILE).copy()
                     p0[p0 == NODATA] = 0
                     blk = p0.reshape(k, POOL, k, POOL).min(axis=(1, 3))
                     if len(memo) < 8192:
@@ -756,20 +767,69 @@ def read_depth(raster: Path, bbox) -> tuple[np.ndarray, int, int]:
     return depth, tx0 * k, ty0 * k
 
 
-def seam_check(raster: Path, bbox, bd: Path, plan: list[dict], levels=LEVELS, log=print) -> dict:
+def _join(depth: np.ndarray, L: int, src: np.ndarray, dst: np.ndarray, W: int, pad0: int = 300,
+          pad_max: int = 2400):
+    """The cheapest path (row, col cells of depth, 4-connected) from any cell of src to any of dst (flat keys of
+    depth), through cells >= L only, with the connectors' trough term (prefer depth over L); searched in a window
+    round src grown until it reaches dst (at most pad_max cells each way); None if not found there."""
+    from scipy.sparse.csgraph import dijkstra
+    H = depth.shape[0]
+    ys, xs = src // W, src % W
+    dy, dx = dst // W, dst % W
+    pad = pad0
+    while True:
+        y0, y1 = max(0, int(ys.min()) - pad), min(H, int(ys.max()) + pad + 1)
+        x0, x1 = max(0, int(xs.min()) - pad), min(W, int(xs.max()) + pad + 1)
+        inw = (dy >= y0) & (dy < y1) & (dx >= x0) & (dx < x1)
+        if inw.any():
+            sub = depth[y0:y1, x0:x1]
+            cost = (1 + COST["a"] * np.clip((L + COST["band"] - sub.astype(np.float32)) / COST["band"], 0, 1))
+            cost = np.where(sub >= L, cost, np.inf).astype(np.float32)
+            G, flat, _ = grid_graph(cost)
+            w = x1 - x0
+            node = np.full(cost.size, -1, np.int64)
+            node[flat] = np.arange(len(flat))
+            sn = node[(ys - y0) * w + (xs - x0)]
+            tn = node[(dy[inw] - y0) * w + (dx[inw] - x0)]
+            sn, tn = sn[sn >= 0], tn[tn >= 0]
+            dist, pred, _ = dijkstra(G, directed=True, indices=sn, min_only=True, return_predecessors=True)
+            if len(tn) and np.isfinite(dist[tn]).any():
+                u = int(tn[np.argmin(dist[tn])])
+                p = [u]
+                while pred[p[-1]] >= 0:
+                    p.append(int(pred[p[-1]]))
+                f = flat[np.array(p[::-1])]
+                path = np.stack([f // w + y0, f % w + x0], axis=1)
+                return four_connected(path, depth)
+        if pad >= pad_max or (y0 == 0 and x0 == 0 and y1 == H and x1 == W):
+            return None
+        pad = min(pad * 2, pad_max)
+
+
+def seam_check(raster: Path, bbox, bd: Path, plan: list[dict], levels=LEVELS, stitch: bool = False,
+               log=print) -> dict:
     """Per level: label the open work cells of the whole region (4-connected: the router's moves, a diagonal only past
     two open side cells, join the same cells), join the blocks' path cells into network pieces (4-neighbours), and
     count the pieces in each body of water. One piece per body is a seamless network; every further piece is listed
-    with its place and its distance to the nearest inner block edge (a calc box side inside the region)."""
+    with its place and its distance to the nearest inner block edge (a calc box side inside the region).
+    stitch: join every further piece to the largest of its body by the cheapest path through water at the level
+    (_join), as a seamless build's network would join them, and write those paths as the pseudo-block bd/stitch
+    (merged with the blocks; the check must then be run again without stitch)."""
     from scipy import ndimage as ndi
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     t0 = time.time()
-    depth, X0, Y0 = read_depth(raster, bbox)
+    cache = bd / f"depth-z{ZW}-{_sha256(raster)[:16]}-{'_'.join(f'{v:g}' for v in bbox)}.npz"
+    if cache.exists():
+        z = np.load(cache)
+        depth, X0, Y0 = z["depth"], int(z["x0"]), int(z["y0"])
+    else:
+        depth, X0, Y0 = read_depth(raster, bbox)
+        np.savez(cache, depth=depth, x0=X0, y0=Y0)
     H, W = depth.shape
     log(f"  seam check: work grid {W} x {H}, read {time.time() - t0:.0f} s")
     edges_x, edges_y = set(), set()                # inner calc box sides, global work cells
-    for b in plan:
+    for b in (q for q in plan if "calc" in q):         # not the stitch pseudo-block
         c = _core_cells(b["calc"])
         for v, lim in ((b["calc"][0], bbox[0]), (b["calc"][2], bbox[2])):
             if abs(v - lim) > 1e-9:
@@ -780,6 +840,7 @@ def seam_check(raster: Path, bbox, bd: Path, plan: list[dict], levels=LEVELS, lo
         del c
     ex, ey = np.array(sorted(edges_x)), np.array(sorted(edges_y))
     out = []
+    stitched: dict = {}
     for L in levels:
         t1 = time.time()
         lab, nlab = ndi.label(depth >= L)
@@ -803,6 +864,8 @@ def seam_check(raster: Path, bbox, bd: Path, plan: list[dict], levels=LEVELS, lo
         body = lab.ravel()[key]
         bad_cells = int((body == 0).sum())          # a path cell on closed water: never (the paths keep to it)
         del lab
+        if stitch:
+            st_l = stitched.setdefault(L, [])
         # pieces per body
         pb = np.full(npc, -1, np.int64)
         pb[pc] = body
@@ -821,13 +884,40 @@ def seam_check(raster: Path, bbox, bd: Path, plan: list[dict], levels=LEVELS, lo
             dy = int(np.abs(ey[:, None] - cy[None, :]).min()) if len(ey) else 10 ** 9
             rows.append({"cells": int(size[p]), "at": [round(lon, 4), round(lat, 4)],
                          "edge_km": round(min(dx, dy) * cell_m(lat) / 1000, 1)})
+            if stitch:
+                main = order[first][np.searchsorted(pb[order][first], pb[p])]
+                jp = _join(depth, L, sel, key[pc == main], W)
+                rows[-1]["stitch_cells"] = None if jp is None else int(len(jp))
+                if jp is not None:
+                    st_l.append(((-1, -1), jp))
         out.append({"level_dm": L, "pieces": int(npc), "bodies": int(len(np.unique(body[body > 0]))),
                     "split_bodies": int(len(np.unique(pb[extra]))), "path_cells": int(len(key)),
                     "cells_on_closed": bad_cells, "extra_pieces": rows, "s": round(time.time() - t1, 1)})
         log(f"  seam check {L} dm: {out[-1]['pieces']} pieces in {out[-1]['bodies']} bodies, "
             f"{len(rows)} extra pieces {rows[:5]}")
-    return {"levels": out, "seconds": round(time.time() - t0, 1),
-            "pass": all(not r["extra_pieces"] and not r.get("cells_on_closed") for r in out)}
+    res = {"levels": out, "seconds": round(time.time() - t0, 1),
+           "pass": all(not r["extra_pieces"] and not r.get("cells_on_closed") for r in out)}
+    if stitch:
+        sd = bd / "stitch"
+        sd.mkdir(exist_ok=True)
+        tiles: dict = {}
+        cells: dict = {}
+        feats: list = []
+        for L in levels:
+            pl = stitched.get(L, [])
+            for k, t in coarse_plane(pl, depth, X0, Y0).items():
+                tiles[k] = np.maximum(tiles[k], t) if k in tiles else t
+            cells[f"gy_{L}"] = np.concatenate([q[:, 0] + Y0 for _, q in pl]).astype(np.int32) if pl else np.zeros(0, np.int32)
+            cells[f"gx_{L}"] = np.concatenate([q[:, 1] + X0 for _, q in pl]).astype(np.int32) if pl else np.zeros(0, np.int32)
+            cells[f"n_{L}"] = np.array([len(q) for _, q in pl], np.int32)
+            feats += features(L, pl, depth, X0, Y0) if pl else []
+        np.savez_compressed(sd / "tiles.npz", **{f"{x}_{y}": t for (x, y), t in tiles.items()})
+        np.savez_compressed(sd / "cells.npz", **cells)
+        with gzip.open(sd / "features.geojson.gz", "wt", encoding="utf-8") as fh:
+            json.dump({"type": "FeatureCollection", "features": feats}, fh)
+        res["stitched"] = sum(len(v) for v in stitched.values())
+        res["stitch_km"] = round(sum(f["properties"]["km"] for f in feats), 1)
+    return res
 
 
 PILOT_BBOX = (-79.45, 24.55, -77.55, 25.95)    # Bimini - Andros Town (owner item 30)
@@ -934,8 +1024,9 @@ def main(argv=None) -> int:
         out = a.out or paths.work(a.region, "connectors")
         plan = json.loads((out / "blocks" / "plan.json").read_text(encoding="utf-8"))
         from . import regions
+        blocks = plan["blocks"] + ([{"id": "stitch"}] if (out / "blocks" / "stitch" / "cells.npz").exists() else [])
         r = seam_check(out / "blocks" / "raster.pmtiles", tuple(regions.get(a.region).box.bbox), out / "blocks",
-                       plan["blocks"], tuple(plan["params"]["levels_dm"]))
+                       blocks, tuple(plan["params"]["levels_dm"]))
         (out / "seams.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
         return 0 if r["pass"] else 1
     if a.cmd == "blocks":
