@@ -69,9 +69,11 @@ GEOMORPHIC_MEMBER = "Geomorphic-Map/geomorphic.gpkg"
 # Where the reef rule applies: the whole region (owner, 2026-12-07: "Also upgrade the router for the rest of the
 # Bahamas bank"; pg-run #332), in AREA_STEP-degree boxes read AREA_PAD wider (the distances of the rule reach 2.5 km
 # past a box's edge; each box writes its own cells only). Zones only arise where the atlas maps a reef system.
-AREAS = {"bahamas": "region"}
+from .pipelines import params as _params, regions_with as _regions_with
+_ZONES = {rid: _params(rid, "reef_zones") for rid in sorted(_regions_with("reef_zones"))}   # decision 0056
+AREAS = {rid: p["areas"] for rid, p in _ZONES.items()}
 AREA_STEP, AREA_PAD = 2.0, 0.1
-BANKS = {"bahamas": "bahamas-drying-banks.geojson"}           # in curated/
+BANKS = {rid: p["banks"] for rid, p in _ZONES.items() if p.get("banks")}   # in curated/ (the Bahamas: bahamas-drying-banks.geojson)
 # Drying banks by rule (`rule_banks`), the rule the owner's photo-4 bank was made with (`derive_bank`): coarse cells
 # where at least half the fine cells are water no deeper than BANK_DM or dry amid it, opened once, closed over
 # BANK_CLOSE cells, holes filled; every piece of at least BANK_MIN_KM2. Staged in data/work/<region>/reef/banks.geojson

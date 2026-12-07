@@ -1,0 +1,185 @@
+# Build pipelines (decision 0056 PROPOSED): one marine pipeline taken from the Bahamas build, one land pipeline taken
+# from the Greater Yellowstone build, and the base steps every pack runs. A region turns steps on in its own
+# `pipelines:` block in regions/regions.yaml (gisnav.pipelines reads both files; docs/decisions/0056-*.md).
+#
+# Each step:
+#   runs     pipeline steps (python -m gisnav build) the step switches on, "<group>.<step>"
+#   cli      commands run on purpose outside `build` (long or network jobs); the step only gates them
+#   ships    what assemble copies into the pack when the step's output is staged
+#   needs    what the region must have for `default` to turn the step on: a list of checks (gisnav.pipelines.CHECKS)
+#   missing  what happens where the data is missing (the step is skipped and listed in the plan report)
+#   params   default parameters; a region overrides them in its list entry ({step: {param: value}})
+#   viewer   true: viewer behaviour only (style or app code), nothing is built; every pack has it
+#   default  false: `default` leaves the step off even when its data exists (studies and one-region code)
+#
+# `marine: default` / `land: default` in a region = every step of that pipeline whose checks pass.
+
+base:
+  - id: mask
+    runs: [mask.build, mask.must_contain]
+    what: land / marine / land_clip / marine_clip polygons (ENC, OSM coastline or OSM land polygons; box for land-only)
+    needs: []
+  - id: coast
+    runs: [mask.coast]
+    what: the coast base layer drawn from the OSM mask (land against water where no ENC land is drawn)
+    needs: [osm_mask]
+    missing: off (ENC land or the box draws the shore)
+  - id: assemble
+    runs: [assemble.pack]
+    what: manifest, styles, assets, search names, trail routing, the shipped routing files
+    needs: []
+
+marine:
+  - id: chart
+    runs: [marine.cells, marine.prepare, marine.tiles, marine.manifest]
+    what: NOAA ENC S-57 -> marine layer (best band per zoom), clipped to the region's marine water
+    needs: [enc]
+    missing: no marine layer; every later marine step is off
+  - id: osm_hazards
+    runs: [marine.osm]
+    what: OSM wrecks, rocks and reefs the ENC lacks (decision 0038)
+    needs: [chart, osm_extract]
+    missing: off (the code reads one Geofabrik extract, rules.osm_extract)
+  - id: depth_raster
+    runs: [marine.depth]
+    what: the water-routing depth raster from the ENC (decision 0027)
+    needs: [chart]
+  - id: tides
+    runs: [marine.tides]
+    what: NOAA high / low tide table for tracks (0027 item 4)
+    needs: [chart]
+  - id: satellite_depths
+    runs: [sdb.layers]
+    cli: ["python -m gisnav.sdb refl|atl24|fit|grid|layers --region <id>"]
+    what: Sentinel-2 depths calibrated on ICESat-2 laser depths, confidence per cell (0032, 0049, 0050, 0052)
+    needs: [chart, sdb_settings]
+    missing: off; depth comes from the chart alone (rules.sdb holds the scene plan, mask, cap, tide shift, tiles)
+  - id: wide_band_fill
+    cli: ["python -m gisnav.depthconf build --region <id>"]
+    what: owner and satellite depths inside wide chart bands, depth confidence (0049, 0051); deep water from GEBCO
+    needs: [satellite_depths]
+    missing: off (nothing to fill a wide band with)
+  - id: deep_water
+    cli: ["(inside python -m gisnav.depthconf build)"]
+    what: GEBCO deep water filled last by wide_band_fill and bridged along owner lines (0051 amendment)
+    needs: [satellite_depths, gebco]
+    missing: off
+  - id: hard_bottom
+    cli: ["python -m gisnav.bottom build|routing"]
+    what: coral / rock / sand bottom plane for the router (0044) from the Allen Coral Atlas
+    needs: [satellite_depths, reef_atlas]
+    missing: off (the router sees no bottom type)
+    default: false        # gisnav.bottom is Bahamas code (bottom.REGION); a second region needs it parameterised
+  - id: channels
+    cli: ["python -m gisnav.channels build --region <id>", "python -m gisnav.channels routing --region <id>"]
+    ships: tiles/channels.pmtiles; plane 4 of routing/depth.pmtiles
+    what: known channels (USACE NCF, ENC fairways, dredged areas, tracks, lateral-mark gates); the router prefers them (0047)
+    needs: [chart]
+    params:
+      attribution: "Channels: U.S. Army Corps of Engineers National Channel Framework; NOAA Office of Coast Survey ENC"
+  - id: connectors
+    cli: ["python -m gisnav.connectors blocks --region <id>"]
+    ships: routing/connectors.pmtiles plane 0
+    what: bank connectors, trough paths traced from the pack's own depths (0054)
+    needs: [satellite_depths]
+    missing: off (they trace banks the charts leave blank)
+  - id: channel_network
+    cli: ["python -m gisnav.channelnet bank --region <id>"]
+    ships: routing/connectors.pmtiles plane 1 (pruned pieces, gisnav.reef.prune)
+    what: imagery-led channel network traced from the satellite depth surface, pruned per level (0055)
+    needs: [satellite_depths, connectors]
+    missing: off
+    params: {mode: bank}
+  - id: reef_zones
+    ships: routing/connectors.pmtiles plane 2
+    what: reef zones (outside the reef line, reef front) from the Allen Coral Atlas; drying banks by rule (0055)
+    needs: [channel_network, reef_atlas]
+    missing: off (no reef rule; the router routes as elsewhere)
+    params: {areas: region, banks: null}
+  - id: shallow_imagery
+    runs: [imagery.water]
+    cli: ["python -m gisnav.imagery coast --region <id>  (detached; NAIP reads under the budget guard)"]
+    ships: tiles/<layer>.pmtiles
+    what: imagery over shallow coastal water, clipped to a depth mask (0017, 0019, 0021, 0045)
+    needs: [chart, imagery_source]
+    missing: off; the Imagery switch shows lakes only
+    params:
+      layer: imagery-shallow
+      packager: naip-store          # naip-store (water.package) | south-florida (gapfill) | bahamas (composite)
+      mask: enc                     # ENC depth areas with DRVAL1 below depth_m (imagery.shallow.build_mask)
+      depth_m: 6.096                # 20 ft (0017)
+      tag: "-coast"                 # naip-store: the store's name; a NAIP region also sets zmax, ovr, min_km2, inland
+      mask_sources: [noaa-enc]
+      what: "water under 20 ft"
+  - id: declutter
+    viewer: true
+    what: inferred (satellite-depth) features thinned at mid zoom, under the "Inferred features" switch (0049, push 1)
+  - id: route_text
+    viewer: true
+    what: compact route panel text (owner, 2026-12-07)
+
+land:
+  - id: terrain
+    runs: [terrain.dem, terrain.hillshade, terrain.contours, terrain.terrain_rgb, terrain.manifest]
+    what: 3DEP DEM -> hillshade, contours (rules.contours), terrain-RGB; NRCan MRDEM fills Canada (0040 D5)
+    needs: [dem]
+    missing: no terrain layers
+  - id: slope
+    runs: [terrain.slope]
+    what: avalanche slope bands (rules.slope_bands_deg, else 27-29, 30-34, 35-45, 46+)
+    needs: [terrain]
+  - id: lake_bathy
+    runs: [terrain.lake_bathy]
+    what: published lake surveys -> depth areas and contours (Yellowstone Lake; rules.lake_grids elsewhere)
+    needs: [terrain]
+    missing: the step logs "no lake bathymetry" and writes nothing
+  - id: topobathy
+    runs: [terrain.topobathy]
+    what: NCEI CUDEM topobathy (Biscayne Bay sub-box)
+    needs: [terrain]
+    default: false        # South Florida study, one sub-box
+  - id: land_features
+    runs: [land.osm, land.agency, land.merge, land.tiles]
+    what: OSM outdoors features and trails + USFS / NPS / BLM / PAD-US, clipped to land (docs/land-schema.md)
+    needs: []
+    params:
+      agency: true          # US agency services (false: OSM only)
+      clip: auto            # auto: land_clip when the mask has land (Region.coastal_mask), else the box
+  - id: inland_water
+    runs: [inland.fetch, inland.osm, inland.build, inland.tiles]
+    what: NHD / OSM lakes, rivers and streams, ENC inland charts where present
+    needs: []
+  - id: vegetation
+    runs: [vegetation.cover, vegetation.wetlands, vegetation.tiles]
+    what: woodland, dense brush, wetlands (NLCD TCC, LANDFIRE, NWI; WorldCover in Canada)
+    needs: [nwi_states]
+    missing: off (config/vegetation.yaml nwi_states has no entry for the region)
+  - id: lake_imagery
+    runs: [imagery.water]
+    ships: tiles/imagery-lakes*.pmtiles
+    what: NAIP over lakes and inland water bodies of at least min_km2 (0017)
+    needs: [imagery_source]
+    params:
+      layer: imagery-lakes
+      zmax: 18
+      min_km2: 0.5
+      inland: true
+      ovr: null
+      mask_sources: [usgs-nhd, geofabrik-osm]
+      what: "lakes and other inland water bodies of at least 0.5 km2"
+  - id: trails
+    ships: routing/trails.json (written at assemble, rules.routing)
+    what: trail routing graph from the land features and roads
+    needs: [land_features]
+
+studies:
+  - id: imagery_sizing
+    runs: [imagery.download, imagery.measure]
+    what: NAIP sizing study on the region's sizing sub-box (Phase 0)
+    needs: []
+    default: false
+  - id: imagery_shallow_demo
+    runs: [imagery.shallow]
+    what: Biscayne Bay 0-20 ft demo layer (Phase 0)
+    needs: []
+    default: false

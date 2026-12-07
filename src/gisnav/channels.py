@@ -49,7 +49,9 @@ import numpy as np
 
 from . import paths
 
-REGIONS = {"south-florida", "bahamas"}
+from .pipelines import params as _params, regions_with as _regions_with
+
+REGIONS = _regions_with("channels")     # regions.yaml pipelines (decision 0056); was south-florida, bahamas
 LAYER = "channels"
 SOURCE_LAYER = "channels"
 ZMIN, ZMAX = 8, 14
@@ -89,11 +91,8 @@ SOURCES = {
               "url": "curated/bahamas-channels-owner.geojson", "licence": "the owner's own work",
               "edition": "owner review imports", "edition_date": None, "retrieved": None},
 }
-ATTRIBUTION = {
-    "south-florida": "Channels: U.S. Army Corps of Engineers National Channel Framework; NOAA Office of Coast Survey ENC",
-    "bahamas": "Channels: (c) OpenStreetMap contributors (ODbL); NOAA Office of Coast Survey ENC; NGA Sailing "
-               "Directions Pub. 147",
-}
+# step channels, parameter attribution (config/pipelines.yaml default: NCF + ENC; the Bahamas: OSM, ENC, NGA Pub. 147)
+ATTRIBUTION = {rid: _params(rid, "channels")["attribution"] for rid in sorted(REGIONS)}
 
 
 def workdir(region_id: str) -> Path:

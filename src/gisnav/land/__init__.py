@@ -16,9 +16,22 @@ from . import agency, merge, osm, tiles
 from .common import LAYER_ID, SOURCE_LAYERS, cfg
 
 MASK_LAYER = "land_clip"
-MASK_REGIONS = {"south-florida", "bahamas"}   # land layers clip to land_clip; GY is land-only (box clip); any
-                                              # region with rules.mask clips too (Region.coastal_mask, 0040)
-AGENCY_REGIONS = {"south-florida", "greater-yellowstone"}   # US agency services; other regions are OSM only
+
+
+def _features(region) -> dict:
+    """Parameters of the land_features step (decision 0056): agency (US agency services, else OSM only) and clip
+    (auto: land_clip where the mask has land, Region.coastal_mask; mask; box)."""
+    from ..pipelines import plan
+    return plan(region)["steps"].get("land_features", {})
+
+
+def agency_on(region) -> bool:
+    return bool(_features(region).get("agency", True))
+
+
+def clip_to_mask(region) -> bool:
+    c = _features(region).get("clip", "auto")
+    return region.coastal_mask if c == "auto" else c == "mask"
 
 
 def wdir(ctx: Ctx) -> Path:
@@ -44,7 +57,7 @@ def _osm(ctx: Ctx) -> None:
 
 
 def _agency(ctx: Ctx) -> None:
-    metas = agency.fetch_all(ctx.region.id, ctx.bbox, ctx.region.box.bbox) if ctx.region.in_set(AGENCY_REGIONS) else {}
+    metas = agency.fetch_all(ctx.region.id, ctx.bbox, ctx.region.box.bbox) if agency_on(ctx.region) else {}
     (wdir(ctx) / "agency-metas.json").write_text(json.dumps(metas, indent=1), encoding="utf-8")
     for k, m in metas.items():
         ctx.log(f"  {k}: {m['count']} features, {m['bytes']:,} bytes")
@@ -63,7 +76,7 @@ def _merge(ctx: Ctx) -> None:
     w = wdir(ctx)
     metas = json.loads((w / "agency-metas.json").read_text(encoding="utf-8"))
     rows = agency.normalise(metas)
-    mask = load_mask(ctx.region.id) if ctx.region.in_set(MASK_REGIONS) or ctx.region.coastal_mask else None
+    mask = load_mask(ctx.region.id) if clip_to_mask(ctx.region) else None
     layers, st = merge.merge(w / "osm.gpkg", rows, ctx.bbox, mask, ctx.log)
     merge.write_full(layers, w / "land-full.gpkg")
     feat = out_dir(ctx) / "features" / "land.gpkg"

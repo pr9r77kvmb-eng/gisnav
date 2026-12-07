@@ -23,7 +23,9 @@ from .. import waterroute as _wr
 from ..pipeline import Ctx, Step
 from . import bands, build, catalog, dissolve, osm, steps, tiles
 
-REGIONS = {"south-florida", "bahamas", "salish-cascades"}   # salish-cascades: decision 0040 D3-D4
+from ..pipelines import regions_with
+
+REGIONS = regions_with("chart")     # regions.yaml pipelines (decision 0056); was SF, bahamas, salish-cascades
 
 
 def _out(ctx: Ctx) -> dict:
@@ -152,11 +154,11 @@ def run_osm(ctx: Ctx) -> None:
 
 
 STEPS = [
-    Step("marine.cells", run_cells, regions=REGIONS),
-    Step("marine.prepare", run_prepare, regions=REGIONS, requires=["marine.cells"]),
-    Step("marine.tiles", run_tiles, regions=REGIONS, requires=["marine.prepare"]),
-    Step("marine.manifest", run_manifest, regions=REGIONS, requires=["marine.tiles"]),
-    Step("marine.osm", run_osm, regions=REGIONS & osm.REGIONS, requires=["marine.manifest"], exact=True),
-    Step("marine.depth", run_depth, regions=REGIONS & _wr.REGIONS, requires=["marine.prepare"], exact=True),
-    Step("marine.tides", run_tides, regions=REGIONS & _tides.REGIONS, exact=True),
+    Step("marine.cells", run_cells),
+    Step("marine.prepare", run_prepare, requires=["marine.cells"]),
+    Step("marine.tiles", run_tiles, requires=["marine.prepare"]),
+    Step("marine.manifest", run_manifest, requires=["marine.tiles"]),
+    Step("marine.osm", run_osm, requires=["marine.manifest"]),
+    Step("marine.depth", run_depth, requires=["marine.prepare"]),
+    Step("marine.tides", run_tides),
 ]

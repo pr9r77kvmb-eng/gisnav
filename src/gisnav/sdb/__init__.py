@@ -128,4 +128,4 @@ def _run(ctx) -> None:
 
 from ..pipeline import Step  # noqa: E402
 
-STEPS = [Step("sdb.layers", _run, regions=set(REGIONS), exact=True, requires=["marine.depth"])]
+STEPS = [Step("sdb.layers", _run, requires=["marine.depth"])]     # regions: pipelines step satellite_depths (0056)

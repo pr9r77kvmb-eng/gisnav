@@ -13,7 +13,7 @@ Steps (python -m gisnav build --region <id> --layers terrain):
 from ..pipeline import Step
 from . import build
 
-GY, SF = "greater-yellowstone", "south-florida"
+GY = "greater-yellowstone"     # Yellowstone Lake survey (_lake); which regions run a step: decision 0056
 
 
 def _lake(ctx):
@@ -34,12 +34,12 @@ def _topobathy(ctx):
 
 
 STEPS: list[Step] = [
-    Step("terrain.dem", build.step_dem, {GY, SF}),
-    Step("terrain.hillshade", build.step_hillshade, {GY, SF}, ["terrain.dem"]),
-    Step("terrain.contours", build.step_contours, {GY, SF}, ["terrain.dem"]),
-    Step("terrain.slope", build.step_slope, {GY}, ["terrain.dem"]),
-    Step("terrain.terrain_rgb", build.step_terrain_rgb, {GY, SF}, ["terrain.dem"]),
-    Step("terrain.lake_bathy", _lake, {GY}),
-    Step("terrain.topobathy", _topobathy, {SF}, exact=True),
-    Step("terrain.manifest", build.step_manifest, {GY, SF}),
+    Step("terrain.dem", build.step_dem),
+    Step("terrain.hillshade", build.step_hillshade, ["terrain.dem"]),
+    Step("terrain.contours", build.step_contours, ["terrain.dem"]),
+    Step("terrain.slope", build.step_slope, ["terrain.dem"]),
+    Step("terrain.terrain_rgb", build.step_terrain_rgb, ["terrain.dem"]),
+    Step("terrain.lake_bathy", _lake),
+    Step("terrain.topobathy", _topobathy),
+    Step("terrain.manifest", build.step_manifest),
 ]

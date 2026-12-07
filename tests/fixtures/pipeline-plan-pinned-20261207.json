@@ -1,0 +1,393 @@
+{
+ "_note": "Effective build plan per region from the code at f266cdc (main, 2026-12-07), before decision 0056 moved region membership into config (tests/test_pipelines.py). Do not edit to make a test pass: a live pack's plan must not change without the owner's word.",
+ "bahamas": {
+  "gates": {
+   "bottom": true,
+   "channelnet": "bank",
+   "channels": true,
+   "deepwater": true,
+   "land_agency": false,
+   "land_mask_clip": true,
+   "reef_areas": "region",
+   "reef_banks": "bahamas-drying-banks.geojson",
+   "sdb": true
+  },
+  "params": {
+   "channels_attribution": "Channels: (c) OpenStreetMap contributors (ODbL); NOAA Office of Coast Survey ENC; NGA Sailing Directions Pub. 147",
+   "imagery_water": {
+    "layer": "imagery-noaa",
+    "mask_sources": [
+     "gebco",
+     "geofabrik-osm"
+    ],
+    "what": "water to 18 m"
+   },
+   "imagery_zmax": null,
+   "sdb": {
+    "atl24_dir": "",
+    "chart_gate": false,
+    "depth_cap_m": 18.0,
+    "gebco": "gebco_2026_bahamas_elev.tif",
+    "mask": "gebco",
+    "owner_gate": [
+     "17RQK"
+    ],
+    "region": "bahamas",
+    "route_only": [
+     "17RPJ",
+     "17RQL"
+    ],
+    "s2_job": "-national",
+    "ship": true,
+    "tiles_10m": [
+     "17RQH",
+     "17RRH",
+     "17QRG",
+     "17QRF",
+     "17RPJ",
+     "17RPH",
+     "17RQJ",
+     "17RRJ",
+     "18RTP",
+     "17RPK",
+     "17RQK",
+     "17RQL",
+     "17RPL",
+     "18RTQ",
+     "18RTR"
+    ],
+    "water": "imagery water (to GEBCO 18 m)",
+    "z0": "tile"
+   }
+  },
+  "steps": [
+   "assemble.pack",
+   "imagery.water",
+   "inland.build",
+   "inland.fetch",
+   "inland.osm",
+   "inland.tiles",
+   "land.agency",
+   "land.merge",
+   "land.osm",
+   "land.tiles",
+   "marine.cells",
+   "marine.depth",
+   "marine.manifest",
+   "marine.osm",
+   "marine.prepare",
+   "marine.tides",
+   "marine.tiles",
+   "mask.build",
+   "mask.coast",
+   "mask.must_contain",
+   "sdb.layers"
+  ]
+ },
+ "canyon-country": {
+  "gates": {
+   "bottom": false,
+   "channelnet": null,
+   "channels": false,
+   "deepwater": false,
+   "land_agency": true,
+   "land_mask_clip": false,
+   "reef_areas": null,
+   "reef_banks": null,
+   "sdb": false
+  },
+  "params": {
+   "channels_attribution": null,
+   "imagery_water": {
+    "inland": true,
+    "layer": "imagery-lakes",
+    "mask_sources": [
+     "usgs-nhd",
+     "geofabrik-osm"
+    ],
+    "min_km2": 0.5,
+    "ovr": null,
+    "what": "lakes and other inland water bodies of at least 0.5 km2",
+    "zmax": 18
+   },
+   "imagery_zmax": 18,
+   "sdb": null
+  },
+  "steps": [
+   "assemble.pack",
+   "imagery.water",
+   "inland.build",
+   "inland.fetch",
+   "inland.osm",
+   "inland.tiles",
+   "land.agency",
+   "land.merge",
+   "land.osm",
+   "land.tiles",
+   "mask.build",
+   "mask.must_contain",
+   "terrain.contours",
+   "terrain.dem",
+   "terrain.hillshade",
+   "terrain.lake_bathy",
+   "terrain.manifest",
+   "terrain.slope",
+   "terrain.terrain_rgb",
+   "vegetation.cover",
+   "vegetation.tiles",
+   "vegetation.wetlands"
+  ]
+ },
+ "greater-yellowstone": {
+  "gates": {
+   "bottom": false,
+   "channelnet": null,
+   "channels": false,
+   "deepwater": false,
+   "land_agency": true,
+   "land_mask_clip": false,
+   "reef_areas": null,
+   "reef_banks": null,
+   "sdb": false
+  },
+  "params": {
+   "channels_attribution": null,
+   "imagery_water": {
+    "inland": true,
+    "layer": "imagery-lakes",
+    "mask_sources": [
+     "usgs-nhd",
+     "geofabrik-osm"
+    ],
+    "min_km2": 0.5,
+    "ovr": null,
+    "what": "lakes and other inland water bodies of at least 0.5 km2",
+    "zmax": 18
+   },
+   "imagery_zmax": 18,
+   "sdb": null
+  },
+  "steps": [
+   "assemble.pack",
+   "imagery.download",
+   "imagery.measure",
+   "imagery.water",
+   "inland.build",
+   "inland.fetch",
+   "inland.osm",
+   "inland.tiles",
+   "land.agency",
+   "land.merge",
+   "land.osm",
+   "land.tiles",
+   "mask.build",
+   "mask.must_contain",
+   "terrain.contours",
+   "terrain.dem",
+   "terrain.hillshade",
+   "terrain.lake_bathy",
+   "terrain.manifest",
+   "terrain.slope",
+   "terrain.terrain_rgb",
+   "vegetation.cover",
+   "vegetation.tiles",
+   "vegetation.wetlands"
+  ]
+ },
+ "salish-cascades": {
+  "gates": {
+   "bottom": false,
+   "channelnet": null,
+   "channels": false,
+   "deepwater": false,
+   "land_agency": true,
+   "land_mask_clip": true,
+   "reef_areas": null,
+   "reef_banks": null,
+   "sdb": false
+  },
+  "params": {
+   "channels_attribution": null,
+   "imagery_water": {
+    "inland": true,
+    "layer": "imagery-lakes",
+    "mask_sources": [
+     "usgs-nhd",
+     "geofabrik-osm"
+    ],
+    "min_km2": 0.5,
+    "ovr": null,
+    "what": "lakes and other inland water bodies of at least 0.5 km2",
+    "zmax": 18
+   },
+   "imagery_zmax": 18,
+   "sdb": null
+  },
+  "steps": [
+   "assemble.pack",
+   "imagery.water",
+   "inland.build",
+   "inland.fetch",
+   "inland.osm",
+   "inland.tiles",
+   "land.agency",
+   "land.merge",
+   "land.osm",
+   "land.tiles",
+   "marine.cells",
+   "marine.depth",
+   "marine.manifest",
+   "marine.prepare",
+   "marine.tides",
+   "marine.tiles",
+   "mask.build",
+   "mask.coast",
+   "mask.must_contain",
+   "terrain.contours",
+   "terrain.dem",
+   "terrain.hillshade",
+   "terrain.lake_bathy",
+   "terrain.manifest",
+   "terrain.slope",
+   "terrain.terrain_rgb",
+   "vegetation.cover",
+   "vegetation.tiles",
+   "vegetation.wetlands"
+  ]
+ },
+ "sierra-tahoe": {
+  "gates": {
+   "bottom": false,
+   "channelnet": null,
+   "channels": false,
+   "deepwater": false,
+   "land_agency": true,
+   "land_mask_clip": false,
+   "reef_areas": null,
+   "reef_banks": null,
+   "sdb": false
+  },
+  "params": {
+   "channels_attribution": null,
+   "imagery_water": {
+    "inland": true,
+    "layer": "imagery-lakes",
+    "mask_sources": [
+     "usgs-nhd",
+     "geofabrik-osm"
+    ],
+    "min_km2": 0.5,
+    "ovr": null,
+    "what": "lakes and other inland water bodies of at least 0.5 km2",
+    "zmax": 18
+   },
+   "imagery_zmax": 18,
+   "sdb": null
+  },
+  "steps": [
+   "assemble.pack",
+   "imagery.water",
+   "inland.build",
+   "inland.fetch",
+   "inland.osm",
+   "inland.tiles",
+   "land.agency",
+   "land.merge",
+   "land.osm",
+   "land.tiles",
+   "marine.cells",
+   "marine.manifest",
+   "marine.prepare",
+   "marine.tiles",
+   "mask.build",
+   "mask.must_contain",
+   "terrain.contours",
+   "terrain.dem",
+   "terrain.hillshade",
+   "terrain.lake_bathy",
+   "terrain.manifest",
+   "terrain.slope",
+   "terrain.terrain_rgb",
+   "vegetation.cover",
+   "vegetation.tiles",
+   "vegetation.wetlands"
+  ]
+ },
+ "south-florida": {
+  "gates": {
+   "bottom": false,
+   "channelnet": null,
+   "channels": true,
+   "deepwater": false,
+   "land_agency": true,
+   "land_mask_clip": true,
+   "reef_areas": null,
+   "reef_banks": null,
+   "sdb": true
+  },
+  "params": {
+   "channels_attribution": "Channels: U.S. Army Corps of Engineers National Channel Framework; NOAA Office of Coast Survey ENC",
+   "imagery_water": {
+    "inland": false,
+    "layer": "imagery-shallow",
+    "mask_sources": [
+     "noaa-enc"
+    ],
+    "min_km2": 0.05,
+    "note": "z17 read from NAIP's 1.2 m overview",
+    "ovr": "1",
+    "what": "water under 20 ft (Biscayne Bay, the Keys, the Dry Tortugas, the west coast)",
+    "zmax": 17
+   },
+   "imagery_zmax": 19,
+   "sdb": {
+    "atl24_dir": "south-florida",
+    "chart_gate": true,
+    "depth_cap_m": 18.0,
+    "gebco": null,
+    "mask": "enc",
+    "owner_gate": [],
+    "region": "south-florida",
+    "route_only": [],
+    "s2_job": "-sdb",
+    "ship": false,
+    "tiles_10m": [],
+    "water": "water charted shallower than 18 m",
+    "z0": "pixel"
+   }
+  },
+  "steps": [
+   "assemble.pack",
+   "imagery.download",
+   "imagery.measure",
+   "imagery.shallow",
+   "imagery.water",
+   "inland.build",
+   "inland.fetch",
+   "inland.osm",
+   "inland.tiles",
+   "land.agency",
+   "land.merge",
+   "land.osm",
+   "land.tiles",
+   "marine.cells",
+   "marine.depth",
+   "marine.manifest",
+   "marine.prepare",
+   "marine.tides",
+   "marine.tiles",
+   "mask.build",
+   "mask.must_contain",
+   "sdb.layers",
+   "terrain.contours",
+   "terrain.dem",
+   "terrain.hillshade",
+   "terrain.manifest",
+   "terrain.terrain_rgb",
+   "terrain.topobathy",
+   "vegetation.cover",
+   "vegetation.tiles",
+   "vegetation.wetlands"
+  ]
+ }
+}

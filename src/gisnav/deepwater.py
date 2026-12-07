@@ -44,7 +44,8 @@ DEEP_M = 30.0            # GEBCO depth at and around the cell
 CLEAR_M = 500.0          # from GEBCO water shallower than DEEP_M, land, and any routing cell with a value
 CONF_GEBCO = 10          # plane-1 code: GEBCO deep water (amber in the viewer)
 GEBCO = paths.DATA / "raw" / "gebco" / "gebco_2026_bahamas_elev.tif"
-REGIONS = {"bahamas"}
+from .pipelines import regions_with as _regions_with
+REGIONS = _regions_with("deep_water")     # regions.yaml pipelines (decision 0056); was {"bahamas"}
 BRIDGE_NOTE = ("along the owner's channel lines and passages, the no-data cells of the line's corridor between routed "
                "water and GEBCO deep water take the shoaler end's value (and no more than the line's own depth), "
                "plane-1 code 8; never land, a published figure or a cell beside a charted hazard "

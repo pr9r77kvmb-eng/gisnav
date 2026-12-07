@@ -36,7 +36,9 @@ import shapely
 from . import symbols
 from .symbols import ft, num
 
-REGIONS = {"bahamas"}
+from ..pipelines import regions_with
+
+REGIONS = regions_with("osm_hazards")     # regions.yaml pipelines (decision 0056); was {"bahamas"}
 LAYER = "marine-osm"
 SOURCE_LAYER = "osm_hazards"
 SOURCE_ID = "osm-seamarks"
