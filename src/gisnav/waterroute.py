@@ -44,11 +44,12 @@ BOTTOM_NOTE = ("tiles with hard bottom carry a third plane (z14: cells to the ne
 CHANNEL_NOTE = ("tiles near a known channel carry plane 4 (z14: cells to the nearest channel cell, 0 in one, 64 = 64 "
                 "or more; z11: coarse cells to the nearest block holding one, 8 = 8 or more; tiles with it carry "
                 "planes 2-3 too); the router prefers channel cells (decision 0047, gisnav.channels)")
-FILL_NOTE = ("inside wide chart depth bands (DRVAL2 - DRVAL1 >= 3 m, DRVAL1 < 3 m) cells take the owner's depth or "
-             "an accepted satellite-derived depth, never shoaler than DRVAL1, never deeper than DRVAL2, a charted "
-             "sounding or a hazard; plane 1 codes 7 (satellite, inside a band) and 8 (owner) (decision 0049, "
-             "gisnav.depthconf); along owner lines with a depth, cells with no chart coverage and no published "
-             "figure take the owner's depth where it is deeper, code 8 (decisions 0049 / 0050)")
+FILL_NOTE = ("cells a wide chart depth band touches (DRVAL2 - DRVAL1 >= 3 m, DRVAL1 < 3 m) take the "
+             "owner's depth or an accepted satellite-derived depth, never shoaler than DRVAL1, never deeper than "
+             "DRVAL2, a charted sounding, a hazard or another depth area's DRVAL1; plane 1 codes 7 (satellite, inside "
+             "a band) and 8 (owner) (decision 0049, gisnav.depthconf); along owner lines with a depth, cells with no "
+             "chart coverage and no published figure take the owner's depth where it is deeper, code 8 "
+             "(decisions 0049 / 0050)")
 FORMAT = "gisnav-depth-v1"
 # S-57 VERDAT / DSPM SDAT codes seen in NOAA cells (S-57 Appendix A attribute VERDAT)
 SDAT = {3: "MSL", 5: "MLW", 12: "MLLW", 13: "LW", 16: "MHW", 23: "LAT", 24: "local datum"}

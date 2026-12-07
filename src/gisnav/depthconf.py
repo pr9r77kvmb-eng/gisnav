@@ -26,8 +26,9 @@ confidence, and inside a charted band stays within that band's limits):
   routing depth (sdb rasters with verdict pass / near: the displayed estimate less 1.0 ft, decision 0050) only
   where published readings are missing (gisnav.inferred: no charted sounding, contour or dredged area within 250 m; owner direction
   2026-12-03, questions A and B defaults: the router uses inferred depths exactly where the switch shows them).
-  A fill never lowers a value, never leaves the band, never passes a charted sounding or hazard, and never touches a
-  cell outside a wide band: every published figure keeps its value (tests/test_depthconf.py).
+  A fill never lowers a value, never leaves the band, never passes a charted sounding or hazard or the DRVAL1 of
+  another depth area in the cell, and never touches a cell no wide band touches: every published figure keeps its
+  value (tests/test_depthconf.py).
 Decision 0051 (owner, 2026-12-04: "use inferred data when no other data is available close by or if the other data
 looks prohibitively bad"): a wide band whose shoal limit is charted 0 ft (routing value 1: "somewhere between 0 ft and
 DRVAL2", which closes every slider) counts as no figure, so the 250 m readings rule does not hold the satellite
@@ -546,7 +547,12 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
     enc = enc or W.work_files(region_id)[0]
     bbox = get(region_id).box.bbox if bbox is None else bbox
     full = full or paths.work(region_id, "marine") / "marine-full.gpkg"
-    wb = wide_bands(full, bbox)
+    # read with the pad waterroute.load_inputs uses: the tiles reach past bbox, and a band beyond it that the raster
+    # burnt must be in wide / other here too, or an edge cell there could fill without its cap (red-team, #308)
+    pad = 0.01
+    wb = wide_bands(full, (bbox[0] - pad, bbox[1] - pad, bbox[2] + pad, bbox[3] + pad))
+    import shapely
+    in_box = wb.intersects(shapely.box(*bbox))
     wide = wb[wb["wide"]].to_crs(3857).reset_index(drop=True)
     wide.sindex
     other = wb[~wb["wide"]].to_crs(3857).reset_index(drop=True)
@@ -566,7 +572,7 @@ def routing_build(region_id: str, log=print, use_sdb: bool = True, out: Path | N
         header, meta = rd.header(), rd.metadata()
         tiles = {k: bytes(v) for k, v in all_tiles(MmapSource(fh))}
     st = {"source": src.name, "tiles_checked": 0, "tiles_changed": 0, "cells_owner": 0, "cells_sdb": 0,
-          "km2_owner": 0.0, "km2_sdb": 0.0, "wide_km2": round(float(wb.loc[wb["wide"], "km2"].sum()), 1)}
+          "km2_owner": 0.0, "km2_sdb": 0.0, "wide_km2": round(float(wb.loc[wb["wide"] & in_box, "km2"].sum()), 1)}
     changed = set()
     for (z, x, y) in sorted(k for k in tiles if k[0] == W.Z_FINE):
         ti = tile_inputs(x, y, wide, owner, inp, sdb, other, rule)
