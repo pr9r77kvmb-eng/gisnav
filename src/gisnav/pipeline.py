@@ -35,24 +35,16 @@ class Ctx:
 
 @dataclass
 class Step:
+    """One build step. Which regions run it is config, not code (decision 0056): the step runs for a region when the
+    region's plan (gisnav.pipelines, config/pipelines.yaml + the region's `pipelines:` block) lists its name."""
     name: str                                   # "<group>.<step>", unique
     run: Callable[[Ctx], None]
-    regions: set[str] | None = None             # None = every region; a region also matches through its template
     requires: list[str] = field(default_factory=list)
     always: bool = False                        # ignore the done marker (e.g. assemble)
-    exact: bool = False                         # regions match by id only (neither a template recipe nor
-                                                # rules.enable_groups turns it on: per-region tables, e.g. tides)
 
     def applies(self, region: Region) -> bool:
-        if not self.regions:
-            return True
-        if region.id in self.regions:
-            return True
-        if self.exact:
-            return False
-        if self.group in region.rules.get("enable_groups", []):
-            return True
-        return region.recipe in self.regions
+        from . import pipelines
+        return pipelines.on(region, self.name)
 
     @property
     def group(self) -> str:

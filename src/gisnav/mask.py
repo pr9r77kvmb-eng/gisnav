@@ -398,5 +398,5 @@ def coast_regions() -> set[str]:
 STEPS = [
     Step("mask.build", build),
     Step("mask.must_contain", _must_contain_step),
-    Step("mask.coast", _coast_step, regions=coast_regions(), requires=["mask.build"], exact=True),
+    Step("mask.coast", _coast_step, requires=["mask.build"]),
 ]

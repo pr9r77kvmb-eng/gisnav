@@ -1,0 +1,137 @@
+"""Decision 0056: marine and land pipelines by config. The live packs' build plans are what they were before the
+change (pinned from main f266cdc); salish-cascades, the pilot, changes only where the decision says."""
+import json
+
+import pytest
+
+from gisnav import paths, pipeline, pipelines, regions
+from gisnav.regions import Box, Region
+
+PINNED = paths.REPO / "tests" / "fixtures" / "pipeline-plan-pinned-20261207.json"
+LIVE = ("bahamas", "south-florida", "greater-yellowstone", "canyon-country", "sierra-tahoe")
+SC = "salish-cascades"
+
+
+def effective(rid: str) -> dict:
+    """The plan as the code reads it: pipeline steps that apply, the module tables the CLI and assemble steps gate on,
+    and the per-region parameters (the same fields the pinned file holds)."""
+    from gisnav import bottom, channelnet, channels, deepwater, reef, sdb
+    from gisnav import land as gland
+    from gisnav.imagery import water as W
+    from gisnav.regions import setting
+    r = regions.get(rid)
+    steps = pipeline.load_steps(pipeline.GROUPS)
+    s = sdb._SETTINGS.get(rid)
+    try:
+        zmax = setting(W.ZMAX, rid)
+    except KeyError:
+        zmax = None
+    return {
+        "steps": sorted(st.name for st in steps if st.applies(r)),
+        "gates": {
+            "channels": rid in channels.REGIONS, "channelnet": channelnet.SHIP_REGIONS.get(rid),
+            "reef_areas": reef.AREAS.get(rid), "reef_banks": reef.BANKS.get(rid), "deepwater": rid in deepwater.REGIONS,
+            "bottom": rid == bottom.REGION, "sdb": rid in sdb.REGIONS, "land_mask_clip": gland.clip_to_mask(r),
+            "land_agency": gland.agency_on(r)},
+        "params": {
+            "imagery_water": W.BUILDS.get(rid), "imagery_zmax": zmax,
+            "sdb": None if s is None else {k: (list(v) if isinstance(v, tuple) else v) for k, v in s.__dict__.items()},
+            "channels_attribution": channels.ATTRIBUTION.get(rid)},
+    }
+
+
+@pytest.fixture(scope="module")
+def pinned():
+    return json.loads(PINNED.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("rid", LIVE)
+def test_live_pack_plans_unchanged(rid, pinned):
+    assert effective(rid) == pinned[rid]
+
+
+def test_salish_changes_only_as_decided(pinned):
+    """0056 pilot: the channels step (USACE NCF + ENC, data on hand) is new; the coast imagery is a second build of
+    the imagery.water step (W.builds), so the step list and the lake build stay as they were."""
+    want = json.loads(json.dumps(pinned[SC]))
+    want["gates"]["channels"] = True
+    want["params"]["channels_attribution"] = ("Channels: U.S. Army Corps of Engineers National Channel Framework; "
+                                              "NOAA Office of Coast Survey ENC")
+    assert effective(SC) == want
+    from gisnav.imagery import water as W
+    b = [x["step"] for x in W.builds(SC)]
+    assert b == ["lake_imagery", "shallow_imagery"]
+    coast = W.builds(SC)[1]
+    assert coast["layer"] == "imagery-shallow" and coast["mask"] == "enc" and coast["depth_m"] == pytest.approx(6.096)
+    assert coast["packager"] == "naip-store" and coast["inland"] is False
+
+
+def test_salish_default_plan_lists_what_it_skips():
+    p = pipelines.plan(regions.get(SC))
+    on = set(p["steps"])
+    assert {"chart", "depth_raster", "tides", "channels", "shallow_imagery", "declutter", "route_text"} <= on
+    assert {"terrain", "slope", "lake_bathy", "land_features", "inland_water", "vegetation", "lake_imagery",
+            "trails", "coast"} <= on
+    skipped = set(p["skipped"])
+    assert {"osm_hazards", "satellite_depths", "wide_band_fill", "deep_water", "hard_bottom", "connectors",
+            "channel_network", "reef_zones", "topobathy"} == skipped
+    assert "rules.sdb" in p["skipped"]["satellite_depths"]
+    assert not on & skipped
+
+
+def test_every_step_name_in_config_exists():
+    """Each `runs` entry names a real pipeline step and every pipeline step is in some config step."""
+    names = {s.name for s in pipeline.load_steps(pipeline.GROUPS)}
+    runs = {r for s in pipelines.step_defs().values() for r in s.get("runs") or []}
+    assert runs == names
+
+
+def test_every_region_resolves():
+    for rid, r in regions.load().items():
+        p = pipelines.plan(r)
+        assert "mask" in p["steps"] and "assemble" in p["steps"], rid
+
+
+def _r(rid, template="", pipes=None, rules=None):
+    return Region(id=rid, name=rid, box=Box(0, 0, 1, 1), rules=rules or {}, must_contain=[], template=template,
+                  pipelines=pipes or {}, states=["XX"])
+
+
+def test_new_region_by_default_gets_what_its_config_supports():
+    """A new coastal region with charts but no satellite depths: the marine pipeline's chart steps, channels and
+    coast imagery; the Bahamas-only steps are skipped with a reason."""
+    r = _r("new-coast", pipes={"marine": ["default"], "land": ["default"]},
+           rules={"marine_layers": "ENC by bbox", "mask": "osm-land-polygons"})
+    p = pipelines.plan(r)
+    assert {"chart", "depth_raster", "tides", "channels", "shallow_imagery", "coast", "terrain"} <= set(p["steps"])
+    assert "satellite_depths" in p["skipped"] and "vegetation" in p["skipped"]   # no nwi_states entry
+
+
+def test_template_inherits_lists_but_not_studies():
+    r = _r("canyon-like", template="greater-yellowstone")
+    run = set(pipelines.plan(r)["runs"])
+    assert {"terrain.dem", "terrain.slope", "imagery.water", "vegetation.cover"} <= run
+    assert not {"imagery.download", "imagery.measure"} & run
+    assert not any(n.startswith("marine.") for n in run)
+
+
+def test_explicit_list_must_respect_step_needs():
+    r = _r("bad", pipes={"marine": ["wide_band_fill"]})
+    with pytest.raises(ValueError, match="satellite_depths"):
+        pipelines.plan(r)
+
+
+def test_unknown_or_wrong_pipeline_step_is_an_error():
+    with pytest.raises(ValueError, match="not a land step"):
+        pipelines.plan(_r("bad", pipes={"land": ["chart"]}))
+
+
+def test_config_agrees_with_what_is_still_code():
+    """Where a setting still lives outside pipelines (rules.sdb, bottom.REGION, nwi_states, rules.mask), the config
+    turns the step on for exactly those regions (decision 0056, "Still region code")."""
+    from gisnav import bottom, sdb
+    from gisnav.mask import coast_regions
+    assert pipelines.regions_with("satellite_depths") == set(sdb.REGIONS)
+    assert pipelines.regions_with("hard_bottom") == {bottom.REGION}
+    assert pipelines.regions_with("vegetation") == set(pipelines._nwi_states())
+    assert pipelines.regions_with("coast") == coast_regions()

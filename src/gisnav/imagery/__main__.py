@@ -1,4 +1,7 @@
-"""python -m gisnav.imagery extrapolate | table   (after both regions have run `build --layers imagery`)."""
+"""python -m gisnav.imagery extrapolate | table   (after both regions have run `build --layers imagery`)
+python -m gisnav.imagery coast --region <id> [--workers N] [--max-blocks N]
+    the shallow_imagery store of a NAIP region (decision 0056; detached job, NAIP reads under the budget guard);
+    `build --layers imagery` then packages it."""
 from __future__ import annotations
 
 import sys
@@ -27,6 +30,17 @@ def table() -> str:
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "table"
+    if cmd == "coast":
+        import argparse
+        import json
+        from .water import build_coast
+        ap = argparse.ArgumentParser(prog="python -m gisnav.imagery coast")
+        ap.add_argument("--region", required=True)
+        ap.add_argument("--workers", type=int, default=6)
+        ap.add_argument("--max-blocks", type=int, default=None)
+        a = ap.parse_args(sys.argv[2:])
+        print(json.dumps(build_coast(a.region, a.workers, a.max_blocks), default=str))
+        sys.exit(0)
     if cmd == "extrapolate":
         run_extrapolation(Ctx(region=get("south-florida")))
     print(table())

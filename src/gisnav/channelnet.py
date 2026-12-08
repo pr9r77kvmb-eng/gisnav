@@ -1015,7 +1015,9 @@ def bank(region: str, out_dir: Path, raster: Path | None = None, procs: int = 3,
 #                                slider is not marked thin or loose); plane 2 by the cost of every cell.
 # No overlay: routing/channelnet.json is no longer shipped (an old one is removed). Class C is in no plane: those stay
 # candidates in the owner's channel review (0048). GISNAV_CHANNELNET=off ships the connectors as staged.
-SHIP_REGIONS = {"bahamas": "bank"}          # traced in boxes over the whole region (`bank`, pg-run #332)
+from .pipelines import params as _params, regions_with as _regions_with
+SHIP_REGIONS = {rid: _params(rid, "channel_network")["mode"]          # step channel_network (decision 0056); the
+                for rid in sorted(_regions_with("channel_network"))}  # Bahamas: `bank`, traced in boxes (pg-run #332)
 OVERLAY_PATH = "routing/channelnet.json"
 FORMAT_OVERLAY = "gisnav-channelnet-overlay-v1"
 FORMAT_CONNECTORS_V2 = "gisnav-connectors-v2"

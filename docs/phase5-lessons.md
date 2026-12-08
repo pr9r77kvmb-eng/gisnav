@@ -21,7 +21,7 @@ Status column:
 | Free only; no accounts or keys | CLAUDE.md | every source is free and keyless. CHS ENC is sold, so out. NONNA is held (licence) | done |
 | No disclaimers; keep attribution | 0013 | NONNA rejected because its licence demands a navigation notice; new attributions for WorldCover, the boundary and MRDEM | O1 |
 | Budget guard: 20 GB a file, 150 GB free disk, 100 GB in total (CLAUDE.md scopes the total to Phase 0; the runner applies it per task) | CLAUDE.md; runner rules | 3.2 GB of long jobs; <= 69 GB including build reads; 420 GB free | done |
-| Template regions; `exact` steps need the id listed | 0028 | template GY + enable_groups [marine]; salish-cascades in marine, tides, waterroute REGIONS and nwi_states (mask.coast by rules.mask) | done |
+| Template regions; which steps a region runs | 0028, 0056 | regions.yaml `pipelines:` (marine / land lists or `default`; config/pipelines.yaml); `python -m gisnav.pipelines plan --region <id>` lists what runs and what is skipped; vegetation also needs a nwi_states entry | done |
 | "A new US region is config only" holds for land-only regions | 0028 | false for a coast: mask dispatch, terrain land_clip and land clip now follow rules.mask (Region.coastal_mask) | done |
 | Builds are long jobs released by a session or the owner | 0037 | download jobs released; no build job until the code and the pilot exist | done |
 | Sizes and sources cited; unverified items marked | root CLAUDE.md | docs/sources/esa-worldcover.md, noaa-maritime-boundaries.md, nrcan-mrdem.md, chs-nonna.md | done |

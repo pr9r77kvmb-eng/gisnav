@@ -34,6 +34,7 @@ class Region:
     states: list[str] = field(default_factory=list)
     character: str = ""
     template: str = ""          # Phase 3: an existing region whose recipe this one reuses (empty = its own id)
+    pipelines: dict = field(default_factory=dict)   # marine / land / studies step lists (decision 0056; gisnav.pipelines)
 
     @property
     def recipe(self) -> str:
@@ -63,6 +64,7 @@ def load() -> dict[str, Region]:
             must_contain=r.get("must_contain", []),
             sub_boxes={k: Box(**v) for k, v in (r.get("sub_boxes") or {}).items()},
             states=r.get("states", []), character=r.get("character", ""), template=r.get("template", ""),
+            pipelines=r.get("pipelines") or {},
         )
     return out
 

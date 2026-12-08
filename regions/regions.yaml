@@ -28,6 +28,15 @@ regions:
         route_only: []
         owner_gate: []
         water: "water charted shallower than 18 m"
+    # build steps (decision 0056 PROPOSED; src/gisnav/config/pipelines.yaml): today's build, step for step
+    pipelines:
+      marine: [chart, depth_raster, tides, satellite_depths, channels,
+               {shallow_imagery: {packager: south-florida, zmax: 17, min_km2: 0.05, inland: false, ovr: "1",
+                                  what: "water under 20 ft (Biscayne Bay, the Keys, the Dry Tortugas, the west coast)",
+                                  note: "z17 read from NAIP's 1.2 m overview"}},
+               declutter, route_text]
+      land: [terrain, topobathy, land_features, inland_water, vegetation, trails]
+      studies: [imagery_sizing, imagery_shallow_demo]
     must_contain: [Naples, Fort Lauderdale, Key West, Loggerhead Key, Fort Jefferson]
     sub_boxes:
       biscayne-bay: {west: -80.45, south: 25.25, east: -80.10, north: 25.80}
@@ -42,6 +51,9 @@ regions:
       contours: 40 ft interval, 200 ft index
       slope_bands_deg: [27-29, 30-34, 35-45, 46+]
       hydrography: USGS National Hydrography Dataset
+    pipelines:                       # the land pipeline of decision 0056 is this region's build
+      land: [terrain, slope, lake_bathy, land_features, inland_water, vegetation, lake_imagery, trails]
+      studies: [imagery_sizing]
     must_contain: [Jackson, West Yellowstone, Gardiner, Cooke City, Pinedale, Green River Lakes]
     sub_boxes:
       teton-jackson: {west: -110.90, south: 43.40, east: -110.55, north: 43.90}
@@ -85,10 +97,11 @@ regions:
     states: [CA, NV]
     rules:
       contours: 40 ft interval, 200 ft index (template)
-      enable_groups: [marine]        # Lake Tahoe charts; the rest of the region has no marine data
       marine_cells: [US4CA2FR, US4CA2FS, US4CA2GR, US4NV1QA]
       marine_tile_exclude: [LNDARE, COALNE]   # the land layers draw the shore; ENC land stays in marine-full.gpkg
       marine_layers: "NOAA ENC on Lake Tahoe only (fixed cell list)"
+    pipelines:                       # land: the template's (greater-yellowstone)
+      marine: [chart]                # Lake Tahoe charts; the rest of the region has no marine data
     must_contain: [Yosemite Village, Mammoth Lakes, South Lake Tahoe, Tahoe City, Bishop, Lone Pine, Lee Vining, Three Rivers]
     sub_boxes:
       yosemite-valley: {west: -119.70, south: 37.68, east: -119.50, north: 37.78}
@@ -105,7 +118,6 @@ regions:
     states: [WA]
     rules:
       contours: 40 ft interval, 200 ft index (template)
-      enable_groups: [marine]        # NOAA ENC by bbox (218 cells, 35 MB, catalog 2026-11-28); depth and tides are exact steps (0040)
       marine_layers: "NOAA ENC, bands 1-5 by bbox, cut at the US-Canada boundary (decision 0040)"
       # mask (0040 D2): OSM land polygons (both countries) minus OSM inland water from the WA + BC extracts; marine =
       # the US side of the NOAA US-Canada line minus land; Canadian salt water = mask layer `nochart`
@@ -128,7 +140,15 @@ regions:
       attribution:                   # map footer per style source
         coast: "(c) OpenStreetMap contributors (ODbL); land polygons osmdata.openstreetmap.de; US-Canada boundary: NOAA Office of Coast Survey"
         marine: "Chart data: NOAA Office of Coast Survey ENC (copies are not official NOAA ENC); US-Canada boundary: NOAA Office of Coast Survey"
+        imagery-shallow: "Coastal imagery: NAIP (USDA FSA); 0-20 ft mask: NOAA Office of Coast Survey ENC"   # 0056 pilot
         vegetation: "Woodland: USDA Forest Service NLCD Tree Canopy Cover v2025-6; dense brush: LANDFIRE 2025 EVC; wetlands: USFWS National Wetlands Inventory; Woodland in Canada: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium"
+    # decision 0056 pilot (Salish 0.1.9): both pipelines by `default`; steps whose data the region lacks are skipped
+    # and listed (python -m gisnav.pipelines plan --region salish-cascades)
+    pipelines:
+      marine: [default,
+               {shallow_imagery: {zmax: 17, ovr: "1", min_km2: 0.05, inland: false,
+                                  what: "coastal water under 20 ft (US side)"}}]
+      land: [default]
     must_contain: [Seattle, Tacoma, Olympia, Port Angeles, Port Townsend, Friday Harbor, Anacortes, Bellingham, Forks,
                    Neah Bay, Marblemount, Stehekin, Ashford, Leavenworth, Point Roberts]
     sub_boxes:
@@ -189,6 +209,14 @@ regions:
         route_only: ["17RPJ", "17RQL"]
         owner_gate: ["17RQK"]
         water: "imagery water (to GEBCO 18 m)"
+    pipelines:                       # the marine pipeline of decision 0056 is this region's build
+      marine: [chart, osm_hazards, depth_raster, tides, satellite_depths, wide_band_fill, deep_water, hard_bottom,
+               {channels: {attribution: "Channels: (c) OpenStreetMap contributors (ODbL); NOAA Office of Coast Survey ENC; NGA Sailing Directions Pub. 147"}},
+               connectors, channel_network, {reef_zones: {banks: bahamas-drying-banks.geojson}},
+               {shallow_imagery: {packager: bahamas, layer: imagery-noaa, mask: gebco, depth_m: 18,
+                                  mask_sources: [gebco, geofabrik-osm], what: "water to 18 m"}},
+               declutter, route_text]
+      land: [{land_features: {agency: false}}, inland_water, trails]
     must_contain: [Nassau, Marsh Harbour, Freeport, Alice Town, George Town, Matthew Town]
     sub_boxes:
       exumas-north-pilot: {west: -76.90, south: 24.15, east: -76.35, north: 24.75}

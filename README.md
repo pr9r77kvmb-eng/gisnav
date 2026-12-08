@@ -28,7 +28,7 @@ Demo video (2:30): https://pr9r77kvmb-eng.github.io/gisnav/demo/ shows the insta
 | Greater Yellowstone | 0.1.14 | 1,031 MB |
 | Canyon Country | 0.1.10 | 1,409 MB |
 | Sierra Nevada and Lake Tahoe | 0.1.6 | 1,525 MB |
-| Salish Sea and Cascades (Puget Sound, San Juan Islands, Olympic, North Cascades, Mount Rainier, Mount Baker; known limit: the trail network is 76 % one piece) | 0.1.7 | 1,527 MB |
+| Salish Sea and Cascades (Puget Sound, San Juan Islands, Olympic, North Cascades, Mount Rainier, Mount Baker; aerial imagery over coastal water under 20 ft (US side) and lakes; marked channels, water routes prefer them; built by the shared marine and land pipelines, decision 0056; known limit: the trail network is 85 % one piece) | 0.1.9 | 1,806 MB |
 
 Regions are defined in `regions/regions.yaml`. Phase 5 (`salish-cascades`, Washington: Salish Sea, Olympics and
 North Cascades) is built under decision 0040 and released as 0.1.7; lessons from Phases 1-4 are in `docs/phase5-lessons.md`.

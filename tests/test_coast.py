@@ -70,8 +70,9 @@ def test_style_coast_below_imagery_and_in_every_preset():
 
 def test_bahamas_land_is_osm_only_and_clipped():
     from gisnav import land
-    assert "bahamas" in land.MASK_REGIONS and "bahamas" not in land.AGENCY_REGIONS
-    assert "south-florida" in land.AGENCY_REGIONS and "greater-yellowstone" in land.AGENCY_REGIONS
+    from gisnav.regions import get
+    assert land.clip_to_mask(get("bahamas")) and not land.agency_on(get("bahamas"))
+    assert land.agency_on(get("south-florida")) and land.agency_on(get("greater-yellowstone"))
 
 
 def test_region_attribution_overrides_fragment_text():

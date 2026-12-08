@@ -162,9 +162,9 @@ def _tiles(ctx: Ctx) -> None:
 
 REGIONS = set(build.cfg()["nwi_states"])
 STEPS = [
-    Step("vegetation.cover", _cover, regions=REGIONS, exact=True),
-    Step("vegetation.wetlands", _wetlands, regions=REGIONS, exact=True),
-    Step("vegetation.tiles", _tiles, regions=REGIONS, exact=True, requires=["vegetation.cover", "vegetation.wetlands"]),
+    Step("vegetation.cover", _cover),
+    Step("vegetation.wetlands", _wetlands),
+    Step("vegetation.tiles", _tiles, requires=["vegetation.cover", "vegetation.wetlands"]),
 ]
 __all__ = ["STEPS", "SOURCE_LAYERS", "LAYER_ID"]
 _ = pd

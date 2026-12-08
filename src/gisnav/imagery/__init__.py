@@ -147,21 +147,23 @@ def water_layer(ctx: Ctx) -> None:
     if ctx.tiny_bbox:
         ctx.log("imagery.water skipped: tiny-bbox runs never touch packs/")
         return
-    if ctx.region.id == "south-florida":       # aerial (NAIP 2025 + fills, merged) and Sentinel-2: decision 0019
-        from . import gapfill as G
-        G.package_sf(ctx.region.box.bbox, ctx.log)
-    elif ctx.region.id == "bahamas":           # imagery-s2 and imagery-noaa: decisions 0021, 0022, 0024
-        from . import bahamas as B
-        B.package(ctx.log)
-    else:
-        W.package(ctx.region.id, ctx.region.box.bbox, ctx.log)
+    # one packaging per imagery step of the region (lake_imagery, shallow_imagery; decision 0056), by its packager
+    for b in W.builds(ctx.region.id):
+        pk = b.get("packager", "naip-store")
+        if pk == "south-florida":              # aerial (NAIP 2025 + fills, merged) and Sentinel-2: decision 0019
+            from . import gapfill as G
+            G.package_sf(ctx.region.box.bbox, ctx.log)
+        elif pk == "bahamas":                  # imagery-s2 and imagery-noaa: decisions 0021, 0022, 0024
+            from . import bahamas as B
+            B.package(ctx.log)
+        else:
+            W.package(ctx.region.id, ctx.region.box.bbox, ctx.log, build=b)
 
 
 STEPS = [
-    Step("imagery.download", download, regions={"south-florida", "greater-yellowstone"}, exact=True),
-    Step("imagery.measure", measure_and_pack, regions={"south-florida", "greater-yellowstone"},
-         requires=["imagery.download"], exact=True),
-    Step("imagery.shallow", shallow_layer, regions={"south-florida"}, requires=["imagery.measure"], exact=True),
+    Step("imagery.download", download),
+    Step("imagery.measure", measure_and_pack, requires=["imagery.download"]),
+    Step("imagery.shallow", shallow_layer, requires=["imagery.measure"]),
     # After imagery.shallow, which would otherwise put the Biscayne demo layer back. always: a new store repackages.
-    Step("imagery.water", water_layer, regions={"south-florida", "greater-yellowstone", "bahamas"}, always=True),
+    Step("imagery.water", water_layer, always=True),
 ]

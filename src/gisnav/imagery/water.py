@@ -65,17 +65,34 @@ def inland_water(region_id: str, min_km2: float = MIN_WATER_KM2, bbox: list[floa
     return shapely.make_valid(unary_union(w.geometry.values)) if len(w) else shapely.Polygon()
 
 
-def water_mask(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2, log=print, inland: bool = True):
-    """Union of the region's water imagery masks inside bbox (EPSG:4326). inland=False: SF shallow mask only."""
+def shallow_mask(region_id: str, bbox: list[float], depth_m: float | None = None, log=print, write: bool = False):
+    """The ENC shallow-water mask (DRVAL1 < depth_m, default 20 ft) inside bbox, EPSG:4326: read from the region's
+    full mask file (shallow-mask-<region>.gpkg) when it exists, else built for bbox (write=True: built for the whole
+    region and saved, so the build and the packaging read the same polygons)."""
+    from . import shallow as SH
+    depth_m = SH.SHALLOW_M if depth_m is None else depth_m
+    full = workdir(region_id) / f"shallow-mask-{region_id}.gpkg"
+    if full.exists():
+        sh = gpd.read_file(full, layer="shallow", bbox=tuple(bbox), engine="pyogrio").geometry
+    elif write:
+        from ..regions import get
+        SH.build_mask(region_id, get(region_id).box.bbox, full, log, depth_m)
+        sh = gpd.read_file(full, layer="shallow", bbox=tuple(bbox), engine="pyogrio").geometry
+    else:
+        sh = SH.build_mask(region_id, bbox, None, log, depth_m).geometry
+    return shapely.make_valid(unary_union(sh.values))
+
+
+def water_mask(region_id: str, bbox: list[float], min_km2: float = MIN_WATER_KM2, log=print, inland: bool = True,
+               shallow_m: float | None = None):
+    """Union of the region's water imagery masks inside bbox (EPSG:4326): inland water bodies (inland=True) and the
+    ENC shallow mask below shallow_m metres. South Florida always adds its 20 ft mask (its own packaging, 0019);
+    other regions add one only when the build asks (shallow_imagery mask enc, decision 0056)."""
     parts = [inland_water(region_id, min_km2, bbox)] if inland else []
-    if region_id == "south-florida":
-        from . import shallow as SH
-        full = workdir(region_id) / "shallow-mask-south-florida.gpkg"
-        if full.exists():
-            sh = gpd.read_file(full, layer="shallow", bbox=tuple(bbox), engine="pyogrio").geometry
-        else:
-            sh = SH.build_mask(region_id, bbox, None, log).geometry
-        parts.append(shapely.make_valid(unary_union(sh.values)))
+    if shallow_m is None and region_id == "south-florida":
+        shallow_m = 20 * 0.3048
+    if shallow_m is not None:
+        parts.append(shallow_mask(region_id, bbox, shallow_m, log))
     g = shapely.make_valid(unary_union(parts)).intersection(shapely.box(*bbox))
     return g
 
@@ -709,20 +726,40 @@ def stamp() -> str:
 
 # ---------------------------------------------------------------- packaging (pipeline step imagery.water)
 
-# Per-region settings (decision 0017 and its owner amendment). build_full fills the store as a detached job (hours, tens
-# of GB of NAIP reads under the budget guard); the pipeline step only packages a finished store and never reads NAIP.
-BUILDS = {
-    "greater-yellowstone": {"layer": "imagery-lakes", "zmax": 18, "min_km2": 0.5, "inland": True, "ovr": None,
-                            "mask_sources": ["usgs-nhd", "geofabrik-osm"],
-                            "what": "lakes and other inland water bodies of at least 0.5 km2"},
-    "south-florida": {"layer": "imagery-shallow", "zmax": 17, "min_km2": MIN_WATER_KM2, "inland": False, "ovr": "1",
-                      "mask_sources": ["noaa-enc"],
-                      "what": "water under 20 ft (Biscayne Bay, the Keys, the Dry Tortugas, the west coast)",
-                      "note": "z17 read from NAIP's 1.2 m overview"},
-    # Bahamas (decisions 0021/0022/0024): two layers with their own specs, built and packaged by imagery/bahamas.py;
-    # write_layer reads only the mask sources from here.
-    "bahamas": {"layer": "imagery-noaa", "mask_sources": ["gebco", "geofabrik-osm"], "what": "water to 18 m"},
-}
+# Per-region settings (decision 0017 and its owner amendment) are the parameters of the region's imagery steps,
+# lake_imagery and shallow_imagery (regions.yaml pipelines, decision 0056). build_full fills the store as a detached
+# job (hours, GB of NAIP reads under the budget guard); the pipeline step only packages a finished store and never
+# reads NAIP. Bahamas (0021/0022/0024): two layers with their own specs, built and packaged by imagery/bahamas.py;
+# write_layer reads only the mask sources from here.
+STEP_ONLY = ("packager", "mask", "depth_m", "tag", "step")      # pipeline parameters that are not store settings
+
+
+def builds(region_id: str) -> list[dict]:
+    """The region's imagery steps, land first (lake_imagery, then shallow_imagery): parameters plus "step"."""
+    from ..pipelines import has, params
+    return [{**params(region_id, s), "step": s} for s in ("lake_imagery", "shallow_imagery") if has(region_id, s)]
+
+
+def _builds_table() -> dict:
+    from ..regions import load
+    out = {}
+    for rid in load():
+        b = builds(rid)
+        if b:
+            out[rid] = {k: v for k, v in b[0].items() if k not in STEP_ONLY}
+    return out
+
+
+BUILDS = _builds_table()          # {region: settings of its first imagery step}: what setting(BUILDS, ...) read before
+
+
+def build_settings(build: dict) -> dict:
+    return {k: v for k, v in build.items() if k not in STEP_ONLY}
+
+
+def build_shallow_m(build: dict) -> float | None:
+    """The ENC shallow-mask depth of a build (mask enc, not inland), else None."""
+    return float(build["depth_m"]) if build.get("mask") == "enc" and not build.get("inland", True) else None
 ATTRIBUTION = "NAIP (USDA FSA)"
 
 
@@ -764,14 +801,14 @@ def _km2(g) -> float:
 
 def write_layer(region_id: str, db_path: Path, out_dir: Path, part_json: Path, bounds: list[float], source: dict,
                 covered_km2: float, gap_km2: float, log=print, limit: int = PART_LIMIT,
-                spec: dict | None = None) -> list[dict]:
+                spec: dict | None = None, build: dict | None = None) -> list[dict]:
     """PMTiles parts of a finished store -> out_dir, and their layers + their source -> the imagery manifest part.
     Replaces earlier parts of the same layer (and the SF Biscayne demo `imagery-shallow`); sizing layers are kept.
 
     spec (SF layers, decision 0019): {layer, head, attribution, notes, sources?, zooms?}; the layer cites source["id"], the
     ids of spec["sources"] (more source entries, also written) and the region's mask sources. Without spec: the
-    region's NAIP layer from BUILDS."""
-    cfg = setting(BUILDS, region_id)
+    region's NAIP layer from BUILDS, or from `build` (one of builds(region_id)) when given."""
+    cfg = build_settings(build) if build else setting(BUILDS, region_id)
     if spec is None:
         spec = {"layer": cfg["layer"], "head": f"NAIP imagery over {cfg['what']}", "attribution": ATTRIBUTION,
                 "notes": f"{covered_km2:g} km2 of water imaged; {gap_km2:g} km2 of the water mask lies outside the "
@@ -810,11 +847,13 @@ def set_source(part: dict, source: dict) -> None:
     part["sources"] = [s for s in part.get("sources", []) if s["id"] != source["id"]] + [source]
 
 
-def package(region_id: str, bbox: list[float], log=print, quality: int = QUALITY) -> list[dict] | None:
+def package(region_id: str, bbox: list[float], log=print, quality: int = QUALITY,
+            build: dict | None = None) -> list[dict] | None:
     """The imagery.water step: check the store is complete, then write_layer into the pack. Returns None when the
-    pack's parts are already newer than the store."""
-    cfg = setting(BUILDS, region_id)
-    db_path = store_path(region_id, quality)
+    pack's parts are already newer than the store. build: one of builds(region_id) (its store is named by its tag);
+    None = the region's first imagery step (BUILDS)."""
+    cfg = build_settings(build) if build else setting(BUILDS, region_id)
+    db_path = store_path(region_id, quality, (build or {}).get("tag", ""))
     out_dir = paths.pack(region_id) / "tiles"
     part_json = paths.work(region_id, "imagery") / "manifest-part.json"
     if not db_path.exists():
@@ -822,7 +861,8 @@ def package(region_id: str, bbox: list[float], log=print, quality: int = QUALITY
     if parts_current(out_dir, part_json, cfg["layer"], db_path):
         log(f"{cfg['layer']}: parts newer than {db_path.name}; nothing to do")
         return None
-    mask = water_mask(region_id, bbox, cfg["min_km2"], log, inland=cfg["inland"])
+    mask = water_mask(region_id, bbox, cfg["min_km2"], log, inland=cfg["inland"],
+                      shallow_m=build_shallow_m(build) if build else None)
     foot = naip_footprint(region_id, bbox)
     covered = mask.intersection(foot)
     todo = set(blocks(covered))
@@ -834,7 +874,26 @@ def package(region_id: str, bbox: list[float], log=print, quality: int = QUALITY
     box = shapely.box(*bbox)
     used = [f for f in fc["features"] if shape(f["geometry"]).intersects(box)]
     return write_layer(region_id, db_path, out_dir, part_json, layer_bounds(bbox, covered), naip_source(used),
-                       _km2(covered), _km2(mask.difference(foot)), log)
+                       _km2(covered), _km2(mask.difference(foot)), log, build=build)
+
+
+def build_coast(region_id: str, workers: int = 6, max_blocks: int | None = None, log=print) -> dict:
+    """The shallow_imagery step's store for a NAIP region (packager naip-store, mask enc; decision 0056): the ENC
+    shallow mask (saved as shallow-mask-<region>.gpkg) inside the newest NAIP quads, rendered by build_full at the
+    step's zmax from its NAIP overview. Detached job; resumable."""
+    from ..regions import get
+    b = next((b for b in builds(region_id) if b["step"] == "shallow_imagery"), None)
+    if b is None or b.get("packager", "naip-store") != "naip-store" or b.get("mask") != "enc":
+        raise ValueError(f"{region_id}: no shallow_imagery step with packager naip-store and mask enc")
+    bbox = get(region_id).box.bbox
+    mask = water_mask(region_id, bbox, b["min_km2"], log, inland=b["inland"], shallow_m=build_shallow_m(b))
+    if not (workdir(region_id) / f"shallow-mask-{region_id}.gpkg").exists():
+        shallow_mask(region_id, bbox, build_shallow_m(b), log, write=True)
+        mask = water_mask(region_id, bbox, b["min_km2"], log, inland=b["inland"], shallow_m=build_shallow_m(b))
+    g = mask.intersection(naip_footprint(region_id, bbox))
+    log(f"{region_id} {b['layer']}: {_km2(g)} km2 of {b['what']} inside the NAIP quads, {len(blocks(g))} blocks")
+    return build_full(region_id, bbox, zmax=b["zmax"], ovr=b.get("ovr"), geom4326=g, tag=b.get("tag", ""),
+                      workers=workers, max_blocks=max_blocks, log=log)
 
 
 def layer_bounds(bbox: list[float], g) -> list[float]:

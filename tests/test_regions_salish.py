@@ -11,7 +11,7 @@ def test_salish_cascades_entry():
     r = regions.get("salish-cascades")
     assert r.box.bbox == [-124.80, 46.70, -120.60, 49.00]
     assert r.recipe == "greater-yellowstone" and r.states == ["WA"]
-    assert r.rules["enable_groups"] == ["marine"]
+    assert r.pipelines["marine"][0] == "default" and r.pipelines["land"] == ["default"]   # decision 0056 pilot
     assert {"haro-pilot", "hoh-pilot", "cascade-pass-pilot"} <= set(r.sub_boxes)
     assert "Point Roberts" in r.must_contain and len(r.must_contain) == len(set(r.must_contain))
 
