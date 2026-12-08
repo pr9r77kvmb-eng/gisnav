@@ -4,6 +4,9 @@ Updated 2026-12-07. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Owner item 42 done (e7ecea7): code 9 is flagged only where the routed depth (estimate less 2 ft) is under the slider + 1.5 ft. Viewer only, no rebuild; ships with batch 2 push 2. (pg-run #349, 2026-12-07)
+- Decision 0051 has an amendment for item 42 (status unchanged). (pg-run #349, 2026-12-07)
+- Box pack `packs/bahamas` 0.1.26 had been installed with only 4 of its 17 data files (0.1.25 moved to the attic about 18:24 on 12-07). Missing files were restored from the `_dist` 0.1.26 tar, and all 793 manifest files now match their sha256. The step that installs packs on the box needs checking. (pg-run #349, 2026-12-07)
 - Packs: the viewer's packs.json (src/gisnav/viewer/packs.json) offers Bahamas 0.1.26, canyon-country 0.1.10,
   greater-yellowstone 0.1.14, salish-cascades 0.1.8, sierra-tahoe 0.1.6, south-florida 0.1.26, release data-2026.12.
   Bahamas 0.1.26 (owner's South Bight lines own-andros-south-bight-*, 6 lines, no depth; built on the laptop during
