@@ -1,5 +1,6 @@
 # 0056 One marine pipeline and one land pipeline for every pack, by config; Salish 0.1.9 as the pilot
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-08, "Accept both": accept, and move the other packs over one at a time, starting
+with South Florida, when GISNAV work resumes)
 Date: 2026-12-07
 
 ## Context
