@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
-          python -m pip install -e . "fastapi==0.165.0" "uvicorn==0.55.0" "jsonschema==4.26.0" "playwright==1.65.2"             "pytest-rerunfailures==16.7" pytest httpx
+          python -m pip install -e . "fastapi==0.165.0" "uvicorn==0.55.0" "jsonschema==4.26.0" "playwright==1.65.2"             "pytest-rerunfailures==16.7" "pyyaml==6.0.3" pytest httpx
           python -m playwright install webkit chromium
       - name: Shell stamp is current
         run: python scripts/stamp_sw.py --check
