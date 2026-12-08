@@ -529,3 +529,24 @@ items:
   confidence: null
   evidence: [src/gisnav/viewer/app.js]
   card: null
+- id: 46
+  date: '2026-12-07'
+  text: 'Decision 0056 (PROPOSED): one marine pipeline (from the Bahamas build) and one land pipeline (from the
+    Greater Yellowstone build), each turned on per region in regions.yaml; Salish 0.1.9 is the pilot (coastal imagery,
+    known channels; satellite depths and the other Bahamas-only steps skipped for lack of data). Accept the design?'
+  default: 'Default: leave PROPOSED; other regions move to `default` only on your word.'
+  status: null
+  state: open
+  blocks: []
+  reversible: 'yes'
+  options:
+  - accept
+  - accept and move the other packs to default lists
+  - revise
+  latest_attempt: laptop batch 2 push 2 (df1f255)
+  recommendation: accept; move other packs one at a time, starting with South Florida
+  confidence: null
+  evidence:
+  - docs/decisions/0056-marine-and-land-pipelines-by-config.md
+  - tests/test_pipelines.py
+  card: null
