@@ -409,3 +409,16 @@ def test_passage_style_is_thick_and_labelled():
     assert w[3::2] == owner_w[3::2] and all(a >= 2 * b for a, b in zip(w[4::2], owner_w[4::2]))   # twice as thick
     assert L["channels-label-passage"]["layout"]["text-field"] == ["get", "label"]
     assert L["channels-passage"]["metadata"]["gisnav:order"] < 900   # under the planned route (plan.raise)
+
+
+def test_clip_to_box_cuts_all_but_passages():
+    import geopandas as gpd
+    from shapely.geometry import LineString
+    from gisnav.channels import clip_to_box
+    g = gpd.GeoDataFrame({"kind": ["ncf", "passage", "track"]},
+                         geometry=[LineString([(0.5, 0.5), (0.5, -1)]), LineString([(0.5, 0.5), (3, 3)]),
+                                   LineString([(0.2, 0.2), (0.8, 0.8)])], crs=4326)
+    out = clip_to_box(g, [0, 0, 1, 1])
+    assert list(out["kind"]) == ["ncf", "passage", "track"]
+    assert out.geometry.iloc[0].bounds[1] == 0 and out.geometry.iloc[1].bounds[2] == 3
+    assert out.geometry.iloc[2].equals(g.geometry.iloc[2])

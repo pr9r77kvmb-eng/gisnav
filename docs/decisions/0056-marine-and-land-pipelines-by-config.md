@@ -99,6 +99,17 @@ Coastal imagery (item 45): NAIP over the ENC 0-20 ft mask (as South Florida, 001
 block, 0.12 MB of tiles per km2 of water. Criteria set after the pilot: pack under 2.0 GB, NAIP reads under the 20 GB
 guard; a layer over 450 MB would drop z17. Results: see "Salish 0.1.9 results" below.
 
+### Salish 0.1.9 results (built on the laptop, 2026-12-07)
+- Coastal imagery: 7,811 blocks, 2,022.7 km2 of water under 20 ft imaged (164.8 km2 of the mask lies outside the
+  newest NAIP quads), 13.4 GB of NAIP read, about 85 minutes with 12 workers. Layer `imagery-shallow` z10-17:
+  276.0 MB (under the 450 MB line, so z17 stays). The Imagery switch is no longer labelled "lakes only".
+- Channels: 744 features (USACE NCF 353; ENC dredged 221, fairway 55, navigation line 47, track 23, gates 45), cut
+  to the region box; plane 4 of routing/depth.pmtiles (263 of 13,361 fine tiles).
+- Pack: 0.1.8 1,529.6 MB, 9 layers -> 0.1.9 1,806.5 MB, 11 layers (+ imagery-shallow, channels); routing/depth.pmtiles,
+  styles/day.json changed; routing/trails.json same graph (34 bytes, order). Under 2 GB.
+- Seen in the screenshots: NAIP flights meet in visible seams on the water at z14 (Westcott Bay); at z11-13 the
+  imagery is a darker band along the shore.
+
 ## Alternatives considered
 - Keep the per-module tables and add Salish to each: what was done for 0040; every new region touches many modules
   and nothing lists what a region does not get or why.

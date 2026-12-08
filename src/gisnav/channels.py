@@ -368,6 +368,23 @@ def source_entries(rep: dict, osm_ed: str | None) -> list[dict]:
     return out
 
 
+def clip_to_box(g, bbox):
+    """Features cut to the region box (sources are read by bbox and may run past it: Salish NCF / ENC south of 46.7 N);
+    the offshore passages stay whole (they leave South Florida's box on purpose)."""
+    import shapely
+    if not len(g):
+        return g
+    box = shapely.box(*bbox)
+    keep = g["kind"] == "passage"
+    inside = g.geometry.within(box)
+    out = g.copy()
+    cut = ~keep & ~inside
+    if cut.any():
+        out.loc[cut, "geometry"] = out.loc[cut, "geometry"].intersection(box)
+        out = out[~out.geometry.is_empty]
+    return out
+
+
 def build(region_id: str, log=print) -> dict:
     """data/work/<region>/channels/: channels.gpkg, channels.pmtiles, manifest-part.json, build-report.json.
     assemble ships channels.pmtiles as tiles/channels.pmtiles (ship())."""
@@ -379,6 +396,7 @@ def build(region_id: str, log=print) -> dict:
     t0 = time.time()
     bbox = get(region_id).box.bbox
     g, rep = collect(region_id, bbox)
+    g = clip_to_box(g, bbox)
     wd = workdir(region_id)
     gp = wd / "channels.gpkg"
     gp.unlink(missing_ok=True)
