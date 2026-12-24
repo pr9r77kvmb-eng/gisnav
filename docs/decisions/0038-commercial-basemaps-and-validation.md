@@ -63,3 +63,8 @@ material (Microsoft).
 - The OSM permissions are read from the OSM wiki, not from Esri's or Microsoft's own pages.
 - This is a reading of the terms, not legal advice. A written permission from Google, Esri or Microsoft for this use
   would change decision 1 for that service.
+
+## Amended (owner, 2026-12-23, "Accept all"; box rules review, question 5)
+The owner's own sketch lines are the owner's knowledge and may be used, also when drawn on a Google Maps screenshot
+(South Bight, 2026-12-07; the lines stay in the pack). The screenshot itself is never stored in the repository: the four
+were removed on 2026-12-23. Kept on the box outside the repo: /data/reference/owner-images/gisnav-south-bight/.

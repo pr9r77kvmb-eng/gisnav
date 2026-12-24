@@ -1,7 +1,7 @@
 """Owner lines through Andros's South Bight (owner, 2026-12-07 ~11:20 ET; GISNAV owner batch 2, push 1).
 
 The owner sent four Google Maps satellite screenshots with hand-drawn red lines (docs/screenshots/owner/
-2026-12-07-south-bight-{2..5}-*.jpg, 1186 x 2576 as sent) and chose "Trace your lines onto the traced channel network,
+2026-12-07-south-bight-{2..5}-*.jpg (outside the repo since 2026-12-23, 0038), 1186 x 2576 as sent) and chose "Trace your lines onto the traced channel network,
 add them as owner lines, rebuild the pack, check east-west routes across Andros at 3/4 ft".
 
 1. Georeference. Google Maps is north-up Web Mercator, so a screenshot maps to z14 world pixels by one scale and one
