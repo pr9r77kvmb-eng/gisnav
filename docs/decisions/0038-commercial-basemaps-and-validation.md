@@ -64,7 +64,8 @@ material (Microsoft).
 - This is a reading of the terms, not legal advice. A written permission from Google, Esri or Microsoft for this use
   would change decision 1 for that service.
 
-## Amended (owner, 2026-12-23, "Accept all"; box rules review, question 5)
-The owner's own sketch lines are the owner's knowledge and may be used, also when drawn on a Google Maps screenshot
-(South Bight, 2026-12-07; the lines stay in the pack). The screenshot itself is never stored in the repository: the four
-were removed on 2026-12-23. Kept on the box outside the repo: /data/reference/owner-images/gisnav-south-bight/.
+## Clarified (owner, 2026-12-23)
+"I use Google Maps to provide feedback on specific GISnav features not for background data, so no rules were broken, but
+there is no need to have any Google Maps data on repo." So: the owner's feedback and sketch lines may come on a Google
+Maps screenshot and are the owner's knowledge (South Bight, 2026-12-07; the lines stay). The screenshots themselves are not
+kept in the repository; the four were removed on 2026-12-23.
