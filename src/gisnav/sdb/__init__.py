@@ -39,6 +39,7 @@ class Settings:
     water: str                      # the water the layers cover, for the manifest description
     ship: bool = False              # satellite depths reach the pack and the router (has_sdb, sdb.layers); off unless
                                     # the region's decision says so (south-florida: 0052 owner items 19-21)
+    dropped_passes: tuple = ()      # "tile:track:date" laser passes left out of a tile (decision 0058, sdb.passes)
     chart_gate: bool = False        # second gate: charted soundings per sub-area of each tile (grid.chart_gate)
 
 
@@ -54,7 +55,8 @@ def _load() -> dict[str, Settings]:
                             atl24_dir=str(s.get("atl24_dir") or ""), z0=str(s.get("z0") or "tile"),
                             tiles_10m=tuple(str(c) for c in s.get("tiles_10m") or ()),
                             route_only=tuple(str(c) for c in s.get("route_only") or ()),
-                            owner_gate=tuple(str(c) for c in s.get("owner_gate") or ()), water=str(s["water"]),
+                            owner_gate=tuple(str(c) for c in s.get("owner_gate") or ()),
+                            dropped_passes=tuple(str(c) for c in s.get("dropped_passes") or ()), water=str(s["water"]),
                             ship=s.get("ship") is True, chart_gate=s.get("chart_gate") is True)
     return out
 

@@ -33,3 +33,7 @@ along the track and are not chosen by any score: they join the fit and the score
 
 **Pass marks** are the plan's: 17RQL and 17RQK pass the 0032 limits; the Bimini pass 2024-03-17 stays; no tile that passes now
 fails; every place outside the two tiles over 0.3 m deeper is listed and explained; the boat check is no worse.
+
+**The limit, fixed 2026-12-25 before any depth or score was looked at: 0.3617 m** (165 pass files, 157 with a value, median 0.199 m,
+95 % under 0.324 m). Over it: track 1132 of 2024-03-01 (0.507 m), track 370 of 2024-10-10 (0.419 m), track 507 of 2024-07-20
+(0.368 m). The Bimini pass 1376 of 2024-03-17 reads 0.187 m: calm. The two passes of 2018-12-27 read 0.244 and 0.228 m: calm.

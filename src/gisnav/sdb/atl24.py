@@ -37,7 +37,7 @@ from . import region, settings
 
 API = "https://openaltimetry.earthdatacloud.nasa.gov/data/api"
 SOURCE_ID = "icesat2-atl24"
-UA = {"User-Agent": fetch.UA}
+UA = {"User-Agent": "offline-pipeline/0.1"}   # generic: requests never name the project (owner, 2026-12-25)
 CELL = 0.5
 BIN_M = 20.0
 MIN_CONF = 0.6
@@ -178,7 +178,7 @@ def fetch_cell(cid: str, box, log=print) -> dict:
                 f.unlink()
             if n is None:
                 tried += 1
-                raw = _get(f"{API}/icesat2/atl24?date={d}&{q}&trackId={t}&outputFormat=zip&client=gisnav-offline-pipeline")
+                raw = _get(f"{API}/icesat2/atl24?date={d}&{q}&trackId={t}&outputFormat=zip")
                 res["bytes"] += len(raw)
                 try:
                     a, gran = _parse(raw)
