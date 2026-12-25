@@ -296,3 +296,49 @@ Still true: no free chart data at routing scale outside Cay Sal and Bimini.
 - It looked for more sources of the same kind (depth grids) and not for checks, tide or lights, where the gains are.
 - It was right that the set was worth having, and we had wrongly thrown it out.
 
+## 6. How the search was done, and how far to trust it
+
+Two blind passes by four agents: pass 1 by layer (depth, imagery, relief, tide; then aids, hazards, reefs, routes,
+places), pass 2 by place (data repositories; then hydrographic offices, governments, NGOs, map portals, archives). Pass 2
+was not shown pass 1's finds. A third search then took the topics neither had covered or where they agreed least.
+Every query is in the logs in `search/` of the work folder.
+
+- **Overlap: pass 1 found 46 separate sources, pass 2 found 43, and 26 are in both.** Each pass alone missed about three
+  in ten of the 63 they found together. By the usual capture-recapture estimate about 13 more of the same kind are still
+  unfound. The matching was done by hand from the two lists.
+- By topic: depth and aids agree well. Tide, imagery, land relief and places agree poorly. The third search repeated tide,
+  depth, aids and routes; it found the 1877 pilot book and no new data set. Land relief and places were not repeated,
+  because nothing there makes the plan.
+- Four of the six plan inputs (boat soundings, tide maps, List of Lights, the 30 m set) were found by both passes. The
+  second sounding site was too. The pilot book came only from the third search, lidar only from pass 1.
+- Followed from the best finds: works citing Geyman and Maloof (2019, 2020) and Thomas (2022), 132 in all, by title. No
+  further open depth data for the Bahamas.
+
+**Not searched:** university theses, OSF, Mendeley Data directly, Harvard Dataverse (refused), OpenAlex (daily limit),
+NASA SeaBASS, SHOM, Global Fishing Watch, mean-sea-surface grids, wave and wind climate, declassified satellite photos
+(login), seismic cruise soundings, individual journal supplements, Cape Eleuthera and Perry Institute pages.
+
+**Out of reach today** (for you to fetch if you want them):
+
+| What | Link | Why |
+|---|---|---|
+| Current List of Lights and notices | https://msi.nga.mil/Publications/NGALOL | Site down (503) |
+| Andros field data, Geyman and others | https://datacommons.princeton.edu/discovery/doi/10.34770/27zb-m284 and https://dataspace.princeton.edu/handle/88435/dsp01v405sd44w | Bot check |
+| Great Bahama Bank water depths, 5,723 readings (Harris and others) | SEPM DVD 61056, about US$34 | Paid; not recommended, the boat soundings above are free |
+| Bahamas government GIS | https://bngis.gov.bs/ | Refused (403) |
+| Living Oceans reef maps and depths | https://livingoceansfoundation.org/maps | On request only |
+
+### Found, real, and left out of the batch
+
+| Source | Why not now |
+|---|---|
+| NASA G-LiHT lidar, Andros 2015, 1 m, 31 strips, 249 MB, no login | Land only, strips only |
+| DeltaDTM bare-earth land, CC BY 4.0, 6.85 GB for North America | Relief adds little on land this low. Needs a storage yes |
+| US and British charts of the banks, 1851-1889, no known restrictions | Thousands of lead-line depths at about 1:300,000. Weeks of georeferencing; seabed has moved since |
+| US pilot book 1877 | Tide intervals used as a witness here. Bank tracks and anchorages worth a separate look |
+| Ship sonar MSM20/4 and M95 (PANGAEA 905518, 942459, CC BY 4.0) | Deep slopes west of the bank; not a boating depth |
+| GeoNames Bahamas, 2,487 names, CC BY 4.0 | Mostly in OSM already; not compared |
+| Maxar scenes after Hurricane Melissa, Mayaguana, 2025 | CC BY-NC: separate optional layer only |
+| 56 drone scenes, Abaco and Freeport, OpenAerialMap | Mixed licences, small areas |
+| Joulters Cays and north Abaco, old aerials (Zenodo 24744378, CC BY 4.0) | Two small sites |
+
