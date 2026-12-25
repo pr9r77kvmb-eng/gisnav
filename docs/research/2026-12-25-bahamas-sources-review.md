@@ -34,8 +34,8 @@ official list of about 200 lights where the pack draws 14, and boat soundings to
 | Step | What you will see | Effort | My recommendation |
 |---|---|---|---|
 | 1. Tide on the bank | "Tide now" stops being 4 to 5 h early on the inner bank north-west of Andros, where it shows up to twice the real range and was up to 1.0 m wrong. In a trial the usual error fell from about 0.4 m to under 0.1 m. On other inner banks the app says the figure is the ocean-side tide | Small | **Yes** |
-| 2. Throw out laser passes that other passes contradict | Depths, contours and routes on the north of Little Bahama Bank (2,373 km2, blank today), and more reliable shallow routing north of Bimini | Small to medium | **Yes** (needs your word: you ruled on 2 December to leave some passes in) |
-| 3. Second opinion from the 30 m set | Where it reads shallower than ours by more than 0.5 m, the map and router use the shallower. Depths appear west of Cat Island (682 km2) | Medium | **Yes** |
+| 2. Throw out laser passes that other passes contradict | Depths, contours and routes on the north of Little Bahama Bank (2,373 km2, blank today), and more reliable shallow routing off Grand Bahama | Small to medium | **Yes** (needs your word: you ruled on 2 December to leave some passes in) |
+| 3. Second opinion from the 30 m set | Where it reads shallower than ours by more than 0.5 m, the map and router use the shallower. Depths appear north-west of Cat Island (682 km2) | Medium | **Yes** |
 | 4. Lights, beacons and buoys | About 200 lights with colour, flash and range, against 14 now | Small | **Yes** |
 | 5. Deep water and low zoom | Contours from 50 to 5,000 m from zoom 4, in water that is blank today. 0.6 MB | Small | **Yes** |
 | 6. Boat soundings as a standing check | Nothing on the map. Every later depth change is tested against real boat soundings at two places (22,450 and 1,427 cells). We pass well on the flat bank and less well on a steep ocean shore | Small | **Yes** |
@@ -58,7 +58,7 @@ Read from the pack manifest, the style and the layer files.
 | 15-19 | Overzoomed from z13 or z14 | Same | Planet composite z15; OrbView-3 and NOAA 2019 aerials z15-19 where flown |
 
 - Water to 18 m: 117,686 km2. NOAA charts cover 29,568; our depths are drawn on 107,454 (84,308 outside the charts).
-- **No depth from either: 3,810 km2.** North of Little Bahama Bank (tile 17RQL) 2,373; south-east of it (17RPL) 924;
+- **No depth from either: 3,810 km2.** North of Little Bahama Bank (tile 17RQL) 2,373; its north-west edge (17RPL) 924;
   Cat Island (18RVN) 738; 17RQK 123; 18QYK 91; 18RTR 74; three more under 50 each. Tile overlaps are counted twice.
 - Lights: 14, all from the NOAA cells. The OSM extract we already ship from holds 21 lights, 18 beacons and 4 buoys
   that are not drawn (`src/gisnav/marine/osm.py` reads wrecks, rocks and reefs only).
@@ -133,6 +133,10 @@ are left in unless stated: ours is mean low water, the others about mean sea lev
   and Triple Goose Creek (TGC). It also tested a global tide model (FES2014) there: it gave no lag at all, so the free
   global models (EOT20, FES, TPXO) do not repair this. The paper's lag and amplitude maps (100 m cells, 2,670 km2) are free; 52 % of that area lags by
   over 3 h. Records are 5 to 13 days long.
+- **An independent witness for the tide.** The US Hydrographic Office's *Navigation of the Caribbean Sea*, vol. 1 (1877,
+  public domain, archive.org `navigationofcari00unit`, read as OCR text) gives high water at full and change "nearly
+  everywhere in the Bahama group" at 7h40, with one exception, the west side of Andros: 10h30 off the north end, 1h15 off
+  the south end. That is about 3 and 5.5 hours later. The west side of Eleuthera is given as 9h00, about 1.3 hours later.
 - **One bad laser pass blanks a tile.** 17RQL fails only on "dangerous" readings (6.9 %, limit 2 %). 128 of its 137 bad
   samples come from track 370 on 2024-10-10, which reads 1.4 m. All 26 dates of that track were fetched for the spot. Two
   come within 100 m of the bad samples: 2021-10-16 reads 5.5 m (64 of the 128 places), 2022-10-14 reads 5.1 m (21 places).
@@ -173,8 +177,8 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
 - Code: `src/gisnav/tides.py`, `viewer/tides.js`, `viewer/plan.js`, `docs/pack-format.md`. Compute: minutes. Size: under 0.2 MB.
 - Accept: at the three inner gauges, rms error at most 0.12 m (now 0.33-0.48; 0.07-0.08 in the trial); the two Joulters
   gauges unchanged; packs without the key read as before.
-- Risk: the maps were made with these same gauges and soundings, so the trial is not an independent test. Records are
-  5-13 days in June; wind and season may change the lag. The map covers one corner of one bank.
+- Risk: the maps were made with these same gauges and soundings, so the trial is not an independent test; the 1877 pilot
+  book is independent and agrees on the delay. Records are 5-13 days in June; wind and season may change the lag. The map covers one corner of one bank.
 - Decide first: nothing. Test the UTC-4 reading against a second gauge set if one is found.
 
 ### Step 2. Laser passes checked against each other
