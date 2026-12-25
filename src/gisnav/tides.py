@@ -86,7 +86,7 @@ class ChunkError(Exception):
 
 
 def url(station: str, begin: dt.date, end: dt.date, interval: str | None = "hilo") -> str:
-    q = {"product": "predictions", "application": "gisnav-offline", "datum": "MLLW", "time_zone": "gmt",
+    q = {"product": "predictions", "application": "offline-pipeline", "datum": "MLLW", "time_zone": "gmt",
          "units": "metric", "format": "json", "station": station,
          "begin_date": begin.strftime("%Y%m%d"), "end_date": end.strftime("%Y%m%d")}
     if interval:
