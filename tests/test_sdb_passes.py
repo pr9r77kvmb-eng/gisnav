@@ -63,24 +63,39 @@ def test_recorded_passes_are_the_two_of_the_storm_and_bimini_stays():
     assert settings("bahamas").added_dates == ("18RVN",)
 
 
-def _g(n, dropped=0, extra=0, seed=0):
-    r = np.random.default_rng(seed)
-    g = pd.DataFrame({"y": r.uniform(1, 9, n + extra), "B": 1.0, "held": True, "keep": True, "extra": False})
-    g.loc[:dropped - 1, "keep"] = False
-    g["held"], g["extra"] = np.arange(len(g)) < n, np.arange(len(g)) >= n
-    return g
+def test_shared_sample_is_the_same_with_and_without_the_changes(tmp_path, monkeypatch):
+    """A dropped pass or an added date changes its own tile's fit only: what the other tiles are guarded by stays."""
+    from types import SimpleNamespace
+    for c in ("A", "X", "Z"):
+        (tmp_path / f"{c}.tif").touch()
+    seen = {}
 
+    def samples(c, bins, res, drop=()):
+        n = 300 + (50 if "extra" in bins and bins.extra.any() else 0) - (60 if drop else 0)
+        r = np.random.default_rng(ord(c))
+        lon = {"A": 0.0, "X": 5.0, "Z": 9.0}[c] + r.uniform(0, 1, n)
+        return pd.DataFrame({"y": r.uniform(1, 9, n), "B": 9.0, "G": 9.0, "R": 9.0, "N": 1.0, "track": 1, "lon": lon,
+                             "lat": 0.0}), {}
 
-def test_pool_draw_of_later_tiles_does_not_move(monkeypatch):
+    class Stop(Exception):
+        pass
+
+    def key(g, others):
+        seen[len(seen)] = (len(g), others.reset_index(drop=True))
+        raise Stop
     monkeypatch.setattr(model, "POOL_PER_TILE", 100)
-    def draw(first):
-        a = np.random.default_rng(0)
-        return model.pool_part(first, a), model.pool_part(_g(400, seed=5), a)
-    p0, q0 = draw(_g(300))
-    p1, q1 = draw(_g(300, dropped=60, extra=30))
-    assert q0.equals(q1)                                          # the next tile's draw is the same
-    assert p1.keep.all() and len(p0) == 100
-    assert set(p1.index) < set(p0.index) and not p1.extra.any()   # added dates never enter the shared sample
+    monkeypatch.setattr(model, "samples", samples)
+    monkeypatch.setattr(model, "_part_key", key)
+    monkeypatch.setattr(model, "workdir", lambda: tmp_path)
+    monkeypatch.setattr(model.refl, "workdir", lambda res=20: tmp_path)
+    monkeypatch.setattr(model.atl24, "load", lambda extra=False: pd.DataFrame(
+        {"y": [1, 2], **({"extra": [False, True]} if extra else {})}))
+    for added, drop in (((), {}), (("Z",), {"X": [(1, "d")]})):
+        monkeypatch.setattr(model, "settings", lambda added=added: SimpleNamespace(added_dates=added))
+        monkeypatch.setattr(passes, "dropped", lambda drop=drop: drop)
+        with pytest.raises(Stop):
+            model.fit(log=lambda *_: None)
+    assert len(seen[0][1]) == 200 and seen[0][1].equals(seen[1][1])
 
 
 def test_extra_bins_are_apart_and_only_loaded_on_request(data_atl24):

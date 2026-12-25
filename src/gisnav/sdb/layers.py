@@ -172,6 +172,8 @@ class Mosaic:
         from . import model
         for res in (20, 10):
             f = model.run_file("fit-report.json", res)
+            if not f.exists() and self.tiles[res]:     # skipping it lost 5,000 km2 of routed shallow water without a word
+                raise RuntimeError(f"{f} is missing: the {res} m depth rasters need it to know which tiles may route")
             if f.exists():
                 self.gate |= {(res, c) for c, r in json.loads(f.read_text(encoding="utf-8"))["tiles"].items()
                               if grid.routes(c, r)}

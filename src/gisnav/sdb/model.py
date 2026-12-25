@@ -88,10 +88,9 @@ def features(B, G, R, N) -> np.ndarray:
     return np.stack([np.log(np.maximum(np.asarray(a, np.float32) - n, FLOOR)) for a in (B, G, R)], axis=-1)
 
 
-def samples(code: str, bins=None, res: int = 20, drop=(), full: bool = False):
+def samples(code: str, bins=None, res: int = 20, drop=()):
     """Pixel-pass samples of one tile: columns y (m below mean sea surface), B G R N, lon lat, track date.
-    drop: [(track, date)] passes left out of this tile (decision 0058, passes.dropped). full: return every row with
-    `keep` (in the fit) and `held` (in the fit before any pass was dropped or added: pool_part draws from these)."""
+    drop: [(track, date)] passes left out of this tile (decision 0058, passes.dropped)."""
     import pandas as pd
     import rasterio
     from pyproj import Transformer
@@ -104,6 +103,8 @@ def samples(code: str, bins=None, res: int = 20, drop=(), full: bool = False):
     a = a[(a.lon >= bb[0]) & (a.lon <= bb[2]) & (a.lat >= bb[1]) & (a.lat <= bb[3])]
     a = a.drop_duplicates(["track", "date", "beam", "k"])
     a = a[(a.n >= 5) & (a.sd < 0.6)]
+    for t, d in drop:
+        a = a[(a.track != t) | (a.date != d)]
     if not len(a):
         return pd.DataFrame(columns=["y", "B", "G", "R", "N", "nsc", "lon", "lat", "track", "date"]), None
     x, y = Transformer.from_crs(4326, crs, always_xy=True).transform(a.lon.values, a.lat.values)
@@ -117,35 +118,15 @@ def samples(code: str, bins=None, res: int = 20, drop=(), full: bool = False):
     a = a[a.B > 0]
     if not len(a):
         return pd.DataFrame(columns=["y", "B", "G", "R", "N", "nsc", "lon", "lat", "track", "date"]), None
-    if "extra" not in a:
-        a["extra"] = False
-    a["dropped"] = [(int(t), d) in set(drop) for t, d in zip(a.track, a.date)] if len(drop) else False
-    ps = a[~a.dropped.astype(bool)].groupby(["track", "date"]).surface_h.median()
-    if not len(ps):
-        return pd.DataFrame(columns=["y", "B", "G", "R", "N", "nsc", "lon", "lat", "track", "date"]), None
+    ps = a.groupby(["track", "date"]).surface_h.median()
     s0 = float(ps.median())
-    p0 = a[~a.extra.astype(bool)].groupby(["track", "date"]).surface_h.median()
-    a["y"], a["y0"] = s0 - a.ortho_h, (float(p0.median()) if len(p0) else s0) - a.ortho_h
-    g = a.groupby(["pix", "track", "date"]).agg(y=("y", "median"), y0=("y0", "median"), extra=("extra", "first"),
-                                                 dropped=("dropped", "first"), B=("B", "first"), G=("G", "first"),
+    a["y"] = s0 - a.ortho_h
+    g = a.groupby(["pix", "track", "date"]).agg(y=("y", "median"), B=("B", "first"), G=("G", "first"),
                                                  R=("R", "first"), N=("N", "first"), nsc=("nsc", "first"),
                                                  lon=("lon", "median"),
                                                  lat=("lat", "median")).reset_index()
-    w = water(g.G.values, g.N.values)
-    g["keep"] = ~g.dropped.astype(bool) & (g.y > 0.0) & (g.y < MAX_DEPTH) & w
-    g["held"] = ~g.extra.astype(bool) & (g.y0 > 0.0) & (g.y0 < MAX_DEPTH) & w
-    g = g[g.keep | g.held] if full else g[g.keep]
-    g = g.drop(columns=["y0", "dropped"] + ([] if full else ["extra", "keep", "held"]))
+    g = g[(g.y > 0.0) & (g.y < MAX_DEPTH) & water(g.G.values, g.N.values)]
     return g, {"s0": round(s0, 3), "passes": int(len(ps)), "surface_sd": round(float(ps.std()), 3) if len(ps) > 1 else None}
-
-
-def pool_part(g, rng):
-    """One tile's share of the pooled samples (at most POOL_PER_TILE): the draw is made over the rows the fit held before any
-    pass was dropped or added, so a change in one tile does not reshuffle the draws of the tiles after it; the dropped
-    rows then leave. Dates added for a tile stay in that tile's own fit and never enter the pooled sample."""
-    h = g[g.held]
-    part = h if len(h) <= POOL_PER_TILE else h.iloc[rng.choice(len(h), POOL_PER_TILE, replace=False)]
-    return part[part.keep]
 
 
 def _part_key(g, others) -> str:
@@ -264,15 +245,16 @@ def fit(log=print, res: int = 20) -> dict:
     S, info, pool = {}, {}, []
     rng = np.random.default_rng(0)
     for c in codes:
-        f, meta = samples(c, bins if c in added else base, res, out_of.get(c, ()), full=True)
-        g = f[f.keep] if len(f) else f
+        g, meta = samples(c, bins if c in added else base, res, out_of.get(c, ()))
         info[c] = {"samples": int(len(g)), "tracks": int(g.track.nunique()) if len(g) else 0, **(meta or {})}
         if c in out_of:
             info[c]["dropped_passes"] = [f"{t}:{d}" for t, d in out_of[c]]
-        if c in added:                                  # the shared sample keeps the tile as it is without the added dates
-            f, _ = samples(c, base, res, out_of.get(c, ()), full=True)
-        if len(f):
-            pool.append(pool_part(f, rng).assign(tile=c))
+        # The shared sample keeps every tile as it is with all passes and without added dates: it guards all tiles, and
+        # 440 of 1,078,425 samples less in it moved 8,600 km2 of deep water far away by over 0.3 m (research note 2026-12-25)
+        q = samples(c, base, res)[0] if c in added or c in out_of else g
+        if len(q):
+            q = q if len(q) <= POOL_PER_TILE else q.iloc[rng.choice(len(q), POOL_PER_TILE, replace=False)]
+            pool.append(q.assign(tile=c))
         if len(g):
             S[c] = g.assign(tile=c)
     pool = pd.concat(pool, ignore_index=True)
