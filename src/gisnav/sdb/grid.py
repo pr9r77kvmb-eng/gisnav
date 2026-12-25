@@ -405,7 +405,7 @@ def _predict_extra(B, G, R, N, xs: np.ndarray, d: np.ndarray, q: np.ndarray, ext
     fu, inv = unique_features(B, G, R, N)
     lev = np.zeros(len(d), np.uint8)
     dn, qn = d.astype(np.float32).copy(), q.astype(np.float32).copy()
-    todo = np.ones(len(d), bool)
+    todo = d > ext["ramp"][0] if ext["ramp"] else np.ones(len(d), bool)     # the ramp leaves the rest at today's depth
     for lv in ext["levels"]:
         k = len(lv["inputs"])
         ms = [m for m in (lv["tile"], lv["pooled"]) if m is not None]
@@ -429,8 +429,6 @@ def _predict_extra(B, G, R, N, xs: np.ndarray, d: np.ndarray, q: np.ndarray, ext
         idx, v, w = idx[got], du[back][got], qu[back][got]
         dn[idx], qn[idx] = extra.blend(d[idx], v, d[idx], ext["ramp"]), extra.blend(q[idx], w, d[idx], ext["ramp"])
         lev[idx], todo[idx] = k, False
-    if ext["ramp"]:
-        lev[d <= ext["ramp"][0]] = 0                   # the blend leaves these at today's depth
     return dn, qn, lev
 
 

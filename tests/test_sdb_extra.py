@@ -99,3 +99,21 @@ def test_combine_takes_the_richest_level_there_is():
     assert extra.combine(h, i, (2.0, 4.0)).tolist() == [6.0, 5.0, 1.0]        # shallow water keeps today's depth
     assert extra.combine(h, i, alone=True).tolist() == [6.5, 5.5, 6.5]
     assert extra.combine(h, ()).tolist() == [5.0, 5.0, 1.0]
+
+
+def test_expected_error_by_source_and_band():
+    import pandas as pd
+    n = 1200
+    y = np.linspace(0.2, 9.8, n)
+    off = np.where(y < 5, 0.2, 0.6)
+    h = pd.DataFrame({"tile": "A", "track": np.arange(n) % 4, "y": y, "m_base": y + off, "m_a": np.where(y > 6, y + 0.1, np.nan)})
+    t = extra.error_table(h, ("a",), (2.0, 4.0))
+    assert t["A"][0][2] is None or abs(t["A"][0][2] - 0.2) < 0.02      # 2-3 m: our model alone, 0.2 m off
+    assert abs(t["all"][1][5] - 0.1) < 0.02                              # 8-12 m: with the outside grid, 0.1 m off
+    est, lev = np.array([9.0, 9.0, 0.5]), np.array([1, 0, 1])
+    e = extra.error_of(est, lev, t, "A")
+    assert e[0] == 1 or e[0] == 2
+    assert e[2] == extra.ERR_NONE                                        # never seen: no value, not a good one
+    t["all"][0][5] = 0.3
+    t["A"][0] = [None, None, 0.9, None, None, None, None]
+    assert extra.error_of(est[1:2], lev[1:2], t, "A")[0] == 9             # too few points in the band: the tile's worst counts

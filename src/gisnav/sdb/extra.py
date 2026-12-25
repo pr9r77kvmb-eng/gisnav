@@ -320,3 +320,87 @@ def report(res: int = 20, log=print) -> dict:
     fr.write_text(json.dumps(rep, indent=1), encoding="utf-8", newline="\n")
     pd.concat(out, ignore_index=True).round(4).to_csv(hf, index=False)
     return rep
+
+
+# ---------------------------------------------------------------- source and expected error per cell
+
+ERR_BANDS_M = (1.0, 2.0, 3.0, 5.0, 8.0, 12.0)      # edges of the estimate's bands, m under mean sea level
+ERR_MIN_N, ERR_MIN_TRACKS = 200, 3
+ERR_NONE = 255
+
+
+def error_table(h, inputs, ramp) -> dict:
+    """{tile or "all": {level: [90 % error per band or None]}} of the shipped depth on the held-out samples h (heldout), by the
+    band the estimate itself falls in: that is what is known at a pixel. Level: how many outside grids the depth rests on."""
+    v = combine(h, inputs, ramp)
+    lev = np.zeros(len(h), int)
+    for n in reversed(levels(inputs)[:-1]):
+        lev[np.isfinite(h[f"m_{_name(n)}"].values)] = len(n)
+    if ramp:
+        lev[h["m_base"].values <= ramp[0]] = 0
+    e, b, t, tr = np.abs(v - h.y.values), np.digitize(v, ERR_BANDS_M), h.tile.values, h.track.values
+    ok = np.isfinite(e)
+
+    def row(k):
+        r = []
+        for i in range(len(ERR_BANDS_M) + 1):
+            j = k & (b == i)
+            r.append(round(float(np.percentile(e[j], 90)), 2)
+                     if j.sum() >= ERR_MIN_N and len(np.unique(tr[j])) >= ERR_MIN_TRACKS else None)
+        return r
+    out = {}
+    for c in ["all"] + sorted(set(t)):
+        k = ok & ((t == c) | (c == "all"))
+        out[c] = {n: row(k & (lev == n)) for n in range(len(inputs) + 1)}
+    return out
+
+
+def error_of(est: np.ndarray, lev: np.ndarray, table: dict, code: str) -> np.ndarray:
+    """uint8, 0.1 m steps: the 90 % error to expect at estimates est (m under mean sea level) of level lev in tile code. A band
+    the tile has too few laser points for takes the larger of the region's value and the tile's own worst band. ERR_NONE: neither."""
+    out = np.full(est.shape, ERR_NONE, np.uint8)
+    b = np.digitize(est, ERR_BANDS_M)
+    for n, reg in table["all"].items():
+        own = table.get(code, {}).get(n) or [None] * len(reg)
+        worst = max((x for x in own if x is not None), default=0.0)
+        for i, r in enumerate(reg):
+            v = own[i] if own[i] is not None else (max(r, worst) if r is not None else None)
+            if v is not None:
+                out[(lev == int(n)) & (b == i)] = min(int(np.ceil(v * 10 - 1e-6)), ERR_NONE - 1)
+    return out
+
+
+def confidence(res: int = 20, log=print) -> dict:
+    """One raster per depth raster: sdb/confidence[10]/<code>.tif, uint8. Band 1: the error (0.1 m steps) that 9 of 10 held-out
+    laser depths of the same tile, source and depth band stay under; 255 = no value. Band 2: the source, 0 our model alone,
+    1, 2 = with the first one, two of rules.sdb.extra_inputs. Built after `grid`; nothing in the pack reads it yet."""
+    import joblib
+    import rasterio
+    from . import grid
+    s = settings()
+    f = workdir() / f"heldout-{res}m.joblib"
+    tab = error_table(joblib.load(f) if f.exists() else heldout(res, log=lambda *a: None), s.extra_inputs, s.extra_ramp_m)
+    dst = model.workdir() / ("confidence" if res == 20 else f"confidence{res}")
+    dst.mkdir(exist_ok=True)
+    st = grid.station_z0()
+    for p in sorted(grid.workdir(res).glob("*.tif")):
+        if p.stem.endswith(".tmp"):
+            continue
+        with rasterio.open(p) as ds:
+            d, prof = ds.read(1), ds.profile
+            lev = ds.read(4).astype(np.uint8) if ds.count > 3 else np.zeros(d.shape, np.uint8)
+        wet = d > 0
+        e = np.full(d.shape, ERR_NONE, np.uint8)
+        z0 = grid.tile_z0(p.stem, res, st)
+        z = z0[wet] if np.ndim(z0) else z0
+        e[wet] = error_of(d[wet] / 100.0 + z, lev[wet], tab, p.stem)
+        lev[~wet] = ERR_NONE
+        prof.update(count=2, dtype="uint8", nodata=ERR_NONE, predictor=1)
+        tmp = dst / f"{p.stem}.tmp.tif"
+        with rasterio.open(tmp, "w", **prof) as o:
+            o.write(e, 1)
+            o.write(lev, 2)
+        tmp.replace(dst / p.name)
+        log(f"  {p.stem}: median {np.median(e[wet & (e < ERR_NONE)]) / 10 if (wet & (e < ERR_NONE)).any() else None} m")
+    (dst / "error-table.json").write_text(json.dumps(tab, indent=1), encoding="utf-8", newline="\n")
+    return tab
