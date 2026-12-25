@@ -4,6 +4,10 @@ Updated 2026-12-07. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas steps 6 and 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), other tiles identical. (pg-run #1082, 2026-12-25)
+- Next tasks read data/work/bahamas/laser-1082 (GISNAV_DATA=.../data, GISNAV_PACKS=.../packs); paths: note 2026-12-25-bahamas-batch-laser-passes.md, section 8. (pg-run #1082, 2026-12-25)
+- Boat check is standing: `python -m gisnav.sdb boat`. (pg-run #1082, 2026-12-25)
+- Left for the release build: depth layers, connectors, channel network. (pg-run #1082, 2026-12-25)
 - Bahamas batch #1081 built and staged, not in a pack: inner-bank tide, 155 lights + 27 beacons/buoys, deep contours, 356 unverified rocks (decision 0057). (pg-run #1081, 2026-12-25)
 - Next Bahamas assemble copies them in from data/work/bahamas. Note: docs/research/2026-12-25-bahamas-batch-tide-lights-rocks.md. (pg-run #1081, 2026-12-25)
 - Light list is Pub. 110 of 2024; NGA site was down 12-25. (pg-run #1081, 2026-12-25)
