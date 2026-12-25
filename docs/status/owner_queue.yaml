@@ -529,3 +529,63 @@ items:
   confidence: null
   evidence: [src/gisnav/viewer/app.js]
   card: null
+- id: 47
+  date: '2026-12-25'
+  text: Approve the Bahamas 0.1.27 plan (tide on the bank, laser pass filter, 30 m set as a warning, lights, deep
+    contours, boat-sounding check) as one batch with one release?
+  default: No build until answered; GISNAV stays paused.
+  status: null
+  state: open
+  blocks:
+  - Bahamas 0.1.27
+  reversible: 'yes'
+  options:
+  - Yes, steps 1-6
+  - Only 1, 4, 5 and 6 (no change to depths)
+  - 'No'
+  latest_attempt: 'pg-run #1078'
+  recommendation: Yes to steps 1-6; no to step 8 (lidar, old charts, place names) for this batch.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-25-bahamas-sources-review.md sections 1 and 4
+  card: null
+- id: 48
+  date: '2026-12-25'
+  text: May a laser pass flown over rough sea be dropped when another date within 100 m contradicts it by more than
+    2 m? You ruled on 2026-12-02 to leave the 2018-12-27 passes in.
+  default: All passes stay in; 17RQL (2,373 km2) stays blank.
+  status: null
+  state: open
+  blocks:
+  - Plan step 2
+  reversible: 'yes'
+  options:
+  - Yes, with the picture check
+  - No, keep every pass
+  latest_attempt: 'pg-run #1078'
+  recommendation: Yes, after satellite pictures from before and after 2024-10-10 show no new shoal; a calm pass
+    is never dropped.
+  confidence: medium
+  evidence:
+  - Same document, sections 3.6 and 4 step 2
+  card: null
+- id: 49
+  date: '2026-12-25'
+  text: About 400 rocks from a UK/US military map (MGCP) lie where our map shows over 2 m of water. The files say
+    'Public Release' and UK Crown copyright, with no reuse licence. How should they be used?
+  default: Kept out of every pack.
+  status: null
+  state: open
+  blocks:
+  - Plan step 7 only
+  reversible: 'yes'
+  options:
+  - Keep out
+  - Ask the UK MOD for permission
+  - Use only in a private pack
+  latest_attempt: 'pg-run #1078'
+  recommendation: Keep them out of the release; you could ask the UK MOD for reuse permission.
+  confidence: medium
+  evidence:
+  - Same document, section 3.6 (Rocks)
+  card: null

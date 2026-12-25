@@ -4,6 +4,10 @@ Updated 2026-12-07. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas sources review done (#1078): docs/research/2026-12-25-bahamas-sources-review.md; plan of 6 steps for 0.1.27 awaits the owner. (pg-run #1078, 2026-12-25)
+- Known faults in 0.1.26: tide line 4-5 h early on the inner bank NW of Andros; 17RQL blank because of one laser pass (2024-10-10, hurricane). (pg-run #1078, 2026-12-25)
+- 30 m Thomas set: warning only, never a replacement (would close South Bight routes). (pg-run #1078, 2026-12-25)
+- Section 5 there feeds the shared research rule (with #1077). (pg-run #1078, 2026-12-25)
 - Owner item 42 done (e7ecea7): code 9 is flagged only where the routed depth (estimate less 2 ft) is under the slider + 1.5 ft. Viewer only, no rebuild; ships with batch 2 push 2. (pg-run #349, 2026-12-07)
 - Decision 0051 has an amendment for item 42 (status unchanged). (pg-run #349, 2026-12-07)
 - Box pack `packs/bahamas` 0.1.26 had been installed with only 4 of its 17 data files (0.1.25 moved to the attic about 18:24 on 12-07). Missing files were restored from the `_dist` 0.1.26 tar, and all 793 manifest files now match their sha256. The step that installs packs on the box needs checking. (pg-run #349, 2026-12-07)
