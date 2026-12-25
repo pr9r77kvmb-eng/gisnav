@@ -27,6 +27,25 @@ def test_shallowest_reads_every_cell_within_reach(tmp_path):
     assert M.shallowest(p, tmp_path, near_m=5)[0] == 5.0
 
 
+def test_shallowest_reads_up_to_the_edge_of_a_tile(tmp_path):
+    import rasterio
+    from rasterio.transform import from_origin
+    a = np.full((40, 40), 500, "int16")
+    a[0, 0] = 110
+    with rasterio.open(tmp_path / "t.tif", "w", driver="GTiff", width=40, height=40, count=1, dtype="int16", crs=CRS,
+                       transform=from_origin(500000, 2800000, 10, 10)) as d:
+        d.write(a, 1)
+    p = gpd.GeoSeries([shapely.Point(500015, 2799995), shapely.Point(499990, 2799995), shapely.Point(499900, 2799995)], crs=CRS)
+    v = M.shallowest(p, tmp_path, near_m=25)
+    assert v[:2].tolist() == [pytest.approx(1.1)] * 2 and np.isnan(v[2])               # inside, just outside, far outside
+
+
+def test_a_grid_past_the_mask_is_not_a_drawn_depth(tmp_path):
+    gpd.GeoDataFrame({"b": [1]}, geometry=[shapely.box(500000, 2800000, 500100, 2800100)], crs=CRS).to_crs(4326).to_file(tmp_path / "s.gpkg", layer="sdb_area")
+    p = gpd.GeoSeries([shapely.Point(500050, 2800050), shapely.Point(500120, 2800050), shapely.Point(500130, 2800050)], crs=CRS)
+    assert M.drawn(p, [tmp_path / "s.gpkg"]).tolist() == [True, True, False]
+
+
 def test_select():
     def P(x):
         return shapely.Point(x, 0)

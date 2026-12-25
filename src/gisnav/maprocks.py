@@ -8,7 +8,7 @@
 The map's hazardous rocks (feature code BD130) were digitised from images of 1972-2012 and land-map sheets. Its cell files
 give every rock an absolute position error of 25 m (attribute ACE; circular, 90 %). That is the matching distance here, NEAR_M:
   - a rock is shown when the shallowest depth we draw anywhere within NEAR_M is over SHOWN_M, so that no shoal of ours can be
-    the same rock seen a cell away;
+    the same rock seen a cell away; where the map draws no depth there is nothing to correct, and it is left out;
   - on land, or within NEAR_M of it: left out (the map shows the shore there);
   - drawn already: a chart or OSM rock, wreck or obstruction within DRAWN_M (the rule of gisnav.marine.osm), or inside or
     within NEAR_M of an OSM reef.
@@ -52,15 +52,31 @@ def shallowest(pts: gpd.GeoSeries, folder: Path, near_m: float = NEAR_M) -> np.n
             p, P = pts.to_crs(s.crs), s.res[0]
             fc, fr = ((p.x - s.transform.c) / P).to_numpy(), ((s.transform.f - p.y) / P).to_numpy()
             n = int(np.ceil(near_m / P)) + 1
-            for i in np.flatnonzero((fc > n) & (fc < s.width - n - 1) & (fr > n) & (fr < s.height - n - 1)):
-                c, r = int(fc[i]), int(fr[i])
-                a = s.read(1, window=Window(c - n, r - n, 2 * n + 1, 2 * n + 1)).astype("float32")
-                jj, ii = np.mgrid[r - n:r + n + 1, c - n:c + n + 1]
+            for i in np.flatnonzero((fc > -n) & (fc < s.width + n) & (fr > -n) & (fr < s.height + n)):
+                c, r = int(np.floor(fc[i])), int(np.floor(fr[i]))
+                c0, c1, r0, r1 = max(0, c - n), min(s.width, c + n + 1), max(0, r - n), min(s.height, r + n + 1)
+                if c1 <= c0 or r1 <= r0:
+                    continue
+                a = s.read(1, window=Window(c0, r0, c1 - c0, r1 - r0)).astype("float32")
+                jj, ii = np.mgrid[r0:r1, c0:c1]
                 dx = np.maximum(np.maximum(ii - fc[i], fc[i] - ii - 1), 0) * P         # point to cell, 0 inside it
                 dy = np.maximum(np.maximum(jj - fr[i], fr[i] - jj - 1), 0) * P
                 q = a[(np.hypot(dx, dy) <= near_m) & (a >= 0)]
                 if len(q):
                     out[i] = np.nanmin([out[i], q.min() / 100])
+    return out
+
+
+def drawn(pts: gpd.GeoSeries, files, near_m: float = NEAR_M) -> np.ndarray:
+    """True where a depth area of the map (layer sdb_area) reaches within near_m: the grids go past the mask the map stops at."""
+    import pyogrio
+    out = np.zeros(len(pts), bool)
+    for f in files:
+        crs = pyogrio.read_info(f, layer="sdb_area")["crs"]
+        for i, p in enumerate(pts.buffer(near_m).to_crs(crs)):
+            if not out[i]:
+                a = pyogrio.read_dataframe(f, layer="sdb_area", bbox=p.bounds, columns=[])
+                out[i] = bool(len(a)) and bool(a.intersects(p).any())
     return out
 
 
@@ -73,16 +89,20 @@ def distance_to(pts: gpd.GeoSeries, geoms) -> np.ndarray:
     return out
 
 
-def select(rocks: gpd.GeoDataFrame, land, chart, osm_points, reefs) -> tuple[gpd.GeoDataFrame, dict]:
-    """rocks (metric crs, column depth_m = shallowest drawn depth near, NaN = none) -> those to draw, and the counts."""
+def select(rocks: gpd.GeoDataFrame, land, chart, osm_points, reefs, is_drawn=None) -> tuple[gpd.GeoDataFrame, dict]:
+    """rocks (metric crs, column depth_m = shallowest depth of our grids near, NaN = none) -> those to draw, and the counts.
+    is_drawn(points) -> bool array: whether the map draws a depth there (slow: asked last, for the few left)."""
     g = rocks.assign(land_m=distance_to(rocks.geometry, land), chart_m=distance_to(rocks.geometry, chart),
                      osm_m=distance_to(rocks.geometry, osm_points), reef_m=distance_to(rocks.geometry, reefs))
     n = {"rocks": len(g)}
     g = g[g["land_m"] > NEAR_M]
     n["off_land"] = len(g)
     g = g[g["depth_m"].notna()]
-    n["with_a_drawn_depth"] = len(g)
+    n["with_a_depth"] = len(g)
     g = g[g["depth_m"] > SHOWN_M]
+    n["over_2_m"] = len(g)
+    if is_drawn is not None:
+        g = g[is_drawn(g.geometry)]
     n["map_shows_over_2_m"] = len(g)
     on = {"chart": g["chart_m"] <= DRAWN_M, "osm_rock_or_wreck": g["osm_m"] <= DRAWN_M, "osm_reef": g["reef_m"] <= NEAR_M}
     n["drawn_already"] = {k: int(v.sum()) for k, v in on.items()}
@@ -120,7 +140,8 @@ def build(region_id: str, log=print) -> dict:
     chart = pd.concat([pyogrio.read_dataframe(full, layer=x, columns=[]).geometry for x in ("uwtroc", "obstrn", "wrecks") if x in have]).to_crs(crs)
     o = gpd.read_file(W / "marine" / "osm" / "osm-hazards.gpkg", layer="kept").to_crs(crs)
     land = pyogrio.read_dataframe(W / "mask" / "mask.gpkg", layer="land").to_crs(crs)
-    g, n = select(r, land.geometry.values, chart.values, o[o["kind"] != "reef"].geometry.values, o[o["kind"] == "reef"].geometry.values)
+    g, n = select(r, land.geometry.values, chart.values, o[o["kind"] != "reef"].geometry.values, o[o["kind"] == "reef"].geometry.values,
+                  lambda p: drawn(p, [W / "sdb" / "depth-sdb-hd.gpkg", W / "sdb" / "depth-sdb.gpkg"]))
     g["year"] = pd.to_datetime(g["SRC_DATE"]).dt.year
     g["name"] = g["NAM"].where(~g["NAM"].isin(["UNK", "N/A"]))
     out = g[["name", "year", "depth_m", "geometry"]].rename(columns={"depth_m": "map_depth_m"})
