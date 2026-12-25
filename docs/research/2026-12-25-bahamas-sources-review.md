@@ -33,12 +33,12 @@ official list of about 200 lights where the pack draws 14, and boat soundings to
 
 | Step | What you will see | Effort | My recommendation |
 |---|---|---|---|
-| 1. Tide on the bank | "Tide now" stops being hours early west of Andros. Today it is 4 to 5 h early there, shows up to twice the real range, and was up to 1.0 m wrong | Small | **Yes** |
+| 1. Tide on the bank | "Tide now" stops being 4 to 5 h early on the inner bank north-west of Andros, where it shows up to twice the real range and was up to 1.0 m wrong. In a trial the usual error fell from about 0.4 m to under 0.1 m. On other inner banks the app says the figure is the ocean-side tide | Small | **Yes** |
 | 2. Throw out laser passes that other passes contradict | Depths, contours and routes on the north of Little Bahama Bank (2,373 km2, blank today), and more reliable shallow routing north of Bimini | Small to medium | **Yes** (needs your word: you ruled on 2 December to leave some passes in) |
 | 3. Second opinion from the 30 m set | Where it reads shallower than ours by more than 0.5 m, the map and router use the shallower. Depths appear west of Cat Island (682 km2) | Medium | **Yes** |
 | 4. Lights, beacons and buoys | About 200 lights with colour, flash and range, against 14 now | Small | **Yes** |
 | 5. Deep water and low zoom | Contours from 50 to 5,000 m from zoom 4, in water that is blank today. 0.6 MB | Small | **Yes** |
-| 6. Boat soundings as a standing check | Nothing on the map. Every later depth change is tested against 22,450 real positions | Small | **Yes** |
+| 6. Boat soundings as a standing check | Nothing on the map. Every later depth change is tested against real boat soundings at two places (22,450 and 1,427 cells). We pass well on the flat bank and less well on a steep ocean shore | Small | **Yes** |
 | 7. Rocks from a British/US military map | 403 rocks where our map shows more than 2 m of water | Small | **Not yet**: the reuse licence is unclear. Kept out until cleared |
 | 8. Lidar land shape, old charts, place names | Little for the effort | Medium to large | **No** for this batch |
 
@@ -140,10 +140,14 @@ are left in unless stated: ours is mean low water, the others about mean sea lev
   MAE 0.46, p90 1.33, dangerous 0.52 % of 1,742. The tile passes. 17RQK's false-open rate at 3 ft falls from 2.30 % to
   1.46 %, inside its 2 % limit. The model was not refitted for this, only rescored. The same test keeps a pass at Bimini
   (2024-03-17) that looked as bad: three other dates confirm that shoal, and our depth there is wrong.
-- **Boat soundings.** 239,962 echosounder readings off north-west Andros, 2017-2018 (PANGAEA 911254, CC BY 4.0,
-  0.4-6.1 m). On 22,450 cells of 20 m: ours reads 0.41 m shallower, which is the datum step, with a spread (MAD) of
-  0.21 m and 0.1 % over 1 m too deep. GEBCO is 2.17 m too deep and 62 % over 1 m. This is the first check of our depths
-  against a boat, and it passes. It is one area, and the water-level reference of the file is not stated.
+- **Boat soundings, first site.** 239,962 echosounder readings off north-west Andros, 2017-2018 (PANGAEA 911254,
+  CC BY 4.0, 0.4-6.1 m). On 22,450 cells of 20 m ours reads 0.41 m shallower, which is the datum step. With that taken
+  out the spread (MAD) is 0.21 m and 0.2 % reads over 1 m too deep. GEBCO is a median 2.17 m too deep. The file does not state its
+  water level.
+- **Boat soundings, second site.** Glass Window, north Eleuthera, March 2016 (Zenodo 4010529, CC BY 4.0, 5,094 valid
+  readings, 1,427 cells; no tide or wave correction). Down to 3 m: 0.78 m too shallow, none over 1 m too deep. At 3-6 m
+  5 % is over 1 m too deep, at 6-12 m 16 %. It is a steep, broken ocean shore, so position error counts too. **Our depths
+  hold on the flat bank and are weaker along steep ocean shores.** These are the first checks against a boat.
 - **Lights.** NGA List of Lights, Pub. 110 (2024, public domain): about 201 Bahamas entries. 155 are more than 1 km
   from any chart light or OSM light. Positions are to 0.1 minute (185 m). Our parse is a first pass.
 - **Rocks.** The MGCP map released for Hurricane Dorian has 5,651 rock points, 3,311 of them off OSM land. Of 2,856 with
@@ -160,13 +164,17 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
 - Gain: measured above. Without it the app's tide line is about in antiphase west of Andros, on the water where a
   foot of tide decides whether a boat floats. The error also goes into the tide stored with recorded tracks.
 - Inputs: `phase.tif`, `amplitude.tif` (4.6 MB, PANGAEA 911256, CC BY 4.0), the five gauge files.
-- Do: write lag and range factor on a coarse grid into `routing/tides.json` as an optional key; `viewer/tides.js` shifts
-  and scales the ocean-side station inside the mapped area. Elsewhere on a bank, more than a set distance from the
-  ocean edge, the line says "ocean-side tide" with the station name; it does not invent a lag.
+- Tried: shift NOAA's Fresh Creek tide by the map's lag and scale it by the map's range over 0.93 m (the paper's figure
+  for Fresh Creek). Error (rms) at the three inner gauges falls from 0.33, 0.38, 0.48 m to **0.07, 0.07, 0.08 m**. At the two
+  Joulters gauges on the edge it gets worse, 0.06 to 0.19 and 0.02 to 0.15 m: the map is too smooth at the edge.
+- Do: apply lag and range only where the map's lag is 3 h or more (about 1,400 km2). In the strip between, and on every
+  other inner bank, the line keeps the ocean-side station and says so ("ocean-side tide, may be hours later here"); it
+  does not invent a figure. Data goes into `routing/tides.json` as an optional key.
 - Code: `src/gisnav/tides.py`, `viewer/tides.js`, `viewer/plan.js`, `docs/pack-format.md`. Compute: minutes. Size: under 0.2 MB.
-- Accept: at the three inner gauges, rms error at most 0.15 m (now 0.33-0.48); at the two Joulters gauges no worse than
-  now; packs without the key read as before.
-- Risk: gauge records are 5-13 days in June; the lag may change with wind and season. The map cuts off at 24.7 N.
+- Accept: at the three inner gauges, rms error at most 0.12 m (now 0.33-0.48; 0.07-0.08 in the trial); the two Joulters
+  gauges unchanged; packs without the key read as before.
+- Risk: the maps were made with these same gauges and soundings, so the trial is not an independent test. Records are
+  5-13 days in June; wind and season may change the lag. The map covers one corner of one bank.
 - Decide first: nothing. Test the UTC-4 reading against a second gauge set if one is found.
 
 ### Step 2. Laser passes checked against each other
@@ -225,8 +233,9 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
 - Risk: small. Decide first: nothing.
 
 ### Step 6. Boat soundings as a standing check
-- Do: add the 22,450 cells as a fixture outside the repo and a check that runs in `sdb/check.py`. Never used for fitting.
-- Accept: at build time, spread (MAD) at most 0.25 m, over 1 m too deep at most 0.5 %.
+- Do: keep both sites (22,450 and 1,427 cells) outside the repo and add a check to `sdb/check.py`. Never used for fitting.
+- Accept: at Andros, spread (MAD) at most 0.25 m and at most 0.5 % over 1 m too deep after the datum step; at Glass
+  Window, no worse than today in each depth band.
 - Compute: seconds. Size: none. Decide first: nothing.
 
 ### Which steps carry over to other packs
@@ -248,4 +257,38 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
   reef polygons, National Trust park areas, TCarta 10 m, Maxar 2025 scenes (NC), MGCP until cleared.
 - Do not redo Canadian depths for the Salish pack: Open Waters ships them with the notice our rules exclude; the
   licence we rejected in December has not changed.
+
+## 5. Why we missed it (input for the shared research rule)
+
+The search of 2026-11-30 used web search and agency sites. Its notes name no data repository (figshare, Zenodo, PANGAEA,
+DataCite, ArcGIS Online). That one gap explains four of the seven rows.
+
+| What we missed | Could the search have found it? | Rule that would have caught it |
+|---|---|---|
+| Free copy of the Thomas depths | Yes. The query "Bahamas bathymetry" at DataCite returns the figshare record. We had the set, saw a paywall and stopped | **Never reject for access before looking the title and authors up in DataCite and two repositories.** A paywall is a fact about a copy, not about the data |
+| Boat soundings, NW Andros | Yes. PANGAEA, "Andros" or "echosounder Bahamas" | Ask for the measurement, not the product: "depth" with instrument words (echosounder, lead line, gauge), in every repository that has an API |
+| Tide on the bank | Yes, same PANGAEA series | For every number the app shows, ask what would make it wrong and look for a field measurement of it. Open the sibling sets of every find |
+| List of Lights | Yes. We took Pub. 147 from a mirror that also holds Pub. 110 | When one volume of a series is used, list the whole series |
+| Lights and beacons in our own OSM file | No search needed | **List what is on disk and not used, before searching outside** |
+| Bad laser pass in 17RQL | No search needed: 26 dates exist, we fetched 2 | A cap set for budget is an open item. Before calling a gap real, use all of the source already in hand |
+| MGCP rocks | Yes. ArcGIS Online, "Bahamas" with "ferry" or "MGCP"; posted for Hurricane Dorian | Search the disaster-response portals of every storm that hit the place |
+
+Two rules about method:
+- **State a negative with its search.** "Nothing free exists" stood in decision 0032 and in the research notes without
+  the queries behind it. Write "not found with these queries in these places on this date".
+- **Two blind passes, then compare.** The overlap figure in section 6 shows how much one pass alone leaves behind.
+
+Older statements now known to be wrong: 0032 "nothing finer than GEBCO is free, redistributable and downloadable
+without an account" (Thomas, 30 m, Apache 2.0); depth-sources.md row 7b "Reject (paywall)"; free-charts.md "OSM is the
+only clean source for aids" (Pub. 110) and "not found: public Bahamas lidar" (NASA G-LiHT, Andros 2015, land only).
+Still true: no free chart data at routing scale outside Cay Sal and Bimini.
+
+### What the outside agent got wrong for lack of our data
+- It saw a national 30 m set as the best free depth. We hold 10-20 m depths fitted to the same laser, better under 3 m.
+- It read the set's title and not its extent: "Andros" is most of the Great Bahama Bank.
+- It proposed the single-beam tracks and GMRT from their descriptions. Opening them shows no Bahamas data and no sonar on
+  the banks.
+- It treated the 30 m set as truth to train on. It is a model of the same laser we use.
+- It looked for more sources of the same kind (depth grids) and not for checks, tide or lights, where the gains are.
+- It was right that the set was worth having, and we had wrongly thrown it out.
 
