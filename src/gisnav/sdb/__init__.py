@@ -41,6 +41,9 @@ class Settings:
                                     # the region's decision says so (south-florida: 0052 owner items 19-21)
     dropped_passes: tuple = ()      # "tile:track:date" laser passes left out of a tile (decision 0058, sdb.passes)
     added_dates: tuple = ()         # tiles that also fit and score the dates in bins-extra (decision 0058)
+    extra_inputs: tuple = ()        # outside depth grids as extra model inputs, richest level first (0059, sdb.extra)
+    extra_ramp_m: tuple = ()        # today's estimate up to the first depth, the new one from the second (empty: new)
+    extra_keep: tuple = ()          # tiles that keep the model without extra inputs
     chart_gate: bool = False        # second gate: charted soundings per sub-area of each tile (grid.chart_gate)
 
 
@@ -60,6 +63,9 @@ def _load() -> dict[str, Settings]:
                             dropped_passes=tuple(str(c) for c in s.get("dropped_passes") or ()), water=str(s["water"]),
                             ship=s.get("ship") is True,
                             added_dates=tuple(str(c) for c in s.get("added_dates") or ()),
+                            extra_inputs=tuple(str(c) for c in s.get("extra_inputs") or ()),
+                            extra_ramp_m=tuple(float(v) for v in s.get("extra_ramp_m") or ()),
+                            extra_keep=tuple(str(c) for c in s.get("extra_keep") or ()),
                             chart_gate=s.get("chart_gate") is True)
     return out
 

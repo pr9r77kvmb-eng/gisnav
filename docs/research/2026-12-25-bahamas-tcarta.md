@@ -33,6 +33,8 @@ and later, and points of 2022 and later over 2 km from any older laser point we 
 3. it is better where it matters: the 90 % error over 0-5 m falls by at least 5 %, or the share over 1 m too deep over 0-5 m falls by at least a fifth;
 4. the boat soundings are no worse than the recorded baseline;
 5. the step between overlapping tiles is no larger than today's (median and 90 %);
+   Added after the disagreement map and before any score of the full run: TCarta has straight steps of its own along 25.25 N, 23.4 N and 78 W.
+   Across those lines the new layer's step may be at most 0.05 m larger (median) than today's;
 6. every owner route that exists today still exists at 3, 4 and 5 ft, and has no more than 0.1 km more red.
 
 **Winner:** of those that pass, the smallest 90 % error over 0-5 m on points of 2022 and later. "both" may win only if it closes no owner

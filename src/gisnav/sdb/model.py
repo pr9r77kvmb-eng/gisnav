@@ -88,9 +88,10 @@ def features(B, G, R, N) -> np.ndarray:
     return np.stack([np.log(np.maximum(np.asarray(a, np.float32) - n, FLOOR)) for a in (B, G, R)], axis=-1)
 
 
-def samples(code: str, bins=None, res: int = 20, drop=()):
+def samples(code: str, bins=None, res: int = 20, drop=(), extra=()):
     """Pixel-pass samples of one tile: columns y (m below mean sea surface), B G R N, lon lat, track date.
-    drop: [(track, date)] passes left out of this tile (decision 0058, passes.dropped)."""
+    drop: [(track, date)] passes left out of this tile (decision 0058, passes.dropped). extra: outside depth grids to
+    read at the pixels, one column each (sdb.extra, decision 0059)."""
     import pandas as pd
     import rasterio
     from pyproj import Transformer
@@ -115,6 +116,10 @@ def samples(code: str, bins=None, res: int = 20, drop=()):
     for j, k in enumerate(["B", "G", "R", "N", "nsc"]):
         a[k] = arr[j][r, c]
     a["pix"] = r * 100000 + c
+    if extra:
+        from . import extra as ex
+        for k in extra:
+            a[k] = ex.raster(k, tr, crs, arr.shape[1:])[r, c]
     a = a[a.B > 0]
     if not len(a):
         return pd.DataFrame(columns=["y", "B", "G", "R", "N", "nsc", "lon", "lat", "track", "date"]), None
@@ -124,7 +129,8 @@ def samples(code: str, bins=None, res: int = 20, drop=()):
     g = a.groupby(["pix", "track", "date"]).agg(y=("y", "median"), B=("B", "first"), G=("G", "first"),
                                                  R=("R", "first"), N=("N", "first"), nsc=("nsc", "first"),
                                                  lon=("lon", "median"),
-                                                 lat=("lat", "median")).reset_index()
+                                                 lat=("lat", "median"),
+                                                 **{k: (k, "first") for k in extra}).reset_index()
     g = g[(g.y > 0.0) & (g.y < MAX_DEPTH) & water(g.G.values, g.N.values)]
     return g, {"s0": round(s0, 3), "passes": int(len(ps)), "surface_sd": round(float(ps.std()), 3) if len(ps) > 1 else None}
 
@@ -231,11 +237,9 @@ def _extent(g) -> tuple[float, float, float, float]:
     return float(g.lon.min()), float(g.lat.min()), float(g.lon.max()), float(g.lat.max())
 
 
-def fit(log=print, res: int = 20) -> dict:
-    """Train and validate; writes sdb/models.joblib, sdb/fit-report.json and sdb/heldout.csv.gz (run_file)."""
-    import joblib
+def gather(codes, res: int = 20, log=print, extra=()):
+    """(samples per tile, facts per tile, the shared sample of all tiles) for a fit; extra: columns of sdb.extra."""
     import pandas as pd
-    codes = sorted(p.stem for p in refl.workdir(res).glob("*.tif") if not p.stem.endswith(".tmp"))
     from . import passes
     added = settings().added_dates
     bins = atl24.load(extra=bool(added))
@@ -245,19 +249,28 @@ def fit(log=print, res: int = 20) -> dict:
     S, info, pool = {}, {}, []
     rng = np.random.default_rng(0)
     for c in codes:
-        g, meta = samples(c, bins if c in added else base, res, out_of.get(c, ()))
+        g, meta = samples(c, bins if c in added else base, res, out_of.get(c, ()), extra)
         info[c] = {"samples": int(len(g)), "tracks": int(g.track.nunique()) if len(g) else 0, **(meta or {})}
         if c in out_of:
             info[c]["dropped_passes"] = [f"{t}:{d}" for t, d in out_of[c]]
         # The shared sample keeps every tile as it is with all passes and without added dates: it guards all tiles, and
         # 440 of 1,078,425 samples less in it moved 8,600 km2 of deep water far away by over 0.3 m (research note 2026-12-25)
-        q = samples(c, base, res)[0] if c in added or c in out_of else g
+        q = samples(c, base, res, extra=extra)[0] if c in added or c in out_of else g
         if len(q):
             q = q if len(q) <= POOL_PER_TILE else q.iloc[rng.choice(len(q), POOL_PER_TILE, replace=False)]
             pool.append(q.assign(tile=c))
         if len(g):
             S[c] = g.assign(tile=c)
     pool = pd.concat(pool, ignore_index=True)
+    return S, info, pool
+
+
+def fit(log=print, res: int = 20) -> dict:
+    """Train and validate; writes sdb/models.joblib, sdb/fit-report.json and sdb/heldout.csv.gz (run_file)."""
+    import joblib
+    import pandas as pd
+    codes = sorted(p.stem for p in refl.workdir(res).glob("*.tif") if not p.stem.endswith(".tmp"))
+    S, info, pool = gather(codes, res, log)
     models, held = {}, []
     parts = workdir() / f"fit-parts-{res}m"             # finished tiles, so a run cut short goes on where it stopped
     parts.mkdir(exist_ok=True)

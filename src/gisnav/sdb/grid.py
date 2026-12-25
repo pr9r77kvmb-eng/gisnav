@@ -12,6 +12,7 @@ Band 3  routing depth in cm below MLLW from the quantile model (model.Q_ROUTE: a
         outside the range the model was trained on, or where it has fewer than MIN_SCENES scenes. 0 = not water.
         Since decision 0050 the router reads band 1 (the estimate the map shows, less a margin: sdb.layers) and
         band 3 serves only as the routable mask (its -32768 pixels stay unrouted).
+Band 4  only with rules.sdb.extra_inputs (decision 0059, sdb.extra): how many outside depth grids the pixel's depth used.
 A tile whose verdict is fail or no-data is not written.
 
 Datum: the model predicts depth below the mean sea surface (ICESat-2 sea surface, EGM2008). MLLW = that minus Z0,
@@ -395,10 +396,50 @@ def _predict(B, G, R, N, mdl: dict, pooled: dict | None, step: int = 2_000_000):
     return du[inv], qu[inv], model.in_range(fu, mdl["range"])[inv]
 
 
+def _predict_extra(B, G, R, N, xs: np.ndarray, d: np.ndarray, q: np.ndarray, ext: dict, step: int = 2_000_000):
+    """Decision 0059: (estimate, routing depth, level) with outside depth grids as extra inputs. xs (n, k): the grids at the
+    pixels in the order of ext["inputs"]; d, q: today's estimate and routing depth. Level 0 = today's model, i = the first i
+    inputs were used. ext["levels"]: richest first, {"inputs", "tile": model or None, "pooled": model}; the shallower of the two
+    counts, as in _predict. Distinct (reflectance triple, inputs) rows are predicted once."""
+    from . import extra
+    fu, inv = unique_features(B, G, R, N)
+    lev = np.zeros(len(d), np.uint8)
+    dn, qn = d.astype(np.float32).copy(), q.astype(np.float32).copy()
+    todo = np.ones(len(d), bool)
+    for lv in ext["levels"]:
+        k = len(lv["inputs"])
+        ms = [m for m in (lv["tile"], lv["pooled"]) if m is not None]
+        ok = todo & np.isfinite(xs[:, :k]).all(axis=1)
+        if not ok.any():
+            continue
+        key = inv[ok].astype(np.int64)
+        for j in range(k):
+            key = key * 1024 + (np.rint(xs[ok, j] / extra.STEP_M).astype(np.int64) + 100)     # -10 .. 92 m in steps of 0.1 m
+        _, first, back = np.unique(key, return_index=True, return_inverse=True)
+        xu = np.column_stack([fu[inv[ok][first]], xs[ok, :k][first]]).astype(np.float32)
+        fine = np.logical_and.reduce([extra.usable(xu, m["range"]) for m in ms])
+        du, qu = np.full(len(xu), np.nan, np.float32), np.full(len(xu), np.nan, np.float32)
+        rows = np.flatnonzero(fine)
+        for i in range(0, len(rows), step):
+            r = rows[i:i + step]
+            du[r] = np.minimum.reduce([m["median"].predict(xu[r]) for m in ms])
+            qu[r] = np.minimum.reduce([m["route"].predict(xu[r]) for m in ms])
+        idx = np.flatnonzero(ok)
+        got = np.isfinite(du[back])
+        idx, v, w = idx[got], du[back][got], qu[back][got]
+        dn[idx], qn[idx] = extra.blend(d[idx], v, d[idx], ext["ramp"]), extra.blend(q[idx], w, d[idx], ext["ramp"])
+        lev[idx], todo[idx] = k, False
+    if ext["ramp"]:
+        lev[d <= ext["ramp"][0]] = 0                   # the blend leaves these at today's depth
+    return dn, qn, lev
+
+
 def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict | None = None,
-                 res: int = 20, out_path: Path | None = None, soundings: np.ndarray | None = None) -> dict:
+                 res: int = 20, out_path: Path | None = None, soundings: np.ndarray | None = None,
+                 ext: dict | None = None) -> dict:
     """Write one tile's depth raster (bands in the module docstring). soundings (chart_soundings): apply the second
-    gate (chart_gate) before writing."""
+    gate (chart_gate) before writing. ext (extra.bundle): outside depth grids as inputs; band 4 then says per water pixel how
+    many of them the depth rests on (0 = today's model alone)."""
     import geopandas as gpd
     import pyogrio
     import rasterio
@@ -423,6 +464,11 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
     route = np.full(B.shape, NODATA, np.int16)
     if routing:
         route[valid] = 0
+    src = None
+    if ext is not None:
+        from . import extra
+        xg = [extra.raster(n, tr, crs, B.shape) for n in ext["inputs"]]
+        src = np.zeros(B.shape, np.uint8)
     z0a = np.asarray(z0, np.float32) if np.ndim(z0) else None     # z0 = pixel: one value per pixel (z0_grid)
     n_wat = n_out = 0
     rows = max(1, STRIP_PX // B.shape[1])
@@ -432,6 +478,10 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
         if not len(idx):
             continue
         d, q, inr = _predict(*(a[sl].ravel()[idx] for a in (B, G, R, N)), mdl, pooled)
+        if ext is not None:
+            px = tuple(a[sl].ravel()[idx] for a in (B, G, R, N))
+            d, q, lv = _predict_extra(*px, np.column_stack([a[sl].ravel()[idx] for a in xg]), d, q, ext)
+            src[sl].flat[idx] = lv
         q = np.minimum(q, d)                           # the routing depth never exceeds the best estimate
         zz = z0a[sl].ravel()[idx] if z0a is not None else z0
         o = out[sl]                                    # views: contiguous whole rows
@@ -460,13 +510,15 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
         valid &= out != NODATA
         wat &= valid
         few &= wat
-    prof.update(count=3, dtype="int16", nodata=NODATA, compress="deflate", predictor=2, sparse_ok=True)
+    prof.update(count=3 if src is None else 4, dtype="int16", nodata=NODATA, compress="deflate", predictor=2, sparse_ok=True)
     dst = out_path or tile_path(code, res)
     tmp = dst.with_suffix(".tmp.tif")
     with rasterio.open(tmp, "w", **prof) as o:
         o.write(out, 1)
         o.write(conf, 2)
         o.write(route, 3)
+        if src is not None:
+            o.write(src.astype(np.int16), 4)
     tmp.replace(dst)
     w = out[wat]
     rw = route[wat]
@@ -483,6 +535,8 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
             "route_minus_median_m": round(float(np.median((rw[rw > 0].astype(np.float32) - w[rw > 0]) / 100)), 2)
             if (rw > 0).any() else None,
             **({"chart_gate": gate} if gate is not None else {}),
+            **({"extra_km2": {"+".join(ext["inputs"][:k]) or "none": round(float((src[wat] == k).sum()) * km2, 1)
+                              for k in range(len(ext["inputs"]) + 1)}} if ext is not None else {}),
             "seconds": round(time.time() - t0, 1)}
 
 
@@ -530,16 +584,18 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int 
     sg = chart_soundings() if settings().chart_gate else None
     if sg is not None:
         log(f"  chart gate: {len(sg):,} ENC soundings, {CHART_CELL_M / 1000:g} km sub-areas")
+    from . import extra
     out = {}
     for code, row in sorted(rep["tiles"].items()):
         if tiles and code not in tiles:
             continue
+        ext = extra.bundle(code, res)
         if (res == 20 and code in settings().route_only and row["verdict"] not in ZOC and row["model"] == "local"
                 and (row.get("route_gate") or {}).get("ok")):
             with rasterio.open(refl.tile_path(code, res)) as ds:
                 bb = transform_bounds(ds.crs, 4326, *ds.bounds)
             r = predict_tile(code, models[code], ZOC["near"], tile_z0(code, res, st), True, guard, res,
-                             route_only_path(code), sg)
+                             route_only_path(code), sg, ext)
             log(f"  {code}: {row['verdict']}, routing only (0051): routing {r['routing_km2']:,.0f} km2, "
                 f"{r['seconds']:.0f}s")
         if row["verdict"] not in ZOC or (res != 20 and not use_hd(row["verdict"], v20.get(code))):
@@ -553,7 +609,7 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int 
             log(f"  {code}: {row['verdict']} on the pooled 10 m model only, no depth raster")
             continue
         out[code] = predict_tile(code, mdl, ZOC[row["verdict"]], z0, routes(code, row),
-                                 guard if row["model"] == "local" else None, res, soundings=sg)
+                                 guard if row["model"] == "local" else None, res, soundings=sg, ext=ext)
         r = out[code]
         log(f"  {code}: {r['water_km2']:,.0f} km2 water, {r['dry_km2']:,.0f} km2 not water, Z0 {r['z0_m']} m, "
             f"depth pct {r['depth_pct_m']}, at cap {r['at_cap_share']}, routing {r['routing_km2']:,.0f} km2 "

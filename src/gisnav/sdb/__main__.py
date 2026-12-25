@@ -10,7 +10,7 @@ from . import REGION, REGIONS, settings, use
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m gisnav.sdb")
     ap.add_argument("step", choices=["mask", "size", "refl", "atl24", "fit", "grid", "check", "boat", "passes", "layers", "retile",
-                                       "estimate-gate", "routing"])
+                                       "estimate-gate", "routing", "extra"])
     ap.add_argument("--region", default=REGION, choices=list(REGIONS),
                     help="region with satellite depths (regions.yaml rules.sdb; default bahamas)")
     ap.add_argument("--tiles", nargs="*", help="MGRS tile codes (default: all planned tiles; at 10 m the region's "
@@ -39,6 +39,9 @@ def main(argv=None) -> int:
     elif a.step == "fit":
         from . import model
         model.fit(log=log, res=a.res)
+    elif a.step == "extra":                  # decision 0059: models with outside depth grids as extra inputs
+        from . import extra
+        extra.fit(a.res, workers=min(a.workers, 4), log=log)
     elif a.step == "grid":
         from . import grid
         grid.build(a.tiles, a.workers, log, a.res)
