@@ -269,6 +269,8 @@ def fit(log=print, res: int = 20) -> dict:
         info[c] = {"samples": int(len(g)), "tracks": int(g.track.nunique()) if len(g) else 0, **(meta or {})}
         if c in out_of:
             info[c]["dropped_passes"] = [f"{t}:{d}" for t, d in out_of[c]]
+        if c in added:                                  # the shared sample keeps the tile as it is without the added dates
+            f, _ = samples(c, base, res, out_of.get(c, ()), full=True)
         if len(f):
             pool.append(pool_part(f, rng).assign(tile=c))
         if len(g):
