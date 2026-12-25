@@ -262,7 +262,7 @@ def fit(log=print, res: int = 20) -> dict:
     import pandas as pd
     codes = sorted(p.stem for p in refl.workdir(res).glob("*.tif") if not p.stem.endswith(".tmp"))
     from . import passes
-    bins = atl24.load(extra=True)
+    bins = atl24.load(extra=settings().added_dates)
     out_of = passes.dropped()
     log(f"fit: {len(codes)} reflectance tiles at {res} m, {len(bins):,} ATL24 bins, passes left out: {out_of or 'none'}")
     S, info, pool = {}, {}, []

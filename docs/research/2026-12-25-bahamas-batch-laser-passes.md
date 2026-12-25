@@ -37,3 +37,9 @@ fails; every place outside the two tiles over 0.3 m deeper is listed and explain
 **The limit, fixed 2026-12-25 before any depth or score was looked at: 0.3617 m** (165 pass files, 157 with a value, median 0.199 m,
 95 % under 0.324 m). Over it: track 1132 of 2024-03-01 (0.507 m), track 370 of 2024-10-10 (0.419 m), track 507 of 2024-07-20
 (0.368 m). The Bimini pass 1376 of 2024-03-17 reads 0.187 m: calm. The two passes of 2018-12-27 read 0.244 and 0.228 m: calm.
+
+**Changed during the work, 2026-12-25 12:45, before the final fit was started.** The first fit used the added dates. At 10 m it left
+17RPL failing (mean error 0.88 m) and turned 17RPK, drawn today, from "near" to "fail": the tiles overlap, so half of 17RPK's samples were
+new. That breaks "no tile that passes now fails". By the task's rule the part that fails is left out: the added dates join neither
+the fit nor the score (`added_dates`, off), and the final fit differs from today's by the one dropped pass only. What the added dates
+say is still reported, tile by tile, in section 6: the choice was made after seeing a score, so the owner should see both.

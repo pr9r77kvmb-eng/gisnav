@@ -40,6 +40,7 @@ class Settings:
     ship: bool = False              # satellite depths reach the pack and the router (has_sdb, sdb.layers); off unless
                                     # the region's decision says so (south-florida: 0052 owner items 19-21)
     dropped_passes: tuple = ()      # "tile:track:date" laser passes left out of a tile (decision 0058, sdb.passes)
+    added_dates: bool = False       # fit and score also the dates in bins-extra (0058: off, a tile drawn today fails)
     chart_gate: bool = False        # second gate: charted soundings per sub-area of each tile (grid.chart_gate)
 
 
@@ -57,7 +58,8 @@ def _load() -> dict[str, Settings]:
                             route_only=tuple(str(c) for c in s.get("route_only") or ()),
                             owner_gate=tuple(str(c) for c in s.get("owner_gate") or ()),
                             dropped_passes=tuple(str(c) for c in s.get("dropped_passes") or ()), water=str(s["water"]),
-                            ship=s.get("ship") is True, chart_gate=s.get("chart_gate") is True)
+                            ship=s.get("ship") is True,
+                            added_dates=s.get("added_dates") is True, chart_gate=s.get("chart_gate") is True)
     return out
 
 

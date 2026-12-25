@@ -1,0 +1,49 @@
+# 0058 A laser pass flown over rough sea is left out of a tile where another date contradicts it (changes 0032's ruling "all passes stay")
+Status: ACCEPTED (owner, 2026-12-25, box chat: "Yes", to steps 1-6 of the #1078 plan "with the dropped rough-sea laser passes")
+Date: 2026-12-25
+
+## Context
+0032 takes every ICESat-2 pass as truth. On 2026-12-02 the owner ruled to leave the suspect passes of 2018-12-27 in ("all
+passes stay"). Tile 17RQL, north of Little Bahama Bank, then failed the 2 % rule (true under 3 m, shown over 5 m) and 2,373 km2
+stayed blank. 128 of its 137 failing samples came from one pass, track 370 on 2024-10-10, flown while Hurricane Milton was about
+200 km away. It reads 1.1 m where two other dates read about 5 m (research note 2026-12-25-bahamas-sources-review.md).
+
+Sentinel-2 settles what it saw. The bank was milky from shore to shore on 2024-10-11, the day after, and
+every bar and channel was back, unchanged, on 2024-10-26. At the 128 places 24 pictures before and 24 after give the same
+depth (6.6 and 6.3 m; no place under 3 m after). The laser came back from stirred-up mud, not from a new shoal.
+(Research note 2026-12-25-bahamas-batch-laser-passes.md; picture in the owner's report folder.)
+
+## Decision
+1. **Sea first, depth second.** A pass is judged first by the scatter of the sea surface in it (class 41 photons about the
+   modelled surface). The limit is median + 3 x 1.4826 x MAD over all 165 passes held, fixed before any score was looked at:
+   **0.3617 m**. Passes fetched later face the same limit.
+2. **Only a rough pass can fall, and only where contradicted.** In one tile, its samples are compared with every other date within
+   100 m. It falls as a whole within that tile when at least 20 samples differ by over 2 m from all other dates there and at most 10 %
+   of the deciding samples agree with one (within 1 m). Elsewhere it stays.
+3. **A calm pass is never dropped**, whatever other dates or our own model say. The passes of 2018-12-27 are calm
+   (0.24 and 0.23 m) and stay, as ruled. So does the Bimini shoal pass of 2024-03-17 (0.19 m), which three other dates confirm.
+4. **Before a pass falls for a false shoal, pictures from before and after are looked at.** If the bottom changed, or the pictures
+   cannot tell, the pass stays and the place is marked as shoal.
+5. **The list is written by hand** in `regions.yaml` (`rules.sdb.dropped_passes`); `python -m gisnav.sdb passes` only reports.
+   Today: track 370 of 2024-10-10 in 17RQK and 17RQL. The same pass stays in eight other tiles.
+6. **Witness dates are kept apart** (`raw/icesat2-atl24/witness`): never fitted, never scored. Whole-track dates were also fetched for
+   17RPL and 18RVN (`bins-extra`), not chosen by any score. With them in the fit 17RPL still fails and 17RPK, drawn today, fails too,
+   so they are left out (`rules.sdb.added_dates`, off). The owner may turn them on.
+
+## Evidence for the rule
+- Three of 165 passes are over the limit. Track 1132 of 2024-03-01 (0.507 m) and track 507 of 2024-07-20 (0.368 m) agree with
+  other dates nearly everywhere and stay. Of 111 pass files added for 17RPL and 18RVN 13 are rough; none is contradicted.
+- Track 370 of 2024-10-10 (0.419 m): 17RQL 198 samples contradicted, 2 agree; 17RQK 352 and 3. On the Great Bahama Bank the
+  same pass agrees: 17RQJ 150 against 1, 17RQH 162 against 1.
+- What the refit gives, tile by tile: research note, section 6.
+
+## Alternatives considered
+- Drop by name, or drop what our model disagrees with: the score would choose its own truth. Rejected.
+- Agreement between dates alone, without the sea state: a calm pass over a real, new shoal could fall. Rejected.
+- Drop every rough pass: two of three agree with other dates, so good truth would be lost. Rejected.
+- Keep all passes (ruling of 2026-12-02): 17RQL stays blank for a depth that was never there. Changed here.
+
+## Consequences
+- The fit reads the recorded list, and draws its pooled sample so that a change in one tile does not reshuffle the others.
+- A storm can stir a bank for days: any later pass that is rough needs the same look before it is trusted or dropped.
+- The rule says nothing about calm milky water. Such a pass would stay in and could blank a tile again.

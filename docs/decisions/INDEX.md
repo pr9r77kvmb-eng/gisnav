@@ -59,3 +59,4 @@
 | 0055 | [Imagery-led channel network for the banks: design and pilot (owner item 28; builds 0051, 0053, 0054)](0055-imagery-led-channel-network.md) | ACCEPTED for routing (owner, 2026-12-07); rest PROPOSED | 2026-12-06 |
 | 0056 | [One marine pipeline and one land pipeline for every pack, by config; Salish 0.1.9 as the pilot](0056-marine-and-land-pipelines-by-config.md) | PROPOSED | 2026-12-07 |
 | 0057 | [Tide on the inner bank, and rocks from a military map (with the light list and deep contours)](0057-inner-bank-tide-and-unverified-rocks.md) | ACCEPTED (owner, 2026-12-25); numbers PROPOSED | 2026-12-25 |
+| 0058 | [A laser pass flown over rough sea is left out of a tile where another date contradicts it (changes 0032's ruling "all passes stay")](0058-rough-laser-passes-checked-against-other-dates.md) | ACCEPTED (owner, 2026-12-25) | 2026-12-25 |

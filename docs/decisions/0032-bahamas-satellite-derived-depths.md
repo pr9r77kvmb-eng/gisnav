@@ -243,6 +243,7 @@ Pack: see the manifest entry of `depth-sdb` and data/work/bahamas/sdb/layers-rep
 ## Owner rulings (2026-12-02)
 "Yes to 0032", as it stands, with the three defaults put to the owner:
 - Truth filter: leave the 2018-12-27 passes in (track 1376 is not dropped); the verdicts stand as the rule gives them.
+  Changed by 0058 (owner, 2026-12-25): a pass over rough sea falls where another date contradicts it. The 2018-12-27 passes stay.
 - 17QQF, 18QUK, 18QTK, 18QTL (no ICESat-2 samples under 3 m): depths displayed, no routing.
 - One sea-surface datum per tile stays for now (steps up to 0.40 m at tile edges); a regional datum is not scheduled.
 
