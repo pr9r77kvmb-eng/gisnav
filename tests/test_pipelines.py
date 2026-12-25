@@ -50,6 +50,8 @@ def pinned():
 SDB_0058 = {"bahamas": {"dropped_passes": ["17RQK:370:2024-10-10", "17RQL:370:2024-10-10"], "added_dates": ["18RVN"],
                         "route_only": ["17RPJ"]},
             "south-florida": {"dropped_passes": [], "added_dates": []}}
+# decision 0059 (PROPOSED): outside depth grids as model inputs exist in the code and are off in every region
+SDB_0059 = {"extra_inputs": [], "extra_ramp_m": [], "extra_keep": [], "extra_relief_m": 0.0}
 
 
 @pytest.mark.parametrize("rid", LIVE)
@@ -57,6 +59,7 @@ def test_live_pack_plans_unchanged(rid, pinned):
     want = json.loads(json.dumps(pinned[rid]))
     if rid in SDB_0058:
         want["params"]["sdb"].update(SDB_0058[rid])
+        want["params"]["sdb"].update(SDB_0059)
     assert effective(rid) == want
 
 
