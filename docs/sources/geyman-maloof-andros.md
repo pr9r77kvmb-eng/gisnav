@@ -4,7 +4,8 @@ Checked 2026-12-25 by opening them (docs/research/2026-12-25-bahamas-sources-rev
 
 - Soundings: https://doi.org/10.1594/PANGAEA.911254 (add `?format=textfile`; sha256 6de4f789...e1e2d565faa1). 239,962
   echosounder depths, June 2017 and June 2018, 24.77-25.37 N, 78.07-78.33 W, 0.44-6.12 m. Some rows sit at 0, 0: drop them.
-  The file does not name its water level; against ours it is 0.41 m deeper, as mean sea level would be.
+  Not tide-corrected
+  (their difference from our depths follows the local tide); against ours a median 0.41 m deeper.
 - Tide gauges: PANGAEA 911249 to 911253, five stations, 5-13 days each. Times are not labelled; they fit only as local
   summer time (UTC-4).
 - Tide maps: https://doi.org/10.1594/PANGAEA.911256, `phase.tif` (hours after Fresh Creek) and `amplitude.tif` (m), 100 m
