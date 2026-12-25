@@ -4,6 +4,10 @@ Updated 2026-12-07. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas batch #1081 built and staged, not in a pack: inner-bank tide, 155 lights + 27 beacons/buoys, deep contours, 356 unverified rocks (decision 0057). (pg-run #1081, 2026-12-25)
+- Next Bahamas assemble copies them in from data/work/bahamas. Note: docs/research/2026-12-25-bahamas-batch-tide-lights-rocks.md. (pg-run #1081, 2026-12-25)
+- Light list is Pub. 110 of 2024; NGA site was down 12-25. (pg-run #1081, 2026-12-25)
+- Miami - Florida Bay timing test sits at its 3 s limit while CFD runs, on main too. (pg-run #1081, 2026-12-25)
 - Bahamas sources review done (#1078): docs/research/2026-12-25-bahamas-sources-review.md; plan of 6 steps for 0.1.27 awaits the owner. (pg-run #1078, 2026-12-25)
 - Known faults in 0.1.26: tide line 4-5 h early on the inner bank NW of Andros; 17RQL blank because of one laser pass (2024-10-10, hurricane). (pg-run #1078, 2026-12-25)
 - 30 m Thomas set: warning only, never a replacement (would close South Bight routes). (pg-run #1078, 2026-12-25)

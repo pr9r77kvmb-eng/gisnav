@@ -589,3 +589,43 @@ items:
   evidence:
   - Same document, section 3.6 (Rocks)
   card: null
+- id: 50
+  date: '2026-12-25'
+  text: Keep the 46 unverified rocks that come from the 1975 paper sheets? None of the 7 looked at showed clearly
+    on the imagery; of the later ones about half did in the best look.
+  default: Keep them, labelled 'rock? 1975'.
+  status: null
+  state: open
+  blocks:
+  - nothing
+  reversible: 'yes'
+  options:
+  - keep
+  - drop the 1975 rocks
+  latest_attempt: 'pg-run #1081'
+  recommendation: 'Keep: 7 is too few to judge, and a rock costs a route only a few metres.'
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-25-bahamas-batch-tide-lights-rocks.md section 5; /data/runner/reports/gisnav-batch-1225/7-rocks-after.png
+  card: null
+- id: 51
+  date: '2026-12-25'
+  text: Put the four parts (tide, lights, deep contours, rocks) in the next Bahamas pack after you have seen the
+    pictures?
+  default: Wait for your word; they stay staged.
+  status: null
+  state: open
+  blocks:
+  - next Bahamas pack
+  reversible: 'yes'
+  options:
+  - all four
+  - some of them (name which)
+  - none
+  latest_attempt: 'pg-run #1081'
+  recommendation: Yes, all four.
+  confidence: high
+  evidence:
+  - /data/runner/reports/gisnav-batch-1225/ (before and after); docs/research/2026-12-25-bahamas-batch-tide-lights-rocks.md
+    section 1
+  card: null
