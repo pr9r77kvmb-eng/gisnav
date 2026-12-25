@@ -113,6 +113,9 @@ A route can get shorter because the router weighs depth and distance from shore 
 - Lights: one source, two years old, with 0.1 minute positions for many.
 
 ## 7. Files and sources
+- Tests: full fast run, 941 passed, 3 failed. Two were ours and are fixed. The third is a time limit: Miami - Florida Bay took 3.3 s
+  against 3 s, with the CFD run on the machine. The older router takes 2.7 to 3.0 s there and the new one 2.7 to 3.1 s (4 to 7 runs
+  each, same route), so it sits at the limit with or without this work.
 - Code: `gisnav.banktide`, `gisnav.marine.lightlist`, `gisnav.deepcontours`, `gisnav.maprocks`; pipeline steps in config/pipelines.yaml.
 - Staged for the next assemble in `data/work/bahamas/`: `tides/bank.json`, `marine-lights/`, `deep-contours/`, `map-rocks/` (route runs in
   `map-rocks/cases/runs.jsonl`). In all about 1.2 MB more in the pack.
