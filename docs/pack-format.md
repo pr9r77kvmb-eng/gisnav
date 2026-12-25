@@ -72,6 +72,10 @@ than `from_deep_km` over water from the ocean's edge, where a reader says that t
 Height at weight w: (1 - w) x nearest station + w x (mean + range x (station at t - lag - mean)). A reader that does not
 know the key, or a table without it, reads as before. The manifest entry then carries `bank`: the id of its source.
 
+`routing/map-rocks.json` (decision 0057, `gisnav.maprocks`; optional, manifest `routing.rocks`): `{source, near_m, rocks:
+[[lon, lat], ...]}`, the points of the `map-rocks` layer. The router gives fine cells near one an extra cost, never a
+closure (waterrouting.js ROCK). A pack without it routes as before.
+
 Paths in the manifest and styles are relative to the pack root, forward slashes only.
 
 ## 2. Layers (PMTiles archives)
@@ -89,6 +93,9 @@ Paths in the manifest and styles are relative to the pack root, forward slashes 
 | `inland-water` | vector | NHD/OSM water, classification, bridges, locks, dams, ramps, gauges | D | both |
 | `imagery-shallow` | raster | NAIP masked to 0-20 ft water, WebP with alpha (decision 0017) | E | SF |
 | `imagery-lakes` | raster | NAIP masked to lakes and inland water bodies of at least 0.5 km2, WebP with alpha (0017) | E | GY |
+| `marine-lights` | vector | lights, beacons and buoys the chart lacks: `lights_list` (decision 0057, `gisnav.marine.lightlist`) | B | bahamas |
+| `deep-contours` | vector | contours 50-5,000 m off the banks, z4-10: `deep_contours` and label points `deep_labels`, `predicted` 0 or 1 (0057, `gisnav.deepcontours`) | B | bahamas |
+| `map-rocks` | vector | unverified rocks of a military map: `map_rocks`, `year`, `map_depth_m` (0057, `gisnav.maprocks`) | B | bahamas |
 | `imagery-<subbox>-z<N>` | raster | sizing builds only, not shipped by default | E | sub-boxes |
 
 A layer may be absent from a pack; the manifest lists what is present. A layer over 1.9 GiB ships split into

@@ -43,8 +43,9 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | nrcan-mrdem | MRDEM 30 m / HRDEM (Canadian land terrain, conditional) | COG / STAC | OGL-Canada | n | STAC bbox | n/a | n/a | D |
 | chs-nonna | CHS NONNA-10/100 bathymetry (not used: licence) | GeoTIFF, BAG | CHS NONNA licence + OGL-Canada | unverified | WCS / portal | n/a | n/a | D |
 | thomas-gbb-sdb | Satellite depths, Great Bahama Bank, 30 m (recommended 2026-12-25, not in use) | GeoTIFF in zip | Apache 2.0 | n | zip members by range reads | none (Bahamas only) | none | V |
-| nga-pub110 | NGA List of Lights, Bahamas and Caribbean (recommended, not in use) | PDF | public domain | n | section | none | none | V (archive copy) |
-| geyman-maloof-andros | Boat soundings, tide gauges and tide maps, NW Andros (recommended, not in use) | text, GeoTIFF | CC BY 4.0 | n | whole file | none (Bahamas only) | none | V |
+| nga-pub110 | NGA List of Lights, Bahamas (0057) | PDF | public domain | n | section | none | none | V (archive copy) |
+| geyman-maloof-andros | Boat soundings, tide gauges and tide maps, NW Andros (tide maps in use, 0057) | text, GeoTIFF | CC BY 4.0 | n | whole file | none (Bahamas only) | none | V |
+| mgcp-dorian | Hazardous rocks of a UK/US military map, Bahamas (0057) | FeatureServer, shapefiles | "Public Release", (c) UK MOD Crown copyright 2015 | n | bbox | none (Bahamas only) | none | V |
 
 ## Recommended picks
 
