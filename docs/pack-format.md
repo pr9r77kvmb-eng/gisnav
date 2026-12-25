@@ -64,6 +64,14 @@ between extremes with a half cosine and give no tide outside the window. The man
 `routing.tides`: `file`, `format`, `datum`, `window`, `stations` (count), `retrieved`. A pack without it records no
 tide.
 
+Optional key `bank` in `routing/tides.json` (decision 0057, `gisnav.banktide`): the tide on the inner bank. `station` is
+the shifted station (Fresh Creek), `mean_mm` its mean level above MLLW, `grid` (`w`, `n`, `dx`, `dy`, `nx`, `ny`, and
+`lag` minutes, `range` per cent, `weight` per cent, row-major from the north-west, read bilinearly between cell
+centres) where and how it is shifted, `inner` (`w`, `n`, `d`, `nx`, `ny`, `rows` of start/length runs) the water more
+than `from_deep_km` over water from the ocean's edge, where a reader says that the figure is the ocean-side tide.
+Height at weight w: (1 - w) x nearest station + w x (mean + range x (station at t - lag - mean)). A reader that does not
+know the key, or a table without it, reads as before. The manifest entry then carries `bank`: the id of its source.
+
 Paths in the manifest and styles are relative to the pack root, forward slashes only.
 
 ## 2. Layers (PMTiles archives)

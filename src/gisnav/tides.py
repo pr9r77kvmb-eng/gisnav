@@ -27,13 +27,16 @@ covering the padded window. Between extremes the viewer (viewer/tides.js) interp
 cubic (Catmull-Rom; within 3.4 mm of NOAA's 6-minute values at all 35 south-florida harmonic stations, against up to
 0.21 m for the cosine), and uses the cosine between extremes where a station has no hourly series (subordinates:
 NOAA gives them high/low only). The key is optional and additive: a viewer that does not know it uses the cosine.
+
+The optional key "bank" (decision 0057, Bahamas) holds the tide on the inner bank: gisnav.banktide builds it from the
+published lag and range maps and ship() adds it to the table on its way into the pack. A table without it reads as
+before, and so does a viewer that does not know it.
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
 import math
-import shutil
 import time
 import urllib.error
 import urllib.parse
@@ -346,17 +349,25 @@ def run_step(ctx) -> None:
 
 
 def ship(region_id: str, pack_dir: Path) -> dict | None:
-    """Copy the table into the pack (routing/tides.json) and return its manifest entry; remove a stale copy."""
+    """Copy the table into the pack (routing/tides.json), with the staged bank tide (gisnav.banktide) added as "bank"
+    where the region has one, and return its manifest entry; remove a stale copy."""
+    from . import banktide
     src, dst = work_file(region_id), pack_dir / PACK_PATH
     if not src.exists():
         dst.unlink(missing_ok=True)
         return None
-    if not dst.exists() or dst.read_bytes() != src.read_bytes():
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
     t = json.loads(src.read_text(encoding="utf-8"))
+    bank = banktide.staged(region_id)
+    if bank and any(s["id"] == bank["station"] for s in t["stations"]):
+        t["bank"] = bank
+        body = json.dumps(t, separators=(",", ":")).encode()
+    else:
+        bank, body = None, src.read_bytes()
+    if not dst.exists() or dst.read_bytes() != body:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(body)
     return {"file": PACK_PATH, "format": FORMAT, "datum": t["datum"], "window": t["window"],
-            "stations": len(t["stations"]), "retrieved": t["retrieved"]}
+            "stations": len(t["stations"]), "retrieved": t["retrieved"], **({"bank": bank["source"]} if bank else {})}
 
 
 # ---------------------------------------------------------------- checks

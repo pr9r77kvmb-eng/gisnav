@@ -122,6 +122,9 @@ def assemble(region: Region) -> dict:
         conn = cnet["connectors"]
     from . import tides
     tide = tides.ship(region.id, pack)                 # tide table for tracks (0027 item 4): routing/tides.json
+    if tide and tide.get("bank"):                      # inner-bank tide (0057): its maps are a source of their own
+        from . import banktide
+        sources[tide["bank"]] = banktide.source_entry()
     sources.setdefault(source_entry()["id"], source_entry())
     mpath = pack / "manifest.json"
     prev = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else None

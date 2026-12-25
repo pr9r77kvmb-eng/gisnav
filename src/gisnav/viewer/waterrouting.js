@@ -1359,7 +1359,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     const [sh, sx, sy] = shoalestCell(ps, vF);
     return { coords, pieces: out, shallow_km, shallow_inf_km: sir.km, hard_km: hardKm(ps, hardAt), hard_max_dm: nd + hFade - 1,
              thin: th7.segs.concat(th9.segs), thin_km: th7.km + th9.km, thin7_km: th7.km, loose_km: th9.km,
-             shoalest: sh, shoalest_code: sx == null ? null : depth.zoc(sx, sy),
+             shoalest: sh, shoalest_code: sx == null ? null : depth.zoc(sx, sy), shoalest_at: sx == null ? null : toLL([sx, sy]),
              zoc: zr.segs, zoc_km: zr.km, gebco_km: gr.km, inf: ir.segs, inf_km: ir.km, net_km: netR.km,
              out_km: outR.km, bank_km: bankR.km, edge_km: edgeR.km, raw: path, stats: st };
   };

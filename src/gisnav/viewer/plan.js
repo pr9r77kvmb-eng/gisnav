@@ -9,6 +9,7 @@
 import * as routing from './routing.js';
 import * as WR from './waterrouting.js';
 import { labelBand } from './tracks.js';
+import { bankWord } from './tides.js';
 
 const SRC = 'gisnav-plan';
 const LAYERS = ['gisnav-plan-zoc', 'gisnav-plan-casing', 'gisnav-plan-line', 'gisnav-plan-thin', 'gisnav-plan-shoal',
@@ -121,7 +122,7 @@ async function waterLeg(a, b, gen) {
   const km = (k) => (r[k] || 0) * 1000;
   return { coords, dist_m: dist, up_m: 0, down_m: 0, edges: [], water: true, pieces, shallow_m: r.shallow_km * 1000,
            shallow_inf_m: km('shallow_inf_km'), shoalest_ft: vToFt(r.shoalest), shoalest_code: r.shoalest_code ?? null,
-           zoc: r.zoc || [], zoc_m: km('zoc_km'), gebco_m: km('gebco_km'), inf: r.inf || [],
+           shoalest_at: r.shoalest_at ?? null, zoc: r.zoc || [], zoc_m: km('zoc_km'), gebco_m: km('gebco_km'), inf: r.inf || [],
            inf_m: km('inf_km'), net_m: km('net_km'), fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
            hard_m: km('hard_km'), hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null,
            thin: r.thin || [], thin_m: km('thin_km'), thin7_m: km('thin7_km'), loose_m: km('loose_km') };
@@ -253,7 +254,7 @@ export function clear() {
 // the router's memory ceiling (decision 0053); no_route holds them all.
 export function totals(legs = P.legs) {
   const t = { dist_m: 0, up_m: 0, down_m: 0, off_m: 0, shallow_m: 0, shallow_inf_m: 0, shoalest_ft: Infinity,
-              shoalest_code: null, zoc_m: 0, gebco_m: 0, inf_m: 0, net_m: 0, thin_m: 0, thin7_m: 0, loose_m: 0, hard_m: 0,
+              shoalest_code: null, shoalest_at: null, zoc_m: 0, gebco_m: 0, inf_m: 0, net_m: 0, thin_m: 0, thin7_m: 0, loose_m: 0, hard_m: 0,
               hard_max_ft: 0, no_route: [], limit: [], mem: [] };
   legs.forEach((l, i) => {
     if (l.noRoute) { t.no_route.push(i + 1); if (l.mem) t.mem.push(i + 1); else if (l.limit) t.limit.push(i + 1); return; }
@@ -263,7 +264,7 @@ export function totals(legs = P.legs) {
       t[k] += l[k] || 0;
     }
     t.hard_max_ft = Math.max(t.hard_max_ft, l.hard_max_ft || 0);
-    if (l.shoalest_ft != null && l.shoalest_ft < t.shoalest_ft) { t.shoalest_ft = l.shoalest_ft; t.shoalest_code = l.shoalest_code ?? null; }
+    if (l.shoalest_ft != null && l.shoalest_ft < t.shoalest_ft) { t.shoalest_ft = l.shoalest_ft; t.shoalest_code = l.shoalest_code ?? null; t.shoalest_at = l.shoalest_at ?? null; }
   });
   return t;
 }
@@ -603,11 +604,25 @@ const hhmm = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minu
 export function tideNowText(s) {
   if (!s) return 'Tide: none here (outside the pack tide table)';
   const nx = s.next_t == null ? '' : ` · ${s.next_type === 'H' ? 'high' : 'low'} ${(s.next_h_m / 0.3048).toFixed(1)} ft at ${hhmm(s.next_t)}`;
-  return `Tide ${(s.h_m / 0.3048).toFixed(1)} ft ${s.trend}${nx} · ${s.name}`;
+  const w = bankWord(s);
+  return `Tide ${(s.h_m / 0.3048).toFixed(1)} ft ${s.trend}${nx} · ${s.bank ? w : w ? `${s.name}: ${w}` : s.name}`;
 }
 export function tideDetailText(s) {
-  return s ? `Tide: ${s.name} station, ${(s.distance_m / 1000).toFixed(1)} km from point 1; heights above MLLW, not added `
-             + 'to the routed depths.' : '';
+  if (!s) return '';
+  const end = 'heights above MLLW, not added to the routed depths.';
+  if (s.bank) {
+    return `Tide: ${s.name} station's prediction moved ${(s.bank.lag_min / 60).toFixed(1)} h later, ${Math.round(s.bank.range * 100)} % of its range`
+      + `${s.bank.w < 0.995 ? ', blended with the ocean-side tide near the edge of the inner bank' : ''}; ${end} Lag and range: Geyman and Maloof (2020), CC BY 4.0.`;
+  }
+  return `Tide: ${s.name} station, ${(s.distance_m / 1000).toFixed(1)} km from point 1; ${end}`;
+}
+// A second line for the leg with the least depth, when its shallowest place has another tide than point 1 (decision
+// 0057: the line above reads point 1 only, so a route from Nassau onto the bank got no word). '' when the two agree.
+export function tideShoalText(s1, s2) {
+  if (!s2 || (!s2.bank && !s2.inner)) return '';
+  if (s1 && !!s1.bank === !!s2.bank && !!s1.inner === !!s2.inner && s1.station === s2.station &&
+      (!s2.bank || Math.abs(s1.bank.lag_min - s2.bank.lag_min) < 30)) return '';
+  return tideNowText(s2).replace(/^Tide/, 'At the shallowest place: tide');
 }
 function renderTide(n) {
   const el = ctx.$('pl-tide'), eld = ctx.$('pl-tide-d');
@@ -615,11 +630,12 @@ function renderTide(n) {
   if (!el) return;
   const put = (a, b) => { el.textContent = a; if (eld) eld.textContent = b; };
   if (!n || !ctx.tides) { put('', ''); return; }
-  const p = P.pts[0];
+  const p = P.pts[0], sh = totals(P.legs).shoalest_at;
   ctx.tides().then((td) => {
     if (gen !== tideGen) return;
-    const s = td ? td.sample(p.lon, p.lat, Date.now()) : undefined;
-    put(td ? tideNowText(s) : '', td ? tideDetailText(s) : '');
+    const now = Date.now(), s = td ? td.sample(p.lon, p.lat, now) : undefined;
+    const s2 = td && sh ? td.sample(sh[0], sh[1], now) : null, w2 = tideShoalText(s, s2);
+    put(td ? tideNowText(s) + (w2 ? `\n${w2}` : '') : '', td ? [tideDetailText(s), w2 ? `Shallowest place: ${tideDetailText(s2).replace(/^Tide: /, '').replace('from point 1', 'from it')}` : ''].filter(Boolean).join('\n') : '');
   }).catch(() => { if (gen === tideGen) put('', ''); });
 }
 

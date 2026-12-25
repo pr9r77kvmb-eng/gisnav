@@ -12,6 +12,7 @@
 // saved). outside: a sample fell outside the pack's tide table window, so no tide was recorded for it.
 // The active track id is kept in localStorage ('gisnav:track'), so a reload resumes it.
 import * as store from './store.js';
+import { bankWord, INNER_WORD } from './tides.js';
 
 // Every logging threshold in one place (B4).
 export const CFG = {
@@ -107,7 +108,8 @@ export const tideDue = (lastTry, t) => lastTry == null || t - lastTry >= TIDE_EV
 const ft = (m) => (m / FT).toFixed(1);
 export function tideText(s) {
   const at = new Date(s.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  return `${at} ${ft(s.h_m)} ft ${s.trend} (${s.name}, ${(s.distance_m / 1000).toFixed(1)} km)`;
+  const w = bankWord(s);                           // inner bank (decision 0057)
+  return `${at} ${ft(s.h_m)} ft ${s.trend} (${s.bank ? w : `${s.name}, ${(s.distance_m / 1000).toFixed(1)} km${w ? `, ${w}` : ''}`})`;
 }
 function tideLine(rec) {
   const t = rec.tide;
@@ -329,8 +331,12 @@ function gpxTide(rec) {
   const smp = t.samples.map((s) => `        <gisnav:sample time="${iso(s.t)}" lat="${s.lat}" lon="${s.lon}" ` +
     `station="${xml(s.station)}" name="${xml(s.name)}" distance_m="${s.distance_m}" height_m="${s.h_m.toFixed(3)}" ` +
     `height_ft="${ft(s.h_m)}" trend="${s.trend}" next_time="${iso(s.next_t)}" ` +
-    `next_height_m="${s.next_h_m == null ? '' : s.next_h_m.toFixed(3)}"/>\n`).join('');
-  return `    <extensions>\n      <gisnav:tide datum="${xml(t.datum)}" source="NOAA CO-OPS predictions"` +
+    `next_height_m="${s.next_h_m == null ? '' : s.next_h_m.toFixed(3)}"` +
+    `${s.bank ? ` bank_lag_min="${s.bank.lag_min}" bank_range="${s.bank.range}" bank_weight="${s.bank.w}"` : ''}` +
+    `${s.inner ? ` note="${xml(INNER_WORD)}"` : ''}/>\n`).join('');
+  // the inner-bank figures rest on a second source (CC BY 4.0: credited with them)
+  const src = 'NOAA CO-OPS predictions' + (t.samples.some((s) => s.bank) ? '; inner-bank lag and range: Geyman and Maloof (2020), PANGAEA, CC BY 4.0' : '');
+  return `    <extensions>\n      <gisnav:tide datum="${xml(t.datum)}" source="${xml(src)}"` +
     `${t.outside ? ' outside_table="true"' : ''}>\n${smp}      </gisnav:tide>\n    </extensions>\n`;
 }
 const xml = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]));
