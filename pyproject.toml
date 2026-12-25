@@ -16,7 +16,7 @@ gpu = ["cupy-cuda12x[ctk]"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-gisnav = ["config/*.yaml", "style/fragments/*.json", "style/icons/*.svg", "viewer/**/*"]
+gisnav = ["config/*.yaml", "config/*.json", "style/fragments/*.json", "style/icons/*.svg", "viewer/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

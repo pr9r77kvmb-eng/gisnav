@@ -9,7 +9,7 @@ from . import REGION, REGIONS, settings, use
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m gisnav.sdb")
-    ap.add_argument("step", choices=["mask", "size", "refl", "atl24", "fit", "grid", "check", "layers", "retile",
+    ap.add_argument("step", choices=["mask", "size", "refl", "atl24", "fit", "grid", "check", "boat", "layers", "retile",
                                        "estimate-gate", "routing"])
     ap.add_argument("--region", default=REGION, choices=list(REGIONS),
                     help="region with satellite depths (regions.yaml rules.sdb; default bahamas)")
@@ -45,6 +45,9 @@ def main(argv=None) -> int:
     elif a.step == "check":
         from . import check
         check.run(log)
+    elif a.step == "boat":                   # check 4 alone (boat soundings against the recorded baseline)
+        from . import check
+        return 1 if check.boat_run(log).get("worse_than_baseline") else 0
     elif a.step == "layers":
         from . import layers
         layers.build_all(log, workers=a.workers)

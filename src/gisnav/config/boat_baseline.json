@@ -1,0 +1,152 @@
+{
+ "recorded": "2026-12-25",
+ "rasters": "data/work/bahamas/sdb/depth and depth10 as in pack 0.1.26 (before any change of the laser passes)",
+ "steps": {
+  "andros": {
+   "20": -0.425,
+   "10": -0.425
+  },
+  "glass-window": {
+   "20": 0.0,
+   "10": 0.0
+  }
+ },
+ "steps_note": "andros: the raster is below MLLW, the soundings below mean level; 0.425 m is MTL - MLLW of tile 17RQH (grid-report.json z0_m), not a value fitted to the soundings. glass-window: soundings as measured, no tide or datum correction.",
+ "figures": {
+  "andros 20 m": {
+   "step": -0.425,
+   "all": {
+    "n": 22301,
+    "median": -0.443,
+    "mad": 0.164,
+    "over_1m": 0.0019,
+    "under_1m": 0.0201
+   },
+   "0-1 m": {
+    "n": 3933,
+    "median": -0.209,
+    "mad": 0.128,
+    "over_1m": 0.0015,
+    "under_1m": 0.0
+   },
+   "1-2 m": {
+    "n": 11035,
+    "median": -0.442,
+    "mad": 0.13,
+    "over_1m": 0.0018,
+    "under_1m": 0.0022
+   },
+   "2-3 m": {
+    "n": 5955,
+    "median": -0.551,
+    "mad": 0.176,
+    "over_1m": 0.002,
+    "under_1m": 0.0326
+   },
+   "3-7 m": {
+    "n": 1378,
+    "median": -0.832,
+    "mad": 0.327,
+    "over_1m": 0.0029,
+    "under_1m": 0.1669
+   },
+   "inner": {
+    "n": 11718,
+    "median": -0.379,
+    "mad": 0.125,
+    "over_1m": 0.0018,
+    "under_1m": 0.0139
+   },
+   "edge": {
+    "n": 10583,
+    "median": -0.544,
+    "mad": 0.214,
+    "over_1m": 0.002,
+    "under_1m": 0.0269
+   }
+  },
+  "glass-window 20 m": {
+   "step": 0.0,
+   "all": {
+    "n": 1274,
+    "median": -1.679,
+    "mad": 2.12,
+    "over_1m": 0.0628,
+    "under_1m": 0.573
+   },
+   "0-3 m": {
+    "n": 34,
+    "median": -0.781,
+    "mad": 0.109,
+    "over_1m": 0.0,
+    "under_1m": 0.1765
+   },
+   "3-6 m": {
+    "n": 155,
+    "median": -0.543,
+    "mad": 0.416,
+    "over_1m": 0.0452,
+    "under_1m": 0.1226
+   },
+   "6-12 m": {
+    "n": 386,
+    "median": -0.27,
+    "mad": 0.866,
+    "over_1m": 0.1554,
+    "under_1m": 0.285
+   }
+  },
+  "andros 10 m": {
+   "step": -0.425,
+   "all": {
+    "n": 22321,
+    "median": -0.436,
+    "mad": 0.163,
+    "over_1m": 0.0014,
+    "under_1m": 0.0106
+   },
+   "0-1 m": {
+    "n": 3944,
+    "median": -0.208,
+    "mad": 0.124,
+    "over_1m": 0.001,
+    "under_1m": 0.0
+   },
+   "1-2 m": {
+    "n": 11044,
+    "median": -0.43,
+    "mad": 0.13,
+    "over_1m": 0.0011,
+    "under_1m": 0.0013
+   },
+   "2-3 m": {
+    "n": 5955,
+    "median": -0.549,
+    "mad": 0.166,
+    "over_1m": 0.0022,
+    "under_1m": 0.0166
+   },
+   "3-7 m": {
+    "n": 1378,
+    "median": -0.786,
+    "mad": 0.282,
+    "over_1m": 0.0015,
+    "under_1m": 0.09
+   },
+   "inner": {
+    "n": 11723,
+    "median": -0.372,
+    "mad": 0.125,
+    "over_1m": 0.0011,
+    "under_1m": 0.0061
+   },
+   "edge": {
+    "n": 10598,
+    "median": -0.531,
+    "mad": 0.208,
+    "over_1m": 0.0017,
+    "under_1m": 0.0156
+   }
+  }
+ }
+}

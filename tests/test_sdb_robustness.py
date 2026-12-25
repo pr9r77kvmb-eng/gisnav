@@ -200,3 +200,48 @@ def test_estimate_gate_report_is_per_region(data):
     with sdb.using("south-florida"):
         assert model.estimate_gate_path(20) == o / "estimate-false-open-south-florida-20m.json"
         assert model.estimate_gate_path(10) == o / "estimate-false-open-south-florida-10m.json"
+
+
+# ---------------------------------------------------------------- boat soundings (sources review 2026-12-25, step 6)
+
+def _boat_fig(median=-0.44, mad=0.16, over=0.001, band_over=0.045, band_mad=0.42):
+    st = {"n": 100, "median": median, "mad": mad, "over_1m": over, "under_1m": 0.0}
+    return {"andros 20 m": {"step": -0.425, "all": st},
+            "glass-window 20 m": {"step": 0.0, "all": st, "3-6 m": {**st, "over_1m": band_over, "mad": band_mad}}}
+
+
+def test_boat_verdict_catches_each_way_of_getting_worse():
+    from gisnav.sdb import check
+    base = _boat_fig()
+    assert check.boat_verdict(base, base) == []
+    assert check.boat_verdict(_boat_fig(median=-0.52), base) == []                # 0.08 m: inside the 0.10 m limit
+    assert "median" in check.boat_verdict(_boat_fig(median=-0.30), base)[0]       # a uniform shift must not pass
+    assert "spread" in check.boat_verdict(_boat_fig(mad=0.18), base)[0]
+    assert "too deep" in check.boat_verdict(_boat_fig(over=0.006), base)[0]
+    assert "3-6 m" in check.boat_verdict(_boat_fig(band_over=0.06), base)[0]
+    assert "3-6 m" in check.boat_verdict(_boat_fig(band_mad=0.50), base)[0]
+    assert len(check.boat_verdict({}, base)) == 2                                 # depths gone is not a pass
+
+
+def test_boat_step_is_fixed_so_a_uniform_shift_shows():
+    import numpy as np
+    from gisnav.sdb import check
+    d = np.random.default_rng(0).normal(-0.425, 0.1, 5000)
+    assert check.boat_stats(d, -0.425)["over_1m"] == 0
+    assert check.boat_stats(d + 1.2, -0.425)["over_1m"] > 0.95
+
+
+def test_tide_curve_hits_the_extremes_and_the_middle():
+    import numpy as np
+    from gisnav.sdb import check
+    t, h = np.array([0.0, 6.0, 12.0]), np.array([0.8, 0.0, 0.9])
+    assert np.allclose(check.tide_curve(t, h, np.array([0.0, 3.0, 6.0, 12.0])), [0.8, 0.4, 0.0, 0.9])
+
+
+def test_boat_baseline_is_recorded_with_its_fixed_step():
+    import json
+    from gisnav.sdb import check
+    b = json.loads(check.BOAT_BASELINE.read_text(encoding="utf-8"))
+    assert b["steps"]["andros"]["20"] == -0.425
+    assert set(b["figures"]) == {"andros 20 m", "andros 10 m", "glass-window 20 m"}
+    assert b["figures"]["andros 20 m"]["all"]["over_1m"] <= check.BOAT_LIMITS["over_1m"]
