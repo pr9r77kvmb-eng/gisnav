@@ -303,9 +303,9 @@ places), pass 2 by place (data repositories; then hydrographic offices, governme
 was not shown pass 1's finds. A third search then took the topics neither had covered or where they agreed least.
 Every query is in the logs in `search/` of the work folder.
 
-- **Overlap: pass 1 found 46 separate sources, pass 2 found 43, and 26 are in both.** Each pass alone missed about three
-  in ten of the 63 they found together. By the usual capture-recapture estimate about 13 more of the same kind are still
-  unfound. The matching was done by hand from the two lists.
+- **Overlap: pass 1 found 46 separate sources, pass 2 found 57, and 29 are in both** (74 in all). Pass 1 alone missed 28 of
+  them, pass 2 alone 17. By the usual capture-recapture estimate about 16 more of the same kind are still unfound. The
+  matching was done by hand from the lists. None of the 28 that only pass 2 found changes the plan.
 - By topic: depth and aids agree well. Tide, imagery, land relief and places agree poorly. The third search repeated tide,
   depth, aids and routes; it found the 1877 pilot book and no new data set. Land relief and places were not repeated,
   because nothing there makes the plan.
@@ -316,7 +316,7 @@ Every query is in the logs in `search/` of the work folder.
 
 **Not searched:** university theses, OSF, Mendeley Data directly, Harvard Dataverse (refused), OpenAlex (daily limit),
 NASA SeaBASS, SHOM, Global Fishing Watch, mean-sea-surface grids, wave and wind climate, declassified satellite photos
-(login), seismic cruise soundings, individual journal supplements, Cape Eleuthera and Perry Institute pages.
+(login), seismic cruise soundings, individual journal supplements, EMODnet, ESA and cloud registries, university repositories, the NCEI gap-analysis layer, Cape Eleuthera and Perry Institute pages.
 
 **Out of reach today** (for you to fetch if you want them):
 
@@ -335,6 +335,8 @@ NASA SeaBASS, SHOM, Global Fishing Watch, mean-sea-surface grids, wave and wind 
 | NASA G-LiHT lidar, Andros 2015, 1 m, 31 strips, 249 MB, no login | Land only, strips only |
 | DeltaDTM bare-earth land, CC BY 4.0, 6.85 GB for North America | Relief adds little on land this low. Needs a storage yes |
 | US and British charts of the banks, 1851-1889, no known restrictions | Thousands of lead-line depths at about 1:300,000. Weeks of georeferencing; seabed has moved since |
+| NOAA soundings H08105 and H08733, west of Cay Sal | Footprints seen, files not opened. NOAA's own chart cells cover that bank already |
+| InVEST shoreline, mangrove and seagrass sets (Zenodo 3387713, CC BY 4.0) | Zip listing read only. Coast type is not a boating need today |
 | US pilot book 1877 | Tide intervals used as a witness here. Bank tracks and anchorages worth a separate look |
 | Ship sonar MSM20/4 and M95 (PANGAEA 905518, 942459, CC BY 4.0) | Deep slopes west of the bank; not a boating depth |
 | GeoNames Bahamas, 2,487 names, CC BY 4.0 | Mostly in OSM already; not compared |
