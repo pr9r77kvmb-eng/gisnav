@@ -37,6 +37,7 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | usgs-nwis | stream gauges | RDB / GeoJSON | public domain | n | bbox | 108 sites | 55 sites | V |
 | lake-bathymetry | Yellowstone Lake etc. | FeatureServer/raster | public domain | n | bbox | none | Yellowstone Lake only | P |
 | noaa-ngs-topobathy | Dry Tortugas topobathy | BigTIFF | NOAA | n | per file | 193 MB | none | V |
+| tcarta-bahamas-sdb | satellite depths by TCarta, Bahamas, 100 m | layer package (GeoTIFF) | all rights reserved; model input only (0059) | n | none, 27 MB whole | none (Bahamas only) | none | V |
 | campsites | USFS/NPS/BLM/OSM sites | see files | public | n | bbox | OSM 94 | USFS 806, NPS 3.5k pts, OSM 514 | V |
 | noaa-maritime-boundaries | US maritime limits, US-Canada line (salish-cascades) | shapefile zip | US Gov, presumed public domain | n | none (clip locally) | n/a | n/a | P (2.4 MB) |
 | esa-worldcover | WorldCover 2021 10 m land cover (Canadian woodland, 0040) | COG tiles (AWS) | CC BY 4.0 | n | per 3-degree tile | n/a | n/a | V (124.8 MB, 2 tiles) |

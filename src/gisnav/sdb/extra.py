@@ -37,6 +37,19 @@ SOURCES = {
     "thomas": ("work/bahamas/sources-review-1078/ext/thomas-andros/med.tif", 0.0, (0.05, 40.0)),
 }
 
+# Credits in the pack manifest, as for every other input (gisnav.sdb.layers.manifest_part)
+CREDITS = {
+    "tcarta": {"id": "tcarta-100m", "name": "TCarta Marine LLC, 100 m Satellite Derived Bathymetry - Bahamas (Sentinel-2, 2017-2021)",
+               "url": "https://www.arcgis.com/home/item.html?id=ccf82dc40d684d7f86ed1822073d21f4",
+               "licence": "(c) TCarta Marine LLC, all rights reserved; publicly shared layer package. Used as one input of the depth "
+                          "model; the TCarta grid itself is not in the pack",
+               "edition": "2022-11-07 file", "edition_date": "2022-11-07", "retrieved": "2026-12-25"},
+    "thomas": {"id": "thomas-gbb-sdb", "name": "Thomas and others, Bahamas SDB DEM, 30 m (Landsat 8, ICESat-2)",
+               "url": "https://doi.org/10.6084/m9.figshare.22270591",
+               "licence": "Apache License 2.0. Used, changed, as one input of the depth model; the grid itself is not in the pack",
+               "edition": "2025-04-28", "edition_date": "2025-04-28", "retrieved": "2026-12-25"},
+}
+
 
 def path(name: str) -> Path:
     return paths.DATA / SOURCES[name][0]
@@ -237,13 +250,16 @@ def heldout(res: int = 20, inputs=tuple(SOURCES), log=print):
     return h
 
 
-def combine(h, inputs, ramp=(), col: str = "m") -> np.ndarray:
-    """The depth a pixel would get from `inputs`: the richest level that has one, blended by the ramp over today's estimate."""
-    v = h[f"{col}_base"].values.astype(float).copy()
+def combine(h, inputs, ramp=(), col: str = "m", alone: bool = False) -> np.ndarray:
+    """The depth a pixel would get from `inputs`: the richest level that has one, blended by the ramp over today's estimate.
+    alone: from the tile models by themselves (0032 judges a tile that way), else in the shipped form."""
+    p = "local_" if alone else ""
+    base = h[f"{p}{col}_base"].values.astype(float)
+    v = base.copy()
     for n in reversed(levels(inputs)[:-1]):
-        x = h[f"{col}_{_name(n)}"].values
+        x = h[f"{p}{col}_{_name(n)}"].values
         v = np.where(np.isfinite(x), x, v)
-    return blend(h[f"{col}_base"].values, v, h["m_base"].values, ramp)
+    return blend(base, v, h[f"{p}m_base"].values, ramp)
 
 
 # ---------------------------------------------------------------- what grid.py uses
@@ -263,3 +279,44 @@ def bundle(code: str, res: int = 20) -> dict | None:
         t = joblib.load(f)["models"] if f.exists() else None
         lv.append({"inputs": n, "tile": t, "pooled": joblib.load(p20 / f"pool-{_name(n)}-{last}.joblib")})
     return {"inputs": tuple(s.extra_inputs), "levels": lv, "ramp": tuple(s.extra_ramp_m)}
+
+
+def report(res: int = 20, log=print) -> dict:
+    """Judge every tile with rules.sdb.extra_inputs by the unchanged limits (model.verdict, model.route_gate) and write what
+    grid and layers read: fit-report.json and heldout.csv.gz. The run without extra inputs is kept beside them once
+    (fit-report-base.json, heldout-base.csv.gz) and always is the starting point. As in model.fit a tile
+    with its own model is judged on that model alone, track by track: the shipped depth, the shallower of it and the shared model, is
+    never deeper."""
+    import joblib
+    import pandas as pd
+    s = settings()
+    fr, hf = model.run_file("fit-report.json", res), model.run_file("heldout.csv.gz", res)
+    fb = fr.with_name(fr.name.replace("fit-report", "fit-report-base"))
+    hb = hf.with_name(hf.name.replace("heldout", "heldout-base"))
+    if not fb.exists():
+        fb.write_bytes(fr.read_bytes())
+        hb.write_bytes(hf.read_bytes())
+    rep = json.loads(fb.read_text(encoding="utf-8"))
+    rep["extra_inputs"], rep["extra_ramp_m"], rep["extra_keep"] = list(s.extra_inputs), list(s.extra_ramp_m), list(s.extra_keep)
+    f = workdir() / f"heldout-{res}m.joblib"
+    h = joblib.load(f) if f.exists() else heldout(res, log=lambda *a: None)
+    out = []
+    for c, g in h.groupby("tile"):
+        row, use = rep["tiles"][c], () if c in s.extra_keep else s.extra_inputs
+        alone = row["model"] == "local"
+        m = combine(g, use, s.extra_ramp_m, alone=alone)
+        q = combine(g, use, s.extra_ramp_m, "q", alone=alone)
+        out.append(g[["tile", "track", "date", "lon", "lat", "y", "nsc"]].assign(pred=m, q=q, model=row["model"]))
+        if not use:
+            continue
+        y, key = g.y.values, "local_loto" if row["model"] == "local" else "pooled_loto"
+        row["today"] = {"verdict": row["verdict"], "routing": row["routing"], key: row.get(key), "route_gate": row.get("route_gate")}
+        row[key], row["route_gate"] = model.metrics(m, y), model.route_gate(q, y, g.track.values)
+        row["verdict"] = model.verdict(row[key], row["tracks"])
+        row["routing"] = bool(row["verdict"] in ("pass", "near") and row["route_gate"]["ok"])
+        a = row["today"]
+        if (a["verdict"], a["routing"]) != (row["verdict"], row["routing"]):
+            log(f"  {c}: {a['verdict']}, routing {a['routing']} -> {row['verdict']}, routing {row['routing']}")
+    fr.write_text(json.dumps(rep, indent=1), encoding="utf-8", newline="\n")
+    pd.concat(out, ignore_index=True).round(4).to_csv(hf, index=False)
+    return rep

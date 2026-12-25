@@ -89,3 +89,13 @@ def test_the_regions_settings_name_known_grids():
     for r in ("bahamas", "south-florida"):
         assert set(settings(r).extra_inputs) <= set(extra.SOURCES)
     assert settings("south-florida").extra_inputs == ()
+
+
+def test_combine_takes_the_richest_level_there_is():
+    h = pd.DataFrame({"m_base": [5.0, 5.0, 1.0], "m_tcarta": [6.0, np.nan, 6.0], "m_tcarta+thomas": [np.nan, np.nan, 7.0],
+                      "local_m_base": [5.5, 5.5, 1.5], "local_m_tcarta": [6.5, np.nan, 6.5], "local_m_tcarta+thomas": [np.nan] * 3})
+    i = ("tcarta", "thomas")
+    assert extra.combine(h, i).tolist() == [6.0, 5.0, 7.0]
+    assert extra.combine(h, i, (2.0, 4.0)).tolist() == [6.0, 5.0, 1.0]        # shallow water keeps today's depth
+    assert extra.combine(h, i, alone=True).tolist() == [6.5, 5.5, 6.5]
+    assert extra.combine(h, ()).tolist() == [5.0, 5.0, 1.0]

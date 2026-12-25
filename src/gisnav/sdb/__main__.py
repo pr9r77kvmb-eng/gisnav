@@ -42,6 +42,7 @@ def main(argv=None) -> int:
     elif a.step == "extra":                  # decision 0059: models with outside depth grids as extra inputs
         from . import extra
         extra.fit(a.res, workers=min(a.workers, 4), log=log)
+        extra.report(a.res, log)
     elif a.step == "grid":
         from . import grid
         grid.build(a.tiles, a.workers, log, a.res)
