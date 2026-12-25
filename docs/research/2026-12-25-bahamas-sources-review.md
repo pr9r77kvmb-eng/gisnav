@@ -20,7 +20,7 @@ official list of about 200 lights where the pack draws 14, and boat soundings to
 | OpenDEM contours | Not worth it | Made from GEBCO 2021; we hold GEBCO 2026 and contour it ourselves in a second |
 | "Caribbean" single-beam tracks | Wrong | The set stops at 17 N. It has no sounding in the Bahamas |
 | TCarta 100 m, "commercial" | Already inside GEBCO and GMRT | Free there, and weaker than ours. TCarta's own 10 m tiles are all rights reserved |
-| **Andros 30 m satellite depths** | **Add, as a second opinion** | Free (Apache 2.0). Covers 91,000 km2, not just Andros. Better than ours past 5 m, worse under 3 m. Together they cut our "more than 1 m too deep" readings from 3.0 % to 0.4 % (step 3) |
+| **Andros 30 m satellite depths** | **Add, as a second opinion** | Free (Apache 2.0). Covers 91,000 km2, not just Andros. A little better than our model past 5 m, worse under 3 m. Best used to warn where the two disagree (step 3) |
 | Use Andros to train AI for the rest | Do not do it | It was itself fitted to the same laser depths we use. Copying it elsewhere adds sharpness, not information |
 | AI gap filling | Do not do it | Same reason. Our model already is this idea, with real laser depths under it. A guessed depth must never look measured |
 | OpenSeaMap / OSM seamarks | Have the data, do not draw most of it | Wrecks, rocks and reefs are drawn. The lights, beacons and buoys in the same file are not (step 4) |
@@ -34,15 +34,17 @@ official list of about 200 lights where the pack draws 14, and boat soundings to
 | Step | What you will see | Effort | My recommendation |
 |---|---|---|---|
 | 1. Tide on the bank | "Tide now" stops being 4 to 5 h early on the inner bank north-west of Andros, where it shows up to twice the real range and was up to 1.0 m wrong. In a trial the usual error fell from about 0.4 m to under 0.1 m. On other inner banks the app says the figure is the ocean-side tide | Small | **Yes** |
-| 2. Throw out laser passes that other passes contradict | Depths, contours and routes on the north of Little Bahama Bank (2,373 km2, blank today), and more reliable shallow routing off Grand Bahama | Small to medium | **Yes** (needs your word: you ruled on 2 December to leave some passes in) |
-| 3. Second opinion from the 30 m set | Where it reads shallower than ours by more than 0.5 m, the map and router use the shallower. Depths appear north-west of Cat Island (682 km2) | Medium | **Yes** |
+| 2. Throw out laser passes that other passes contradict | Depths and contours drawn on the north of Little Bahama Bank (2,373 km2, blank today; the router already uses estimates there, from the same faulty fit) | Medium | **Yes** (needs your word: you ruled on 2 December to leave some passes in) |
+| 3. Second opinion from the 30 m set | A warning tint, and extra route cost, where it reads over 1 m shallower than ours: about 1,400 km2. Our depth itself stays. Depths drawn, not routed, north-west of Cat Island (682 km2) | Medium | **Yes, as a warning only.** Do not let it replace our depth: that would close parts of your South Bight routes |
 | 4. Lights, beacons and buoys | About 200 lights with colour, flash and range, against 14 now | Small | **Yes** |
-| 5. Deep water and low zoom | Contours from 50 to 5,000 m from zoom 4, in water that is blank today. 0.6 MB | Small | **Yes** |
+| 5. Deep water and low zoom | Contours from 50 to 5,000 m from zoom 4, in water that is blank today. 0.6 MB. Where GEBCO is only predicted, the lines need "Include inferred features" switched on | Small | **Yes** |
 | 6. Boat soundings as a standing check | Nothing on the map. Every later depth change is tested against real boat soundings at two places (22,450 and 1,427 cells). We pass well on the flat bank and less well on a steep ocean shore | Small | **Yes** |
 | 7. Rocks from a British/US military map | 403 rocks where our map shows more than 2 m of water | Small | **Not yet**: the reuse licence is unclear. Kept out until cleared |
 | 8. Lidar land shape, old charts, place names | Little for the effort | Medium to large | **No** for this batch |
 
-Order: 6, 2, 3 (depth), then 1, 4, 5 (no dependence), then one build, one check, one release.
+Order: 1, 4, 5 and 6 depend on nothing and can start first; then 2, then 3; then one build, one check, one release. If 2 or 3
+fails its test, the rest still ships.
+Steps 2 and 3 draw estimates, so they too show only with "Include inferred features" on (decision 0049).
 What the release needs from you: a yes to the plan, and the ruling on laser passes in step 2.
 
 ## 2. What pack 0.1.26 shows today
@@ -87,6 +89,12 @@ are left in unless stated: ours is mean low water, the others about mean sea lev
 | Shallower of the two, only where ours is over 0.5 m deeper | 0.23 | 0.76 | **0.38 %** | 4.53 % |
 | Shallower of the two, always | 0.23 | 0.77 | 0.24 % | 4.76 % |
 
+- **The table scores our tile models alone. The pack is safer than that**: it already takes the shallower of two models
+  and of overlapping tiles. On the shipped depths, over 1 m too deep is 0.68 %; the rule would bring it to 0.21 % (204,635
+  points from 2023 on; partly the points the model was fitted to, so both figures flatter).
+- **The rule would close known routes.** Along the 41 owner and curated lines on or near the set, sampled every 20 m, nothing changes at 3 or 4 ft
+  except in the South Bight of Andros. There it closes 62 of 316 open places on the north exit, 48 of 217 on the south exit
+  and 34 of 796 on the south-east branch, at 4 ft. Those are waters you have vouched for. So the set is a warning, not a depth.
 - By depth (MAE, Thomas / ours): 0-1 m 0.40 / 0.20; 1-2 m 0.16 / 0.12; 2-3 m 0.17 / 0.15; 3-5 m 0.17 / 0.19;
   5-8 m 0.24 / 0.25; 8-12 m 0.23 / 0.30. Ours is better where a keel touches, theirs is better deeper.
 - Where the two differ by more than 2 m with ours deeper, the laser sides with Thomas 81 % of the time.
@@ -174,15 +182,21 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
 - Do: apply lag and range only where the map's lag is 3 h or more (about 1,400 km2). In the strip between, and on every
   other inner bank, the line keeps the ocean-side station and says so ("ocean-side tide, may be hours later here"); it
   does not invent a figure. Data goes into `routing/tides.json` as an optional key.
-- Code: `src/gisnav/tides.py`, `viewer/tides.js`, `viewer/plan.js`, `docs/pack-format.md`. Compute: minutes. Size: under 0.2 MB.
+- Code: `src/gisnav/tides.py`, `viewer/tides.js`, `viewer/plan.js`, `viewer/tracks.js` (the track export credits NOAA alone),
+  `docs/pack-format.md`. Compute: minutes. Size: under 0.2 MB.
 - Accept: at the three inner gauges, rms error at most 0.12 m (now 0.33-0.48; 0.07-0.08 in the trial); the two Joulters
   gauges unchanged; packs without the key read as before.
-- Risk: the maps were made with these same gauges and soundings, so the trial is not an independent test; the 1877 pilot
+- Before building: fix which station is shifted (Fresh Creek, not "nearest"), scale the range about mean level, and draw
+  "inner bank" as an area with its own test. The app reads the tide at point 1 only, so a route from Nassau onto the bank
+  would get no word: show it for the shallowest leg too.
+- Risk: the trial compares the shape of the tide, not its height above low water, because the gauges have no known zero.
+  The maps were made with these same gauges and soundings, so the trial is not an independent test; the 1877 pilot
   book is independent and agrees on the delay. Records are 5-13 days in June; wind and season may change the lag. The map covers one corner of one bank.
 - Decide first: nothing. Test the UTC-4 reading against a second gauge set if one is found.
 
 ### Step 2. Laser passes checked against each other
-- Gain: 17RQL's 2,373 km2 drawn and routable; 17RQK passes its routing gate at 3 ft.
+- Gain: 17RQL's 2,373 km2 drawn, from a fit without the faulty pass. It is routed already (0051, `route_only`), from the
+  fit that includes it. 17RQK is routed on the owner's word (`owner_gate`) and would pass on its own.
 - Do: before fitting, drop the stretch of a pass where another date within 100 m differs by more than 2 m in at least 20
   bins **and** a second other date agrees with that one. Fix the rule in the decision text before the refit. A pass
   with no two others near stays in. Two dates per track are held and about 25 exist, so fetch all dates, in small
@@ -190,48 +204,54 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
   for 17RPL (3 tracks, 924 km2 blank) and 18RVN.
 - Reach of the rule: 164 passes held; 143,000 of 1.93 M bins have another date within 100 m; those agree to a median
   0.09 m, and 0.65 % of pairs differ by more than 2 m. So few passes can fall.
-- Code: `src/gisnav/sdb/atl24.py`, `model.py`, `tests/test_sdb.py`. Download: about 1 GB from NASA, no login. Compute: 2-4 h
-  for the refit of the tiles touched, 1-2 h for their rasters. Size: 5-10 MB.
-- Accept: 17RQL and 17RQK pass the 0032 limits on refit with the dropped passes left out of both sides; **the same rule
-  keeps the Bimini shoal pass 2024-03-17**; no tile that passes now fails; step 6 check unchanged.
-- Risk: dropping truth because it disagrees can hide a real shoal. That is why two other passes must agree. Report
-  every dropped pass with its place.
+- Code: `src/gisnav/sdb/atl24.py` (separate file names for small boxes, or they pose as full passes), `model.py`, `regions.yaml`
+  (17RQL leaves `route_only`), `tests/test_sdb.py`, `test_sdb_regions.py`, `test_depthconf.py`. Download: about 1 GB from NASA,
+  no login. Compute: 3-6 h. The pooled model limits every tile, so all tiles are refitted, regridded and compared.
+  Size: 5-10 MB.
+- Accept: 17RQL and 17RQK pass the 0032 limits; **the same rule keeps the Bimini shoal pass 2024-03-17**; no tile that passes
+  now fails; every place outside the two tiles that gets over 0.3 m deeper is listed and explained; step 6 no worse.
+- Risk: **the dropped pass is newer (October 2024) than both passes that contradict it (2021, 2022), so a new shoal there is
+  possible.** Look at Sentinel-2 pictures from before and after that date first (minutes). If the bottom changed, or the pictures cannot
+  tell, keep the pass and mark the place as shoal. Dropping failing samples also makes passing easier, so the pictures decide, not the
+  score.
 - Decide first: the ruling of 2026-12-02 kept the 2018-12-27 passes in. The proposed rule does not drop them (no
   second pass confirms); it does change "all passes stay". A new decision record, PROPOSED.
 
 ### Step 3. The 30 m set as a second opinion
-- Gain: readings over 1 m too deep fall from 3.0 to 0.4 % on the Great Bahama Bank; 682 km2 at Cat Island drawn.
-- Do: shift Thomas to low water per tile, as ours. Where ours is over 0.5 m deeper, use Thomas for display and
-  routing. Never the other way. Where only Thomas exists (Cat Island), draw it as inferred, lower confidence, if the tile
-  gate passes with the extra laser passes of step 2. Published figures still win.
+- Gain: the places where two methods disagree become visible: ours is over 1 m deeper on 1,420 km2, 963 of it routed. Where
+  they disagree by over 2 m, the laser sides with the other set about 8 times in 10. 682 km2 near Cat Island drawn.
+- Do: shift Thomas to low water per tile. Where ours is over 1 m deeper, keep our depth, tint the place and give the
+  router the same extra cost and flag as its thin-margin cells. On the owner's own lines, no change. At Cat Island draw the
+  shallower of the two sets, as inferred, **display only**: 65 shoal samples are far short of the 300 that 0032 asks for routing.
 - Inputs: `med.tif` and `count.tif` (375 MB transferred by range request, already on disk). Apache 2.0: keep the
   notice and say we changed it.
-- Code: `src/gisnav/sdb/grid.py`, `layers.py`, `depthconf.py`, `manifest.py`, `regions.yaml`. Compute: 2-4 h for layers, routing
-  raster and connectors. Size: 5-10 MB.
-- Accept: on laser passes from 2023 on, over 1 m too deep at most 0.6 % and MAE at most 0.25; boat check no worse; the
-  route benchmark finds every route it finds now at 3 and 4 ft, or lists each one lost with the cells that closed it;
-  no step over 0.5 m along the edge of the set.
-- Risk: more water reads too shallow (3.6 to 4.5 %), so a few routes may get longer. The set may share our blind
-  spots, since both learned from the same laser.
-- Decide first: whether Cat Island may be drawn from the other set alone. Default: yes, marked inferred.
+- Code: `src/gisnav/sdb/grid.py`, `layers.py`, `depthconf.py`, `manifest.py`, `viewer/waterrouting.js`, `regions.yaml`. Compute: 2-4 h for
+  layers, routing raster and connectors. Size: 5-10 MB.
+- Accept: `OWNER_CASES` and Calabash Cay pass unchanged at 3 and 4 ft, and any other lost route stops the step; no depth on the map
+  changes outside Cat Island; on held-out laser points the tinted places are wrong by over 1 m at least five times as
+  often as the rest.
+- Risk: too much tint and people stop looking at it. If it covers more than 3 % of the routed water, raise the limit.
+- Decide first: a decision record, PROPOSED (it touches 0050 and 0051).
 
 ### Step 4. Lights, beacons, buoys
 - Gain: 14 lights to about 200, plus 22 beacons and buoys already on disk.
 - Inputs: Pub. 110, US Government, no copyright claimed. NGA's site was down today (503); the 2024 edition was read from the
   web archive. Fetch the current edition first.
-- Do: parse section by section, then check every entry by a second independent parse. Chart light wins within 1 km,
-  then List of Lights, then OSM. Extinguished lights are left out. Show characteristic, height, range, edition year.
-- Code: new `src/gisnav/marine/lightlist.py`, `marine/osm.py`, `marine/style.py`. Compute: minutes. Size: under 0.5 MB.
-- Accept: the two parses agree on every position and characteristic; 20 entries read by eye against the PDF; every
-  light falls within 0.3 km of land, a reef or a chart mark, or is listed.
+- Do: parse section by section, then check every entry by a second independent parse. Match a light to a chart or OSM
+  light by name, characteristic and position together, never by distance alone: range pairs and pier heads lie close.
+  Extinguished lights are left out. Show characteristic, height, range, edition year.
+- Code: new `src/gisnav/marine/lightlist.py`, `marine/osm.py`, `marine/build.py`, `marine/__init__.py`, `marine/style.py`, `pipelines.yaml`.
+  Compute: minutes. Size: under 0.5 MB.
+- Accept: the two parses agree on every position and characteristic; 20 entries read by eye against the PDF; both lights of
+  every range pair are present; every light over 0.3 km from land, reef or a chart mark is looked at, and dropped if unexplained.
 - Risk: many Bahamas lights are reported unreliable; positions are good to 185 m, so symbols must not suggest more.
 - Decide first: nothing.
 
 ### Step 5. Deep contours and low zoom
 - Gain: the ocean between the banks stops being blank. Tried: 50, 100, 200, 500 and every 1,000 m to 5,000 give 369 lines
   and a 0.6 MB layer in seconds.
-- Do: contours from GEBCO 2026 at z4-10, styled as inferred where its source grid says "predicted" (half of the
-  marine cells). Start at 50 m: on the banks GEBCO is wrong by metres and must not show.
+- Do: contours from GEBCO 2026 at z4-10. Where its source grid says "predicted" (half of the marine cells) the line is
+  an inferred feature, shown only with that switch on (0049). Start at 50 m: on the banks GEBCO is wrong by metres and must not show.
 - Code: `src/gisnav/coast.py` or a new small layer step, style. Compute: minutes.
 - Accept: no GEBCO line inside our depth layers or a chart cell; predicted cells are visibly different; size under 1 MB.
 - Risk: small. Decide first: nothing.
@@ -240,6 +260,8 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
 - Do: keep both sites (22,450 and 1,427 cells) outside the repo and add a check to `sdb/check.py`. Never used for fitting.
 - Accept: at Andros, spread (MAD) at most 0.25 m and at most 0.5 % over 1 m too deep after the datum step; at Glass
   Window, no worse than today in each depth band.
+- Limit: both sites are on the Great Bahama Bank and Eleuthera. Nothing tests Little Bahama Bank or Cat Island, where steps 2 and 3
+  draw new water.
 - Compute: seconds. Size: none. Decide first: nothing.
 
 ### Which steps carry over to other packs
@@ -256,6 +278,7 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
 ### What not to do
 - Do not add GMRT, TCarta, OpenDEM or Seascape as depth sources: each is weaker than what is on disk.
 - Do not fill blank cells with a model that failed its test, however smooth it looks.
+- Do not let the 30 m set replace our depths or close water on the owner's lines (section 3.1).
 - Do not refit our model on Thomas's depths: that would hide the disagreement that makes it useful.
 - Do not put non-commercial or unlicensed layers in the release: TNC habitat maps and blue holes (NC), Living Oceans
   reef polygons, National Trust park areas, TCarta 10 m, Maxar 2025 scenes (NC), MGCP until cleared.
