@@ -36,7 +36,8 @@ depth (6.6 and 6.3 m; no place under 3 m after). The laser came back from stirre
   other dates nearly everywhere and stay. Of 111 pass files added for 17RPL and 18RVN 13 are rough; none is contradicted.
 - Track 370 of 2024-10-10 (0.419 m): 17RQL 198 samples contradicted, 2 agree; 17RQK 352 and 3. On the Great Bahama Bank the
   same pass agrees: 17RQJ 150 against 1, 17RQH 162 against 1.
-- What the refit gives, tile by tile: research note, section 6.
+- Refit: 17RQL 6.9 % -> 0.56 % of shoals shown deep, passes; 17RQK passes its routing gate (2.3 % -> 1.5 %); 18RVN 3.7 % -> 0.83 %,
+  passes. The other 43 tiles are identical cell for cell. The owner's 37 route cases do not change.
 
 ## Alternatives considered
 - Drop by name, or drop what our model disagrees with: the score would choose its own truth. Rejected.
@@ -45,6 +46,8 @@ depth (6.6 and 6.3 m; no place under 3 m after). The laser came back from stirre
 - Keep all passes (ruling of 2026-12-02): 17RQL stays blank for a depth that was never there. Changed here.
 
 ## Consequences
-- The fit reads the recorded list, and draws its pooled sample so that a change in one tile does not reshuffle the others.
+- The fit reads the recorded lists. The shared (pooled) model keeps every pass as before: taking 440 of its 1,078,425 samples out moved
+  8,577 km2 of other tiles over 0.3 m deeper and failed the boat check by one place.
+- 17RQL leaves `route_only`: it is drawn and routes on its own.
 - A storm can stir a bank for days: any later pass that is rough needs the same look before it is trusted or dropped.
 - The rule says nothing about calm milky water. Such a pass would stay in and could blank a tile again.

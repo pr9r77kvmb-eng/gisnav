@@ -3,6 +3,16 @@
 Date: 2026-12-25. Task #1082. Built and tested only: no pack, no release. Plan: 2026-12-25-bahamas-sources-review.md,
 section 4. Work folder: `data/work/bahamas/laser-1082/` (not committed).
 
+## 1. For the owner
+
+- **The bank north to Walker's Cay is drawn: 2,348 km2 that are blank today.** One laser pass had blanked it. It was flown on 10 October
+  2024 over water stirred up by Hurricane Milton and took the mud for a bottom at 1 m. Satellite pictures show the bottom did not change.
+- **The north of Cat Island is drawn and routed too: 730 km2.** More laser dates were enough for it.
+- **Nothing else moves.** All other depths are the same cell for cell. All 37 of your route cases give the same route.
+- **Two things failed and were left out**: more dates at the north-west corner of Little Bahama Bank (section 6), and taking the bad pass out of
+  the shared depth model (section 6).
+- Pictures: `/data/runner/reports/gisnav-batch-1225/`, files `1-milky-water...`, `2-little-bahama-bank...`, `3-cat-island...`.
+
 ## 2. Rules written down before the data were looked at
 
 Committed before the satellite pictures were opened and before any roughness value or score was computed.
@@ -48,3 +58,187 @@ say is still reported, tile by tile, in section 6: the choice was made after see
 and give opposite results. Cat Island (18RVN) turns from "fail" to "pass" on ten times the samples, and no neighbour fails. At 17RPL
 nothing is gained and 17RPK fails. So 18RVN uses its dates and 17RPL's stay out. Added dates now count only in the tile they
 were fetched for and never enter the shared model, so no other tile changes by them.
+
+## 3. Boat soundings as a standing check (step 6)
+
+`python -m gisnav.sdb boat` compares the depth rasters with two public echo-sounder sets. It only reports: no sounding is ever
+used in a fit. `python -m gisnav.sdb check` runs it too for the Bahamas. It ends with an error when a figure is worse than the
+recorded baseline (`src/gisnav/config/boat_baseline.json`).
+
+- North-west Andros, 22,301 places (June 2017 and June 2018). The boat's tide is taken out with the maps of step 1: Fresh Creek's tide,
+  delayed and scaled by the map at each place. Then one fixed step of 0.425 m: the soundings are below mean level, our depths below
+  low water. The step is the tile's own mean level above low water, not a figure fitted to the soundings.
+- Glass Window, north Eleuthera, 1,274 places (March 2016): as measured, no tide or datum known, so only its change counts.
+
+Baseline, today's depths (negative = ours is shoaler than the boat's):
+
+| Set | Median | Scatter (MAD) | Ours over 1 m too deep |
+|---|---|---|---|
+| Andros, 20 m depths | -0.44 m | 0.164 m | 0.19 % |
+| Andros, 10 m depths | -0.44 m | 0.163 m | 0.14 % |
+| Glass Window, 0-3 m | -0.78 m | 0.109 m | 0 % |
+| Glass Window, 3-6 m | -0.54 m | 0.416 m | 4.5 % |
+| Glass Window, 6-12 m | -0.27 m | 0.866 m | 15.5 % |
+
+Without the tide the Andros scatter is 0.21 m. "Worse" means: the median moves over 0.10 m, the scatter grows over 0.01 m, or
+the share over 1 m too deep grows (over 0.5 % in the whole, or by over 0.1 % of the places).
+After the change: no worse, see section 6.
+
+## 4. The pictures: the bottom did not change
+
+24 clear Sentinel-2 scenes before 2024-10-10 and 24 after, over the 128 places where the laser read about 1.1 m.
+
+| | Before | After |
+|---|---|---|
+| Median depth at the 128 places | 6.6 m | 6.3 m |
+| Places under 3 m | 0 | 0 |
+| Known shoals recognised (at least 80 % wanted) | 97 % | 98 % |
+
+6 of 128 places (4.7 %, limit 10 %) read over 1 m shoaler after, all still 5.7 m or deeper. By eye: on 2024-10-11, one day after the pass, the
+whole bank is milky from shore to shore. On 2024-10-26 every bar and channel is back where it was on 2024-10-01. The laser came
+back from stirred-up mud while Hurricane Milton was about 200 km away. The pass may be judged by the rule; no place is marked as shoal.
+Picture: `/data/runner/reports/gisnav-batch-1225/1-milky-water-after-the-storm.png`.
+
+## 5. Which passes fall
+
+| Rough pass | Sea scatter | Where | Compared | Contradicted | Agree | Falls |
+|---|---|---|---|---|---|---|
+| 370, 2024-10-10 | 0.419 m | 17RQL | 211 | 198 | 2 | **yes** |
+| 370, 2024-10-10 | 0.419 m | 17RQK | 376 | 352 | 3 | **yes** |
+| 370, 2024-10-10 | 0.419 m | 8 other tiles, 17RQH and 17RQJ among them | - | 1 and 1 | 162 and 150 | no |
+| 1132, 2024-03-01 | 0.507 m | 7 tiles | - | 2 at most | nearly all | no |
+| 507, 2024-07-20 | 0.368 m | 18QXL | - | - | - | no |
+
+- The same pass agrees with other dates on the Great Bahama Bank and is wrong only on the storm-stirred Little Bahama Bank. That is why
+  it falls tile by tile.
+- Calm passes stay by rule: Bimini 1376 of 2024-03-17 (0.187 m; 540 of 540 compared samples agree with other dates), and both
+  passes of 2018-12-27 (0.244 and 0.228 m), which the owner ruled to keep.
+- One pass sits just under the limit: track 553 of 2024-10-22, 0.3609 m. It stays.
+- Dates added for 17RPL and 18RVN: 111 pass files, 13 of them rough, none contradicted, none falls. They join fit and score.
+- Not fetched: other dates at the calm passes with bad samples. A calm pass can never fall, so nothing could follow from them.
+
+## 6. New depths
+
+Limits of 0032: middle error at most 0.50 m, 90 % of errors at most 1.50 m, bias 0.30 m, at most 2 % of true shoals (under 3 m) shown over 5 m.
+Routing gate: at most 2 % of shoal water wrongly open at every draft. Scored on tracks the fit has not seen. 20 m depths; 10 m in brackets.
+
+| Tile | | Middle error | 90 % | Shoals shown deep | Worst routing error | Verdict |
+|---|---|---|---|---|---|---|
+| 17RQL, north of Little Bahama Bank | today | 0.463 m | 1.367 m | 6.9 % (7.2) | 1.1 % | fail, routed on the owner's word |
+| | new | 0.459 m | 1.322 m | **0.56 % (0.49)** | 0.1 % | **pass, routes on its own** |
+| 17RQK, West End - Great Sale | today | 0.305 m | 1.126 m | 0.39 % | 2.3 % | drawn, routed on the owner's word |
+| | new | 0.301 m | 1.114 m | 0.06 % | **1.5 % (1.4)** | **pass, routes on its own** |
+| 18RVN, north of Cat Island | today | 0.266 m | 0.726 m | 3.7 % of 296 | - | fail, blank |
+| | new | 0.287 m | 0.815 m | **0.83 % of 4,318** | 0.03 % | **pass, routes** |
+| 17RPL, north-west corner | today and new | 1.365 m | 3.427 m | - | - | fail, blank |
+| the 42 others | | | | | | unchanged, depths identical cell for cell |
+
+| Drawn water (inside the 18 m mask) | Newly drawn | of it under 3 m | Newly routed |
+|---|---|---|---|
+| 17RQL | 2,348 km2 | 155 km2 | none (routed already) |
+| 18RVN | 730 km2 | 26 km2 | 712 km2 |
+
+**Accept list of the plan**
+
+| Test | Result |
+|---|---|
+| 17RQL and 17RQK pass the 0032 limits | met, at 20 m and at 10 m |
+| The Bimini shoal pass 2024-03-17 stays | met |
+| No tile that passes now fails | met in the final build. **Failed with the added dates of 17RPL in the fit**, so they are out |
+| Places outside the two tiles over 0.3 m deeper listed and explained | none left in the final build. 8,577 km2 in the first build |
+| Boat check no worse | met in the final build. **Failed in the first build by one place** (Glass Window, 6-12 m: 61 of 386 over 1 m too deep, was 60) |
+
+The final build meets the boat check because the boats sailed outside the three changed tiles. It says nothing about the new depths.
+
+**Left out 1: the added dates of 17RPL.** With them 17RPL still fails (0.95 m, 90 % 2.37 m). Its neighbour 17RPK, drawn today as "near",
+would fail: 90 % of errors 1.83 m against 1.80 m (today 1.53 m). The new samples lie in the strip at 27.0-27.1 N, in 5-10 m. So today's
+17RPK is weaker there than its mark says. No shoal is shown deep (0.3 %), so it stays drawn. 17RQL passes with these dates too (0.48 m, 0.9 %).
+
+**Left out 2: the bad pass stays in the shared model.** Every tile is capped by one model trained on all tiles. Taking 440 bad samples out
+of its 1,078,425 moved 8,577 km2 in other tiles over 0.3 m deeper, 2,739 km2 of it over 1 m, nearly all in deep water, with no laser
+reading to support it. It shows how loosely the depths over about 8 m are held. The shared model is now exactly today's.
+
+**Places over 0.3 m deeper, final build.** All are in the two tiles that lost the pass; full list with position, area, before and after in
+`out/deeper-places.json`.
+
+| Where | Area, 20 m (10 m) | Before - now | Why |
+|---|---|---|---|
+| 17RQK, not drawn (ocean south of Grand Bahama) | 517 km2 (100) | 5.0 - 5.6 m | outside the 18 m mask, never shown |
+| 17RQK, east of Great Sale Cay | about 20 km2 (30) | 4.3-5.8 - 4.8-6.2 m | the false 1 m bottom pulled this bank up |
+| 17RQK, shelf edge south of Grand Bahama | about 25 km2 (13) | 5.0-11.2 - 5.6-12.1 m | same, near the limit of what the satellite sees |
+| 17RQK, the rest in small patches | about 33 km2 (50) | | same |
+| 17RQL (was routing only) | 20 km2 | 5.7-7.4 - 6.1-7.9 m | same |
+
+Laser readings of the other dates in the deepened water of 17RQK: today's map is 1.15 m too shoal there, the new one 0.55 m. But 10.7 % of
+these readings are now over 1 m too deep, 5.8 % before (430 readings). Over the whole tile it is no worse.
+
+**Dates the fit never used** (the witnesses, 11 dates in 17RQL): of 1,519 readings under 3 m the new depths show one over 5 m; 0.3 % of
+7,388 readings are over 2 m too deep.
+
+## 7. Routes before and after
+
+Same router and same connectors on both rasters, so every difference comes from the depths. `out/routes-before.json`, `routes-after.json`.
+
+- Owner's cases (Calabash Cay, East Andros inside the reef, Sweetings - Moore's, Cat Cay - Bimini, Andros - Nicholl's, Bimini - Chub,
+  Bimini - Morgan's Bluff, South Bight; 3, 4 and 5 ft): **37 of 37 identical.**
+- Owner's and published lines, 4 and 6 ft: 68 of 72 identical, 4 change, all on Little Bahama Bank.
+- The repo's route tests pass on the new raster as on today's. The 12 that need connectors were skipped: none are built for it yet.
+
+| Route | Draft | Before: km, red km | After: km, red km | Why |
+|---|---|---|---|---|
+| Walker's Cay - Great Sale | 4 ft | 42.2, 2.95 | 43.6, **0** | a way round the bars is seen, up to 1.5 km aside |
+| Walker's Cay - Great Sale | 6 ft | 42.2, 5.53 | 42.3, 5.44 | depths in 17RQL now also at 10 m |
+| West End - Great Sale (tracked line) | 4 ft | 90.6, 1.87 | 90.8, 1.88 | bends by up to 0.7 km |
+| West End - Great Sale (tracked line) | 6 ft | 96.3, 7.54 | 94.9, 7.50 | cuts a corner, up to 3.2 km aside |
+| West End - Great Sale, west anchorage | 3 ft | 85.2, 0.33 | 83.2, 0.33 | shorter way, up to 4.6 km aside |
+| same | 6 ft | 90.9, 4.10 | 91.4, 4.20 | 0.1 km more red |
+| Great Sale - Green Turtle | 4 ft | 101.8, 0.26 | 101.7, 0.26 | bends by up to 0.5 km |
+| same | 6 ft | 102.9, 0.32 | 103.4, 0.27 | bends by up to 0.9 km |
+| West End - Walker's Cay | 3, 4 ft | 86.4, 0.33 / 89.1, 0.88 | 86.5, 0.33 / 89.1, 0.91 | same way, 30 m more red at 4 ft |
+| Grand Cay - Great Sale | 4, 6 ft | 39.4, 0 / 41.1, 0 | 39.4, 0 / 41.9, 0 | bends by up to 0.8 km |
+| The Bight - Arthur's Town (Cat Island) | 3, 4, 6 ft | no route | 46.7 / 48.2 / 48.6, 0 | north of Cat Island now has depths |
+| Powell Point - Arthur's Town | 3, 4, 6 ft | no route | 88.1 / 87.8 / 88.4, 0 | same |
+
+## 8. Paths of the new depths (input of the next tasks)
+
+Work folder `/data/gisnav/data/work/bahamas/laser-1082/`. Set `GISNAV_DATA=<folder>/data` and `GISNAV_PACKS=<folder>/packs` and every
+command reads the new build. Today's files are untouched (650 checksums compared, `out/today.sha256`).
+
+| What | Path under the work folder |
+|---|---|
+| Depths 20 m, 33 tiles | `data/work/bahamas/sdb/depth/*.tif` |
+| Depths 10 m, 11 tiles | `data/work/bahamas/sdb/depth10/*.tif` |
+| Routing only (17RPJ) | `data/work/bahamas/sdb/depth-route/17RPJ.tif` |
+| Changed files | 20 m: 17RQK, 17RQL, 18RVN. 10 m: 17RQK, 17RQL. Checksums `out/new-files.sha256` |
+| Models, scores | `data/work/bahamas/sdb/models*.joblib`, `fit-report*.json`, `heldout*.csv.gz` |
+| Routing raster, all steps | `data/work/bahamas/waterroute/depth-channels.pmtiles` = `packs/bahamas/routing/depth.pmtiles` |
+| Laser files | `data/raw/icesat2-atl24/{bins-extra,witness,roughness}`, `SOURCES.json` |
+| Tile comparison | `out/compare-20m.json`, `out/compare-10m.json`, `out/new-area.json` |
+
+`packs/bahamas` holds links into today's pack for everything but `routing/`: do not write through them.
+
+To adopt: copy `bins-extra`, `witness`, `roughness` to `data/raw/icesat2-atl24/` and the `sdb` and `waterroute` files over today's. The
+decision and the code are on the branch. Then the release build makes what depends on it, once, after the other steps of the batch:
+drawn depth layers (`sdb layers`), connectors (`connectors blocks`), channel network and reef zones.
+
+## 9. Sources of this step
+
+| What | Source | Licence | Size |
+|---|---|---|---|
+| Laser: sea scatter windows, witness and added dates | NASA ICESat-2 ATL24, OpenAltimetry API, 2026-12-25 | US Government, open data | 1.33 GB transferred (about 1 GB was approved), 18 MB kept |
+| Pictures before and after | Copernicus Sentinel-2 L2A, open data on AWS, 2026-12-25 | free and open, credit Copernicus | 0.36 GB |
+| Boat soundings, tide maps | PANGAEA 911254, 911256; Zenodo 4010529 | CC BY 4.0 | 12 MB |
+
+Checksums: `SOURCES.json` beside the laser files and in `boat-soundings/`.
+
+**A rule was broken:** about 500 requests to NASA and the Sentinel-2 catalogue carried the name of this project in their client line. No
+personal name or address. It was stopped the moment it was seen; the laser fetch now uses a neutral name. The fetch code of other steps
+(`fetch.py`, `mask.py`, `imagery/s2.py`, `imagery/stac.py`) still carries it.
+
+## 10. What stays weak
+
+- The pictures and our depths come from the same satellite. The laser of other dates is the independent witness, and it agrees.
+- The rule finds rough water, not milky calm water. A calm pass over mud would stay in and could blank a tile again.
+- Dropping bad samples makes the score easier by itself. The pass was chosen by its sea and by other dates, not by the score.
+- 18RVN was accepted after its score was seen; its dates were chosen before. Its 80 passes lie on 5 tracks.
+- Water over about 8 m is loose everywhere (section 6).
