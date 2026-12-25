@@ -41,7 +41,7 @@ FLORIDA_BAY_MUD_M = 0.6         # DEPARE with DRVAL2 <= 0.6 m (2 ft) inside Flor
 MARSH_CATLND = {"1", "2", "3", "12"}   # fen, marsh, moor/bog, swamp
 MANGROVE_CATVEG = {"7"}
 TIGERWEB = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query"
-UA = "gisnav-offline-pipeline/0.1 (offline chart planning tool)"
+UA = "offline-pipeline/0.1"
 
 
 # ---------------------------------------------------------------- helpers

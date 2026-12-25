@@ -9,7 +9,7 @@ import urllib.request
 
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
 TOKEN_URL = "https://planetarycomputer.microsoft.com/api/sas/v1/token/naip"
-UA = "gisnav-offline-pipeline/0.1"
+UA = "offline-pipeline/0.1"
 TRIES = 3            # a catalogue crawl is about 30 pages; one HTTP error used to fail the whole plan (pg-run #79)
 PAUSE_S = 15         # pause before the 2nd try; doubled before the 3rd
 

@@ -12,7 +12,7 @@ from pathlib import Path
 from . import paths
 
 LOG = "download-log.jsonl"
-UA = "gisnav-offline-pipeline/0.1"
+UA = "offline-pipeline/0.1"
 MAX_RESUMES = 20
 
 

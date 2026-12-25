@@ -59,7 +59,7 @@ TAG = "-s2"
 LAYER = "imagery-shallow-s2"
 SOURCE_ID = "sentinel-2"
 LIMIT_BYTES = int(7.5e9)      # owner near-miss rule: fills (9.4 GB) + Sentinel-2 must stay under 17 GB
-UA = "gisnav-offline-pipeline/0.1"
+UA = "offline-pipeline/0.1"
 GDAL_ENV = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
             "GDAL_HTTP_MAX_RETRY": "5", "GDAL_HTTP_RETRY_DELAY": "3"}
 
