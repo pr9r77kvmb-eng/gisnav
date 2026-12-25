@@ -19,7 +19,8 @@ else, so no run drops a pass on its own.
     python -m gisnav.sdb passes      # sdb/passes-report.json: roughness of every pass, the limit, every rough pass judged
 
 added passes (raw/icesat2-atl24/bins-extra, same layout as bins/): whole-track dates fetched later for tiles with too few
-passes (17RPL, 18RVN). They join the fit; model.fit draws its pool so that they do not reshuffle the other tiles.
+passes (17RPL, 18RVN). They join the fit and
+face the same limit and the same judging; model.fit draws its pool so that they do not reshuffle the other tiles.
 """
 from __future__ import annotations
 
@@ -102,7 +103,8 @@ def windows(g) -> list[tuple[float, tuple[float, float, float, float]]]:
 def roughness(bins, log=print, workers: int = 3):
     """One row per pass held: track, date, windows, rough (m). Windows are cached one file each."""
     import pandas as pd
-    b = bins[(bins.n >= 5) & (bins.sd < 0.6)]
+    b = bins.sort_values("extra", kind="stable")
+    b = b[(b.n >= 5) & (bins.sd < 0.6)]
     jobs = [(int(t), d, q, bb) for (t, d), g in b.groupby(["track", "date"]) for q, bb in windows(g)]
 
     def one(j):
@@ -218,15 +220,21 @@ def dropped(region_id: str | None = None) -> dict[str, list[tuple[int, str]]]:
 
 def run(log=print, fetch_witnesses: bool = True) -> dict:
     """Roughness of every pass held, the limit, and every pass over it judged tile by tile: sdb/passes-report.json."""
+    import pandas as pd
     from scipy.spatial import cKDTree
     from . import model, refl
-    bins = atl24.load()
-    r = roughness(bins, log)
-    lim = limit(r.rough)
+    bins = atl24.load(extra=True)
+    held = bins[~bins.extra]
+    r = roughness(held, log)
+    lim = limit(r.rough)                            # from the passes held first; added passes face the same limit
+    if bins.extra.any():
+        e = bins[bins.extra].groupby(["track", "date"]).rough.first().reset_index()
+        r = pd.concat([r, e], ignore_index=True)
     rough = r[r.rough > lim].sort_values("rough", ascending=False)
     log(f"passes: {len(r)}, roughness median {r.rough.median():.3f} m, limit {lim:.4f} m; over it: "
         + ", ".join(f"{t}:{d} {v:.3f}" for t, d, v in zip(rough.track, rough.date, rough.rough)))
-    b = bins[(bins.n >= 5) & (bins.sd < 0.6)].drop_duplicates(["track", "date", "beam", "k"])
+    b = bins.sort_values("extra", kind="stable")
+    b = b[(b.n >= 5) & (b.sd < 0.6)].drop_duplicates(["track", "date", "beam", "k"])
     b = b.assign(y=b.surface_h - b.ortho_h)
     keys = list(zip(rough.track, rough.date))
     out = {"limit": round(lim, 4), "passes": len(r),
@@ -246,7 +254,6 @@ def run(log=print, fetch_witnesses: bool = True) -> dict:
                 if j["contradicted"] + j["agree"] < MIN_CONTRA:
                     witnesses(t, d, tile, pts, log)
     w = load_witnesses()
-    import pandas as pd
     every = pd.concat([b[["track", "date", "lon", "lat", "y"]], w[["track", "date", "lon", "lat", "y"]]], ignore_index=True)
     every = every.drop_duplicates()
     for tile, t, d, pts in cases:
