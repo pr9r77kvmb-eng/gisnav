@@ -466,6 +466,8 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
     if ext is not None:
         from . import extra
         xg = [extra.raster(n, tr, crs, B.shape) for n in ext["inputs"]]
+        if ext.get("relief"):                          # steep edges and narrow cuts: today's model alone
+            xg[0][extra.relief(ext["inputs"][0], tr, crs, B.shape) > ext["relief"]] = np.nan
         src = np.zeros(B.shape, np.uint8)
     z0a = np.asarray(z0, np.float32) if np.ndim(z0) else None     # z0 = pixel: one value per pixel (z0_grid)
     n_wat = n_out = 0

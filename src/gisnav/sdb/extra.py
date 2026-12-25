@@ -14,8 +14,12 @@ it (model.MIN_TRACKS, MIN_SAMPLES) and always a shared model, and as in grid.py 
 Ramp. Below rules.sdb.extra_ramp_m[0] (today's estimate, m under mean sea level) today's depth stands; from extra_ramp_m[1] on
 the new one; between them a straight blend. An empty list: the new one everywhere.
 
+Relief. A 100 m cell cannot show a narrow cut or a steep edge. Where the first grid changes by more than rules.sdb.extra_relief_m within its
+own 3 x 3 cells, today's model counts alone (the laser shows no gain there, and the Exuma cuts came out metres too shallow).
+
     python -m gisnav.sdb extra --res 20|10      # fit all levels and score them (resumable: sdb/extra/parts-*), 4 processes
-Then rules.sdb.extra_inputs says which grids `grid` uses.
+Then rules.sdb.extra_inputs says which grids `grid` uses, and
+    python -m gisnav.sdb confidence --res 20|10 # after grid: the expected error and the source of every cell
 """
 from __future__ import annotations
 
@@ -70,6 +74,68 @@ def raster(name: str, transform, crs, shape) -> np.ndarray:
     with np.errstate(invalid="ignore"):
         out[~((out >= lo) & (out <= hi))] = np.nan
     return (np.rint(out / STEP_M) * STEP_M).astype(np.float32)
+
+
+def relief(name: str, transform, crs, shape) -> np.ndarray:
+    """float32 (h, w): largest minus smallest depth in the grid's 3 x 3 cells around each pixel; NaN = no value."""
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.transform import array_bounds
+    from rasterio.warp import reproject, transform_bounds
+    from rasterio.windows import Window, from_bounds
+    lo, hi = SOURCES[name][2]
+    out = np.full(shape, np.nan, np.float32)
+    with rasterio.open(path(name)) as ds:
+        b = transform_bounds(crs, ds.crs, *array_bounds(*shape, transform))
+        w = from_bounds(*b, ds.transform)
+        c0, r0 = max(0, int(w.col_off) - 3), max(0, int(w.row_off) - 3)
+        c1, r1 = min(ds.width, int(w.col_off + w.width) + 4), min(ds.height, int(w.row_off + w.height) + 4)
+        if c1 <= c0 or r1 <= r0:
+            return out
+        win = Window(c0, r0, c1 - c0, r1 - r0)
+        a, tr, src = ds.read(1, window=win).astype(np.float32), ds.window_transform(win), ds.crs
+        nd = SOURCES[name][1] if SOURCES[name][1] is not None else ds.nodata
+    if nd is not None:
+        a[a == nd] = np.nan
+    r = relief_of(np.where((a >= lo) & (a <= hi), a, np.nan))
+    reproject(r, out, src_transform=tr, src_crs=src, dst_transform=transform, dst_crs=crs, src_nodata=np.nan, dst_nodata=np.nan,
+              resampling=Resampling.nearest)
+    return out
+
+
+def relief_of(a: np.ndarray) -> np.ndarray:
+    from scipy.ndimage import maximum_filter, minimum_filter
+    ok = np.isfinite(a)
+    return np.where(ok, maximum_filter(np.where(ok, a, -1e6), 3) - minimum_filter(np.where(ok, a, 1e6), 3), np.nan).astype(np.float32)
+
+
+def add_relief(h, res: int, name: str):
+    """Column `relief` for held-out rows: the value at each sample's position."""
+    import rasterio
+    from rasterio.warp import transform
+    h["relief"] = np.nan
+    for c, g in h.groupby("tile"):
+        with rasterio.open(refl.tile_path(c, res)) as ds:
+            r = relief(name, ds.transform, ds.crs, ds.shape)
+            x, y = transform(4326, ds.crs, g.lon.values, g.lat.values)
+            j, i = ~ds.transform * (np.asarray(x), np.asarray(y))
+        i, j = np.clip(i.astype(int), 0, r.shape[0] - 1), np.clip(j.astype(int), 0, r.shape[1] - 1)
+        h.loc[g.index, "relief"] = r[i, j]
+    return h
+
+
+def limited(h, res: int, inputs, limit: float):
+    """h without the extra levels where the relief is over the limit, as grid._predict_extra has it."""
+    if not limit or not inputs:
+        return h
+    if "relief" not in h:
+        add_relief(h, res, inputs[0])
+    h = h.copy()
+    cut = h["relief"].values > limit
+    for n in levels(inputs)[:-1]:
+        for c in ("m", "q", "local_m", "local_q"):
+            h.loc[cut, f"{c}_{_name(n)}"] = np.nan
+    return h
 
 
 def levels(inputs) -> list[tuple]:
@@ -278,7 +344,7 @@ def bundle(code: str, res: int = 20) -> dict | None:
         f = parts / f"tile-{_name(n)}-{code}.joblib"
         t = joblib.load(f)["models"] if f.exists() else None
         lv.append({"inputs": n, "tile": t, "pooled": joblib.load(p20 / f"pool-{_name(n)}-{last}.joblib")})
-    return {"inputs": tuple(s.extra_inputs), "levels": lv, "ramp": tuple(s.extra_ramp_m)}
+    return {"inputs": tuple(s.extra_inputs), "levels": lv, "ramp": tuple(s.extra_ramp_m), "relief": s.extra_relief_m}
 
 
 def report(res: int = 20, log=print) -> dict:
@@ -299,7 +365,8 @@ def report(res: int = 20, log=print) -> dict:
     rep = json.loads(fb.read_text(encoding="utf-8"))
     rep["extra_inputs"], rep["extra_ramp_m"], rep["extra_keep"] = list(s.extra_inputs), list(s.extra_ramp_m), list(s.extra_keep)
     f = workdir() / f"heldout-{res}m.joblib"
-    h = joblib.load(f) if f.exists() else heldout(res, log=lambda *a: None)
+    h = limited(joblib.load(f) if f.exists() else heldout(res, log=lambda *a: None), res, s.extra_inputs, s.extra_relief_m)
+    rep["extra_relief_m"] = s.extra_relief_m
     out = []
     for c, g in h.groupby("tile"):
         row, use = rep["tiles"][c], () if c in s.extra_keep else s.extra_inputs
@@ -379,7 +446,9 @@ def confidence(res: int = 20, log=print) -> dict:
     from . import grid
     s = settings()
     f = workdir() / f"heldout-{res}m.joblib"
-    tab = error_table(joblib.load(f) if f.exists() else heldout(res, log=lambda *a: None), s.extra_inputs, s.extra_ramp_m)
+    h = limited(joblib.load(f) if f.exists() else heldout(res, log=lambda *a: None), res, s.extra_inputs, s.extra_relief_m)
+    tab = error_table(h, s.extra_inputs, s.extra_ramp_m)
+    today = error_table(h, (), ())                     # tiles kept on today's model
     dst = model.workdir() / ("confidence" if res == 20 else f"confidence{res}")
     dst.mkdir(exist_ok=True)
     st = grid.station_z0()
@@ -393,7 +462,7 @@ def confidence(res: int = 20, log=print) -> dict:
         e = np.full(d.shape, ERR_NONE, np.uint8)
         z0 = grid.tile_z0(p.stem, res, st)
         z = z0[wet] if np.ndim(z0) else z0
-        e[wet] = error_of(d[wet] / 100.0 + z, lev[wet], tab, p.stem)
+        e[wet] = error_of(d[wet] / 100.0 + z, lev[wet], today if p.stem in s.extra_keep else tab, p.stem)
         lev[~wet] = ERR_NONE
         prof.update(count=2, dtype="uint8", nodata=ERR_NONE, predictor=1)
         tmp = dst / f"{p.stem}.tmp.tif"

@@ -117,3 +117,17 @@ def test_expected_error_by_source_and_band():
     t["all"][0][5] = 0.3
     t["A"][0] = [None, None, 0.9, None, None, None, None]
     assert extra.error_of(est[1:2], lev[1:2], t, "A")[0] == 9             # too few points in the band: the tile's worst counts
+
+
+def test_no_outside_depth_on_steep_ground():
+    a = np.full((7, 7), 2.0, np.float32)
+    a[:, 5:] = 9.0
+    a[0, 0] = np.nan
+    r = extra.relief_of(a)
+    assert np.isnan(r[0, 0]) and r[3, 2] == 0 and r[3, 4] == 7 and r[1, 1] == 0      # a gap beside a cell is not relief
+    import pandas as pd
+    h = pd.DataFrame({"y": [6.0, 6.0], "m_base": [7.0, 7.0], "m_a": [6.0, 6.0], "q_a": 0.0, "local_m_a": 0.0, "local_q_a": 0.0,
+                      "relief": [1.0, 5.0]})
+    g = extra.limited(h, 20, ("a",), 3.0)
+    assert list(extra.combine(g, ("a",), (2.0, 4.0))) == [6.0, 7.0]                  # flat: the new depth; steep: today's
+    assert np.isfinite(h.m_a).all()                                                  # the table itself is not touched
