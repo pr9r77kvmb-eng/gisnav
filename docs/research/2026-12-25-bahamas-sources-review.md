@@ -125,15 +125,18 @@ are left in unless stated: ours is mean low water, the others about mean sea lev
 | Joulters | 71 km | 0.1 h | 0.85 | 0.06 / 0.19 m |
 | N Joulters | 73 km | -0.1 h | 0.97 | 0.02 / 0.07 m |
 | NW Andros | 69 km | 4.0 h | 0.56 | 0.33 / 0.66 m |
-| S_TGC | 43 km | 4.3 h | 0.68 | 0.38 / 0.73 m |
-| TGC | 49 km | 4.9 h | 0.50 | 0.48 / 0.98 m |
+| South of Triple Goose Creek | 43 km | 4.3 h | 0.68 | 0.38 / 0.73 m |
+| Triple Goose Creek | 49 km | 4.9 h | 0.50 | 0.48 / 0.98 m |
 
   The gauge files do not name a time zone. Read as UTC, the ocean-side gauges would run 4 h ahead of the ocean, so
-  they are in local summer time (UTC-4). The paper says the same in words: lags of about 4 hours and amplitudes of
-  about 0.3 m west of Andros. Its lag and amplitude maps (100 m cells, 2,670 km2) are free; 52 % of that area lags by
+  they are in local summer time (UTC-4). The paper agrees: 4.5 hours of lag and 45 % less amplitude between Joulter Cays
+  and Triple Goose Creek (TGC). It also tested a global tide model (FES2014) there: it gave no lag at all, so the free
+  global models (EOT20, FES, TPXO) do not repair this. The paper's lag and amplitude maps (100 m cells, 2,670 km2) are free; 52 % of that area lags by
   over 3 h. Records are 5 to 13 days long.
 - **One bad laser pass blanks a tile.** 17RQL fails only on "dangerous" readings (6.9 %, limit 2 %). 128 of its 137 bad
-  samples come from track 370 on 2024-10-10, which reads 1.4 m where three other dates read 5.3-5.5 m. Without it:
+  samples come from track 370 on 2024-10-10, which reads 1.4 m. All 26 dates of that track were fetched for the spot. Two
+  come within 100 m of the bad samples: 2021-10-16 reads 5.5 m (64 of the 128 places), 2022-10-14 reads 5.1 m (21 places).
+  GMRT and GEBCO read 5.0-5.1 m there. We had fetched only two dates per track, so this could not show. Without the pass:
   MAE 0.46, p90 1.33, dangerous 0.52 % of 1,742. The tile passes. 17RQK's false-open rate at 3 ft falls from 2.30 % to
   1.46 %, inside its 2 % limit. The model was not refitted for this, only rescored. The same test keeps a pass at Bimini
   (2024-03-17) that looked as bad: three other dates confirm that shoal, and our depth there is wrong.
@@ -147,4 +150,102 @@ are left in unless stated: ours is mean low water, the others about mean sea lev
   a drawn depth near, 62 % sit in under 1 m and 403 where we show over 2 m. Sources are images of 1975-2012. The item
   says "Public Release" and "UK MOD Crown copyright 2015"; many features in the cell files say "REL MGCP participating
   nations". That is not a licence to republish.
+
+## 4. The plan in detail
+
+One batch, one build, one release (Bahamas 0.1.27). Machine: the box, CPU only, at most 4 processes. Compute times are
+estimates from the file times of the builds of 1 and 4 December. Pack size today 1.55 GB; the batch adds under 30 MB.
+
+### Step 1. Tide on the bank
+- Gain: measured above. Without it the app's tide line is about in antiphase west of Andros, on the water where a
+  foot of tide decides whether a boat floats. The error also goes into the tide stored with recorded tracks.
+- Inputs: `phase.tif`, `amplitude.tif` (4.6 MB, PANGAEA 911256, CC BY 4.0), the five gauge files.
+- Do: write lag and range factor on a coarse grid into `routing/tides.json` as an optional key; `viewer/tides.js` shifts
+  and scales the ocean-side station inside the mapped area. Elsewhere on a bank, more than a set distance from the
+  ocean edge, the line says "ocean-side tide" with the station name; it does not invent a lag.
+- Code: `src/gisnav/tides.py`, `viewer/tides.js`, `viewer/plan.js`, `docs/pack-format.md`. Compute: minutes. Size: under 0.2 MB.
+- Accept: at the three inner gauges, rms error at most 0.15 m (now 0.33-0.48); at the two Joulters gauges no worse than
+  now; packs without the key read as before.
+- Risk: gauge records are 5-13 days in June; the lag may change with wind and season. The map cuts off at 24.7 N.
+- Decide first: nothing. Test the UTC-4 reading against a second gauge set if one is found.
+
+### Step 2. Laser passes checked against each other
+- Gain: 17RQL's 2,373 km2 drawn and routable; 17RQK passes its routing gate at 3 ft.
+- Do: before fitting, drop the stretch of a pass where another date within 100 m differs by more than 2 m in at least 20
+  bins **and** a second other date agrees with that one. Fix the rule in the decision text before the refit. A pass
+  with no two others near stays in. Two dates per track are held and about 25 exist, so fetch all dates, in small
+  boxes, at the 12 passes with 20 or more bad samples and the 13 passes that another date already contradicts, and
+  for 17RPL (3 tracks, 924 km2 blank) and 18RVN.
+- Reach of the rule: 164 passes held; 143,000 of 1.93 M bins have another date within 100 m; those agree to a median
+  0.09 m, and 0.65 % of pairs differ by more than 2 m. So few passes can fall.
+- Code: `src/gisnav/sdb/atl24.py`, `model.py`, `tests/test_sdb.py`. Download: about 1 GB from NASA, no login. Compute: 2-4 h
+  for the refit of the tiles touched, 1-2 h for their rasters. Size: 5-10 MB.
+- Accept: 17RQL and 17RQK pass the 0032 limits on refit with the dropped passes left out of both sides; **the same rule
+  keeps the Bimini shoal pass 2024-03-17**; no tile that passes now fails; step 6 check unchanged.
+- Risk: dropping truth because it disagrees can hide a real shoal. That is why two other passes must agree. Report
+  every dropped pass with its place.
+- Decide first: the ruling of 2026-12-02 kept the 2018-12-27 passes in. The proposed rule does not drop them (no
+  second pass confirms); it does change "all passes stay". A new decision record, PROPOSED.
+
+### Step 3. The 30 m set as a second opinion
+- Gain: readings over 1 m too deep fall from 3.0 to 0.4 % on the Great Bahama Bank; 682 km2 at Cat Island drawn.
+- Do: shift Thomas to low water per tile, as ours. Where ours is over 0.5 m deeper, use Thomas for display and
+  routing. Never the other way. Where only Thomas exists (Cat Island), draw it as inferred, lower confidence, if the tile
+  gate passes with the extra laser passes of step 2. Published figures still win.
+- Inputs: `med.tif` and `count.tif` (375 MB transferred by range request, already on disk). Apache 2.0: keep the
+  notice and say we changed it.
+- Code: `src/gisnav/sdb/grid.py`, `layers.py`, `depthconf.py`, `manifest.py`, `regions.yaml`. Compute: 2-4 h for layers, routing
+  raster and connectors. Size: 5-10 MB.
+- Accept: on laser passes from 2023 on, over 1 m too deep at most 0.6 % and MAE at most 0.25; boat check no worse; the
+  route benchmark finds every route it finds now at 3 and 4 ft, or lists each one lost with the cells that closed it;
+  no step over 0.5 m along the edge of the set.
+- Risk: more water reads too shallow (3.6 to 4.5 %), so a few routes may get longer. The set may share our blind
+  spots, since both learned from the same laser.
+- Decide first: whether Cat Island may be drawn from the other set alone. Default: yes, marked inferred.
+
+### Step 4. Lights, beacons, buoys
+- Gain: 14 lights to about 200, plus 22 beacons and buoys already on disk.
+- Inputs: Pub. 110, US Government, no copyright claimed. NGA's site was down today (503); the 2024 edition was read from the
+  web archive. Fetch the current edition first.
+- Do: parse section by section, then check every entry by a second independent parse. Chart light wins within 1 km,
+  then List of Lights, then OSM. Extinguished lights are left out. Show characteristic, height, range, edition year.
+- Code: new `src/gisnav/marine/lightlist.py`, `marine/osm.py`, `marine/style.py`. Compute: minutes. Size: under 0.5 MB.
+- Accept: the two parses agree on every position and characteristic; 20 entries read by eye against the PDF; every
+  light falls within 0.3 km of land, a reef or a chart mark, or is listed.
+- Risk: many Bahamas lights are reported unreliable; positions are good to 185 m, so symbols must not suggest more.
+- Decide first: nothing.
+
+### Step 5. Deep contours and low zoom
+- Gain: the ocean between the banks stops being blank. Tried: 50, 100, 200, 500 and every 1,000 m to 5,000 give 369 lines
+  and a 0.6 MB layer in seconds.
+- Do: contours from GEBCO 2026 at z4-10, styled as inferred where its source grid says "predicted" (half of the
+  marine cells). Start at 50 m: on the banks GEBCO is wrong by metres and must not show.
+- Code: `src/gisnav/coast.py` or a new small layer step, style. Compute: minutes.
+- Accept: no GEBCO line inside our depth layers or a chart cell; predicted cells are visibly different; size under 1 MB.
+- Risk: small. Decide first: nothing.
+
+### Step 6. Boat soundings as a standing check
+- Do: add the 22,450 cells as a fixture outside the repo and a check that runs in `sdb/check.py`. Never used for fitting.
+- Accept: at build time, spread (MAD) at most 0.25 m, over 1 m too deep at most 0.5 %.
+- Compute: seconds. Size: none. Decide first: nothing.
+
+### Which steps carry over to other packs
+
+| Step | South Florida | Salish and inland |
+|---|---|---|
+| 1 Tide | Florida Bay has the same problem in kind; NOAA has many more stations there. Check, do not assume | No |
+| 2 Pass check | Yes, same code. The code is shared, so refit is optional | No satellite depths |
+| 3 Second opinion | No: the set does not reach Florida | No |
+| 4 Lights | Already has the US Light List | Canada's own list, not checked |
+| 5 Deep contours | Yes, once a GEBCO cut is on disk | Yes |
+| 6 Field check | Yes in principle: 1,925 crowd-sourced boat tracks near Miami (CC0) | Same source, not counted |
+
+### What not to do
+- Do not add GMRT, TCarta, OpenDEM or Seascape as depth sources: each is weaker than what is on disk.
+- Do not fill blank cells with a model that failed its test, however smooth it looks.
+- Do not refit our model on Thomas's depths: that would hide the disagreement that makes it useful.
+- Do not put non-commercial or unlicensed layers in the release: TNC habitat maps and blue holes (NC), Living Oceans
+  reef polygons, National Trust park areas, TCarta 10 m, Maxar 2025 scenes (NC), MGCP until cleared.
+- Do not redo Canadian depths for the Salish pack: Open Waters ships them with the notice our rules exclude; the
+  licence we rejected in December has not changed.
 
