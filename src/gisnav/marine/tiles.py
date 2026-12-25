@@ -9,7 +9,7 @@ from . import bands
 
 
 def write_pmtiles(tiling_gpkg: Path, conf: dict, out: Path, name: str = "marine",
-                  description: str = "NOAA ENC S-57, best band per zoom.") -> Path:
+                  description: str = "NOAA ENC S-57, best band per zoom.", zooms: tuple[int, int] | None = None) -> Path:
     from osgeo import gdal
     gdal.UseExceptions()
     cfg = bands.config()
@@ -18,7 +18,8 @@ def write_pmtiles(tiling_gpkg: Path, conf: dict, out: Path, name: str = "marine"
     for p in (tmp,):
         if p.exists():
             p.unlink()
-    dsco = [f"MINZOOM={cfg['tile_minzoom']}", f"MAXZOOM={cfg['tile_maxzoom']}", f"CONF={json.dumps(conf)}",
+    z0, z1 = zooms or (cfg["tile_minzoom"], cfg["tile_maxzoom"])
+    dsco = [f"MINZOOM={z0}", f"MAXZOOM={z1}", f"CONF={json.dumps(conf)}",
             f"EXTENT={cfg['mvt_extent']}", f"SIMPLIFICATION={cfg['simplification']}",
             f"SIMPLIFICATION_MAX_ZOOM={cfg['simplification_max_zoom']}",
             # never let the writer drop or degrade features in dense tiles (hazards, soundings)

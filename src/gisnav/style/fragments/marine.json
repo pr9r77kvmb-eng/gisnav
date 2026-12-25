@@ -11,6 +11,21 @@
    "type": "vector",
    "url": "pmtiles://{PACK}/tiles/marine-osm.pmtiles",
    "attribution": "Wrecks, rocks and reefs outside the charts: (c) OpenStreetMap contributors (ODbL)"
+  },
+  "marine-lights": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/marine-lights.pmtiles",
+   "attribution": "Lights: NGA List of Lights, Pub. 110 (2024); beacons, buoys and some positions (c) OpenStreetMap contributors (ODbL)"
+  },
+  "deep-contours": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/deep-contours.pmtiles",
+   "attribution": "Deep contours: GEBCO Compilation Group (2026) GEBCO 2026 Grid"
+  },
+  "map-rocks": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/map-rocks.pmtiles",
+   "attribution": "Unverified rocks: MGCP Foundation Feature Data, Public Release, (c) UK MOD Crown copyright 2015"
   }
  },
  "layers": [
@@ -1579,6 +1594,539 @@
     "text-color": "#1b2a3a",
     "text-halo-color": "#ffffff",
     "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-list-aids",
+   "type": "symbol",
+   "source": "marine-lights",
+   "source-layer": "lights_list",
+   "metadata": {
+    "gisnav:order": 920,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "get",
+     "aid"
+    ],
+    [
+     "beacon",
+     "buoy"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.35,
+     10,
+     0.5,
+     11,
+     0.55,
+     12,
+     0.775,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom",
+    "icon-offset": [
+     0,
+     3
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-list-aids-label",
+   "type": "symbol",
+   "source": "marine-lights",
+   "source-layer": "lights_list",
+   "metadata": {
+    "gisnav:order": 1002,
+    "gisnav:group": "Aids to navigation",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "filter": [
+    "match",
+    [
+     "get",
+     "aid"
+    ],
+    [
+     "beacon",
+     "buoy"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "text-field": [
+     "case",
+     [
+      "==",
+      [
+       "coalesce",
+       [
+        "get",
+        "pa"
+       ],
+       0
+      ],
+      1
+     ],
+     [
+      "concat",
+      [
+       "coalesce",
+       [
+        "get",
+        "label"
+       ],
+       ""
+      ],
+      " PA"
+     ],
+     [
+      "coalesce",
+      [
+       "get",
+       "label"
+      ],
+      ""
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     0.9,
+     -0.6
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-list-lights",
+   "type": "symbol",
+   "source": "marine-lights",
+   "source-layer": "lights_list",
+   "metadata": {
+    "gisnav:order": 930,
+    "gisnav:group": "Lights",
+    "gisnav:display": "base"
+   },
+   "filter": [
+    "match",
+    [
+     "get",
+     "aid"
+    ],
+    [
+     "light"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "icon-image": [
+     "get",
+     "icon"
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.35,
+     10,
+     0.5,
+     11,
+     0.55,
+     12,
+     0.775,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+    "icon-anchor": "bottom-left",
+    "icon-offset": [
+     -2,
+     2
+    ]
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-list-lights-label",
+   "type": "symbol",
+   "source": "marine-lights",
+   "source-layer": "lights_list",
+   "metadata": {
+    "gisnav:order": 1003,
+    "gisnav:group": "Lights",
+    "gisnav:display": "base"
+   },
+   "minzoom": 11,
+   "filter": [
+    "match",
+    [
+     "get",
+     "aid"
+    ],
+    [
+     "light"
+    ],
+    true,
+    false
+   ],
+   "layout": {
+    "text-field": [
+     "case",
+     [
+      "==",
+      [
+       "coalesce",
+       [
+        "get",
+        "pa"
+       ],
+       0
+      ],
+      1
+     ],
+     [
+      "concat",
+      [
+       "coalesce",
+       [
+        "get",
+        "label"
+       ],
+       ""
+      ],
+      " PA"
+     ],
+     [
+      "coalesce",
+      [
+       "get",
+       "label"
+      ],
+      ""
+     ]
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "text-anchor": "left",
+    "text-offset": [
+     1.2,
+     0.4
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#1b2a3a",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-map-rocks",
+   "type": "symbol",
+   "source": "map-rocks",
+   "source-layer": "map_rocks",
+   "metadata": {
+    "gisnav:order": 909,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "layout": {
+    "icon-image": "marine-rock-unverified",
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     0.3,
+     9,
+     0.42,
+     11,
+     0.7,
+     14,
+     1.0,
+     17,
+     1.2
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true
+   },
+   "paint": {}
+  },
+  {
+   "id": "marine-map-rocks-label",
+   "type": "symbol",
+   "source": "map-rocks",
+   "source-layer": "map_rocks",
+   "metadata": {
+    "gisnav:order": 1000,
+    "gisnav:group": "Hazards",
+    "gisnav:display": "base"
+   },
+   "minzoom": 13,
+   "layout": {
+    "text-field": [
+     "concat",
+     "rock? ",
+     [
+      "to-string",
+      [
+       "get",
+       "year"
+      ]
+     ]
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 10,
+    "text-offset": [
+     0,
+     1.3
+    ],
+    "text-optional": true
+   },
+   "paint": {
+    "text-color": "#9a3d00",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.2
+   }
+  },
+  {
+   "id": "marine-deep",
+   "type": "line",
+   "source": "deep-contours",
+   "source-layer": "deep_contours",
+   "metadata": {
+    "gisnav:order": 795,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base"
+   },
+   "maxzoom": 11,
+   "filter": [
+    "==",
+    [
+     "coalesce",
+     [
+      "get",
+      "predicted"
+     ],
+     1
+    ],
+    0
+   ],
+   "paint": {
+    "line-color": "#2f5680",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     4,
+     0.5,
+     10,
+     0.9
+    ],
+    "line-opacity": 0.75
+   }
+  },
+  {
+   "id": "marine-deep-label",
+   "type": "symbol",
+   "source": "deep-contours",
+   "source-layer": "deep_contours",
+   "metadata": {
+    "gisnav:order": 998,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base"
+   },
+   "minzoom": 7,
+   "maxzoom": 11,
+   "filter": [
+    "==",
+    [
+     "coalesce",
+     [
+      "get",
+      "predicted"
+     ],
+     1
+    ],
+    0
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "concat",
+     [
+      "to-string",
+      [
+       "get",
+       "depth_ft"
+      ]
+     ],
+     " ft"
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "symbol-spacing": 350
+   },
+   "paint": {
+    "text-color": "#2f5680",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.4
+   }
+  },
+  {
+   "id": "marine-deep-predicted",
+   "type": "line",
+   "source": "deep-contours",
+   "source-layer": "deep_contours",
+   "metadata": {
+    "gisnav:order": 795,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true,
+    "gisnav:inferred-note": "Dashed orange lines offshore: depth predicted from satellite gravity (GEBCO), not sounded"
+   },
+   "maxzoom": 11,
+   "filter": [
+    "==",
+    [
+     "coalesce",
+     [
+      "get",
+      "predicted"
+     ],
+     1
+    ],
+    1
+   ],
+   "paint": {
+    "line-color": "#9a3d00",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     4,
+     0.5,
+     10,
+     0.9
+    ],
+    "line-opacity": 0.75,
+    "line-dasharray": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "id": "marine-deep-predicted-label",
+   "type": "symbol",
+   "source": "deep-contours",
+   "source-layer": "deep_contours",
+   "metadata": {
+    "gisnav:order": 998,
+    "gisnav:group": "Depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true,
+    "gisnav:inferred-note": "Dashed orange lines offshore: depth predicted from satellite gravity (GEBCO), not sounded"
+   },
+   "minzoom": 7,
+   "maxzoom": 11,
+   "filter": [
+    "==",
+    [
+     "coalesce",
+     [
+      "get",
+      "predicted"
+     ],
+     1
+    ],
+    1
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "concat",
+     [
+      "to-string",
+      [
+       "get",
+       "depth_ft"
+      ]
+     ],
+     " ft"
+    ],
+    "text-font": [
+     "Open Sans Regular"
+    ],
+    "text-size": 10,
+    "symbol-spacing": 350
+   },
+   "paint": {
+    "text-color": "#9a3d00",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.4
    }
   },
   {
@@ -3269,6 +3817,41 @@
   },
   "marine-osm-reef-label": {
    "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-list-aids": {
+   "icon-opacity": 0.7
+  },
+  "marine-list-aids-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-list-lights": {
+   "icon-opacity": 0.7
+  },
+  "marine-list-lights-label": {
+   "text-color": "#a9b4bf",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-map-rocks": {
+   "icon-opacity": 0.7
+  },
+  "marine-map-rocks-label": {
+   "text-color": "#ffad5c",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-deep": {
+   "line-color": "#6f93bd"
+  },
+  "marine-deep-label": {
+   "text-color": "#6f93bd",
+   "text-halo-color": "#0c1014"
+  },
+  "marine-deep-predicted": {
+   "line-color": "#ffad5c"
+  },
+  "marine-deep-predicted-label": {
+   "text-color": "#ffad5c",
    "text-halo-color": "#0c1014"
   },
   "marine-bcnlat": {

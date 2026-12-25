@@ -38,6 +38,8 @@ sections:
       - {label: "Unsurveyed: no depth on the chart", fill: {layer: marine-unsare}}
       - {label: "Charted sounding (feet)", text: {layer: marine-soundg, sample: "12"}}
       - {label: "Depth contour (feet)", line: {layer: marine-depcnt}}
+      - {label: "Deep contour offshore, sounded (GEBCO, feet)", line: {layer: marine-deep}}
+      - {label: "Deep contour offshore, predicted from satellite gravity, not sounded", line: {layer: marine-deep-predicted}}
       - {label: "Inferred sounding: satellite estimate, shown only where the chart has none nearby",
          text: {layer: sdb-spot, sample: "12"}}
       - {label: "Inferred depth contour", line: {layer: sdb-contour, casing: "#ffffff"}}
@@ -109,6 +111,8 @@ sections:
       - {label: "Light: white, red, green; magenta when the colour is other or unknown. The label reads like the
                 chart: Fl(2) G 6s 16ft 5M = 2 green flashes every 6 s, 16 ft high, seen 5 nautical miles",
          icons: [marine-light-white, marine-light-red, marine-light-green, marine-light-magenta]}
+      - {label: "PA after a light: position approximate. It comes from the printed light list, to 0.1 minute (185 m)",
+         text: {layer: marine-list-lights-label, sample: "Fl W 5s 26ft 7M PA"}}
       - {label: "Light sector: red", line: {layer: marine-lights-sector-arc, color: "#d4282b"}}
       - {label: "Light sector: green", line: {layer: marine-lights-sector-arc, color: "#1f9a3c"}}
       - {label: "Light sector: white or yellow", line: {layer: marine-lights-sector-arc, color: "#f2c500"}}
@@ -119,6 +123,9 @@ sections:
       - {label: "Rock, always under water", icon: marine-rock-submerged}
       - {label: "Rock that covers and uncovers with the tide", icon: marine-rock-covers}
       - {label: "Rock awash at low water", icon: marine-rock-awash}
+      - {label: "Unverified rock: on a military map (images of 1975 to 2012) where our depths show none. Not surveyed; the
+           label gives the image's year. Routes keep off it where there is room",
+         icon: marine-rock-unverified}
       - {label: "Wreck, dangerous", icon: marine-wreck-dangerous}
       - {label: "Wreck, not dangerous to surface vessels", icon: marine-wreck-nondangerous}
       - {label: "Wreck showing part of its hull", icon: marine-wreck-showing}

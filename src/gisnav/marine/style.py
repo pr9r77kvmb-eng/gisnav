@@ -8,11 +8,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import bands, osm
+from .. import deepcontours, maprocks
+from . import bands, lightlist, osm
 
 FRAGMENT = Path(__file__).resolve().parents[1] / "style" / "fragments" / "marine.json"
 SRC = "marine"
 OSM_SRC = "marine-osm"      # OSM wrecks, rocks and reefs (decision 0038; gisnav.marine.osm), own file and attribution
+LIGHTS_SRC = lightlist.LAYER   # lights, beacons and buoys off the charts (decision 0057; gisnav.marine.lightlist)
+DEEP_SRC, ROCKS_SRC = deepcontours.LAYER, maprocks.LAYER      # decision 0057
 F_REG, F_SEMI, F_IT = ["Open Sans Regular"], ["Open Sans Semibold"], ["Open Sans Italic"]
 
 DAY = {"land": "#efe4c4", "coast": "#4a4a3a", "contour": "#2f5680", "unsurveyed": "#d9d9d9", "dredged": "#cfe2f3",
@@ -167,7 +170,7 @@ def layers(p: dict, palette: str) -> list[dict]:
         L.append(lyr(f"{h}-label", "symbol", h, 1001, "Hazards", "base", text_paint,
                      {"text-field": ["coalesce", ["get", "label"], ""], "text-font": F_IT, "text-size": 10,
                       "text-offset": [0, 1.3], "text-optional": True}, filter_=PT, minzoom=12))
-    L += osm_layers(p, text_paint)
+    L += osm_layers(p, text_paint) + list_layers(text_paint) + rock_layers(p, palette) + deep_layers(p, palette)
     for b in ("bcnlat", "bcnspp", "bcncar", "bcnisd", "boylat", "boyspp", "boysaw", "boycar", "boyisd"):
         L.append(lyr(b, "symbol", b, 920, "Aids to navigation", "base", {},
                      icon_layout({"icon-anchor": "bottom", "icon-offset": [0, 3], "icon-size": AID_SIZE}), filter_=PT))
@@ -230,6 +233,70 @@ def osm_layers(p: dict, text_paint: dict) -> list[dict]:
     ]
 
 
+def list_layers(text_paint: dict) -> list[dict]:
+    """Lights, beacons and buoys the charts lack (source-layer lights_list), drawn like the ENC's. A light at the light
+    list's own position, printed to 0.1 minute, carries the chart's "PA" (position approximate)."""
+    src = {"source": LIGHTS_SRC}
+    aid = lambda *k: ["match", ["get", "aid"], list(k), True, False]         # noqa: E731
+    label = ["case", ["==", ["coalesce", ["get", "pa"], 0], 1], ["concat", ["coalesce", ["get", "label"], ""], " PA"],
+             ["coalesce", ["get", "label"], ""]]
+    sl = lightlist.SOURCE_LAYER
+    return [
+        lyr("list-aids", "symbol", sl, 920, "Aids to navigation", "base", {},
+            icon_layout({"icon-anchor": "bottom", "icon-offset": [0, 3], "icon-size": AID_SIZE}),
+            filter_=aid("beacon", "buoy"), **src),
+        lyr("list-aids-label", "symbol", sl, 1002, "Aids to navigation", "base", text_paint,
+            {"text-field": label, "text-font": F_REG, "text-size": 10, "text-anchor": "left", "text-offset": [0.9, -0.6],
+             "text-optional": True}, filter_=aid("beacon", "buoy"), minzoom=13, **src),
+        lyr("list-lights", "symbol", sl, 930, "Lights", "base", {},
+            icon_layout({"icon-anchor": "bottom-left", "icon-offset": [-2, 2], "icon-size": AID_SIZE}),
+            filter_=aid("light"), **src),
+        lyr("list-lights-label", "symbol", sl, 1003, "Lights", "base", text_paint,
+            {"text-field": label, "text-font": F_REG, "text-size": 10, "text-anchor": "left", "text-offset": [1.2, 0.4],
+             "text-optional": True}, filter_=aid("light"), minzoom=11, **src),
+    ]
+
+
+INFERRED_INK = {"day": "#9a3d00", "night": "#ffad5c"}        # = gisnav.sdb.style.INK (tests/test_deepcontours.py)
+PREDICTED_NOTE = "Dashed orange lines offshore: depth predicted from satellite gravity (GEBCO), not sounded"
+
+
+def rock_layers(p: dict, palette: str) -> list[dict]:
+    """Rocks of a military map that our depths do not show (gisnav.maprocks): always drawn, but in the inferred features'
+    orange and labelled with a question mark and the year of the image, so none reads as a surveyed rock."""
+    src = {"source": ROCKS_SRC}
+    return [
+        lyr("map-rocks", "symbol", maprocks.SOURCE_LAYER, 909, "Hazards", "base", {},
+            {"icon-image": "marine-rock-unverified", "icon-size": HAZARD_SIZE, "icon-allow-overlap": True,
+             "icon-ignore-placement": True}, **src),
+        lyr("map-rocks-label", "symbol", maprocks.SOURCE_LAYER, 1000, "Hazards", "base",
+            {"text-color": INFERRED_INK[palette], "text-halo-color": p["halo"], "text-halo-width": 1.2},
+            {"text-field": ["concat", "rock? ", ["to-string", ["get", "year"]]], "text-font": F_IT, "text-size": 10,
+             "text-offset": [0, 1.3], "text-optional": True}, minzoom=13, **src),
+    ]
+
+
+def deep_layers(p: dict, palette: str) -> list[dict]:
+    """Deep contours (gisnav.deepcontours), z4-10. Sounded: the chart contours' blue, thinner. Predicted: dashed, in the
+    inferred features' orange, and only with the inferred switch on (0049)."""
+    out = []
+    for name, val, ink in (("deep", 0, p["contour"]), ("deep-predicted", 1, INFERRED_INK[palette])):
+        flt = ["==", ["coalesce", ["get", "predicted"], 1], val]
+        line = {"line-color": ink, "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.5, 10, 0.9], "line-opacity": 0.75}
+        if val:
+            line["line-dasharray"] = [4, 3]
+        two = [lyr(name, "line", deepcontours.SOURCE_LAYER, 795, "Depths", "base", line, filter_=flt, maxzoom=11, source=DEEP_SRC),
+               lyr(f"{name}-label", "symbol", deepcontours.SOURCE_LAYER, 998, "Depths", "base",
+                   {"text-color": ink, "text-halo-color": p["halo"], "text-halo-width": 1.4},
+                   {"symbol-placement": "line", "text-field": ["concat", ["to-string", ["get", "depth_ft"]], " ft"], "text-font": F_REG,
+                    "text-size": 10, "symbol-spacing": 350}, filter_=flt, minzoom=7, maxzoom=11, source=DEEP_SRC)]
+        if val:
+            for x in two:
+                x["metadata"].update({"gisnav:inferred": True, "gisnav:inferred-note": PREDICTED_NOTE})
+        out += two
+    return out
+
+
 def fragment() -> dict:
     day = layers(DAY, "day")
     night_layers = {x["id"]: x for x in layers(NIGHT, "night")}
@@ -247,7 +314,13 @@ def fragment() -> dict:
         "sources": {SRC: {"type": "vector", "url": "pmtiles://{PACK}/tiles/marine.pmtiles",
                           "attribution": "NOAA ENC (public domain)."},
                     OSM_SRC: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{OSM_SRC}.pmtiles",
-                              "attribution": osm.ATTRIBUTION}},
+                              "attribution": osm.ATTRIBUTION},
+                    LIGHTS_SRC: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{LIGHTS_SRC}.pmtiles",
+                                 "attribution": lightlist.ATTRIBUTION},
+                    DEEP_SRC: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{DEEP_SRC}.pmtiles",
+                               "attribution": deepcontours.ATTRIBUTION},
+                    ROCKS_SRC: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{ROCKS_SRC}.pmtiles",
+                                "attribution": maprocks.ATTRIBUTION}},
         "layers": day,
         "night": night,
         "depth_bands_ft": bands.depth_config()["edges_ft"],

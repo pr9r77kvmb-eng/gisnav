@@ -68,6 +68,9 @@ PILLAR_LOW = "M10 9 L14 9 L16.5 19 L7.5 19 Z"
 POLE = '<path d="M12 9 L12 21" stroke="#1b1b1b" stroke-width="1.4"/>'
 
 
+UNVERIFIED = "#9a3d00"     # = gisnav.sdb.style.INK day: the inferred features' orange
+
+
 def icons() -> dict[str, str]:
     out = {}
     for shp, d in SHAPES.items():
@@ -109,6 +112,8 @@ def icons() -> dict[str, str]:
              f'stroke-width="1.2" stroke-dasharray="1.6 1.6"/>'
     plus = f'<path d="M12 6 L12 18 M6 12 L18 12" stroke="{INK}" stroke-width="1.6"/>'
     out["marine-rock-submerged"] = svg(dotted + plus)
+    # a rock of another map, not surveyed (0057): the same sign in the inferred features' orange (sdb.style INK)
+    out["marine-rock-unverified"] = svg((dotted + plus).replace(INK, UNVERIFIED))
     out["marine-rock-awash"] = svg(dotted + plus + "".join(
         f'<circle cx="{x}" cy="{y}" r="1.1" fill="{INK}"/>' for x, y in ((8, 8), (16, 8), (8, 16), (16, 16))))
     out["marine-rock-covers"] = svg(dotted + f'<path d="M12 6 L12 18 M6.8 9 L17.2 15 M6.8 15 L17.2 9" '

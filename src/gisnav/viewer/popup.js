@@ -62,7 +62,8 @@ export const RANK = { hazard: 1, aid: 2, nav: 3, depth: 4, other: 5 };
 const QUIET = new Set(['m_covr', 'm_qual']);
 
 const SRC = { 'noaa-enc': 'NOAA ENC', 'usgs-3dep': 'USGS 3DEP', osm: 'OpenStreetMap', 'osm-seamarks': 'OpenStreetMap',
-  'geofabrik-osm': 'OpenStreetMap',
+  'geofabrik-osm': 'OpenStreetMap', 'osm-aids': 'OpenStreetMap', 'nga-pub110': 'NGA List of Lights',
+  'mgcp-dorian': 'MGCP, UK MOD', 'gebco-2026': 'GEBCO',
   'fwc-boating': 'FWC', 'usace-ncf': 'USACE', 'pad-us': 'PAD-US', padus: 'PAD-US', owner: "owner's" };
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -106,12 +107,20 @@ export function describe(sl, p, layerId = '') {
     case 'wrecks': return { rank: R.hazard, text: hazard('Wreck', p, decode('catwrk', p.catwrk)) };
     case 'uwtroc': return { rank: R.hazard, text: hazard('Rock', p, null) };
     case 'osm_hazards': return { rank: R.hazard, text: hazard(cap(words(p.kind)) || 'Hazard', p, decode('catwrk', p.catwrk)) };
+    case 'map_rocks': return { rank: R.hazard, text: titled('Unverified rock', { name: p.name }, ['from a military map, not surveyed',
+      has(p.year) ? `image or sheet of ${p.year}` : null, has(p.map_depth_m) ? `our depth there ${Math.floor(p.map_depth_m / 0.3048)} ft` : null]) };
+    case 'deep_contours': return { rank: R.depth, text: `Depth contour ${ftm(p.depth_ft, p.depth_m) || ''}${+p.predicted ? ', predicted, not sounded' : ''}`.trim() };
     case 'unsare': return { rank: R.hazard, text: 'Unsurveyed area' };
     case 'pilpnt': return { rank: R.hazard, text: titled('Pile', p, [decode('catple', p.catple)]) };
     case 'cblohd': return { rank: R.hazard, text: titled('Overhead cable', p, [decode('catcbl', p.catcbl),
       has(p.clearance_ft) ? `clearance ${+p.clearance_ft} ft` : null]) };
     case 'ctnare': return { rank: R.hazard, text: titled('Caution area', p, [p.inform]) };
     case 'lights': return { rank: R.aid, text: `Light ${p.label || ''}`.trim() + (has(p.objnam) ? `: ${p.objnam}` : '') };
+    case 'lights_list': {                                 // lights and marks the charts lack (0057)
+      const noun = cap(p.aid) || 'Light', at = has(p.pos) && p.pos !== 'OpenStreetMap' ? `position ${p.pos.replace('OpenStreetMap, ', '')}` : null;
+      const r = join(p.aid === 'light' ? p.name : null, p.structure, at);
+      return { rank: R.aid, text: `${noun} ${p.label || ''}`.trim() + (r ? `: ${r}` : '') };
+    }
     case 'lights_sectors': return { rank: R.aid, text: 'Light sector' };
     case 'bridge': return { rank: R.nav, text: titled('Bridge', p, [p.catbrg ? `${decode('catbrg', p.catbrg)}` : null,
       has(p.clearance_ft) ? `clearance ${+p.clearance_ft} ft` : null]) };

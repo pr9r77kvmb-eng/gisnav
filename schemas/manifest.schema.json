@@ -134,6 +134,14 @@
             "zone_plane": {"type": "integer", "minimum": 1},
             "network": {"type": "object", "description": "the traced pieces kept for routing (0055 amendment): counts before and after pruning"},
             "zones": {"type": "object", "description": "zone plane bits and areas (gisnav.reef)"}}},
+        "rocks": {"type": "object", "description": "unverified rocks for the router's caution cost, decision 0057",
+          "required": ["file", "format", "source", "rocks"],
+          "properties": {
+            "file": {"const": "routing/map-rocks.json"},
+            "format": {"const": "json"},
+            "source": {"type": "string"},
+            "rocks": {"type": "integer", "minimum": 0},
+            "near_m": {"type": "number"}}},
         "channelnet": {"type": "object", "description": "channels traced from imagery: the viewer's overlay (decision 0055, pilot)",
           "required": ["file", "format", "pilot"],
           "properties": {

@@ -40,6 +40,12 @@ marine:
     what: OSM wrecks, rocks and reefs the ENC lacks (decision 0038)
     needs: [chart, osm_extract]
     missing: off (the code reads one Geofabrik extract, rules.osm_extract)
+  - id: light_list
+    cli: ["python -m gisnav.marine.lightlist build --region <id>"]
+    what: lights, beacons and buoys the chart lacks, from NGA Pub. 110 and OSM (decision 0057); staged in data/work, copied
+      in at assemble
+    needs: [chart, osm_extract]
+    missing: off (the region needs an entry in gisnav.marine.lightlist.REGIONS)
   - id: depth_raster
     runs: [marine.depth]
     what: the water-routing depth raster from the ENC (decision 0027)
@@ -54,6 +60,16 @@ marine:
     what: Sentinel-2 depths calibrated on ICESat-2 laser depths, confidence per cell (0032, 0049, 0050, 0052)
     needs: [chart, sdb_settings]
     missing: off; depth comes from the chart alone (rules.sdb holds the scene plan, mask, cap, tide shift, tiles)
+  - id: deep_contours
+    cli: ["python -m gisnav.deepcontours build --region <id>"]
+    what: depth contours 50 to 5,000 m off the banks from GEBCO, z4-10; predicted ones under the inferred switch (decision 0057)
+    needs: [satellite_depths]
+    missing: off (the region needs a GEBCO cut on disk, gisnav.deepcontours.GRID)
+  - id: map_rocks
+    cli: ["python -m gisnav.maprocks build --region <id>"]
+    what: rocks of a military map where our depths show none, as unverified hazards and a routing caution (decision 0057)
+    needs: [satellite_depths]
+    missing: off (Bahamas only, gisnav.maprocks.RAW)
   - id: wide_band_fill
     cli: ["python -m gisnav.depthconf build --region <id>"]
     what: owner and satellite depths inside wide chart bands, depth confidence (0049, 0051); deep water from GEBCO

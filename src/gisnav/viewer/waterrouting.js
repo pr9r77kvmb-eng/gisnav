@@ -63,6 +63,11 @@
 // at the slider and goes outside where none is; nothing opens or closes. opt.zones === false: off. Route marking:
 // stretches on a traced piece open at the slider are not marked thin or loose (owner: "When our confidence level is
 // high and inferred features are on the route should look cleaner"); red never changes.
+// Unverified rocks (decision 0057; packs with routing/map-rocks.json, gisnav.maprocks): points of a military map where
+// our depths show no rock. A caution, never a closure: a fine cell within ROCK.near m of one costs + ROCK.k, fading out at
+// ROCK.fade m, so a line goes round where there is room and through where there is none; what may be routed does not
+// change. rocks_near: how many the drawn line passes within ROCK.fade m. A pack without the file, or opt.rocks === false,
+// routes exactly as before.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
@@ -102,7 +107,7 @@ export const CH_FAR = 255;                         // channel plane value of a t
 // while it runs, however many it needs; the cache is trimmed back to `cap` when the last running leg ends.
 export const DEPTH_CAP = 150;
 export class Depth {
-  constructor(getTile, cap = DEPTH_CAP) { this.get = getTile; this.cget = null; this.pilot = true; this.ck = -1; this.ct = null; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
+  constructor(getTile, cap = DEPTH_CAP) { this.rl = this.rm = this.rkp = this.rt = null; this.rk = -1; this.get = getTile; this.cget = null; this.pilot = true; this.ck = -1; this.ct = null; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
   // Connector tiles (decision 0054, the pack's routing/connectors.pmtiles, gisnav.connectors): z11, one plane, the
   // least depth (dm) of the connector paths through each coarse cell, 0 = none. Held in the same cache under zoom 'c'
@@ -113,6 +118,31 @@ export class Depth {
   // the route marking (done(): onNet). There is no switch in the app since 2026-12-07; `pilot` = false (benches only)
   // reads plane 0 alone in the connector search. A third plane holds the zones (zn, gisnav.reef).
   connectors(getTile) { this.cget = getTile; for (const k of [...this.c.keys()]) if (k.startsWith('c/')) this.drop(k); this.ck = -1; this.ct = null; }
+  // Unverified rocks: list [[lon, lat], ...], or a promise of it or of null (a leg waits for it: ready()).
+  rocks(list) { this.rkp = Promise.resolve(list).then((l) => { this.rkp = null; this.setRocks(l); }, () => { this.rkp = null; }); return this.rkp; }
+  setRocks(list) {
+    this.rl = list && list.length ? list : null; this.rm = null; this.rk = -1; this.rt = null;
+    if (!this.rl) return;
+    this.rm = new Map();                              // fine tile -> Map(cell in it -> cost)
+    const n = T * 2 ** ZF;
+    for (const [lon, lat] of this.rl) {
+      const s = Math.sin(lat * Math.PI / 180), m = cellM(lat), r = Math.ceil(ROCK.fade / m);
+      const fx = (lon + 180) / 360 * n, fy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n, cx = Math.floor(fx), cy = Math.floor(fy);
+      for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+        const d = Math.hypot(x + 0.5 - fx, y + 0.5 - fy) * m;
+        if (d >= ROCK.fade) continue;
+        const c = ROCK.k * Math.min(1, (ROCK.fade - d) / (ROCK.fade - ROCK.near)), k = (x >> 8) * 16384 + (y >> 8), i = (y & 255) * T + (x & 255);
+        let t = this.rm.get(k); if (!t) this.rm.set(k, t = new Map());
+        if (!(t.get(i) >= c)) t.set(i, c);
+      }
+    }
+  }
+  // caution cost of fine cell (gx, gy), 0 away from every rock
+  rock(gx, gy) {
+    const k = (gx >> 8) * 16384 + (gy >> 8);
+    if (k !== this.rk) { this.rk = k; this.rt = this.rm.get(k) ?? null; }
+    return this.rt ? (this.rt.get((gy & 255) * T + (gx & 255)) ?? 0) : 0;
+  }
   // bytes: the tiles held (decision 0053: they count against a leg's memory ceiling); tmax: the largest tile seen
   // (a 5-plane tile until then), the estimate for a tile not loaded yet
   put(k, t) {
@@ -750,6 +780,9 @@ export const ZONE = { out: 2, front: 1, bank: 4 };
 // INSIDE.min km less there and is no longer than INSIDE.max x the first. opt.inside === false: off.
 export const INSIDE = { min: 0.2, end: 2000, max: 1.5, k: 20 };
 export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD, ...CHANNEL, ...FLAG, zone: ZONE };
+// Unverified rocks (0057): near = the source's stated position error; k = the rubble term of 0044 (HARD.hr), a fifth of a
+// charted hazard's or shoal's weight; about half of the look's rocks show nothing on the imagery.
+export const ROCK = { near: 25, fade: 50, k: 4 };
 export const REPAIRS = 4, REPAIRS_SHALLOW = 4, WIDEN_STEPS = [3, 9, 27];
 // Expansion caps: fine search per corridor (0039); coarse search (decision 0047): COARSE_EXP on legs up to COARSE_KM
 // straight-line km (Miami - Florida Bay needs about 600 k); beyond, in proportion to the leg's length, at most
@@ -1151,6 +1184,24 @@ export function hardKm(ps, at) {
   return km;
 }
 
+// How many of the rocks ([lon, lat]) lie within ROCK.fade m of the drawn pieces.
+export function rocksNear(rocks, ps) {
+  let w = 180, s = 90, e = -180, n = -90;
+  for (const p of ps) for (const c of p.coords) { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); }
+  const M = 111320, pad = ROCK.fade / 1e5 * 1.2;
+  let k = 0;
+  for (const [x, y] of rocks) {
+    if (x < w - pad || x > e + pad || y < s - pad || y > n + pad) continue;
+    const kx = M * Math.cos(y * Math.PI / 180);
+    if (ps.some((p) => p.coords.some((c, i) => {
+      const a = p.coords[Math.max(0, i - 1)], ax = (a[0] - x) * kx, ay = (a[1] - y) * M, dx = (c[0] - a[0]) * kx, dy = (c[1] - a[1]) * M;
+      const l = dx * dx + dy * dy, t = l ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / l)) : 0;
+      return Math.hypot(ax + t * dx, ay + t * dy) <= ROCK.fade;
+    }))) k++;
+  }
+  return k;
+}
+
 // Shoalest cell value under the drawn route: the minimum of v(x, y) over every cell the drawn (pulled) segments touch,
 // as hardKm and thinRuns walk them, not over the search path (a pulled shortcut can cross cells off that path).
 // NODATA (255) for an empty route.
@@ -1242,6 +1293,7 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
 
 async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   if (opt.legacy) opt = { ...LEGACY, ...opt };
+  if (depth.rkp) await depth.rkp;
   const nd = need(dft), K = opt.k ?? K_SHALLOW, cm = opt.cost === undefined ? COST : opt.cost;
   if (opt.coarseMaxExp === undefined) {
     const km = lineKm([a, b]);
@@ -1292,6 +1344,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     return (z === CONF_SDB_LOOSE && v < f9Max) || (z === CONF_SDB && v < fMax);
   };
   const fF = FP ? (x, y) => (flagged(x, y) ? FP : 0) : () => 0;
+  const RK = !!(cm && depth.rm && opt.rocks !== false), rF = RK ? (x, y) => depth.rock(x, y) : () => 0;
   // zones (0055 amendment): factor by the coarse cell's bits, the largest that applies. They are a plane of the
   // connector file, so opt.connectors false (benches: the file off) leaves them off as well.
   const ZN = cm && opt.zones !== false && opt.connectors !== false && depth.cget ? (cm.zone ?? ZONE) : null;
@@ -1322,9 +1375,9 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     if (!cm) return { costC: null, costF: null };
     const clr = cm.b > 0 ? new Clearance(depth, okv, LM.r, opt.mem ?? null) : null, R = clr ? clr.r : 1;
     if (!H) return { costC: (x, y) => dterm(vC(x, y)) * chC(x, y),
-                     costF: (x, y) => (dterm(vF(x, y)) + fF(x, y) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y) };
+                     costF: (x, y) => (dterm(vF(x, y)) + fF(x, y) + rF(x, y) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y) };
     return { costC: (x, y) => { const v = vC(x, y); return (dterm(v) + hC(x, y, v)) * chC(x, y); },
-             costF: (x, y) => { const v = vF(x, y); return (dterm(v) + hF(x, y, v) + fF(x, y) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y); } };
+             costF: (x, y) => { const v = vF(x, y); return (dterm(v) + hF(x, y, v) + fF(x, y) + rF(x, y) + (clr ? cm.b * Math.max(0, (R + 1 - clr.dist(x, y)) / R) : 0)) * chF(x, y); } };
   };
   let costF = null;
   // openF: the cells a straightened line may cross (deep mode; the inside search's cells for its route)
@@ -1361,7 +1414,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
              thin: th7.segs.concat(th9.segs), thin_km: th7.km + th9.km, thin7_km: th7.km, loose_km: th9.km,
              shoalest: sh, shoalest_code: sx == null ? null : depth.zoc(sx, sy), shoalest_at: sx == null ? null : toLL([sx, sy]),
              zoc: zr.segs, zoc_km: zr.km, gebco_km: gr.km, inf: ir.segs, inf_km: ir.km, net_km: netR.km,
-             out_km: outR.km, bank_km: bankR.km, edge_km: edgeR.km, raw: path, stats: st };
+             rocks_near: RK ? rocksNear(depth.rl, out) : 0, out_km: outR.km, bank_km: bankR.km, edge_km: edgeR.km, raw: path, stats: st };
   };
   // A: water at least d all the way
   const fa = snap(deepF, waterF, fa0, LA.sn), fb = snap(deepF, waterF, fb0, LB.sn);
