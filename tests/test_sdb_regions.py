@@ -24,7 +24,7 @@ def test_bahamas_settings_and_constants_are_unchanged(data):
     assert sdb.REGION == "bahamas" and sdb.region() == "bahamas"
     s = sdb.settings("bahamas")
     assert refl.P10M == P10M_BAHAMAS == s.tiles_10m
-    assert grid.ROUTE_ONLY == ("17RPJ", "17RQL") == s.route_only
+    assert grid.ROUTE_ONLY == ("17RPJ",) == s.route_only
     assert grid.OWNER_GATE == ("17RQK",) == s.owner_gate
     assert refl.JOB == s2.Job(region="bahamas", name="-national") == refl.job()
     assert s.gebco == "gebco_2026_bahamas_elev.tif" and s.mask == "gebco" and s.z0 == "tile" and s.atl24_dir == ""

@@ -474,10 +474,11 @@ def test_gebco_deep_water_keeps_clear_of_depths_0051():
 
 
 def test_owner_validated_lbb_tiles_route_0051():
-    """Owner, 2026-12-04 (docs/screenshots/owner-validate): 17RQL routes from a routing-only raster; 17RQK, drawn but
+    """Owner, 2026-12-04 (docs/screenshots/owner-validate): 17RQL routed from a routing-only raster until
+    it passed on its own (decision 0058); 17RQK, drawn but
     short of its routing gate, routes as a tile through it (band 3 written, loose pixels allowed)."""
     from gisnav.sdb import grid
-    assert "17RQL" in grid.ROUTE_ONLY and "17RPJ" in grid.ROUTE_ONLY
+    assert grid.ROUTE_ONLY == ("17RPJ",)
     assert grid.routes("17RQK", {"routing": False}) and grid.routes("17XXX", {"routing": True})
     assert not grid.routes("17RPH", {"routing": False})
 

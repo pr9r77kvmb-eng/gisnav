@@ -45,9 +45,19 @@ def pinned():
     return json.loads(PINNED.read_text(encoding="utf-8"))
 
 
+# decision 0058 (owner, 2026-12-25): a rough laser pass leaves two tiles, so 17RQL passes and is no longer routing-only; 18RVN
+# uses the dates added for it. The pinned file stays as it was; the decided changes are named here.
+SDB_0058 = {"bahamas": {"dropped_passes": ["17RQK:370:2024-10-10", "17RQL:370:2024-10-10"], "added_dates": ["18RVN"],
+                        "route_only": ["17RPJ"]},
+            "south-florida": {"dropped_passes": [], "added_dates": []}}
+
+
 @pytest.mark.parametrize("rid", LIVE)
 def test_live_pack_plans_unchanged(rid, pinned):
-    assert effective(rid) == pinned[rid]
+    want = json.loads(json.dumps(pinned[rid]))
+    if rid in SDB_0058:
+        want["params"]["sdb"].update(SDB_0058[rid])
+    assert effective(rid) == want
 
 
 def test_salish_changes_only_as_decided(pinned):

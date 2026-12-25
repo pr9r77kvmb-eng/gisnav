@@ -64,9 +64,10 @@ MIN_SCENES = 2                      # a pixel seen clear by one scene has no med
 # gate gives the router depths that are never drawn (sdb/depth-route/<code>.tif, 20 m, same bands; band 2 = 5). Owner:
 # "Yes, routing only" for the Bimini tile; 17RQL (Little Bahama Bank N) after the owner validated its satellite bands
 # on annotated screenshots (2026-12-04, chat: "all validated except for B on Grand Cays. move that point sw 5 meters
-# and call it good enough"; docs/screenshots/owner-validate).
+# and call it good enough"; docs/screenshots/owner-validate). 17RQL left the list on 2026-12-25: with the rough pass of
+# 2024-10-10 out of it (decision 0058) it passes the display check and its routing gate on its own.
 # The Bahamas lists live in regions.yaml (bahamas rules.sdb.route_only, owner_gate); settings() gives any region's.
-ROUTE_ONLY = settings(REGION).route_only                    # ("17RPJ", "17RQL")
+ROUTE_ONLY = settings(REGION).route_only                    # ("17RPJ",)
 # Owner-validated routing gate (decision 0051 item 6): 17RQK (Little Bahama Bank, West End - Great Sale) is drawn but
 # missed its routing gate (2.3 % false-open at 3 ft against 2 %); the owner validated its satellite bands on the same
 # screenshots, so it routes as a tile through its gate, at both resolutions.
