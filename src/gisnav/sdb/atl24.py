@@ -231,12 +231,15 @@ def build(only: list[str] | None = None, workers: int = 3, log=print) -> dict:
     return tot
 
 
-def load(bbox=None, log=print):
+def load(bbox=None, log=print, extra: bool = False):
     """All bins as one DataFrame (columns COLS + track, date, cell), optionally inside a lon/lat box. Files that
-    cannot be read are skipped and counted (rerun atl24 to fetch them again)."""
+    cannot be read are skipped and counted (rerun atl24 to fetch them again). extra: also the dates added later for
+    tiles with too few passes (bins-extra, sdb.passes), marked in a column `extra`."""
     import pandas as pd
     rows, bad = [], []
-    for f in sorted((root() / "bins").glob("*/*.csv.gz")):
+    files = sorted((root() / "bins").glob("*/*.csv.gz"))
+    more = sorted((root() / "bins-extra").glob("*/*.csv.gz")) if extra else []
+    for f in files + more:
         try:
             a = pd.read_csv(f)
         except Exception:
@@ -246,6 +249,8 @@ def load(bbox=None, log=print):
             continue
         t, d = f.name[:-7].split("-", 1)
         a["track"], a["date"], a["cell"] = int(t), d, f.parent.name
+        if extra:
+            a["extra"] = f.parent.parent.name == "bins-extra"
         if bbox is not None:
             a = a[(a.lon >= bbox[0]) & (a.lon <= bbox[2]) & (a.lat >= bbox[1]) & (a.lat <= bbox[3])]
         rows.append(a)

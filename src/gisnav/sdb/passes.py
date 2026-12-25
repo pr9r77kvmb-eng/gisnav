@@ -24,6 +24,7 @@ passes (17RPL, 18RVN). They join the fit; model.fit draws its pool so that they 
 from __future__ import annotations
 
 import concurrent.futures as cf
+import datetime as dt
 import io
 import json
 import time
@@ -40,6 +41,7 @@ MIN_SURFACE = 200                   # surface photons a window needs to count
 SIGMAS = 3.0
 NEAR_M, DIFF_M, SAME_M = 100.0, 2.0, 1.0
 MIN_CONTRA, MAX_AGREE = 20, 0.10
+BOX_DEG = 0.12
 
 
 def rough_dir() -> Path:
@@ -107,7 +109,12 @@ def roughness(bins, log=print, workers: int = 3):
         t, d, q, bb = j
         f = rough_dir() / f"{t}-{d}-{q}.json"
         if not f.exists():
-            n, sd = surface_scatter(photons(t, d, bb, f"ATL24 surface photons, roughness window {t} {d}"))
+            what = f"ATL24 surface photons, roughness window {t} {d}"
+            df = photons(t, d, bb, what)
+            for k in (-1, 1):                       # a pass near midnight UTC is filed under either day
+                if not len(df):
+                    df = photons(t, str(dt.date.fromisoformat(d) + dt.timedelta(k)), bb, what)
+            n, sd = surface_scatter(df)
             f.write_text(json.dumps({"track": t, "date": d, "q": q, "box": list(bb), "n41": n, "sd": sd}),
                          encoding="utf-8", newline="\n")
         return json.loads(f.read_text(encoding="utf-8"))
@@ -126,26 +133,34 @@ def limit(rough: np.ndarray) -> float:
     return m + SIGMAS * 1.4826 * float(np.median(np.abs(r - m)))
 
 
-def witnesses(track: int, date: str, tile: str, pts, log=print) -> None:
-    """Fetch every other date of the track in boxes (at most 0.12 deg of latitude, only where pts lie) into witness_dir()."""
+def witnesses(track: int, date: str, tile: str, pts, log=print, workers: int = 3) -> int:
+    """Fetch every other date of the track in boxes of at most BOX_DEG of latitude round pts into witness_dir(); a file per box
+    and date, so a rerun asks only for what is missing. Returns the bytes transferred."""
     import pandas as pd
     la = pts.lat.to_numpy()
-    n = max(1, int(np.ceil((la.max() - la.min()) / 0.12)))
-    for i, k in enumerate(np.array_split(np.argsort(la), 1) if n == 1 else
-                          [np.flatnonzero((la >= a) & (la <= a + 0.12)) for a in la.min() + 0.12 * np.arange(n)]):
-        if not len(k):
-            continue
-        p = pts.iloc[k]
-        box = (p.lon.min() - 0.004, p.lat.min() - 0.002, p.lon.max() + 0.004, p.lat.max() + 0.002)
-        for d in atl24.track_dates(track):
-            f = witness_dir() / f"{tile}-{track}-{date}-box{i}-{d}.csv.gz"
-            if d == date or f.exists():
-                continue
-            a = photons(track, d, box, f"ATL24 witness of {track} {date} in {tile}")
-            n41, sd = surface_scatter(a)
-            r = atl24.reduce(a) if len(a) else None
-            r = r if r is not None else pd.DataFrame(columns=atl24.COLS)
-            atl24._write(r.assign(rough=sd, n41=n41), f)
+    edges = la.min() + BOX_DEG * np.arange(int((la.max() - la.min()) / BOX_DEG) + 1)
+    jobs = []
+    for i, a in enumerate(edges):
+        p = pts[(la >= a) & (la < a + BOX_DEG)]
+        if len(p):
+            box = (p.lon.min() - 0.004, p.lat.min() - 0.002, p.lon.max() + 0.004, p.lat.max() + 0.002)
+            jobs += [(i, box, d) for d in atl24.track_dates(track) if not same_pass((track, d), (track, date))]
+
+    def one(j):
+        i, box, d = j
+        f = witness_dir() / f"{tile}-{track}-{date}-box{i}-{d}.csv.gz"
+        if f.exists():
+            return 0
+        a = photons(track, d, box, f"ATL24 witness of {track} {date} in {tile}")
+        n41, sd = surface_scatter(a)
+        r = atl24.reduce(a) if len(a) else None
+        r = r if r is not None else pd.DataFrame(columns=atl24.COLS)
+        atl24._write(r.assign(rough=sd, n41=n41), f)
+        return a.attrs["bytes"]
+    with cf.ThreadPoolExecutor(min(workers, 3)) as ex:
+        n = sum(ex.map(one, jobs))
+    log(f"  witnesses of {track} {date} in {tile}: {len(jobs)} box-dates, {n / 1e6:.0f} MB")
+    return n
 
 
 def load_witnesses():
@@ -166,7 +181,6 @@ def load_witnesses():
 
 def same_pass(a: tuple[int, str], b: tuple[int, str]) -> bool:
     """One track on dates a day apart is one overflight filed twice (545, 2024-10-21 and -22: the same bins)."""
-    import datetime as dt
     return a[0] == b[0] and abs((dt.date.fromisoformat(a[1]) - dt.date.fromisoformat(b[1])).days) <= 1
 
 
@@ -200,3 +214,60 @@ def dropped(region_id: str | None = None) -> dict[str, list[tuple[int, str]]]:
         tile, t, d = s.split(":")
         out.setdefault(tile, []).append((int(t), d))
     return out
+
+
+def run(log=print, fetch_witnesses: bool = True) -> dict:
+    """Roughness of every pass held, the limit, and every pass over it judged tile by tile: sdb/passes-report.json."""
+    from scipy.spatial import cKDTree
+    from . import model, refl
+    bins = atl24.load()
+    r = roughness(bins, log)
+    lim = limit(r.rough)
+    rough = r[r.rough > lim].sort_values("rough", ascending=False)
+    log(f"passes: {len(r)}, roughness median {r.rough.median():.3f} m, limit {lim:.4f} m; over it: "
+        + ", ".join(f"{t}:{d} {v:.3f}" for t, d, v in zip(rough.track, rough.date, rough.rough)))
+    b = bins[(bins.n >= 5) & (bins.sd < 0.6)].drop_duplicates(["track", "date", "beam", "k"])
+    b = b.assign(y=b.surface_h - b.ortho_h)
+    keys = list(zip(rough.track, rough.date))
+    out = {"limit": round(lim, 4), "passes": len(r),
+           "rough": {f"{t}:{d}": round(v, 4) for t, d, v in zip(rough.track, rough.date, rough.rough)}, "judged": {}}
+    cases = []
+    for p in sorted(refl.workdir(20).glob("*.tif")):
+        if p.stem.endswith(".tmp"):
+            continue
+        g, _ = model.samples(p.stem, bins)
+        cases += [(p.stem, int(t), d, g[(g.track == t) & (g.date == d)][["lon", "lat"]]) for t, d in keys
+                  if ((g.track == t) & (g.date == d)).any()]
+    if fetch_witnesses:                            # only where the passes held cannot decide
+        for tile, t, d, pts in cases:
+            if not any(witness_dir().glob(f"{tile}-{t}-{d}-box*")) and len(pts) >= MIN_CONTRA:
+                own = _own(pts, b, t, d, cKDTree)
+                j = judge(own, _box(b, own), t, d)
+                if j["contradicted"] + j["agree"] < MIN_CONTRA:
+                    witnesses(t, d, tile, pts, log)
+    w = load_witnesses()
+    import pandas as pd
+    every = pd.concat([b[["track", "date", "lon", "lat", "y"]], w[["track", "date", "lon", "lat", "y"]]], ignore_index=True)
+    every = every.drop_duplicates()
+    for tile, t, d, pts in cases:
+        own = _own(pts, b, t, d, cKDTree)
+        j = judge(own, _box(every, own), t, d)
+        out["judged"][f"{tile}:{t}:{d}"] = j
+        log(f"  {tile} {t} {d}: {j['samples']} samples, {j['compared']} with another date, {j['contradicted']} contradicted, "
+            f"{j['agree']} agree -> {'FALLS' if j['falls'] else 'stays'}")
+    out["falls"] = sorted(k for k, j in out["judged"].items() if j["falls"])
+    f = paths.work(region(), "sdb") / "passes-report.json"
+    f.write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
+    return out
+
+
+def _box(b, pts, m: float = 0.003):
+    return b[b.lon.between(pts.lon.min() - m, pts.lon.max() + m) & b.lat.between(pts.lat.min() - m, pts.lat.max() + m)]
+
+
+def _own(pts, b, track: int, date: str, tree):
+    """The samples with their depth under the pass's own surface (its nearest bin), not under the tile's mean surface."""
+    o = b[(b.track == track) & (b.date == date)]
+    k = np.cos(np.radians(float(pts.lat.mean())))
+    _, i = tree(np.c_[o.lon * k, o.lat]).query(np.c_[pts.lon * k, pts.lat])
+    return pts.assign(y=o.y.to_numpy()[i])

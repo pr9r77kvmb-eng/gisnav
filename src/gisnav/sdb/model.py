@@ -88,8 +88,10 @@ def features(B, G, R, N) -> np.ndarray:
     return np.stack([np.log(np.maximum(np.asarray(a, np.float32) - n, FLOOR)) for a in (B, G, R)], axis=-1)
 
 
-def samples(code: str, bins=None, res: int = 20):
-    """Pixel-pass samples of one tile: columns y (m below mean sea surface), B G R N, lon lat, track date."""
+def samples(code: str, bins=None, res: int = 20, drop=(), full: bool = False):
+    """Pixel-pass samples of one tile: columns y (m below mean sea surface), B G R N, lon lat, track date.
+    drop: [(track, date)] passes left out of this tile (decision 0058, passes.dropped). full: return every row with
+    `keep` (in the fit) and `held` (in the fit before any pass was dropped or added: pool_part draws from these)."""
     import pandas as pd
     import rasterio
     from pyproj import Transformer
@@ -115,15 +117,51 @@ def samples(code: str, bins=None, res: int = 20):
     a = a[a.B > 0]
     if not len(a):
         return pd.DataFrame(columns=["y", "B", "G", "R", "N", "nsc", "lon", "lat", "track", "date"]), None
-    ps = a.groupby(["track", "date"]).surface_h.median()
+    if "extra" not in a:
+        a["extra"] = False
+    a["dropped"] = [(int(t), d) in set(drop) for t, d in zip(a.track, a.date)] if len(drop) else False
+    ps = a[~a.dropped.astype(bool)].groupby(["track", "date"]).surface_h.median()
+    if not len(ps):
+        return pd.DataFrame(columns=["y", "B", "G", "R", "N", "nsc", "lon", "lat", "track", "date"]), None
     s0 = float(ps.median())
-    a["y"] = s0 - a.ortho_h
-    g = a.groupby(["pix", "track", "date"]).agg(y=("y", "median"), B=("B", "first"), G=("G", "first"),
+    p0 = a[~a.extra.astype(bool)].groupby(["track", "date"]).surface_h.median()
+    a["y"], a["y0"] = s0 - a.ortho_h, (float(p0.median()) if len(p0) else s0) - a.ortho_h
+    g = a.groupby(["pix", "track", "date"]).agg(y=("y", "median"), y0=("y0", "median"), extra=("extra", "first"),
+                                                 dropped=("dropped", "first"), B=("B", "first"), G=("G", "first"),
                                                  R=("R", "first"), N=("N", "first"), nsc=("nsc", "first"),
                                                  lon=("lon", "median"),
                                                  lat=("lat", "median")).reset_index()
-    g = g[(g.y > 0.0) & (g.y < MAX_DEPTH) & water(g.G.values, g.N.values)]
+    w = water(g.G.values, g.N.values)
+    g["keep"] = ~g.dropped.astype(bool) & (g.y > 0.0) & (g.y < MAX_DEPTH) & w
+    g["held"] = ~g.extra.astype(bool) & (g.y0 > 0.0) & (g.y0 < MAX_DEPTH) & w
+    g = g[g.keep | g.held] if full else g[g.keep]
+    g = g.drop(columns=["y0", "dropped"] + ([] if full else ["extra", "keep", "held"]))
     return g, {"s0": round(s0, 3), "passes": int(len(ps)), "surface_sd": round(float(ps.std()), 3) if len(ps) > 1 else None}
+
+
+def pool_part(g, rng, rng_extra):
+    """One tile's share of the pooled samples (at most POOL_PER_TILE): the draw is made over the rows the fit held before any
+    pass was dropped or added, so a change in one tile does not reshuffle the draws of the tiles after it; the dropped
+    rows then leave and added passes fill the room."""
+    import pandas as pd
+    h = g[g.held]
+    part = h if len(h) <= POOL_PER_TILE else h.iloc[rng.choice(len(h), POOL_PER_TILE, replace=False)]
+    part = part[part.keep]
+    ex = g[g.keep & g.extra.astype(bool)]
+    room = POOL_PER_TILE - len(part)
+    if len(ex) > room:
+        ex = ex.iloc[rng_extra.choice(len(ex), room, replace=False)]
+    return pd.concat([part, ex]) if len(ex) else part
+
+
+def _part_key(g, others) -> str:
+    """Fingerprint of one tile's fit inputs: a finished tile is taken from fit-parts/ on a rerun."""
+    import hashlib
+    k = hashlib.sha1(repr((GBM, Q_ROUTE, sorted(PASS.items()))).encode())
+    for d in (g, others):
+        for c in ("y", "B", "G", "R", "N", "track"):
+            k.update(np.ascontiguousarray(d[c].to_numpy(np.float64)).tobytes())
+    return k.hexdigest()
 
 
 def train(g, quantile: float | None = None):
@@ -223,18 +261,26 @@ def fit(log=print, res: int = 20) -> dict:
     import joblib
     import pandas as pd
     codes = sorted(p.stem for p in refl.workdir(res).glob("*.tif") if not p.stem.endswith(".tmp"))
-    bins = atl24.load()
-    log(f"fit: {len(codes)} reflectance tiles at {res} m, {len(bins):,} ATL24 bins")
-    S, info = {}, {}
+    from . import passes
+    bins = atl24.load(extra=True)
+    out_of = passes.dropped()
+    log(f"fit: {len(codes)} reflectance tiles at {res} m, {len(bins):,} ATL24 bins, passes left out: {out_of or 'none'}")
+    S, info, pool = {}, {}, []
+    rng, rng_extra = np.random.default_rng(0), np.random.default_rng(1)
     for c in codes:
-        g, meta = samples(c, bins, res)
+        f, meta = samples(c, bins, res, out_of.get(c, ()), full=True)
+        g = f[f.keep] if len(f) else f
         info[c] = {"samples": int(len(g)), "tracks": int(g.track.nunique()) if len(g) else 0, **(meta or {})}
+        if c in out_of:
+            info[c]["dropped_passes"] = [f"{t}:{d}" for t, d in out_of[c]]
+        if len(f):
+            pool.append(pool_part(f, rng, rng_extra).assign(tile=c))
         if len(g):
             S[c] = g.assign(tile=c)
-    rng = np.random.default_rng(0)
-    pool = pd.concat([g if len(g) <= POOL_PER_TILE else g.iloc[rng.choice(len(g), POOL_PER_TILE, replace=False)]
-                      for g in S.values()], ignore_index=True)
+    pool = pd.concat(pool, ignore_index=True)
     models, held = {}, []
+    parts = workdir() / f"fit-parts-{res}m"             # finished tiles, so a run cut short goes on where it stopped
+    parts.mkdir(exist_ok=True)
     report = {"res_m": res, "criteria": {"pass": PASS, "near": NEAR, "range_m": [1, 10], "min_eval": MIN_EVAL,
                            "route": {"quantile": Q_ROUTE, "d_m": ROUTE_D_M, "tol_m": ROUTE_TOL_M,
                                      "false_open": ROUTE_FALSE_OPEN, "min_shoal": ROUTE_MIN_SHOAL}}, "tiles": {}}
@@ -247,10 +293,20 @@ def fit(log=print, res: int = 20) -> dict:
             report["tiles"][c] = row
             continue
         y, tk = g.y.values, g.track.values
-        row["gebco"] = metrics(gebco_at(g.lon.values, g.lat.values), y)
-        # pooled models that have seen neither this tile nor any sample inside its extent (tiles overlap)
         x0, y0, x1, y1 = _extent(g)
         others = pool[(pool.tile != c) & ~((pool.lon >= x0) & (pool.lon <= x1) & (pool.lat >= y0) & (pool.lat <= y1))]
+        key, pf = _part_key(g, others), parts / f"{c}.joblib"
+        if pf.exists():
+            old = joblib.load(pf)
+            if old["key"] == key:
+                report["tiles"][c] = old["row"]
+                held.append(old["held"])
+                if old["models"]:
+                    models[c] = old["models"]
+                log(f"  {c}: from fit-parts, {old['row']['model']} {old['row']['verdict']}")
+                continue
+        row["gebco"] = metrics(gebco_at(g.lon.values, g.lat.values), y)
+        # pooled models (others) that have seen neither this tile nor any sample inside its extent (tiles overlap)
         if len(others) >= MIN_SAMPLES:
             pp, pq = predict(train(others), g), predict(train(others, Q_ROUTE), g)
         else:
@@ -281,6 +337,9 @@ def fit(log=print, res: int = 20) -> dict:
                                  for n in sorted(g.nsc.unique()) if (g.nsc.values == n).sum() >= 200}
         held.append(g[["tile", "track", "date", "lon", "lat", "y", "nsc"]].assign(pred=hp, q=hq, model=row["model"]))
         report["tiles"][c] = row
+        tmp = pf.with_suffix(".tmp")
+        joblib.dump({"key": key, "row": row, "held": held[-1], "models": models.get(c)}, tmp, compress=3)
+        tmp.replace(pf)
         s = row.get("local_loto" if row["model"] == "local" else "pooled_loto", {})
         s1, gb = s.get("1-10") or {}, (row["gebco"].get("1-10") or {})
         log(f"  {c}: {len(g):>7,} smp {row['tracks']:>2} trk -> {row['model']:6s} {row['verdict']:7s} "

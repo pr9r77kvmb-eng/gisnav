@@ -208,6 +208,8 @@ regions:
                     "17RQK", "17RQL", "17RPL", "18RTQ", "18RTR"]
         route_only: ["17RPJ", "17RQL"]
         owner_gate: ["17RQK"]
+        # tile:track:date, laser passes left out of a tile's fit: rough sea and contradicted by another date (0058)
+        dropped_passes: ["17RQK:370:2024-10-10", "17RQL:370:2024-10-10"]
         water: "imagery water (to GEBCO 18 m)"
     pipelines:                       # the marine pipeline of decision 0056 is this region's build
       marine: [chart, osm_hazards, depth_raster, tides, satellite_depths, wide_band_fill, deep_water, hard_bottom,
