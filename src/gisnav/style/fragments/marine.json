@@ -1986,7 +1986,7 @@
    "id": "marine-deep-label",
    "type": "symbol",
    "source": "deep-contours",
-   "source-layer": "deep_contours",
+   "source-layer": "deep_labels",
    "metadata": {
     "gisnav:order": 998,
     "gisnav:group": "Depths",
@@ -2007,7 +2007,6 @@
     0
    ],
    "layout": {
-    "symbol-placement": "line",
     "text-field": [
      "concat",
      [
@@ -2023,7 +2022,7 @@
      "Open Sans Regular"
     ],
     "text-size": 10,
-    "symbol-spacing": 350
+    "text-padding": 4
    },
    "paint": {
     "text-color": "#2f5680",
@@ -2082,7 +2081,7 @@
    "id": "marine-deep-predicted-label",
    "type": "symbol",
    "source": "deep-contours",
-   "source-layer": "deep_contours",
+   "source-layer": "deep_labels",
    "metadata": {
     "gisnav:order": 998,
     "gisnav:group": "Depths",
@@ -2105,7 +2104,6 @@
     1
    ],
    "layout": {
-    "symbol-placement": "line",
     "text-field": [
      "concat",
      [
@@ -2121,7 +2119,7 @@
      "Open Sans Regular"
     ],
     "text-size": 10,
-    "symbol-spacing": 350
+    "text-padding": 4
    },
    "paint": {
     "text-color": "#9a3d00",

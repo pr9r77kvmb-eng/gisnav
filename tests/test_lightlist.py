@@ -21,6 +21,11 @@ def test_characteristic(ch, want):
     assert (c["kind"], c["group"], c["colours"], c["mult"]) == want
 
 
+def test_structure_height_reads_plainly():
+    assert L.structure("White metal tower, on piles; 36.") == "White metal tower, on piles, 36 ft tall"
+    assert L.structure("Dolphin, green square daymark.") == "Dolphin, green square daymark"
+
+
 def entry(no, name, lat, lon, char="Fl.W.", period=4.0, remarks="", intl=""):
     return {"no": no, "intl": intl, "raw_name": name, "lat": lat, "lon": lon, "char": char, "period": period, "height_ft": 26.0,
             "height_m": 8.0, "range_nm": 5.0, "structure": "", "remarks": remarks}

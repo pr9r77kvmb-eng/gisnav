@@ -3,11 +3,13 @@
     python -m gisnav.deepcontours build --region bahamas     # data/work/<region>/deep-contours/, copied in at assemble
 
   deep-contours   z4-10   source-layer deep_contours: depth_m, depth_ft, predicted (0 | 1), src
+                          source-layer deep_labels: points every LABEL_KM along each line (text cannot follow lines so ragged)
 
 GEBCO's source grid (TID) says cell by cell how a depth was got. Where it was sounded (10-17) the line is a published
 contour. Where it is predicted from satellite gravity, interpolated or of unknown origin (40 and over) the line is an
 inferred feature: its own dashed style, drawn only with "Include inferred features" on (decision 0049). Sounded patches
-of fewer than MIN_PATCH cells inside predicted ground (a ship's track) count as predicted.
+of fewer than MIN_PATCH cells inside predicted ground (a ship's track), and sounded runs of a line under MIN_RUN_KM, count as
+predicted.
 
 Nothing is drawn on the banks: there GEBCO is wrong by metres, so the lines start at 50 m and stop at the edge of our own
 depth layers, of any chart and of land. Lines under MIN_KM are left out, except at 50 and 100 m, where the short ones are
@@ -29,6 +31,7 @@ from . import paths
 
 LAYER = "deep-contours"
 SOURCE_LAYER = "deep_contours"
+LABEL_LAYER = "deep_labels"
 SOURCE_ID = "gebco-2026"
 LEVELS_M = [50, 100, 200, 500, 1000, 2000, 3000, 4000, 5000]
 KEEP_SHORT_M = {50, 100}
@@ -36,7 +39,9 @@ MIN_KM = 5.0
 MIN_PATCH = 20            # grid cells (about 460 m)
 CLEAR_M = 150.0           # kept clear of our depth layers and charts, so that tile rounding cannot carry a line in
 SLIVER_KM = 1.0           # a piece this short left by the clipping is dropped
-SIMPLIFY_M = 100.0
+SIMPLIFY_M = 130.0        # the grid cell is about 460 m
+LABEL_KM, LABEL_MIN_KM = 60.0, 12.0
+MIN_RUN_KM = 1.0          # a sounded run shorter than this inside predicted ground counts as predicted
 STEP_M = 200.0            # step at which a line is tested against the closed ground and the source grid
 ZOOMS = (4, 10)
 ATTRIBUTION = "Deep contours: GEBCO Compilation Group (2026) GEBCO 2026 Grid"
@@ -85,10 +90,17 @@ def split(lines: gpd.GeoDataFrame, closed: gpd.GeoSeries, is_predicted, clear_m:
     segs = shapely.linestrings(np.stack([A, B], axis=1))
     near = np.zeros(len(segs), bool)
     near[np.unique(shapely.STRtree(segs).query(closed.values, predicate="dwithin", distance=clear_m)[1])] = True
-    pred = is_predicted(*((A + B) / 2).T)
-    brk = np.r_[True, (L[1:] != L[:-1]) | (near[1:] != near[:-1]) | (pred[1:] != pred[:-1])]
-    start = np.flatnonzero(brk)
-    end = np.r_[start[1:], len(segs)]
+    pred = np.array(is_predicted(*((A + B) / 2).T))
+    km = np.r_[0, np.cumsum(np.hypot(*(B - A).T))] / 1000
+
+    def runs():
+        start = np.flatnonzero(np.r_[True, (L[1:] != L[:-1]) | (near[1:] != near[:-1]) | (pred[1:] != pred[:-1])])
+        return start, np.r_[start[1:], len(segs)]
+    start, end = runs()
+    nb = lambda i, k: 0 <= k < len(segs) and L[k] == L[i] and not near[k] and pred[k]                  # noqa: E731
+    for i, j in [(i, j) for i, j in zip(start, end) if not near[i] and not pred[i] and km[j] - km[i] < MIN_RUN_KM and (nb(i, i - 1) or nb(i, j))]:
+        pred[i:j] = True
+    start, end = runs()
     cut = set(L[near].tolist())
     rows = [{"depth_m": int(lines["depth_m"].iloc[L[i]]), "predicted": int(pred[i]), "line": int(L[i]),
              "geometry": shapely.LineString(np.vstack([A[i:j], B[j - 1]]))} for i, j in zip(start, end) if not near[i]]
@@ -101,6 +113,17 @@ def inside_m(g: gpd.GeoDataFrame, closed: gpd.GeoSeries) -> float:
     """Metres of line inside the closed ground (acceptance: none)."""
     q = shapely.STRtree(g.geometry.values).query(closed.values, predicate="intersects")
     return float(shapely.length(shapely.intersection(g.geometry.values[q[1]], closed.values[q[0]])).sum())
+
+
+def label_points(g: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Points at LABEL_KM steps along each line of LABEL_MIN_KM or more, the first half a step in (or the middle)."""
+    rows = []
+    for ln, dep, ft, p in zip(g.geometry, g["depth_m"], g["depth_ft"], g["predicted"]):
+        k = ln.length / 1000
+        if k >= LABEL_MIN_KM:
+            n = max(1, round(k / LABEL_KM))
+            rows += [{"depth_m": dep, "depth_ft": ft, "predicted": p, "geometry": ln.interpolate((i + .5) / n, normalized=True)} for i in range(n)]
+    return gpd.GeoDataFrame(rows, geometry="geometry", crs=g.crs)
 
 
 def source_entry() -> dict:
@@ -156,13 +179,15 @@ def build(region_id: str, log=print) -> dict:
     f = d / "tiling.gpkg"
     f.unlink(missing_ok=True)
     pyogrio.write_dataframe(g.to_crs(4326), f, layer="c")
+    pyogrio.write_dataframe(label_points(g).to_crs(4326), f, layer="l")
     out = d / f"{LAYER}.pmtiles"
-    tiles.write_pmtiles(f, {"c": {"target_name": SOURCE_LAYER, "minzoom": ZOOMS[0], "maxzoom": ZOOMS[1]}}, out, name=LAYER,
+    tiles.write_pmtiles(f, {"c": {"target_name": SOURCE_LAYER, "minzoom": ZOOMS[0], "maxzoom": ZOOMS[1]},
+                            "l": {"target_name": LABEL_LAYER, "minzoom": 6, "maxzoom": ZOOMS[1]}}, out, name=LAYER,
                         description=ATTRIBUTION, zooms=ZOOMS)
     rep = {"lines_found": n_all, "lines_kept": n_long, "pieces": len(g), "km": km, "inside_our_depths_or_charts_m": round(bad, 1),
            "predicted_share_of_cells": round(float(pred[elev < -50].mean()), 3), "bytes": out.stat().st_size, "seconds": round(time.time() - t0, 1)}
     part = {"layers": [{"id": LAYER, "file": f"tiles/{LAYER}.pmtiles", "kind": "vector", "encoding": "mvt", "minzoom": ZOOMS[0], "maxzoom": ZOOMS[1],
-                        "bounds": [round(float(v), 6) for v in g.to_crs(4326).total_bounds], "sources": [SOURCE_ID], "vector_layers": [SOURCE_LAYER],
+                        "bounds": [round(float(v), 6) for v in g.to_crs(4326).total_bounds], "sources": [SOURCE_ID], "vector_layers": [SOURCE_LAYER, LABEL_LAYER],
                         "description": "Depth contours 50 to 5,000 m off the banks, overview zooms (decision 0057). Display only.",
                         "notes": "predicted 1 = GEBCO's source grid says the depth was not sounded there: an inferred feature (0049)"}],
             "sources": [source_entry()]}

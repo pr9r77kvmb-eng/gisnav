@@ -221,6 +221,11 @@ def label(e: dict) -> str:
     return " ".join(x for x in p if x)
 
 
+def structure(s: str) -> str:
+    """'White metal tower, on piles; 36.' -> '..., 36 ft tall' (the list gives the structure's own height in feet)."""
+    return re.sub(r"; ?(\d+)\.?$", r", \1 ft tall", s.strip()).rstrip(".")
+
+
 CHILD = re.compile(r"(Rear|No\.? ?\d|[NSEW]{1,2}\. (?:side|breakwater)|AVIATION|aviation)")
 PARENT_KM = 5.0          # a child stands this near its parent, else the dashes belong to another group
 
@@ -456,7 +461,7 @@ def combine(entries: list[dict], enc: gpd.GeoDataFrame, osm: gpd.GeoDataFrame, c
         g = ol.geometry.iloc[o[0]] if o else rear_position(r, out[-1] if out else None) or r.geometry
         out.append({"aid": "light", "icon": symbols.light_icon([COLOURS[x] for x in r["colours"]]), "label": r["label"], "name": r["name"],
                     "no": r["no"], "intl": r["intl"], "height_ft": r["height_ft"], "height_m": r["height_m"], "range_nm": r["range_nm"],
-                    "structure": r["structure"] or None, "remarks": r["remarks"] or None, "src": SOURCE_ID, "src_date": YEAR,
+                    "structure": structure(r["structure"]) or None, "remarks": r["remarks"] or None, "src": SOURCE_ID, "src_date": YEAR,
                     "osm_id": ol["osm_id"].iloc[o[0]] if o else None, "pos": ol["pos"].iloc[o[0]] if o else POS_NOTE, "geometry": g})
     # an OSM light the list or the chart already has (a second OSM object for it too), or that the list says is out or
     # no longer carries, is not drawn

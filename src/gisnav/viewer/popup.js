@@ -108,7 +108,7 @@ export function describe(sl, p, layerId = '') {
     case 'uwtroc': return { rank: R.hazard, text: hazard('Rock', p, null) };
     case 'osm_hazards': return { rank: R.hazard, text: hazard(cap(words(p.kind)) || 'Hazard', p, decode('catwrk', p.catwrk)) };
     case 'map_rocks': return { rank: R.hazard, text: titled('Unverified rock', { name: p.name }, ['from a military map, not surveyed',
-      has(p.year) ? `image or sheet of ${p.year}` : null, has(p.map_depth_m) ? `our depth there ${Math.floor(p.map_depth_m / 0.3048)} ft` : null]) };
+      has(p.year) ? `image or sheet of ${p.year}` : null]) };
     case 'deep_contours': return { rank: R.depth, text: `Depth contour ${ftm(p.depth_ft, p.depth_m) || ''}${+p.predicted ? ', predicted, not sounded' : ''}`.trim() };
     case 'unsare': return { rank: R.hazard, text: 'Unsurveyed area' };
     case 'pilpnt': return { rank: R.hazard, text: titled('Pile', p, [decode('catple', p.catple)]) };

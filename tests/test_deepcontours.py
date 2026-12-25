@@ -41,7 +41,7 @@ def test_predicted_lines_sit_under_the_inferred_switch():
     from gisnav.marine.style import INFERRED_INK
     from gisnav.sdb.style import INK
     assert INFERRED_INK == INK
-    st = style.compose("x", "day", {D.LAYER: {"vector_layers": [D.SOURCE_LAYER]}})
+    st = style.compose("x", "day", {D.LAYER: {"vector_layers": [D.SOURCE_LAYER, D.LABEL_LAYER]}})
     lyr = {x["id"]: x for x in st["layers"]}
     for x in ("marine-deep-predicted", "marine-deep-predicted-label"):
         assert lyr[x]["metadata"][style.INFERRED] is True and lyr[x]["layout"]["visibility"] == "none"
@@ -55,3 +55,10 @@ def test_build_meets_its_limits():
     import json
     r = json.loads((paths.DATA / "work" / "bahamas" / D.LAYER / "build-report.json").read_text(encoding="utf-8"))
     assert r["inside_our_depths_or_charts_m"] == 0 and r["bytes"] < 1_000_000
+
+
+def test_label_points():
+    g = gpd.GeoDataFrame({"depth_m": [50, 100], "depth_ft": [164, 328], "predicted": [0, 1]},
+                         geometry=[shapely.LineString([(0, 0), (120000, 0)]), shapely.LineString([(0, 9), (5000, 9)])], crs=CRS)
+    p = D.label_points(g)
+    assert p.geometry.x.tolist() == [30000, 90000] and p["depth_ft"].tolist() == [164, 164]

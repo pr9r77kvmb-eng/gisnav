@@ -286,10 +286,10 @@ def deep_layers(p: dict, palette: str) -> list[dict]:
         if val:
             line["line-dasharray"] = [4, 3]
         two = [lyr(name, "line", deepcontours.SOURCE_LAYER, 795, "Depths", "base", line, filter_=flt, maxzoom=11, source=DEEP_SRC),
-               lyr(f"{name}-label", "symbol", deepcontours.SOURCE_LAYER, 998, "Depths", "base",
+               lyr(f"{name}-label", "symbol", deepcontours.LABEL_LAYER, 998, "Depths", "base",
                    {"text-color": ink, "text-halo-color": p["halo"], "text-halo-width": 1.4},
-                   {"symbol-placement": "line", "text-field": ["concat", ["to-string", ["get", "depth_ft"]], " ft"], "text-font": F_REG,
-                    "text-size": 10, "symbol-spacing": 350}, filter_=flt, minzoom=7, maxzoom=11, source=DEEP_SRC)]
+                   {"text-field": ["concat", ["to-string", ["get", "depth_ft"]], " ft"], "text-font": F_REG, "text-size": 10,
+                    "text-padding": 4}, filter_=flt, minzoom=7, maxzoom=11, source=DEEP_SRC)]
         if val:
             for x in two:
                 x["metadata"].update({"gisnav:inferred": True, "gisnav:inferred-note": PREDICTED_NOTE})
