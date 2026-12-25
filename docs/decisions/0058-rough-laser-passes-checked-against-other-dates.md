@@ -30,6 +30,7 @@ depth (6.6 and 6.3 m; no place under 3 m after). The laser came back from stirre
 7. **Dates added for a tile with too few passes count in that tile only** (`bins-extra`, `rules.sdb.added_dates`), never in the shared
    model. They were fetched for 17RPL and 18RVN, not chosen by any score. 18RVN uses them and passes. 17RPL still fails with them, and
    its neighbour 17RPK, drawn today, would fail too, so there they are left out and reported.
+   This was settled after the scores were seen, by the plan's test that no tile drawn today may fail.
 
 ## Evidence for the rule
 - Three of 165 passes are over the limit. Track 1132 of 2024-03-01 (0.507 m) and track 507 of 2024-07-20 (0.368 m) agree with
@@ -50,4 +51,5 @@ depth (6.6 and 6.3 m; no place under 3 m after). The laser came back from stirre
   8,577 km2 of other tiles over 0.3 m deeper and failed the boat check by one place.
 - 17RQL leaves `route_only`: it is drawn and routes on its own.
 - A storm can stir a bank for days: any later pass that is rough needs the same look before it is trusted or dropped.
-- The rule says nothing about calm milky water. Such a pass would stay in and could blank a tile again.
+- The rule says nothing about calm milky water. Such a pass would stay in and could blank a tile again. Track 1376 of
+  2018-12-27 over Cay Sal (17QPG, 17RPH) looks like one: put to the owner, not dropped.

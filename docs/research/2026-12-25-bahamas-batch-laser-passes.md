@@ -235,10 +235,39 @@ Checksums: `SOURCES.json` beside the laser files and in `boat-soundings/`.
 personal name or address. It was stopped the moment it was seen; the laser fetch now uses a neutral name. The fetch code of other steps
 (`fetch.py`, `mask.py`, `imagery/s2.py`, `imagery/stac.py`) still carries it.
 
-## 10. What stays weak
+## 10. Independent check
+
+A fresh agent recomputed the figures with its own code, without seeing this note (scripts in `verify/`).
+
+- Confirmed: the limit and the three rough passes, the scores, the unchanged tiles, the new areas, and that no boat sounding lies in the
+  three tiles. With two other learners 17RQL shows 0.5 % and 0.9 % of shoals deep without the pass, 6.8 % and 7.5 % with it.
+- Small differences: contradicted 200 (here 198) in 17RQL and 341 (352) in 17RQK. No verdict changes.
+- No sign of a real shoal: the pass's depths do not follow the bottom the other dates see (rank correlation 0.03 and -0.28). No later laser
+  pass lies within 3 km, so after the date there are only pictures.
+
+**It found the same fault in a calm pass.** Track 1376 of 2018-12-27 (0.228 m, calm) reads about 1.7 m over Cay Sal (24.1-24.6 N); another track
+within 300 m reads 4.8-6.2 m on two dates. It gives 290 of the 291 dangerous samples of 17QPG and 502 of 504 in 17RPH, the two tiles
+that stay blank there. The rule of 0058 and the owner's ruling of 2026-12-02 keep it, so nothing was changed (owner item).
+
+Also from the check, none of it caused by this change:
+- 18RUN is drawn and routed at 1.99 % against the 2 % limit. Most of it (309 samples) is a shoal on track 1132 of 2019-03-12 that other dates
+  confirm: there our depths are too deep, not the laser.
+- Only 20 of 170 passes can be tested well against another date. That no other pass is bad is not shown.
+- Much of the new area at Cat Island is deep water at a constant 10.4 m. Only 473 km2 of the raster is under 10 m.
+
+## 11. What stays weak
 
 - The pictures and our depths come from the same satellite. The laser of other dates is the independent witness, and it agrees.
 - The rule finds rough water, not milky calm water. A calm pass over mud would stay in and could blank a tile again.
 - Dropping bad samples makes the score easier by itself. The pass was chosen by its sea and by other dates, not by the score.
 - 18RVN was accepted after its score was seen; its dates were chosen before. Its 80 passes lie on 5 tracks.
 - Water over about 8 m is loose everywhere (section 6).
+
+## For the state file
+- Bahamas step 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), all other tiles identical.
+- Next tasks read data/work/bahamas/laser-1082 (GISNAV_DATA=.../data, GISNAV_PACKS=.../packs); paths in the note, section 8.
+- Boat check is standing: `python -m gisnav.sdb boat`. Connectors, channel network and drawn layers wait for the release build.
+
+## Owner items
+- Cay Sal (17QPG, 17RPH): a calm laser pass of 2018-12-27 looks as wrong as the dropped one. Default: it stays, both tiles stay blank.
+- 17RPK (north-west Little Bahama Bank): with more laser dates it misses the limit by 0.03 m. Default: it stays drawn.
