@@ -1,0 +1,91 @@
+"""Outside depth grids as extra inputs of the satellite depth model (decision 0059): levels, blend, and the raster step on a
+small made-up tile. No network."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from gisnav.sdb import extra, grid, model, settings
+
+
+def _made(n=6000, seed=0):
+    rng = np.random.default_rng(seed)
+    y = rng.uniform(0.3, 12, n)
+    band = {k: np.round(100 + 2500 * np.exp(-c * y) * rng.normal(1, 0.25, n).clip(0.4)) for k, c in (("B", 0.05), ("G", 0.15), ("R", 0.6))}
+    return pd.DataFrame({"y": y, **band, "N": 100.0, "tcarta": np.round(y + rng.normal(0, 0.1, n), 1),
+                         "thomas": np.round(y + rng.normal(0, 0.1, n), 1)})
+
+
+def test_levels_run_from_the_richest_to_todays_model():
+    assert extra.levels(("tcarta", "thomas")) == [("tcarta", "thomas"), ("tcarta",), ()]
+    assert extra.levels(()) == [()]
+
+
+def test_blend_keeps_todays_depth_in_the_shallows():
+    base, new = np.array([1.0, 2.0, 3.0, 4.0, 6.0]), np.array([2.0, 3.0, 4.0, 5.0, 5.0])
+    assert extra.blend(base, new, base, (2.0, 4.0)).tolist() == [1.0, 2.0, 3.5, 5.0, 5.0]
+    assert extra.blend(base, new, base, ()) is new
+
+
+def test_usable_wants_every_input_inside_its_trained_range():
+    rng = [[0, 9]] * 3 + [[1, 5]]
+    x = np.array([[1, 1, 1, 3], [1, 1, 1, np.nan], [1, 1, 1, 6]], float)
+    assert extra.usable(x, rng).tolist() == [True, False, False]
+    assert extra.usable(x[:, :3], rng[:3]).all()
+
+
+def test_folds_hold_every_tile_out_once():
+    codes = [f"t{i}" for i in range(10)]
+    gr = extra.folds(codes, {c: (i, 0, i + 1, 1) for i, c in enumerate(codes)})
+    assert sorted(sum(gr, [])) == codes and max(len(g) for g in gr) <= extra.FOLD_TILES
+    assert all(abs(int(a[1:]) - int(b[1:])) > 1 for g in gr for a in g for b in g if a != b)     # never neighbours
+
+
+def _bundle(g, ramp=()):
+    out = []
+    for n in extra.levels(("tcarta", "thomas"))[:-1]:
+        m = {"median": extra.train(g, n), "route": extra.train(g, n, 0.1), "range": extra.input_range(g, n)}
+        out.append({"inputs": n, "tile": m, "pooled": m})
+    return {"inputs": ("tcarta", "thomas"), "levels": out, "ramp": ramp}
+
+
+def test_predict_extra_equals_the_models_pixel_by_pixel_and_falls_back():
+    g = _made()
+    base = {"median": model.train(g), "route": model.train(g, 0.1), "range": model.feature_range(g)}
+    t = _made(500, 1)
+    px = tuple(t[c].to_numpy() for c in "BGRN")
+    d, q, _ = grid._predict(*px, base, None)
+    xs = t[["tcarta", "thomas"]].to_numpy(np.float32).copy()
+    xs[:100, 1] = np.nan                                     # no Thomas here
+    xs[:50, 0] = np.nan                                      # and no TCarta: today's model
+    b = _bundle(g)
+    dn, qn, lev = grid._predict_extra(*px, xs, d, q, b)
+    assert (lev[:50] == 0).all() and np.array_equal(dn[:50], d[:50]) and np.array_equal(qn[:50], q[:50])
+    f = model.features(*px)
+    one = lev == 1
+    two = lev == 2
+    assert one[50:100].mean() > 0.9 and two[100:].mean() > 0.9
+    assert np.allclose(dn[one], b["levels"][1]["tile"]["median"].predict(np.column_stack([f, xs[:, :1]])[one]), atol=1e-4)
+    assert np.allclose(dn[two], b["levels"][0]["tile"]["median"].predict(np.column_stack([f, xs])[two]), atol=1e-4)
+    e0, e1 = np.abs(d[two] - t.y.values[two]), np.abs(dn[two] - t.y.values[two])
+    assert np.median(e1) < 0.7 * np.median(e0)               # a good second opinion lowers the error
+    dr, _, lr = grid._predict_extra(*px, xs, d, q, _bundle(g, (2.0, 4.0)))
+    assert np.allclose(dr[d <= 2], d[d <= 2]) and (lr[d <= 2] == 0).all() and np.allclose(dr[d >= 4], dn[d >= 4])
+
+
+def test_raster_steps_and_gaps(tmp_path, monkeypatch):
+    import rasterio
+    from rasterio.transform import from_origin
+    a = np.full((20, 20), 3.04, np.float32)
+    a[:, 10:] = -9999
+    with rasterio.open(tmp_path / "x.tif", "w", driver="GTiff", height=20, width=20, count=1, dtype="float32", crs=4326,
+                       transform=from_origin(-77.0, 25.0, 0.001, 0.001), nodata=-9999) as o:
+        o.write(a, 1)
+    monkeypatch.setitem(extra.SOURCES, "x", (str(tmp_path / "x.tif"), None, (-5.0, 40.0)))
+    r = extra.raster("x", from_origin(-77.0, 25.0, 0.0002, 0.0002), 4326, (100, 100))
+    assert r[50, 20] == pytest.approx(3.0) and np.isnan(r[50, 90])
+
+
+def test_the_regions_settings_name_known_grids():
+    for r in ("bahamas", "south-florida"):
+        assert set(settings(r).extra_inputs) <= set(extra.SOURCES)
+    assert settings("south-florida").extra_inputs == ()

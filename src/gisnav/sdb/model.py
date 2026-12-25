@@ -241,6 +241,7 @@ def gather(codes, res: int = 20, log=print, extra=()):
     """(samples per tile, facts per tile, the shared sample of all tiles) for a fit; extra: columns of sdb.extra."""
     import pandas as pd
     from . import passes
+    kw = {"extra": extra} if extra else {}
     added = settings().added_dates
     bins = atl24.load(extra=bool(added))
     base = bins[~bins.extra] if added else bins
@@ -249,13 +250,13 @@ def gather(codes, res: int = 20, log=print, extra=()):
     S, info, pool = {}, {}, []
     rng = np.random.default_rng(0)
     for c in codes:
-        g, meta = samples(c, bins if c in added else base, res, out_of.get(c, ()), extra)
+        g, meta = samples(c, bins if c in added else base, res, out_of.get(c, ()), **kw)
         info[c] = {"samples": int(len(g)), "tracks": int(g.track.nunique()) if len(g) else 0, **(meta or {})}
         if c in out_of:
             info[c]["dropped_passes"] = [f"{t}:{d}" for t, d in out_of[c]]
         # The shared sample keeps every tile as it is with all passes and without added dates: it guards all tiles, and
         # 440 of 1,078,425 samples less in it moved 8,600 km2 of deep water far away by over 0.3 m (research note 2026-12-25)
-        q = samples(c, base, res, extra=extra)[0] if c in added or c in out_of else g
+        q = samples(c, base, res, **kw)[0] if c in added or c in out_of else g
         if len(q):
             q = q if len(q) <= POOL_PER_TILE else q.iloc[rng.choice(len(q), POOL_PER_TILE, replace=False)]
             pool.append(q.assign(tile=c))
