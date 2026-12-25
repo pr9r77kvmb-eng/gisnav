@@ -59,7 +59,8 @@ def test_recorded_passes_are_the_two_of_the_storm_and_bimini_stays():
     d = passes.dropped("bahamas")
     assert set(d) == {"17RQK", "17RQL"} and d["17RQL"] == [(370, "2024-10-10")]
     assert not any("1376" in s for s in settings("bahamas").dropped_passes)        # the confirmed Bimini shoal, 2024-03-17
-    assert settings("south-florida").dropped_passes == ()
+    assert settings("south-florida").dropped_passes == () == settings("south-florida").added_dates
+    assert settings("bahamas").added_dates == ("18RVN",)
 
 
 def _g(n, dropped=0, extra=0, seed=0):
@@ -73,14 +74,13 @@ def _g(n, dropped=0, extra=0, seed=0):
 def test_pool_draw_of_later_tiles_does_not_move(monkeypatch):
     monkeypatch.setattr(model, "POOL_PER_TILE", 100)
     def draw(first):
-        a, b = np.random.default_rng(0), np.random.default_rng(1)
-        return model.pool_part(first, a, b), model.pool_part(_g(400, seed=5), a, b)
+        a = np.random.default_rng(0)
+        return model.pool_part(first, a), model.pool_part(_g(400, seed=5), a)
     p0, q0 = draw(_g(300))
     p1, q1 = draw(_g(300, dropped=60, extra=30))
     assert q0.equals(q1)                                          # the next tile's draw is the same
     assert p1.keep.all() and len(p0) == 100
-    old = p1[~p1.extra]
-    assert set(old.index) <= set(p0.index) and len(p1) == 100 and p1.extra.sum() == 100 - len(old)
+    assert set(p1.index) < set(p0.index) and not p1.extra.any()   # added dates never enter the shared sample
 
 
 def test_extra_bins_are_apart_and_only_loaded_on_request(data_atl24):

@@ -19,8 +19,8 @@ else, so no run drops a pass on its own.
     python -m gisnav.sdb passes      # sdb/passes-report.json: roughness of every pass, the limit, every rough pass judged
 
 added passes (raw/icesat2-atl24/bins-extra, same layout as bins/): whole-track dates fetched later for tiles with too few
-passes (17RPL, 18RVN). They join the fit and
-face the same limit and the same judging; model.fit draws its pool so that they do not reshuffle the other tiles.
+passes (17RPL, 18RVN). They face the same limit and the same judging. A tile named in rules.sdb.added_dates uses them in its
+own fit and score; they never enter the shared (pooled) sample, so no other tile changes.
 """
 from __future__ import annotations
 

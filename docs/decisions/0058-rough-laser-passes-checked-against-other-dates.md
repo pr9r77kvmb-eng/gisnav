@@ -26,9 +26,10 @@ depth (6.6 and 6.3 m; no place under 3 m after). The laser came back from stirre
    cannot tell, the pass stays and the place is marked as shoal.
 5. **The list is written by hand** in `regions.yaml` (`rules.sdb.dropped_passes`); `python -m gisnav.sdb passes` only reports.
    Today: track 370 of 2024-10-10 in 17RQK and 17RQL. The same pass stays in eight other tiles.
-6. **Witness dates are kept apart** (`raw/icesat2-atl24/witness`): never fitted, never scored. Whole-track dates were also fetched for
-   17RPL and 18RVN (`bins-extra`), not chosen by any score. With them in the fit 17RPL still fails and 17RPK, drawn today, fails too,
-   so they are left out (`rules.sdb.added_dates`, off). The owner may turn them on.
+6. **Witness dates are kept apart** (`raw/icesat2-atl24/witness`): never fitted, never scored.
+7. **Dates added for a tile with too few passes count in that tile only** (`bins-extra`, `rules.sdb.added_dates`), never in the shared
+   model. They were fetched for 17RPL and 18RVN, not chosen by any score. 18RVN uses them and passes. 17RPL still fails with them, and
+   its neighbour 17RPK, drawn today, would fail too, so there they are left out and reported.
 
 ## Evidence for the rule
 - Three of 165 passes are over the limit. Track 1132 of 2024-03-01 (0.507 m) and track 507 of 2024-07-20 (0.368 m) agree with

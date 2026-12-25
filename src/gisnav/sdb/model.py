@@ -139,19 +139,13 @@ def samples(code: str, bins=None, res: int = 20, drop=(), full: bool = False):
     return g, {"s0": round(s0, 3), "passes": int(len(ps)), "surface_sd": round(float(ps.std()), 3) if len(ps) > 1 else None}
 
 
-def pool_part(g, rng, rng_extra):
+def pool_part(g, rng):
     """One tile's share of the pooled samples (at most POOL_PER_TILE): the draw is made over the rows the fit held before any
     pass was dropped or added, so a change in one tile does not reshuffle the draws of the tiles after it; the dropped
-    rows then leave and added passes fill the room."""
-    import pandas as pd
+    rows then leave. Dates added for a tile stay in that tile's own fit and never enter the pooled sample."""
     h = g[g.held]
     part = h if len(h) <= POOL_PER_TILE else h.iloc[rng.choice(len(h), POOL_PER_TILE, replace=False)]
-    part = part[part.keep]
-    ex = g[g.keep & g.extra.astype(bool)]
-    room = POOL_PER_TILE - len(part)
-    if len(ex) > room:
-        ex = ex.iloc[rng_extra.choice(len(ex), room, replace=False)]
-    return pd.concat([part, ex]) if len(ex) else part
+    return part[part.keep]
 
 
 def _part_key(g, others) -> str:
@@ -262,19 +256,21 @@ def fit(log=print, res: int = 20) -> dict:
     import pandas as pd
     codes = sorted(p.stem for p in refl.workdir(res).glob("*.tif") if not p.stem.endswith(".tmp"))
     from . import passes
-    bins = atl24.load(extra=settings().added_dates)
+    added = settings().added_dates
+    bins = atl24.load(extra=bool(added))
+    base = bins[~bins.extra] if added else bins
     out_of = passes.dropped()
     log(f"fit: {len(codes)} reflectance tiles at {res} m, {len(bins):,} ATL24 bins, passes left out: {out_of or 'none'}")
     S, info, pool = {}, {}, []
-    rng, rng_extra = np.random.default_rng(0), np.random.default_rng(1)
+    rng = np.random.default_rng(0)
     for c in codes:
-        f, meta = samples(c, bins, res, out_of.get(c, ()), full=True)
+        f, meta = samples(c, bins if c in added else base, res, out_of.get(c, ()), full=True)
         g = f[f.keep] if len(f) else f
         info[c] = {"samples": int(len(g)), "tracks": int(g.track.nunique()) if len(g) else 0, **(meta or {})}
         if c in out_of:
             info[c]["dropped_passes"] = [f"{t}:{d}" for t, d in out_of[c]]
         if len(f):
-            pool.append(pool_part(f, rng, rng_extra).assign(tile=c))
+            pool.append(pool_part(f, rng).assign(tile=c))
         if len(g):
             S[c] = g.assign(tile=c)
     pool = pd.concat(pool, ignore_index=True)

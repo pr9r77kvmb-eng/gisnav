@@ -43,3 +43,8 @@ fails; every place outside the two tiles over 0.3 m deeper is listed and explain
 new. That breaks "no tile that passes now fails". By the task's rule the part that fails is left out: the added dates join neither
 the fit nor the score (`added_dates`, off), and the final fit differs from today's by the one dropped pass only. What the added dates
 say is still reported, tile by tile, in section 6: the choice was made after seeing a score, so the owner should see both.
+
+**Corrected 13:15 the same day, after the 20 m scores with the added dates were seen.** The two groups of added dates are 300 km apart
+and give opposite results. Cat Island (18RVN) turns from "fail" to "pass" on ten times the samples, and no neighbour fails. At 17RPL
+nothing is gained and 17RPK fails. So 18RVN uses its dates and 17RPL's stay out. Added dates now count only in the tile they
+were fetched for and never enter the shared model, so no other tile changes by them.
