@@ -1,5 +1,5 @@
 # 0062 A picked trail, road or track is drawn whole from the pack's own tiles; roads enter the search index
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-25, box chat: "GISnav 58 yes")
 Date: 2026-12-25
 
 ## Context

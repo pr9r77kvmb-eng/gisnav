@@ -8,7 +8,7 @@ Updated 2026-12-25. Reader: the owner and the next session. Current state only, 
 - Newest Bahamas layer stays data/work/bahamas/tcarta-1083/both; caysal-1100 is work only. (pg-run #1100, 2026-12-25)
 - New list rules.sdb.hold_tiles keeps 17QPG blank although its own score passes (0058 items 8-10). (pg-run #1100, 2026-12-25)
 - Note: 2026-12-25-bahamas-batch-laser-passes.md, section 12. (pg-run #1100, 2026-12-25)
-- Whole-line highlight for trails, roads and tracks (search and tap) is published alone (GitHub head 0a15f7f, 2026-12-25), not checked on the iPhone (#1107, decision 0062 PROPOSED); all else on main since 12-07 push 2 is not. Pictures: /data/runner/reports/gisnav-highlight/. (pg-run #1107, 2026-12-25)
+- Whole-line highlight for trails, roads and tracks (search and tap) is published alone (GitHub head 0a15f7f, 2026-12-25), not checked on the iPhone (#1107, decision 0062 ACCEPTED); all else on main since 12-07 push 2 is not. Pictures: /data/runner/reports/gisnav-highlight/. (pg-run #1107, 2026-12-25)
 - Pack format 0.2.3; a new land archive needs `python -m gisnav.search --lines <region>` until packs carry the rows. (pg-run #1107, 2026-12-25)
 - test_e2e all-water case fails on main too (inland tiny-osm.part.gpkg missing); the hourly tide test ran over 25 min. (pg-run #1107, 2026-12-25)
 - Bahamas step 7 (#1083, 0059 PROPOSED): depth model with TCarta + Thomas as inputs beats today's; built, not packed, off in regions.yaml. (pg-run #1083, 2026-12-25)

@@ -614,3 +614,21 @@ items:
   - docs/research/2026-12-25-bahamas-batch-laser-passes.md sections 12.4 and 12.5; picture 8-cay-sal-tile-not-used.png
     in /data/runner/reports/gisnav-batch-1225/
   card: null
+- id: 58
+  date: '2026-12-25'
+  text: 'Decision 0062: the highlight reads the line from the pack''s own tiles, and a small name file per pack
+    (11 MB in the repo, 3 MB zipped) supplies the road names. Accept?'
+  default: 'Default: stays PROPOSED and in use on main.'
+  status: 'accepted (owner 2026-12-25, box chat: GISnav 58 yes)'
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options:
+  - accept
+  - keep the name files out of the repo and wait for new packs
+  latest_attempt: 'pg-run #1107'
+  recommendation: accept
+  confidence: high
+  evidence:
+  - docs/decisions/0062-whole-line-highlight-from-pack-tiles.md
+  card: null
