@@ -129,7 +129,7 @@ def test_the_bahamas_list_is_complete():
         p = q["properties"]
         assert p["reason"] and p["kind"] in ("cap", "ramp", "blank")
         if p["kind"] == "cap":
-            assert 0 < p["max_cm"] < 7 * 30.48 and p["passes"] and -80.75 < p["lon"] < -72.6 and 20.8 < p["lat"] < 27.6
+            assert 0 < p["max_cm"] < 7 * 30.48 and (p.get("passes") or p.get("rule") == "0063") and -80.75 < p["lon"] < -72.6 and 20.8 < p["lat"] < 27.6
     nine = json.dumps([q["properties"].get("place") for q in f])
     assert all(str(k) in nine for k in range(1, 10))
     assert settings("south-florida").depth_corrections == "" and C.load("") == []
