@@ -497,8 +497,6 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
     med = median_filter(np.where(wat, out, CAP_CM).astype(np.int16), size=3, mode="nearest")
     out[wat] = np.minimum(out[wat], med[wat])
     del med
-    from . import corrections
-    n_fix = corrections.apply(code, out, route, tr, crs)       # places a laser track contradicts (rules.sdb.depth_corrections)
     few = wat & (nsc < MIN_SCENES)
     conf = np.where(wat, zoc, 0).astype(np.int16)
     conf[few] = ZOC["near"]
@@ -506,6 +504,8 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
         route[few] = NODATA
         ok = route > 0
         route[ok] = np.minimum(route[ok], out[ok])
+    from . import corrections
+    n_fix = corrections.apply(code, out, route, tr, crs)       # places a laser track contradicts (rules.sdb.depth_corrections)
     gate = None
     if soundings is not None:
         gate = chart_gate(out, conf, route, tr, crs, soundings, res)
