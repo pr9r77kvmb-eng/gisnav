@@ -52,7 +52,7 @@ In `/data/runner/reports/gisnav-batch-1225/`:
 
 | Places that open to a 5 ft boat, but not in the released pack | How many | Area |
 |---|---|---|
-| Small patches, most on Little Bahama Bank. The laser reads 2.3 to 5.0 ft | 41 | 0.05 km2 |
+| Small patches, most on Little Bahama Bank. The laser reads 1.9 to 5.0 ft | 41 | 0.05 km2 |
 | One place off Bimini (25.752 N 79.276 W): the map says 18 ft, five laser readings say 1.3 ft | 1 | 0.19 km2 |
 | West of Andros, left open on purpose: one laser pass says 3-4 ft, but it probably did not see the bottom (items 61 and 65) | 13 | 0.46 km2, part of it newly open |
 
