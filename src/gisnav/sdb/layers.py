@@ -619,6 +619,8 @@ def manifest_part(outs: dict) -> dict:
             "edition": f"passes {grans[0]}-{grans[-1]}" if grans else "passes", "edition_date": None, "retrieved": today}]
     from . import extra
     src += [extra.CREDITS[n] for n in settings().extra_inputs]        # decision 0059: outside depth grids as model inputs
+    named = [extra.CREDITS[n]["name"].split(",")[0] for n in settings().extra_inputs if n != "tcarta"]
+    credit = " " + extra.CREDITS["tcarta"]["licence"] if "tcarta" in settings().extra_inputs else ""    # the approved sentence
     layers = []
     for prod, out in outs.items():
         hd = prod.res != 20
@@ -632,10 +634,8 @@ def manifest_part(outs: dict) -> dict:
                             "and the Abacos" if hd else f"Satellite-derived depths over the {settings().water}") + f": depth bands, contours at {cz} ft" + (" and every foot to 12 ft from z14"
                             if hd else "") + " and spot depths in feet below MLLW, estimated from the Sentinel-2 "
                             f"{prod.res} m reflectance median with a model calibrated on ICESat-2 ATL24 laser depths; "
-                            + ("the model also reads the depths of " + " and ".join(
-                                extra.CREDITS[n]["name"].split(",")[0] for n in settings().extra_inputs)
-                               + " (decision 0059); " if settings().extra_inputs else "") +
-                            f"depths of {grid.CAP_CM / 100:g} m or more read as {grid.CAP_CM / 100:g} m. Decision 0032.",
+                            + ("the model also reads the depths of " + " and ".join(named) + " (decision 0059); " if named else "") +
+                            f"depths of {grid.CAP_CM / 100:g} m or more read as {grid.CAP_CM / 100:g} m. Decision 0032." + credit,
             "notes": f"{len(v['shipped'])} of {len(v['rep']['tiles'])} Sentinel-2 tiles "
                      + ("drawn at 10 m (the others keep the 20 m layer)" if hd else "shipped")
                      + f". Check on ICESat-2 tracks left out of the calibration, depths 1-10 m, {v['n']:,} samples: "

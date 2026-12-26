@@ -2,6 +2,8 @@
 Status: ACCEPTED (owner, 2026-11-29)
 Native-app parts frozen by 0025 (2026-11-30); the web viewer is the only supported app.
 Date: 2026-11-29
+Amended by the owner, 2026-12-26: one short disclaimer on marine routing only, "Use at your own risk, essentially". It stands in
+the route panel for water routes and on the Symbols page, never as a pop-up. Everything else below stands.
 
 ## Context
 Since Phase 0, CLAUDE.md required a "Not for navigation" label on every chart view. The apps had a red banner, popup

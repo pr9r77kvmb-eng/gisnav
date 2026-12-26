@@ -64,6 +64,17 @@ def fill_attribution(st: dict, layer_ids: dict) -> dict:
     return st
 
 
+def input_attribution(st: dict, layer_ids: dict) -> dict:
+    """The approved TCarta sentence in the map footer of every layer whose depth model had TCarta as an input (0059)."""
+    from .sdb.extra import CREDITS
+    c = CREDITS["tcarta"]
+    for lid, lyr in layer_ids.items():
+        src = st["sources"].get(lid)
+        if src is not None and c["id"] in lyr.get("sources", []) and c["licence"] not in src.get("attribution", ""):
+            src["attribution"] = " ".join(filter(None, [src.get("attribution"), c["licence"]]))
+    return st
+
+
 def assemble(region: Region) -> dict:
     pack = paths.pack(region.id)
     from . import channels
@@ -107,6 +118,7 @@ def assemble(region: Region) -> dict:
             st["sources"]["channels"]["attribution"] = channels.ATTRIBUTION[region.id]
         apply_attribution(st, region.rules.get("attribution"))
         fill_attribution(st, layer_ids)
+        input_attribution(st, layer_ids)
         style.write(st, pack / "styles" / f"{palette}.json")
     from .assets import build_assets, source_entry
     build_assets(region.id)

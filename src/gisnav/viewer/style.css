@@ -350,6 +350,8 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 /* compact route text (owner, 2026-12-07): one line per call-out or figure, empty lines take no room, legend swatches */
 #plan p:empty { display: none; }
 #plan #pl-tide, #plan #pl-note { margin: 3px 0; }
+#routes #pl-sea, #routes #tr-sea { margin: 3px 0; line-height: 1.3; opacity: 1; }   /* marine routing disclaimer */
+#routes #pl-sea[hidden], #routes #tr-sea[hidden] { display: none; }
 #pl-note, #pl-detail { white-space: pre-line; }
 #pl-tide, #pl-tide-d { white-space: pre-line; }
 #pl-help { list-style: none; margin: 4px 0; padding: 0; }

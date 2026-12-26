@@ -262,8 +262,10 @@ function line(pts, rec, gap) {
 
 let pastFeatures = [];
 async function reloadPast() {
-  const feats = [];
-  for (const rec of await listTracks()) {
+  const feats = [], recs = await listTracks();
+  // the marine routing disclaimer while a saved water route is on the map (owner, 2026-12-26; decision 0013)
+  ctx.$('tr-sea').hidden = !recs.some((r) => r.kind === 'route' && r.visible && (r.water != null ? r.water : seaPack()));
+  for (const rec of recs) {
     if (T.active && rec.id === T.active.id) continue;
     if (!rec.visible) { T.past.delete(rec.id); continue; }
     if (!T.past.has(rec.id)) T.past.set(rec.id, await trackPoints(rec.id));

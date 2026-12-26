@@ -4,11 +4,13 @@ out, compact the information"). plan.js runs in Playwright Chromium on a blank p
 In view: one summary line (distance in nm and km, points, shallowest routed depth), the tide on one short line, and one
 short line per thing the skipper must look at, only when there is some (red, thin water, outside the checked range,
 coral or rock). Behind the Details tap, collapsed: every other figure and the legend, a few words per item. Every
-figure of the route totals is shown somewhere; no disclaimer is added (decision 0013)."""
+figure of the route totals is shown somewhere; no disclaimer is added to the route texts (decision 0013): the one marine
+routing disclaimer (owner, 2026-12-26) has its own line in the panel."""
 import mimetypes
 import re
 
 import pytest
+import yaml
 
 from gisnav import paths
 
@@ -151,5 +153,20 @@ def test_panel_markup_keeps_the_legend_collapsed():
         assert el in more, el
     for el in ('id="pl-stats"', 'id="pl-tide"', 'id="pl-note"'):
         assert el in plan and el not in more, el
+    assert 'id="pl-sea"' in plan and 'id="pl-sea"' not in more                  # the disclaimer is never folded away
     css = (VIEWER / "style.css").read_text(encoding="utf-8")
     assert re.search(r"#pl-note, #pl-detail \{ white-space: pre-line; \}", css)
+
+
+SEA = ("Marine routing does not replace official nautical charts. Depths and routes can be wrong. Use at your own risk: "
+       "we are not responsible for any problems caused by its errors.")
+
+
+def test_marine_routing_disclaimer_is_one_text_everywhere():
+    """Owner, 2026-12-26: the Plan tab, the Tracks tab (saved water routes) and the Symbols page say the same words, and
+    both lines start hidden (a land route never shows them)."""
+    html = (VIEWER / "index.html").read_text(encoding="utf-8")
+    for el in ("pl-sea", "tr-sea"):
+        assert f'<p id="{el}" class="small" hidden>{SEA}</p>' in html, el
+    spec = yaml.safe_load((VIEWER.parent / "config" / "glossary.yaml").read_text(encoding="utf-8"))
+    assert [e.get("label") for s in spec["sections"] for e in s["entries"]].count(SEA) == 1

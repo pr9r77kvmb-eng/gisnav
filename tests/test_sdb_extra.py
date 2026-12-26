@@ -131,3 +131,49 @@ def test_no_outside_depth_on_steep_ground():
     g = extra.limited(h, 20, ("a",), 3.0)
     assert list(extra.combine(g, ("a",), (2.0, 4.0))) == [6.0, 7.0]                  # flat: the new depth; steep: today's
     assert np.isfinite(h.m_a).all()                                                  # the table itself is not touched
+
+
+APPROVED = ("TCarta satellite-derived bathymetry was used for the verification and enhancement of our own depth models. "
+            "\u00a9 TCarta, all rights reserved.")
+
+
+def test_manifest_and_map_footer_carry_the_approved_tcarta_sentence(monkeypatch, tmp_path):
+    """The owner approved the wording (2026-12-26): exactly this sentence in the source entry, the layer description and the
+    map footer when TCarta is a model input, and nowhere when it is not. Thomas keeps its own credit."""
+    import dataclasses
+    import json
+
+    from gisnav import sdb
+    from gisnav.assemble import apply_attribution, input_attribution
+    from gisnav.imagery import s2
+    from gisnav.land import tiles as LT
+    from gisnav.regions import get
+    from gisnav.sdb import layers, refl
+    row = {"verdict": next(iter(grid.ZOC)), "model": "local", "local_loto": {"1-10": {"mae": 0.2, "p90": 0.6, "n": 10}}}
+    monkeypatch.setattr(layers, "_summary", lambda *a: {"rep": {"tiles": {"T": row}}, "shipped": {"T": row}, "mae": [0.2], "p90": [0.6],
+                                                         "n": 10, "near": [], "routed": ["T"], "left": []})
+    monkeypatch.setattr(layers, "workdir", lambda: tmp_path)
+    monkeypatch.setattr(LT, "bounds", lambda f: [0, 0, 1, 1])
+    monkeypatch.setattr(LT, "vector_layer_names", lambda f: ["sdb_area"])
+    monkeypatch.setattr(refl, "job", lambda: None)
+    monkeypatch.setattr(s2, "plan", lambda **k: None)
+    monkeypatch.setattr(s2, "source_entry", lambda p: {"id": "s2"})
+    on = sdb.settings("bahamas")
+    assert "tcarta" in on.extra_inputs
+    for inputs in (("tcarta", "thomas"), ("thomas",)):
+        monkeypatch.setitem(sdb._SETTINGS, "bahamas", dataclasses.replace(on, extra_inputs=inputs))
+        with sdb.using("bahamas"):
+            part = layers.manifest_part({layers.BASE: tmp_path / "x.pmtiles"})
+        assert json.loads((tmp_path / "manifest-part.json").read_text(encoding="utf-8")) == part
+        src, lyr = {s["id"]: s for s in part["sources"]}, part["layers"][0]
+        st = {"sources": {lyr["id"]: {"attribution": "x"}, "land": {"attribution": "y"}}}
+        apply_attribution(st, get("bahamas").rules["attribution"])
+        for _ in range(2):                                               # a second pass adds nothing
+            input_attribution(st, {lyr["id"]: lyr, "land": {"id": "land", "sources": ["osm"]}})
+        foot, n = st["sources"][lyr["id"]]["attribution"], int("tcarta" in inputs)
+        assert src["thomas-gbb-sdb"]["licence"].startswith("Apache License 2.0") and "Apache License 2.0" in foot
+        assert "the model also reads the depths of Thomas and others (decision 0059); " in lyr["description"]
+        assert lyr["description"].count(APPROVED) == foot.count(APPROVED) == n
+        assert lyr["description"].count("TCarta") == foot.count("TCarta") == 2 * n
+        assert ("tcarta-100m" in src) == bool(n) and (not n or src["tcarta-100m"]["licence"] == APPROVED)
+        assert "TCarta" not in st["sources"]["land"]["attribution"]

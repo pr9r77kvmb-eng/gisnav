@@ -263,5 +263,7 @@ sections:
          line: {color: "#ff8f00", width: 5, dash: [1.5, 1]}}
       - {label: "Route leg off the water or trail network (drawn straight)", line: {color: "#6a1b9a", width: 2, dash: [2, 2]}}
       - {label: "Route leg with no passage (straight, left out of the distance)", line: {color: "#d50000", width: 3, dash: [2, 2]}}
+      - {label: "Marine routing does not replace official nautical charts. Depths and routes can be wrong. Use at your own risk: we are not responsible for any problems caused by its errors.",
+         text: {sample: "Water route", color: "#6a1b9a", halo: "#ffffff"}}
       - {label: "Recorded track (each track gets its own colour)", line: {color: "#d81b60", width: 3, casing: "#ffffff"}}
       - {label: "Gap in a recorded track (no fixes)", line: {color: "#d81b60", width: 1.2, dash: [2, 3]}}

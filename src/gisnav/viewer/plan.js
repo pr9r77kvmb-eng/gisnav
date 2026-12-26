@@ -475,6 +475,7 @@ function renderModes() {
   $('pl-land').setAttribute('aria-pressed', String(!water));
   $('pl-water').setAttribute('aria-pressed', String(water));
   $('pl-depth-l').hidden = !water;
+  $('pl-sea').hidden = !water;                       // the marine routing disclaimer (owner, 2026-12-26; decision 0013)
   $('pl-depth').value = String(P.dft);
   $('pl-depth-v').textContent = `${P.dft} ft`;
   const help = $('pl-help');

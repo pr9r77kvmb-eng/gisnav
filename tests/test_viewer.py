@@ -1442,6 +1442,7 @@ def test_route_planner_water_mode(browser, tmp_path):
         wait_ready(page)
         page.click("#route")
         assert page.locator("#pl-modes").is_visible()
+        assert page.locator("#pl-sea").is_hidden()                           # land mode: no marine disclaimer
         page.click("#pl-water")
         assert page.locator("#pl-depth-l").is_visible()
         for p in (A, B, C):
@@ -1460,7 +1461,11 @@ def test_route_planner_water_mode(browser, tmp_path):
         page.wait_for_function("document.querySelector('#status').innerText.includes('Saved')")
         page.click("#tab-tracks")
         page.wait_for_function("/planned route · \\d+\\.\\d\\d nm/.test(document.querySelector('#tr-list').innerText)")
+        assert "at your own risk" in page.locator("#tr-sea").inner_text()    # while the saved water route is drawn
+        page.click("#tr-hide-all")
+        page.wait_for_function("document.querySelector('#tr-sea').hidden")
         page.click("#tab-plan")
+        assert "at your own risk" in page.locator("#pl-sea").inner_text()    # owner, 2026-12-26
         page.wait_for_function("document.querySelector('#pl-tide').textContent.length > 0")
         tide = page.locator("#pl-tide").text_content()                       # 0027 item 5: tide now, first point
         assert tide.startswith("Tide ") and tide.endswith(" · Alpha Marina") and "MLLW" not in tide, tide
@@ -1484,7 +1489,7 @@ def test_route_planner_water_mode(browser, tmp_path):
         page.click("#pl-land")
         page.wait_for_function("!window.gisnav.plan._state.busy && window.gisnav.plan._state.legs.length === 2")
         assert page.evaluate("window.gisnav.plan._state.legs[0].offTrail") is True
-        assert page.locator("#pl-depth-l").is_hidden()
+        assert page.locator("#pl-depth-l").is_hidden() and page.locator("#pl-sea").is_hidden()
         assert page.locator("#pl-tide").text_content() == "" and page.locator("#pl-tide-d").text_content() == ""
         assert not page.evaluate("!!window.gisnav.map.getLayer('gisnav-plan-tint')")
         assert not [e for e in errors if "404" not in e], errors

@@ -45,8 +45,8 @@ SOURCES = {
 CREDITS = {
     "tcarta": {"id": "tcarta-100m", "name": "TCarta Marine LLC, 100 m Satellite Derived Bathymetry - Bahamas (Sentinel-2, 2017-2021)",
                "url": "https://www.arcgis.com/home/item.html?id=ccf82dc40d684d7f86ed1822073d21f4",
-               "licence": "(c) TCarta Marine LLC, all rights reserved; publicly shared layer package. Used as one input of the depth "
-                          "model; the TCarta grid itself is not in the pack",
+               # the owner's approved wording (2026-12-26), verbatim; also in the layer description and the map footer
+               "licence": "TCarta satellite-derived bathymetry was used for the verification and enhancement of our own depth models. © TCarta, all rights reserved.",
                "edition": "2022-11-07 file", "edition_date": "2022-11-07", "retrieved": "2026-12-25"},
     "thomas": {"id": "thomas-gbb-sdb", "name": "Thomas and others, Bahamas SDB DEM, 30 m (Landsat 8, ICESat-2)",
                "url": "https://doi.org/10.6084/m9.figshare.22270591",
