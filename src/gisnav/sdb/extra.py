@@ -384,6 +384,8 @@ def report(res: int = 20, log=print) -> dict:
         a = row["today"]
         if (a["verdict"], a["routing"]) != (row["verdict"], row["routing"]):
             log(f"  {c}: {a['verdict']}, routing {a['routing']} -> {row['verdict']}, routing {row['routing']}")
+    if held_back := model.hold(rep["tiles"]):
+        log(f"  held blank (rules.sdb.hold_tiles): {held_back}")
     fr.write_text(json.dumps(rep, indent=1), encoding="utf-8", newline="\n")
     pd.concat(out, ignore_index=True).round(4).to_csv(hf, index=False)
     return rep

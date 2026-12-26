@@ -9,6 +9,8 @@ section 4. Work folder: `data/work/bahamas/laser-1082/` (not committed).
   2024 over water stirred up by Hurricane Milton and took the mud for a bottom at 1 m. Satellite pictures show the bottom did not change.
 - **The north of Cat Island is drawn and routed too: 730 km2.** More laser dates were enough for it.
 - **Nothing else moves.** All other depths are the same cell for cell. All 37 of your route cases give the same route.
+- **Cay Sal stays blank (task #1100, section 12).** The calm pass of 2018-12-27 was wrong, as you suspected: the water was milky that day. It is out. But without
+  it the two tiles still show real shoals as deep water, so neither is drawn. No depth and no route changes.
 - **Two things failed and were left out**: more dates at the north-west corner of Little Bahama Bank (section 6), and taking the bad pass out of
   the shared depth model (section 6).
 - Pictures: `/data/runner/reports/gisnav-batch-1225/`, files `1-milky-water...`, `2-little-bahama-bank...`, `3-cat-island...`.
@@ -297,11 +299,96 @@ tile samples, three dates we do not hold are fetched, taken evenly from the trac
 them too, on the finished raster and on at least 300 samples of 1-10 m from two tracks. A tile that fails either test stays blank. Rough dates
 (over 0.3617 m) are reported and stay in. These dates never enter a fit.
 
+### 12.2 Result in short
+
+| | Pictures | Same limits as before (held-out tracks) | Laser dates no fit has used | Verdict |
+|---|---|---|---|---|
+| 17QPG, Cay Sal Bank east and the bank edge at 24.0-24.4 N | contradict the pass | pass, but no shoal left to test the 2 % rule on | **fail**: 5 of 43 true shoals (11.6 %) shown over 5 m | **blank** |
+| 17RPH, bank edge at 24.4-25.3 N, Orange Cay | contradict the pass | **fail**: 46 of 49 true shoals shown over 5 m | not run | **blank** |
+
+**Where the pass really lies:** 24.08-24.64 N, 79.1 W is not Cay Sal Bank but the west edge of the Great Bahama Bank, about 40 km further east. The tile 17QPG holds both.
+
+### 12.3 The pictures
+
+| | 17RPH | 17QPG |
+|---|---|---|
+| Places in the picture window | 489 of 502 | 269 of 290 |
+| Scenes before / after | 23 / 24 (one file missing at the source) | 24 / 24 |
+| The pass says | 1.5 m | 1.3 m |
+| Pictures before / after | 5.7 / 5.6 m | 6.2 / 6.0 m |
+| Neighbour's model, which never saw the pass | 5.3 / 5.2 m | 6.4 / 6.3 m |
+| Places over 1 m shoaler after | 0 % | 0.7 % |
+| Places under 3 m, before / after | 0 / 0 | 0 / 0 |
+
+Known shoals were recognised at 98.9 % before and 98.6 % after (limit 80 %). Verdict in both tiles, with both models: **contradicted**.
+
+- **The day itself.** The scene of 2018-12-27 shows the bank bright and milky, with cloud. The same places read 3.1 m that day (neighbour's model 1.9 m), and 5.6 m on 2 December
+  and 5.3 m on 1 January. Picture: `/data/runner/reports/gisnav-batch-1225/8-cay-sal-pass-before-after.png`.
+- **The photons.** The 1.7 m comes from one of the pass's three beams there; the other two read 5-10 m. In that beam the returns thin out smoothly from the surface down, with no
+  peak of a bottom. 0032 guessed a detector fault; cloudy water fits better.
+- **The chart.** The three NOAA soundings within 1 km of the line say 5.0, 5.4 and 6.4 m.
+
+### 12.4 The two tiles without the pass
+
+Fitted again as in section 6, then with TCarta and Thomas as inputs as in #1083. The pass is out in these two tiles only. The laser of the 44 other tiles did not change: their fits came
+unchanged from #1082, their held-out figures are identical.
+
+| Held-out tracks, 1-10 m | Middle error | 90 % | Bias | Shoals shown deep | Verdict |
+|---|---|---|---|---|---|
+| 17QPG with the pass (#1083) | 0.284 m | 1.555 m | -0.03 m | 99 % of 291 | fail |
+| 17QPG without, our model alone | 0.326 m | 0.849 m | +0.10 m | none left to test | pass |
+| 17QPG without, with TCarta and Thomas | 0.255 m | 0.703 m | -0.01 m | none left to test | pass |
+| 17RPH with the pass (#1083) | 0.199 m | 0.690 m | -0.01 m | 92 % of 548 | fail |
+| 17RPH without, our model alone | 0.343 m | 1.300 m | +0.01 m | 94 % of 49 | **fail** |
+| 17RPH without, with TCarta and Thomas | 0.195 m | 0.672 m | -0.05 m | 94 % of 49 | **fail** |
+
+- **17RPH** fails on a real shoal: 450 m of bottom at 2.0-2.9 m beside Orange Cay (24.943 N 79.135 W), seen by two beams on 2024-10-26. A model that has not seen it draws 5 m.
+  At 10 m the tile passes only on the shared model, and such a tile is not drawn (0032).
+- **Routing gate:** both fail it, with or without the pass. It needs 300 shoal samples from three tracks. So neither could have changed a route.
+
+**The second test, on 27 fetched dates (21 with depths).** 17QPG as built, 16,738 readings of 1-10 m on 7 tracks: middle error 0.24 m, 90 % 0.82 m, bias -0.16 m, all inside the limits. But of 96 readings under
+3 m it shows 58 over 5 m. 53 of these are one more milky day: track 606 of 2022-01-30 reads about 2 m at the same spot, where the pictures of nine other days between 20 January and 11 February
+show 5.9-6.6 m. **Without that date it is 5 of 43, 11.6 %, limit 2 %: still a fail.**
+
+**Against the NOAA chart** (band 3 and 4 charts; no set of ours was fitted to them), 17QPG as built:
+
+| Charted | Soundings | Ours minus chart, middle | Over 1 m deeper |
+|---|---|---|---|
+| 0-3 m | 23 | +6.9 m | 23, and **21 of them over 5 m** |
+| 3-6 m | 97 | +1.9 m | 81 % |
+| 6-10 m | 347 | +1.3 m | 55 % |
+| 10-14 m | 308 | +0.9 m | 44 % |
+
+Old charts pick the shallowest depths, and at 6-10 m the laser too reads 0.8 m deeper than this chart. At single charted shoals it can be the chart that is off by
+a hundred metres. But most misses under 3 m line up along the north-east rim of Cay Sal Bank, a strip of rocks and small cays: our map draws it as 5-12 m. Picture: `8-cay-sal-tile-not-used.png` in the same folder.
+
+### 12.5 What it means
+
+- **No depth and no route changes.** All 45 rasters of #1083's layer are the same file for file. The routing cells over the area are the same with 17QPG in or out, so all route cases,
+  your 37 included, stand as in #1083. They were not run again.
+- **The newest layer stays `data/work/bahamas/tcarta-1083/both`.** `caysal-1100` beside it holds the work and the unused tile (`sdb/depth-not-used/17QPG.tif`), not a layer.
+- **What the tile would have shown:** 1,332 km2 on Cay Sal Bank, 86 % of it over 10 m, and 728 km2 on the bank edge. The map draws nothing within 250 m of a printed depth
+  and keeps to the chart's limits (0049), so the charted rocks would not have been painted over. Shoals the chart does not have would. In the cells it would draw, the unused dates show none of 14 true shoals over 5 m: too few to clear it.
+- **In the settings:** the pass is in `dropped_passes` for both tiles; 17QPG is in the new list `hold_tiles`, or the next build would draw it, because its own score passes.
+- **Way forward:** the tiles lack laser over real shoals, not a better model. The dates not yet held (about 20 a track) as `added_dates` did this for Cat Island. Then the 27 dates here
+  can no longer serve as the test, unless they stay out.
+
+**What stays weak**
+- The second test was my addition, fixed before the scores were seen. By the old limits alone 17QPG would be drawn.
+- **17QNG, the west of Cay Sal Bank, is drawn today on the same gap:** no shoal among its laser samples either, so the 2 % rule was never tested there. On the unused dates it reads 0.7 m too shallow (two tracks,
+  2,774 readings), the safe side. Not changed here.
+- Milky days hit the same spot twice in the few dates looked at. A calm pass there needs a picture of its day before it is trusted.
+- "Same day" is not "same hour": the pass and the scene of 2018-12-27 are not matched in time.
+
+**Sources of this step** (2026-12-25; checksums in `caysal-1100/SOURCES.json`): Sentinel-2 L2A windows, 1.37 GB, Copernicus, free and open. ICESat-2 ATL24, about 0.55 GB transferred, 4 MB kept, NASA,
+US Government open data. All requests carried a neutral name.
+
 ## For the state file
 - Bahamas step 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), all other tiles identical.
 - Next tasks read data/work/bahamas/laser-1082 (GISNAV_DATA=.../data, GISNAV_PACKS=.../packs); paths in the note, section 8.
 - Boat check is standing: `python -m gisnav.sdb boat`. Connectors, channel network and drawn layers wait for the release build.
 
 ## Owner items
+Answered by the owner 2026-12-25: 52 yes, for this one pass (section 12); 53 "Keep it".
 - Cay Sal (17QPG, 17RPH): a calm laser pass of 2018-12-27 looks as wrong as the dropped one. Default: it stays, both tiles stay blank.
 - 17RPK (north-west Little Bahama Bank): with more laser dates it misses the limit by 0.03 m. Default: it stays drawn.

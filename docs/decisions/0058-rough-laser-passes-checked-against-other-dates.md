@@ -25,12 +25,19 @@ depth (6.6 and 6.3 m; no place under 3 m after). The laser came back from stirre
 4. **Before a pass falls for a false shoal, pictures from before and after are looked at.** If the bottom changed, or the pictures
    cannot tell, the pass stays and the place is marked as shoal.
 5. **The list is written by hand** in `regions.yaml` (`rules.sdb.dropped_passes`); `python -m gisnav.sdb passes` only reports.
-   Today: track 370 of 2024-10-10 in 17RQK and 17RQL. The same pass stays in eight other tiles.
+   Today: track 370 of 2024-10-10 in 17RQK and 17RQL. The same pass stays in eight other tiles. Item 8 adds one calm pass.
 6. **Witness dates are kept apart** (`raw/icesat2-atl24/witness`): never fitted, never scored.
 7. **Dates added for a tile with too few passes count in that tile only** (`bins-extra`, `rules.sdb.added_dates`), never in the shared
    model. They were fetched for 17RPL and 18RVN, not chosen by any score. 18RVN uses them and passes. 17RPL still fails with them, and
    its neighbour 17RPK, drawn today, would fail too, so there they are left out and reported.
    This was settled after the scores were seen, by the plan's test that no tile drawn today may fail.
+8. **One calm pass falls by the owner's word, not by the rule** (amended 2026-12-25, task #1100). Asked about track 1376 of 2018-12-27 (item 52), the owner:
+   "Yes, for this one pass, after the same picture check from before and after". 47 or 48 pictures a tile say 5-6 m before and after, no place under 3 m; the scene of the day shows
+   milky water. It is left out of 17QPG and 17RPH only and stays in 17RPJ and in the shared model. Item 3 stands for every other calm pass.
+9. **Both tiles stay blank all the same.** 17RPH fails the 2 % rule on a real shoal at Orange Cay. 17QPG passes only because no shoal is left in its laser; on dates no fit has used it shows
+   11.6 % of true shoals over 5 m, and 21 of 23 charted ones. It is kept blank by `rules.sdb.hold_tiles`, a list of tiles that pass their own score but failed on other evidence.
+   This list is the task's default, open to the owner.
+10. **17RPK stays drawn and routed as today** (item 53, the owner: "Keep it"); the added dates are not used there.
 
 ## Evidence for the rule
 - Three of 165 passes are over the limit. Track 1132 of 2024-03-01 (0.507 m) and track 507 of 2024-07-20 (0.368 m) agree with
@@ -51,5 +58,5 @@ depth (6.6 and 6.3 m; no place under 3 m after). The laser came back from stirre
   8,577 km2 of other tiles over 0.3 m deeper and failed the boat check by one place.
 - 17RQL leaves `route_only`: it is drawn and routes on its own.
 - A storm can stir a bank for days: any later pass that is rough needs the same look before it is trusted or dropped.
-- The rule says nothing about calm milky water. Such a pass would stay in and could blank a tile again. Track 1376 of
-  2018-12-27 over Cay Sal (17QPG, 17RPH) looks like one: put to the owner, not dropped.
+- The rule says nothing about calm milky water. Such a pass stays in and can blank a tile. Track 1376 of 2018-12-27 was one (item 8); track 606 of 2022-01-30,
+  not held, is another at the same place. Any further one goes to the owner with its pictures.

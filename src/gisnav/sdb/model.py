@@ -203,6 +203,15 @@ def verdict(m: dict, tracks: int = 99) -> str:
     return "fail"
 
 
+def hold(tiles: dict) -> list[str]:
+    """rules.sdb.hold_tiles: a tile that passes its own score but failed on evidence the score cannot see (no shoal among its
+    samples: the 2 % rule has nothing to test) is reported as fail, so nothing draws or routes it. Returns the tiles held."""
+    out = [c for c in settings().hold_tiles if tiles.get(c, {}).get("verdict") in ("pass", "near")]
+    for c in out:
+        tiles[c].update(held_verdict=tiles[c]["verdict"], verdict="fail", routing=False)
+    return out
+
+
 def route_gate(q: np.ndarray, y: np.ndarray, track: np.ndarray) -> dict:
     """False-open rates of the routing (quantile) prediction on held-out samples, and the gate verdict."""
     ok = np.isfinite(q)
@@ -346,6 +355,8 @@ def fit(log=print, res: int = 20) -> dict:
     report["monotone_violations"] = {k: int((models["pooled"][k].predict(f + np.array([0, 0.05, 0], np.float32))
                                              > models["pooled"][k].predict(f) + 1e-6).sum()) for k in ("median", "route")}
     report["pooled_samples"] = int(len(pool))
+    if held_back := hold(report["tiles"]):
+        log(f"  held blank (rules.sdb.hold_tiles): {held_back}")
     joblib.dump(models, run_file("models.joblib", res), compress=3)
     run_file("fit-report.json", res).write_text(json.dumps(report, indent=1), encoding="utf-8", newline="\n")
     pd.concat(held, ignore_index=True).round(4).to_csv(run_file("heldout.csv.gz", res), index=False)

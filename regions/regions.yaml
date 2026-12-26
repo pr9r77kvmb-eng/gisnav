@@ -208,8 +208,12 @@ regions:
                     "17RQK", "17RQL", "17RPL", "18RTQ", "18RTR"]
         route_only: ["17RPJ"]                    # 17RQL left it: it passes since the pass of 2024-10-10 is out (0058)
         owner_gate: ["17RQK"]
-        # tile:track:date, laser passes left out of a tile's fit: rough sea and contradicted by another date (0058)
-        dropped_passes: ["17RQK:370:2024-10-10", "17RQL:370:2024-10-10"]
+        # tile:track:date, laser passes left out of a tile's fit: rough sea and contradicted by another date (0058); the calm
+        # pass 1376 of 2018-12-27 by the owner's word for this one pass (0058 item 8), in these two tiles only
+        dropped_passes: ["17RQK:370:2024-10-10", "17RQL:370:2024-10-10", "17QPG:1376:2018-12-27", "17RPH:1376:2018-12-27"]
+        # kept blank although it passes since the drop: no shoal left in its laser to test it on, and on dates no fit has
+        # used, and against the NOAA chart, it shows true shoals over 5 m deep (0058 item 8)
+        hold_tiles: ["17QPG"]
         # tiles whose own fit and score also use the dates fetched later (bins-extra; not 17RPL: still fails, 0058)
         added_dates: ["18RVN"]
         water: "imagery water (to GEBCO 18 m)"

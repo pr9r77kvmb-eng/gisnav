@@ -54,11 +54,25 @@ def test_surface_scatter_takes_each_beams_offset_out():
     assert passes.surface_scatter(d.iloc[:0]) == (0, None)
 
 
-def test_recorded_passes_are_the_two_of_the_storm_and_bimini_stays():
-    assert settings("bahamas").dropped_passes == ("17RQK:370:2024-10-10", "17RQL:370:2024-10-10")
+def test_recorded_passes_are_the_storm_and_the_owners_one_calm_pass():
+    assert settings("bahamas").dropped_passes == ("17RQK:370:2024-10-10", "17RQL:370:2024-10-10",
+                                                  "17QPG:1376:2018-12-27", "17RPH:1376:2018-12-27")
     d = passes.dropped("bahamas")
-    assert set(d) == {"17RQK", "17RQL"} and d["17RQL"] == [(370, "2024-10-10")]
-    assert not any("1376" in s for s in settings("bahamas").dropped_passes)        # the confirmed Bimini shoal, 2024-03-17
+    assert set(d) == {"17RQK", "17RQL", "17QPG", "17RPH"} and d["17RQL"] == [(370, "2024-10-10")]
+    assert not any("2024-03-17" in s or s.startswith("17RPJ") for s in settings("bahamas").dropped_passes)    # Bimini shoal stays
+
+
+def test_a_held_tile_is_reported_as_fail_and_nothing_draws_it():
+    from gisnav.sdb import grid, model
+    assert settings("bahamas").hold_tiles == ("17QPG",) and settings("south-florida").hold_tiles == ()
+    t = {"17QPG": {"verdict": "pass", "routing": True}, "17QQG": {"verdict": "pass", "routing": True}}
+    assert model.hold(t) == ["17QPG"]
+    assert t["17QPG"] == {"verdict": "fail", "held_verdict": "pass", "routing": False} and t["17QQG"]["verdict"] == "pass"
+    assert t["17QPG"]["verdict"] not in grid.ZOC and not grid.routes("17QPG", t["17QPG"])
+    assert model.hold(t) == [] == model.hold({"17QPG": {"verdict": "no-data"}})
+
+
+def test_the_rest_of_the_recorded_lists():
     assert settings("south-florida").dropped_passes == () == settings("south-florida").added_dates
     assert settings("bahamas").added_dates == ("18RVN",)
 
