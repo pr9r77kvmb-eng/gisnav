@@ -60,3 +60,4 @@
 | 0056 | [One marine pipeline and one land pipeline for every pack, by config; Salish 0.1.9 as the pilot](0056-marine-and-land-pipelines-by-config.md) | PROPOSED | 2026-12-07 |
 | 0057 | [Tide on the inner bank, and rocks from a military map (with the light list and deep contours)](0057-inner-bank-tide-and-unverified-rocks.md) | ACCEPTED (owner, 2026-12-25); numbers PROPOSED | 2026-12-25 |
 | 0058 | [A laser pass flown over rough sea is left out of a tile where another date contradicts it (changes 0032's ruling "all passes stay")](0058-rough-laser-passes-checked-against-other-dates.md) | ACCEPTED (owner, 2026-12-25) | 2026-12-25 |
+| 0059 | [TCarta's and Thomas's depth grids become inputs of our own Bahamas depth model, never layers of their own](0059-outside-depth-grids-as-inputs-of-our-model.md) | PROPOSED | 2026-12-25 |

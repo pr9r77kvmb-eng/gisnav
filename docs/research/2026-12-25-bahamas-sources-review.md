@@ -280,6 +280,20 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
   draw new water.
 - Compute: seconds. Size: none. Decide first: nothing.
 
+### Step 7 (added 2026-12-25 by #1083 on the owner's order). TCarta's and Thomas's depths inside our own model
+- Changes this plan: step 3 as written keeps Thomas out of the depths, and "What not to do" says no to TCarta and to refitting on Thomas. The owner ordered
+  the test ("Let's use T-carta to verify our packs and build a more accurate layer"); it was run and passed. Note: 2026-12-25-bahamas-tcarta.md; decision 0059, PROPOSED.
+- What: both grids become extra inputs of our own model in water from about 5 ft down. Neither is drawn, packed or offered.
+- Measured gain, laser not used for fitting, 0-5 m of water: 90 % of errors under 0.56 m (today 0.63), over 1 m too deep 1.05 % (1.57). At 1-10 m: 0.60 m (0.84)
+  and 0.93 % (1.83). Under 5 ft nothing changes. Most of the gain is Thomas; TCarta helps where Thomas has nothing.
+- New on the map: the Bimini tile (17RPJ), at 20 m. Left blank: 17RPL, fails on later laser dates. Left as today: 18RUP, north Eleuthera.
+- Built and checked, not packed: `data/work/bahamas/tcarta-1083/both/`. Pack size: about 80 MB less (routing raster 136 against 171 MB; the fine
+  depth layer about a third smaller on a sample; the 20 m layer about the same).
+- Left for the next batch, once the owner has seen the pictures: five lines in `regions.yaml` (0059 item 8), copy the finished rasters, rebuild the depth layers, the
+  routing raster and the connectors (built against today's depths), the credits in the manifest, one release.
+- Step 3 changes with it: the warning tint must compare Thomas with **today's** model, because the new layer has already learned from Thomas. Cat Island (18RVN) is drawn
+  by step 2 already.
+
 ### Which steps carry over to other packs
 
 | Step | South Florida | Salish and inland |
@@ -292,10 +306,12 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
 | 6 Field check | Yes in principle: 1,925 crowd-sourced boat tracks near Miami (CC0) | Same source, not counted |
 
 ### What not to do
-- Do not add GMRT, TCarta, OpenDEM or Seascape as depth sources: each is weaker than what is on disk.
+- Do not add GMRT, TCarta, OpenDEM or Seascape as depth sources: each is weaker than what is on disk. (TCarta: still true of the set by itself;
+  as an input of our own model it helps, step 7.)
 - Do not fill blank cells with a model that failed its test, however smooth it looks.
 - Do not let the 30 m set replace our depths or close water on the owner's lines (section 3.1).
-- Do not refit our model on Thomas's depths: that would hide the disagreement that makes it useful.
+- Do not refit our model on Thomas's depths: that would hide the disagreement that makes it useful. (Overtaken by step 7: the gain was larger than
+  what the warning gives; the warning keeps today's model to compare with.)
 - Do not put non-commercial or unlicensed layers in the release: TNC habitat maps and blue holes (NC), Living Oceans
   reef polygons, National Trust park areas, TCarta 10 m, Maxar 2025 scenes (NC), MGCP until cleared.
 - Do not redo Canadian depths for the Salish pack: Open Waters ships them with the notice our rules exclude; the

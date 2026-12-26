@@ -1,6 +1,6 @@
 # Satellite-derived depths, Great Bahama Bank, 30 m (thomas-gbb-sdb)
 
-Checked 2026-12-25 by opening it (docs/research/2026-12-25-bahamas-sources-review.md). Recommended, not in use.
+Checked 2026-12-25 by opening it (docs/research/2026-12-25-bahamas-sources-review.md). Input of our depth model in decision 0059 (PROPOSED, switched off).
 
 - Record: https://doi.org/10.6084/m9.figshare.22270591 ("Bahamas SDB DEM", published 2025-04-28). Paper:
   doi:10.1109/TGRS.2022.3192825. The same set sits behind a subscription at IEEE DataPort (10.21227/dwex-hm52); use figshare.
@@ -13,5 +13,5 @@ Checked 2026-12-25 by opening it (docs/research/2026-12-25-bahamas-sources-revie
 - Datum: about mean sea level; tile offsets against ours -0.53 to +0.26 m. No value under 1 m, cap 30 m.
 - Licence: Apache 2.0 in the DataCite record; the figshare API field is empty. Keep the notice, state changes.
 - Key/account: no
-- Use: second opinion where our depth reads deeper; possible fill at Cat Island (plan step 3).
+- Use: one input of our own depth model from about 5 ft of water down (0059); the grid itself is not packed. Also the second opinion of plan step 3.
 - Status: V.
