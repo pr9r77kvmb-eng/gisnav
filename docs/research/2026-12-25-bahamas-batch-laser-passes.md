@@ -291,6 +291,12 @@ give the same verdict. The pictures are also looked at by eye, and the picture o
 
 If the pass falls, it falls whole in 17QPG and 17RPH only (as in 0058, item 2) and stays in 17RPJ and in the shared model. The limits of section 6 then decide each tile, unchanged.
 
+**Fixed 2026-12-25 after the pictures, before any score of the refit was looked at.** Without this pass 17QPG has no laser sample under 3 m left, so the
+2 % rule on shoals cannot be tested there and would pass by default. So a second test on dates no fit has used, as #1083 did for 17RPL. For every track that gives a
+tile samples, three dates we do not hold are fetched, taken evenly from the track's list by position (first, middle and last third), not by content. Each tile must meet the 0032 limits on
+them too, on the finished raster and on at least 300 samples of 1-10 m from two tracks. A tile that fails either test stays blank. Rough dates
+(over 0.3617 m) are reported and stay in. These dates never enter a fit.
+
 ## For the state file
 - Bahamas step 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), all other tiles identical.
 - Next tasks read data/work/bahamas/laser-1082 (GISNAV_DATA=.../data, GISNAV_PACKS=.../packs); paths in the note, section 8.
