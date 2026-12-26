@@ -139,6 +139,7 @@ Looked at: 224 charted depths of 3-6 m, each drawn by a fit that saw nothing wit
 - **Shared model.** "Take the shallower of tile and shared model" makes this bank 0.4-0.5 m too shallow already in today's layer, measured on the fit dates. My limit of -0.30 m cannot be met with it. Without it the reef at 23.69 N is lost (64 % of its 3-6 m depths too deep, against 7 %).
   So it now counts fully where it reads up to 6 m, and not at all from 8 m on. Rule 2.4 named the old form; what is scored is, as there, exactly what would be drawn. The limits are as they were.
 - **Uneven** means that the drawn depths of the 7 x 7 cells differ by more than 3 m. A charted sounding is the shallowest spot of its surroundings, so the pixel under it alone reads too deep.
+- **What is drawn differs from this in two points**, because of a fault I saw only on the built map (5.5).
 - Heavier weights (100, 200 times) and a cautious fit find a little more on the rim but spoil the open bank (9 of 10 within 1.4-2.5 m).
 
 ### 5.2 The survey behind the charted depths
@@ -156,9 +157,9 @@ Four NOAA charts cover the tile. Their own quality layer says which survey each 
 - This changes 0032, which called these soundings a 1950s survey on another datum.
 
 ### 5.3 More data
-**Laser.** All dates of the six tracks: 84 for the fit with readings, 23 for the test. 295,667 readings were added for the fit before the checks, 254,520 used in all where 43,801 were used before.
-They hold real shoals at last, nearly all at the reef at 23.69 N 80.38 W. Hazy stretches were found on 41 passes and left out; the worst are 995 on 2021-05-28 and 2023-11-23 and 50 on 2021-06-26.
-**Single doubtful readings** were checked too: 10 false, 3 open.
+**Laser.** All dates of the six tracks: 80 with samples for the fit, 20 for the test. 295,667 readings were added for the fit before the checks, 254,520 used in all where 43,801 were used before.
+They hold real shoals at last, nearly all at the reef at 23.69 N 80.38 W. Hazy stretches were found on 40 of the 100 and left out; the worst are 995 on 2021-05-28 and 2023-11-23 and 50 on 2021-06-26.
+**Single doubtful readings** were checked too: of 348 under 3 m, 337 are true, 8 false, 3 open.
 
 **Is the raw lidar survey free anywhere?** Not found. Searched on 2026-12-26 with "Cay Sal Bank" and "Double Headed Shot Cays" together with lidar, bathymetry, SF402442 and CSR4338:
 OpenTopography, the US elevation inventory, NOAA BlueTopo, NOAA's hydrographic and crowdsourced archives, GMRT, PANGAEA, Zenodo, figshare, DataCite, ArcGIS Online, the web. Not searched: NCEI ship tracklines (server error), the US Army's JALBTCX, USGS, NGA itself.
@@ -185,9 +186,22 @@ Each stretch was drawn by a fit that had seen neither its soundings nor its lase
 - **The rim does not work.** The share of missed shoals falls from 61 to 39 %, but the limit is 2 %. The reef edge there is narrower than our 20 m pixels, and its colour is not that of the reefs the fit has seen.
 - **A slip, corrected:** I first took 0.42 m for the tile's step from low water to mean level; it is 0.356 m. The whole test was run again with the right figure: 15 of 46, 2 of 41, 2 of 4, 0 of 1, and the same on the open bank. No verdict changes.
 
-### 5.5 What was built
-- **The open bank passed, so the tile is drawn with the new fit**, now with all soundings in it: `gisnav.sdb.charted`, setting `charted_fit`.
-- **Blank: everything within 1 km of a charted shoal under 3 m and within 1 km of the bank's edge**, because no stretch passed. That is a strip of 393 km2 of the 3,495 drawn before.
+### 5.5 What was built, and one fault the test did not see
+**Fault.** The tested form drew 16.6 km2 of water under 5 m on the open bank, where today's layer has 0.8 km2. The laser says none of it is that shallow. "The shallowest within 60 m" smears each shallow speck beside steep ground. Neither my limits nor the test caught it: they look at the middle and at 9 of 10 readings.
+**Remedy, chosen on the fit dates only, before the test dates were read again.** That step served the reefs alone, and the reefs are blank. So it is out. Without it, laser of 4-8 m was shown over 1 m too deep in 20 % of the readings.
+So the shared model now fades out between 8 and 10 m instead of 6 and 8 m; that share is 4 %, near today's 3 %.
+
+**Scored again on everything, same limits. All verdicts stay:** rim 25 of 46, reef 2 of 41, east rim 2 of 4, single shoal 0 of 1, so all of it blank; held-out tracks 0.48 m in the middle and 0.96 m for 9 of 10; test dates 0.38 and 0.80 m, no shoal over 5 m. The open bank passes.
+
+| Outside the blank strip, test dates | Middle error | Middle, map minus laser | 9 of 10 within | Over 1 m too deep | Under 5 m though deeper, readings | Water under 5 m |
+|---|---|---|---|---|---|---|
+| Laser 4-12 m, today's layer | 0.44 m | -0.29 m | 1.00 m | 0.9 % | 1 | 0.8 km2 |
+| the form first tested | 0.30 m | +0.04 m | 0.85 m | 2.8 % | 178 | 16.6 km2 |
+| **as built** | **0.36 m** | **-0.10 m** | **0.87 m** | **2.0 %** | **14** | **1.4 km2** |
+
+- **The price:** today's layer erred to the shallow side, the new one hardly does. So more readings are over 1 m too deep, 2.0 % for 0.9 %; three quarters of them lie in water of 10-12 m, one reading in water under 6 m.
+- **As built:** `gisnav.sdb.charted`, setting `charted_fit`, all soundings in the fit.
+- **Blank: everything within 1 km of a charted shoal under 3 m and within 1 km of the bank's edge**, because no stretch passed. The tile drew 2,720 km2 before and draws 2,498 km2 now; 223 km2 are blank.
 - The tile is still not used for routing: 70 shoal readings where the gate of 0032 asks for 300.
 
 ## 6. Cay Sal Bank east (17QPG): not tried

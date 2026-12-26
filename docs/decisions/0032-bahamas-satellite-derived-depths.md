@@ -90,7 +90,8 @@ Display criteria, by tile and by imagery-water area (119,222 km2):
   raised by 5 %; the loss functions used re-fit leaf values, so the constraint is not exact.
 
 Checks that do not use the calibration data (`python -m gisnav.sdb check`):
-- NOAA soundings, Cay Sal 1:12k cell (H08105, a 1950s survey, datum LAT). First grid, tile model alone: 6-14 m
+- NOAA soundings, Cay Sal 1:12k cell (H08105, a 1950s survey, datum LAT). [Corrected 2026-12-26 by 0063: 6,570 of its 7,308 soundings, and all under
+  3 m, are from an airborne lidar survey, NGA Archive SF402442; only the rest are H08105.] First grid, tile model alone: 6-14 m
   +0.70 m (raster deeper), but 0-3 m soundings +6.3 m: that tile's ICESat-2 samples start at 6 m, so its model could
   not show a shoal. Fix applied before the layers were built: every pixel takes the lesser of the tile model and the
   pooled model. After: 6-10 m +0.11 m (n 3,475), 10-14 m +0.10 m (n 2,297), spread 0.45-0.54 m; 3-6 m +1.02 m
@@ -254,6 +255,7 @@ Pack: see the manifest entry of `depth-sdb` and data/work/bahamas/sdb/layers-rep
   download, 2018-2019 imagery, published error 1.2-1.9 m RMSE. Worth a comparison if the owner signs up.
 - Calibrate on GEBCO or on ENC soundings instead of ICESat-2: tried first. GEBCO passes its own shallow bias on; the
   Cay Sal soundings are a 1950s survey on another datum (SDB reads 0.9 m deeper, scatter 0.45 m). Rejected.
+  Amended 2026-12-26 by 0063: the lidar soundings may calibrate a tile, beside the laser. GEBCO and the old surveys may not.
 - Simple band-ratio (Stumpf) or linear (Lyzenga) models: Cay Sal held-out tracks, median error 0.58 m and 0.45 m;
   Exumas 0.47 m (linear) against 0.26 m for the boosted trees. Not chosen.
 - 10 m instead of 20 m: four bands at 10 m are about 40 GB of reads (over the 20 GB guard) for pixels twice as noisy.

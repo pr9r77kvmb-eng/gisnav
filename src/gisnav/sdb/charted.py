@@ -6,9 +6,11 @@ differ from `sdb.model` and `sdb.extra`; each was chosen on charted depths of 3-
 
 soundings   join the fit, those under 6 m counted WEIGHT times. shift() brings them from low water to mean level;
 context     the mean colour of the 100 m and the 300 m around a pixel are inputs beside its own colour (CTX);
-window      where the drawn depths of the 7 x 7 cells differ by more than UNEVEN_M, the shallowest of them is drawn: a charted
-            sounding is the shallowest spot of its surroundings. The shared model of all tiles counts fully where it reads up
-            to SHARED_M[0], not at all from SHARED_M[1] on (elsewhere: the shallower of the two, always).
+shared      the shared model of all tiles counts fully where it reads up to SHARED_M[0], not at all from SHARED_M[1] on
+            (elsewhere: the shallower of the two, always). It reads this deep bank too shallow, but it knows shoals.
+
+Tried and left out: drawing the shallowest of the cells around on uneven ground. It finds more of the charted reefs, but beside
+steep ground it draws shoals that are none (17 km2 under 5 m away from the reefs), and the reefs are blank anyway.
 
 Inputs, not in the repo: sdb/charted/<tile>-laser.pkl (pixel samples as sdb.model.samples gives them, checked) and
 <tile>-soundings.pkl (columns r, c, depth_m, wat: soundings inside a lidar survey area of the chart's own quality layer).
@@ -27,8 +29,7 @@ from . import extra, model, settings
 
 WEIGHT, WEIGHT_UNDER_M = 50, 6.0
 CTX = (5, 15)                       # cells of 20 m
-SHARED_M = (6.0, 8.0)
-WINDOW, UNEVEN_M = 7, 3.0
+SHARED_M = (8.0, 10.0)
 CAP_CM = 1500                       # grid.CAP_CM (not imported: grid imports this module)
 OUTSIDE = "tcarta"                  # the outside grid that covers these tiles
 
@@ -65,14 +66,6 @@ def lower(own: np.ndarray, shared: np.ndarray) -> np.ndarray:
     """The shallower of the tile's and the shared model, the shared one fading out between the two depths of SHARED_M."""
     k = np.clip((shared - SHARED_M[0]) / (SHARED_M[1] - SHARED_M[0]), 0, 1)
     return np.minimum(own, shared) * (1 - k) + own * k
-
-
-def shallowest_where_uneven(cm: np.ndarray, wat: np.ndarray) -> np.ndarray:
-    """cm (drawn depths) with the least of the WINDOW x WINDOW water cells where these differ by more than UNEVEN_M."""
-    from scipy.ndimage import maximum_filter, minimum_filter
-    lo = minimum_filter(np.where(wat, cm, 32767), WINDOW)
-    hi = maximum_filter(np.where(wat, cm, -32767), WINDOW)
-    return np.where(wat & (hi.astype(int) - lo > UNEVEN_M * 100), lo, cm).astype(cm.dtype)
 
 
 def _gbm(x, y, mono):
@@ -139,7 +132,7 @@ def depth_cm(code: str, arr: np.ndarray, wat: np.ndarray, tc: np.ndarray, relief
     cm = np.where(wat, np.minimum(cm, median_filter(cm, size=3, mode="nearest")), 0).astype(np.int16)
     n = np.zeros(wat.shape, np.uint8)
     n[wat] = ok
-    return shallowest_where_uneven(cm, wat), n
+    return cm, n
 
 
 def main(argv=None) -> int:

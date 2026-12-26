@@ -10,15 +10,8 @@ def test_a_shoal_is_not_moved_deeper_by_the_average_shift():
 
 
 def test_the_shared_model_counts_only_where_it_reads_shallow():
-    own, shared = np.array([9.0, 9.0, 9.0, 3.0]), np.array([4.0, 7.0, 8.5, 9.0])
-    assert C.lower(own, shared) == pytest.approx([4.0, 8.0, 9.0, 3.0])
-
-
-def test_the_window_draws_the_shallowest_only_on_uneven_ground_and_ignores_land():
-    cm, wat = np.full((30, 30), 900, np.int16), np.ones((30, 30), bool)
-    cm[10, 10], cm[20, 20], cm[5, 25], wat[5, 25] = 500, 700, 0, False
-    o = C.shallowest_where_uneven(cm, wat)
-    assert (o[7:14, 7:14] == 500).all() and o[14, 10] == 900 and o[20, 21] == 900 and o[5, 24] == 900
+    own, shared = np.array([11.0, 11.0, 11.0, 3.0]), np.array([4.0, 9.0, 10.5, 11.0])
+    assert C.lower(own, shared) == pytest.approx([4.0, 10.0, 11.0, 3.0])
 
 
 def test_context_is_the_mean_colour_around_and_leaves_land_out():
