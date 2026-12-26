@@ -10,7 +10,7 @@ section 4. Work folder: `data/work/bahamas/laser-1082/` (not committed).
 - **The north of Cat Island is drawn and routed too: 730 km2.** More laser dates were enough for it.
 - **Nothing else moves.** All other depths are the same cell for cell. All 37 of your route cases give the same route.
 - **Cay Sal stays blank (task #1100, section 12).** The calm pass of 2018-12-27 was wrong, as you suspected: the water was milky that day. It is out. But without
-  it the two tiles still show real shoals as deep water, so neither is drawn. No depth and no route changes.
+  it the two tiles still show real shoals as deep water, so neither is drawn. No depth and no route changes. Tried again with all other laser dates (#1113, section 13): still blank.
 - **Two things failed and were left out**: more dates at the north-west corner of Little Bahama Bank (section 6), and taking the bad pass out of
   the shared depth model (section 6).
 - Pictures: `/data/runner/reports/gisnav-batch-1225/`, files `1-milky-water...`, `2-little-bahama-bank...`, `3-cat-island...`.
@@ -433,6 +433,114 @@ The shoal rule counts as tested only with at least 30 true shoals and at least 2
 **The chart, a check and never an input:** 23 NOAA soundings under 3 m, today 21 read over 5 m. More than 2 of them over 5 m, read at the sounding's own cell as in 12.4: the tile stays in `hold_tiles`, whatever the laser says, and the owner decides.
 
 **If the new dates bring no true shoal, the work stops there.** The added dates count in these two tiles only; the 44 others must stay identical. Nothing here is changed after a score has been seen.
+
+### 13.2 Result in short
+
+**Both tiles fail and stay blank.** No depth and no route changes. The newest layer stays `data/work/bahamas/newlayer-1111`.
+
+| | Held-out tracks: true shoals shown over 5 m | Test dates: true shoals shown over 5 m | Chart soundings under 3 m shown over 5 m | Verdict |
+|---|---|---|---|---|
+| Limit | 2 % | 2 % | at most 2 of 23 | |
+| 17QPG, Cay Sal Bank east | **21 %** (44 of 210) | **36 %** (67 of 186) | **20 of 23** (21 before) | **blank** |
+| 17RPH, Orange Cay | **11 %** (25 of 222) | **84 %** (75 of 89) | 11 of 12 (no limit was set) | **blank** |
+
+All other limits are met by both tiles (13.5). **The two tiles fail for different reasons, and my rule is partly to blame for 17RPH.** Groups of one or two questioned readings were not checked and count as true shoals (13.1).
+Many of them are false. Looked at afterwards:
+
+| | By the rule | Without the false ones | So |
+|---|---|---|---|
+| 17QPG, held-out | 44 of 210 | about 39 of 205, 19 % | fails on real shoals, most at the reef at 23.57 N |
+| 17QPG, test dates | 67 of 186 | 5 of 124, 4.0 % (two milky days out) | fails |
+| 17RPH, held-out | 25 of 222 | **0 of 197** at Orange Cay and 25.28 N | none of the 25 is confirmed: another date contradicts 24, and 22 show no clear bottom in the photons |
+| 17RPH, test dates | 75 of 89 | 0 of 11 at 25.28 N, on a milky day but with a clear bottom | **not tested**: under 30 shoals |
+
+So 17RPH stays blank by either count: it fails by the rule as written, and with the false readings out its test is too small. All Orange Cay dates fell to the fit by position. The rule was not changed after the scores were seen.
+
+### 13.3 What was fetched
+164 passes, 6.2 GB (the estimate was 3 GB; the boxes now cover the whole mask of the tiles). 124 passes for the fit, 40 for the test, beside the 27 dates of section 12. One date came only in pieces; none failed. True shoals in them:
+
+| Place | Fit (dates) | Test, new dates | Test, the 27 |
+|---|---|---|---|
+| Reef 24.03 N 79.83 W | 87 (4) | 51 (3) | 0 |
+| Reef 23.57 N 79.59 W | 76 (9) | 6 (2) | 20 |
+| South-east rim, 23.49-23.51 N 79.50-79.53 W | 35 (5) | 23 (3) | 21 |
+| Orange Cay, 24.94 N 79.14 W | 121 (3) | 0 | 0 |
+| 25.28 N 79.12-79.16 W | 20 (1) | 11 (1) | 0 |
+
+So the fetch did bring real shoals: Cay Sal Bank had none in the fit before.
+
+### 13.4 Which shallow readings are true
+116 stretches of at least 3 questioned readings were checked. List: `caysal-1113/out/verdicts.csv`.
+
+| Date | Where | Pictures, weeks around | Pictures, the day | Photons (bottom: 1.5 or more) | Verdict |
+|---|---|---|---|---|---|
+| 1376, 2023-12-18 | edge of the Great Bahama Bank, both tiles, 4,339 readings of 1.5 m | 5-9 m | from 2.8 m | 0.5-0.9 | **false**. Also a rough sea (0.407 m), contradicted 2,746 to 180: falls by section 2 too |
+| 431, 2023-01-17 (test) | same, 303 readings | 6-8 m | 1.8-4.3 m | 0.9-1.5 | **false** |
+| 606, 2022-01-30 (test) | same, 848 readings | 5-9 m | 2-6 m | 0.8-1.3 | **false**, as in section 12 |
+| 1376, 2020-09-23 | same, 17RPH, 82 readings | too few clear scenes | 2.1-5 m | 0.7-0.9, other dates refute | **unsettled** |
+| 20 stretches on 19 dates | the reefs and the rim of Cay Sal Bank | cannot tell | cannot tell | 1.4-8.7 (one date 0.5-0.7) | true |
+
+- Not added to the fit: 1376 of 2023-12-18 in both tiles, 1376 of 2020-09-23 in 17RPH. Four other rough dates agree with their neighbours and stayed.
+- **With the pass of 2018 these are four milky days at one place, perhaps five**, the edge of the bank at 24.0-24.9 N. Picture: `9-cay-sal-3-milky-days.png`.
+- **On Cay Sal Bank the pictures say nothing.** Read with our model, single scenes recognise none of the known reefs there. The reefs rest on the photons and on up to 14 dates that agree.
+- **The rule has a gap.** Leftovers of a milky day in groups of one or two readings are not checked and count as true. One stretch of 5 (24.383 N
+  79.090 W, 2023-01-17) passed the photon test at 1.62 and counts as true as well, though all around it is false. Together that is 62 of the 67 misses in 17QPG and all 75 in 17RPH. 13.2 gives both counts.
+
+### 13.5 The scores
+
+| 1-10 m, middle error / 90 % / bias | Before (#1100) | With the added dates | Test dates, finished raster |
+|---|---|---|---|
+| 17QPG | 0.255 / 0.703 / -0.01 m | 0.161 / 0.495 / +0.01 m | 0.232 / 0.722 / -0.20 m |
+| 17RPH | 0.195 / 0.672 / -0.05 m | 0.157 / 0.461 / +0.01 m | 0.183 / 0.567 / -0.08 m |
+
+17RPH at 10 m fails in the same way (26 of 232). Our model alone, without the outside grids, gives the same shares. Shoals by place, shown over 5 m of all:
+
+| Place | Held-out tracks | Test dates |
+|---|---|---|
+| Reef 24.03 N | 7 of 87 | 0 of 51 |
+| Reef 23.57 N | **25 of 76** | 3 of 26 |
+| South-east rim | 1 of 35 | 0 of 44 |
+| Orange Cay | **0 of 177** | none |
+| 25.28 N | 0 of 20 | 0 of 11 |
+| scattered in 17QPG | 11 of 12 | 2 of 3, and 62 of 62 on the two milky days |
+| scattered in 17RPH | 25 of 25 | 75 of 78, all on the two milky days |
+
+- **Orange Cay is seen now.** Its shoal, 94 % shown deep before, is drawn at 3.8 m where the laser says 2.4 m: no longer over 5 m, still 1.4 m too deep.
+- **The reefs of Cay Sal Bank were already on the unused map.** The old build shows 6 of the same 124 test shoals over 5 m, the new one 5. The 11.6 % of section 12 came from 43 readings at mostly one reef.
+  The new dates made the test better, not the map.
+- **The routing gate** still fails: 210 and 222 shoal samples of the 300 it asks for.
+- **The other tiles are identical:** the reports of the 44 others at 20 m and the 14 others at 10 m match the newest layer's in every figure, and their laser samples and models are the same files.
+
+**The chart.** Limit missed by far: 20 of 23. But most of these soundings may not be depth errors. 14 of the 17 on Cay Sal Bank lie within 400 m of a rock, a cay or a shoal the map does show. The chart may be off by
+that much, or the rocks may stand on steep sides; I cannot tell which. Three have nothing near: 23.655 N 79.652 W (2.9 m), 23.771 N 79.713 W (1.2 m) and 23.862 N 79.789 W (1.0 m). The other six are small-scale soundings on
+the edge of the Great Bahama Bank; five have no shoal within 800 m on our map. The old-chart check (#1084) can settle these.
+
+### 13.6 What it means
+- **Nothing changes on your map.** Cay Sal Bank east and the water round Orange Cay stay blank. Your route cases were not run again, because no depth cell changed.
+- **More laser will not fix it.** Every date up to October 2024 on these nine tracks is now used or set aside. The laser crosses the 70 km rim of Cay Sal Bank in only a few places, and the pictures cannot be trusted there.
+- **17RPH may be better than its mark.** Its two confirmed shoals are drawn as shoal. A fair second try would check every questioned reading, whatever the group size, and set aside one Orange Cay date for the test, both written down
+  before the run. It would need no new data. But 11 of 12 charted soundings under 3 m there read over 5 m and no shoal is drawn within 500 m of any of them, so the chart has to be settled first (#1084).
+- **What blanks 17QPG is one reef and the rim**, not the bank: outside them the middle error is about 0.2 m.
+- **A way to draw part of it**, if you want it: draw the tile, but leave blank everything within 1 km of a charted or laser shoal and all along the rim. That is a new rule and yours to give. Most of the bank is over
+  30 ft deep, so it would add little for your boat.
+- **The settings stay as they were:** the added dates are not used in the build, as for 17RPL, and `hold_tiles` keeps 17QPG blank. The dates are kept in `caysal-1113`.
+- **The photon test is worth keeping.** It needs no pictures. On one of the passes left open in #1111, track 1315 of 2018-12-23 west of Andros, it says no bottom: 0.8-1.1 on all six beams, against 15-26 for the same track on
+  2019-03-24. That speaks for dropping the pass. The other one, track 1254 of 2018-12-19, is mostly too shallow for the test. Nothing was changed for either.
+
+**What stays weak**
+- The test dates cross the same reefs as the fit, on other days. They do not show how the map does at a reef no laser has crossed. The chart is the only hint there.
+- The photon limits were set on two milky days and four known shoals.
+
+**The fresh check.** An agent with its own code, which worked before it saw my scores, found the outcome holds: neither tile passes.
+- The same: 44 of 210 and 25 of 222 on the held-out tracks; 20 of 23 on the chart, 21 before; no test date in any fit; no true shoal in the test of 17RPH once the two milky days are out.
+- The four milky or hazy dates: false wherever another date lies near, likely false elsewhere. Both reefs of Cay Sal Bank are real.
+- **Its objections:** the 36 % and 84 % are too high, because leftovers of the milky days count as true, and 17RPH should be called "not tested" on the test dates. Both are right and are said above.
+- It counts depth under each reading's own sea surface, not under the tile's mean, and so gets 9 of 150 (6.0 %) for 17QPG without the two days. Taking the shallowest of 3 x 3 cells it gets 3 of 150 (2.0 %), which would
+  just meet the limit on the test dates. The held-out tracks fail in every way it tried; it did not try leaving out the false single readings of 17RPH, which I found afterwards.
+- It also finds date 606 of 2021-05-03 (24.917 N, 7 readings) false. My rule kept it, because the pictures there changed. Without it 17RPH still fails (18 of 215).
+
+**Sources of this step** (2026-12-26; checksums in `caysal-1113/SOURCES.json`): ICESat-2 ATL24, 6.2 GB transferred, NASA, US Government open data; Sentinel-2 L2A pixel windows, Copernicus, free and open. All
+requests carried a neutral name. Pictures: `/data/runner/reports/gisnav-batch-1225/`, `9-cay-sal-1-reefs-before-after.png`, `9-cay-sal-2-tile-not-used.png`, `9-cay-sal-3-milky-days.png`.
 
 ## For the state file
 - Bahamas step 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), all other tiles identical.

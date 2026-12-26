@@ -36,8 +36,14 @@ depth (6.6 and 6.3 m; no place under 3 m after). The laser came back from stirre
    milky water. It is left out of 17QPG and 17RPH only and stays in 17RPJ and in the shared model. Item 3 stands for every other calm pass.
 9. **Both tiles stay blank all the same.** 17RPH fails the 2 % rule on a real shoal at Orange Cay. 17QPG passes only because no shoal is left in its laser; on dates no fit has used it shows
    11.6 % of true shoals over 5 m, and 21 of 23 charted ones. It is kept blank by `rules.sdb.hold_tiles`, a list of tiles that pass their own score but failed on other evidence.
-   This list is the task's default, open to the owner.
+   This list is the task's default, open to the owner. (Item 11: tried again with more dates, same outcome.)
 10. **17RPK stays drawn and routed as today** (item 53, the owner: "Keep it"); the added dates are not used there.
+
+11. **Both tiles were tried again with every laser date not yet held, and stay blank** (amended 2026-12-26, task #1113). To "Shall I fetch the missing laser dates for the two Cay Sal tiles, 17QPG and 17RPH, and try them
+   again?" (item 59) the owner: "Yes". 164 passes came in, 40 of them kept for the test by their position in the list. They bring real shoals at two reefs and the south-east rim of Cay Sal Bank and at Orange Cay. The limits of 0032 are
+   unchanged. On held-out tracks 17QPG shows 21 % of true shoals over 5 m and 17RPH 11 % (limit 2 %). The 11 % are false readings in ones and twos that the task's rule did not check; without them 17RPH shows none of 197 over 5 m, but
+   its test dates then hold only 11 true shoals of the 30 needed. 20 of 23 charted soundings under 3 m in 17QPG still read over 5 m. As for 17RPL (item 7) the dates are not used in the build, and
+   17QPG stays in `hold_tiles`. Three of the new and test dates are milky days at the same bank edge as item 8, and a fourth is unsettled; none of them entered the fit where it was found false or unsettled. (Research note, section 13.)
 
 ## Evidence for the rule
 - Three of 165 passes are over the limit. Track 1132 of 2024-03-01 (0.507 m) and track 507 of 2024-07-20 (0.368 m) agree with
@@ -59,4 +65,4 @@ depth (6.6 and 6.3 m; no place under 3 m after). The laser came back from stirre
 - 17RQL leaves `route_only`: it is drawn and routes on its own.
 - A storm can stir a bank for days: any later pass that is rough needs the same look before it is trusted or dropped.
 - The rule says nothing about calm milky water. Such a pass stays in and can blank a tile. Track 1376 of 2018-12-27 was one (item 8); track 606 of 2022-01-30,
-  not held, is another at the same place. Any further one goes to the owner with its pictures.
+  not held, is another at the same place, and so are track 431 of 2023-01-17 and track 1376 of 2023-12-18 (not held either). Any further one that is held goes to the owner with its pictures.

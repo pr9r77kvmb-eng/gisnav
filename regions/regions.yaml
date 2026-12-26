@@ -216,7 +216,7 @@ regions:
         # pass 1376 of 2018-12-27 by the owner's word for this one pass (0058 item 8), in these two tiles only
         dropped_passes: ["17RQK:370:2024-10-10", "17RQL:370:2024-10-10", "17QPG:1376:2018-12-27", "17RPH:1376:2018-12-27"]
         # kept blank although it passes since the drop: no shoal left in its laser to test it on, and on dates no fit has
-        # used, and against the NOAA chart, it shows true shoals over 5 m deep (0058 item 8)
+        # used, and against the NOAA chart, it shows true shoals over 5 m deep; tried again with 164 more laser passes, same outcome (0058 items 9, 11)
         hold_tiles: ["17QPG"]
         # tiles whose own fit and score also use the dates fetched later (bins-extra; not 17RPL: still fails, 0058)
         added_dates: ["18RVN"]
