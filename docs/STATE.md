@@ -4,17 +4,19 @@ Updated 2026-12-25. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- TCarta wording settled (item 62): approved sentence in source entry, layer description, map footer. (pg-run #1131, 2026-12-26)
+- Marine routing disclaimer in the route panel (water only) and Symbols page; the one exception to 0013. (pg-run #1131, 2026-12-26)
+- Before the Bahamas pack: write sdb/manifest-part.json again with code that includes #1131. (pg-run #1131, 2026-12-26)
 - Bahamas batch checked as a whole (#1085): IMPROVEMENT NO. Depths better, 37/37 routes, but 42 patches open to a 5 ft boat over shallow laser. (pg-run #1085, 2026-12-26)
 - Next: close them (data/work/bahamas/secondop-1085/out/openscan.csv), settle the 13 places, rescan, then build 0.1.27. (pg-run #1085, 2026-12-26)
 - Depth warnings on: north Exuma, west of Cay Sal (0061). Thomas warning failed its test, off. (pg-run #1085, 2026-12-26)
-- Note and build steps: 2026-12-25-bahamas-batch-second-opinion.md, sections 1, 5, 7. TCarta wording OPEN. (pg-run #1085, 2026-12-26)
+- Note and build steps: 2026-12-25-bahamas-batch-second-opinion.md, sections 1, 5, 7. (pg-run #1085, 2026-12-26)
 - Old-chart check done (#1084), no depth changed; verdicts: data/work/bahamas/oldcharts-1084/out/certainty-verdicts.geojson. (pg-run #1084, 2026-12-26)
 - North Exuma bank contradicted: coral heads missing (7 places, 4 clear in pictures). (pg-run #1084, 2026-12-26)
 - 17QNG: 35 of 86 NOAA laser shoals under 3 m read over 5 m; still drawn (item 60). (pg-run #1084, 2026-12-26)
 - 17QPG, 17RPH, 17RPL stay blank. South Eleuthera and Cat Island not checkable with old charts. (pg-run #1084, 2026-12-26)
 - Cay Sal tried again with 164 more laser passes (#1113): 17QPG and 17RPH still fail and stay blank; no depth or route changed (0058 item 11). (pg-run #1113, 2026-12-26)
 - Newest Bahamas layer stays data/work/bahamas/newlayer-1111; caysal-1113 is work only. (pg-run #1113, 2026-12-26)
-- Note: 2026-12-25-bahamas-batch-laser-passes.md, section 13. (pg-run #1113, 2026-12-26)
 - Bahamas new depth layer built and checked, not packed (#1111, decision 0059 ACCEPTED): TCarta + Thomas as inputs, 17RPJ drawn at 20 m. (pg-run #1111, 2026-12-26)
 - Newest layer for #1084/#1085: data/work/bahamas/newlayer-1111 (GISNAV_DATA=.../data, GISNAV_PACKS=.../packs); note 2026-12-25-bahamas-batch-new-layer.md, section 2. (pg-run #1111, 2026-12-26)
 - Depth corrections are a tracked list: curated/bahamas-depth-corrections.geojson, applied by every `sdb grid`. (pg-run #1111, 2026-12-26)
