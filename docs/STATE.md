@@ -4,6 +4,10 @@ Updated 2026-12-07. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas step 7 (#1083, 0059 PROPOSED): depth model with TCarta + Thomas as inputs beats today's; built, not packed, off in regions.yaml. (pg-run #1083, 2026-12-25)
+- Layer, routing raster, confidence: data/work/bahamas/tcarta-1083/both. Note: docs/research/2026-12-25-bahamas-tcarta.md. (pg-run #1083, 2026-12-25)
+- To ship: 0059 item 8 switches, close 9 places by hand, rebuild layers, routing and connectors. (pg-run #1083, 2026-12-25)
+- Plan step 3 tint must compare Thomas with today's model, not the new layer. (pg-run #1083, 2026-12-25)
 - Bahamas steps 6 and 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), other tiles identical. (pg-run #1082, 2026-12-25)
 - Next tasks read data/work/bahamas/laser-1082 (GISNAV_DATA=.../data, GISNAV_PACKS=.../packs); paths: note 2026-12-25-bahamas-batch-laser-passes.md, section 8. (pg-run #1082, 2026-12-25)
 - Boat check is standing: `python -m gisnav.sdb boat`. (pg-run #1082, 2026-12-25)

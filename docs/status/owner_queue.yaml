@@ -550,3 +550,62 @@ items:
   - /data/runner/reports/gisnav-batch-1225/ (before and after); docs/research/2026-12-25-bahamas-batch-tide-lights-rocks.md
     section 1
   card: null
+- id: 54
+  date: '2026-12-25'
+  text: 'Use the new Bahamas depth layer (our model with TCarta and Thomas as inputs) in the next batch? Pictures:
+    /data/runner/reports/gisnav-tcarta/.'
+  default: Not used until answered; today's depths stay
+  status: null
+  state: open
+  blocks:
+  - The depth part of the next Bahamas batch
+  reversible: 'yes'
+  options:
+  - Yes, TCarta and Thomas
+  - Yes, Thomas only (as good on the Great Bahama Bank; Little Bahama Bank and the south-east stay as today)
+  - No, keep today's depths
+  latest_attempt: 'pg-run #1083'
+  recommendation: Yes, with both sets, after the nine places the laser contradicts are closed by hand
+  confidence: high
+  evidence:
+  - docs/research/2026-12-25-bahamas-tcarta.md sections 1, 4, 6; decision 0059
+  card: null
+- id: 55
+  date: '2026-12-25'
+  text: Draw Bimini to Great Isaac (tile 17RPJ) on the map? It was routing only by your ruling of 2026-12-04 because
+    it failed the display check; with the new inputs it passes (90 % of errors under 0.60 m, was 1.50).
+  default: Drawn if the new layer is used, at 20 m only
+  status: null
+  state: open
+  blocks:
+  - Nothing else
+  reversible: 'yes'
+  options:
+  - Yes, draw it
+  - No, keep it routing only
+  latest_attempt: 'pg-run #1083'
+  recommendation: 'Yes'
+  confidence: high
+  evidence:
+  - docs/research/2026-12-25-bahamas-tcarta.md section 5; picture 2-bimini.png
+  card: null
+- id: 56
+  date: '2026-12-25'
+  text: Send TCarta the short permission letter? It is a draft with placeholders for name, address and link; only
+    you can send it.
+  default: Not sent
+  status: null
+  state: open
+  blocks:
+  - Nothing
+  reversible: 'no'
+  options:
+  - Send it
+  - Do not send
+  latest_attempt: 'pg-run #1083'
+  recommendation: Send it before a release that contains the new layer; if they object, TCarta comes out with one
+    setting and a rebuild
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-25-bahamas-tcarta.md section 9
+  card: null
