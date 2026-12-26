@@ -47,9 +47,11 @@ def pinned():
 
 # decision 0058 (owner, 2026-12-25): a rough laser pass leaves two tiles, so 17RQL passes and is no longer routing-only; 18RVN
 # uses the dates added for it. The pinned file stays as it was; the decided changes are named here.
-SDB_0058 = {"bahamas": {"dropped_passes": ["17RQK:370:2024-10-10", "17RQL:370:2024-10-10"], "added_dates": ["18RVN"],
+SDB_0058 = {"bahamas": {"dropped_passes": ["17RQK:370:2024-10-10", "17RQL:370:2024-10-10",
+                                           "17QPG:1376:2018-12-27", "17RPH:1376:2018-12-27"],    # owner item 52
+                        "hold_tiles": ["17QPG"], "added_dates": ["18RVN"],
                         "route_only": ["17RPJ"]},
-            "south-florida": {"dropped_passes": [], "added_dates": []}}
+            "south-florida": {"dropped_passes": [], "hold_tiles": [], "added_dates": []}}
 # decision 0059 (PROPOSED): outside depth grids as model inputs exist in the code and are off in every region
 SDB_0059 = {"extra_inputs": [], "extra_ramp_m": [], "extra_keep": [], "extra_relief_m": 0.0}
 
