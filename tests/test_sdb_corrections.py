@@ -120,3 +120,18 @@ def test_the_bahamas_list_is_complete():
     nine = json.dumps([q["properties"].get("place") for q in f])
     assert all(str(k) in nine for k in range(1, 10))
     assert settings("south-florida").depth_corrections == "" and C.load("") == []
+
+
+def test_router_rule_is_the_routers_own():
+    """search() must see what the router sees: whole dm, rounded to the safe side (a 5 ft boat needs 6.25 ft on the map, not 6.0)."""
+    import math
+
+    from gisnav.sdb import layers as L
+    e = np.arange(1, 1200, dtype=np.int16)
+    for ft in C.DRAFTS:
+        need = math.ceil(round(3.048 * ft, 6))
+        for band3 in (5, C.NODATA):
+            rt = np.full(e.shape, band3, np.int16)
+            v = L.route_values(L.route_pixels(e, rt, True)[0])
+            assert ((v != 255) & (v >= need) == C.is_open(e, rt, ft, "router")).all()
+        assert not C.is_open(np.int16([185]), np.int16([5]), 5, "router")[0] and C.is_open(np.int16([185]), np.int16([5]), 5)[0]

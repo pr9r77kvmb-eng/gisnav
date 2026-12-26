@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -121,13 +122,19 @@ def apply(code: str, depth: np.ndarray, route: np.ndarray, tr, crs, feats: list[
 
 # ---------------------------------------------------------------- the search
 
-def is_open(est: np.ndarray, route: np.ndarray, ft: float) -> np.ndarray:
-    """Open to a boat of ft: as the router has it (decisions 0050, 0051), the estimate less 1 ft, or less 2 ft where the routing
-    band is empty."""
-    return ((route > 0) & (est >= round((ft + 1) * FT_CM))) | ((route == NODATA) & (est >= round((ft + 2) * FT_CM)))
+def is_open(est: np.ndarray, route: np.ndarray, ft: float, rule: str = "map") -> np.ndarray:
+    """Open to a boat of ft (decisions 0050, 0051): the estimate less 1 ft, or less 2 ft where the routing band is empty.
+    map: read off the drawn depth. router: as the raster stores it, whole dm rounded to the safe side (layers.route_values), so a 5 ft boat
+    needs 6.25 ft and not 6.0. The two do not cross their limits at the same places, so search() asks both."""
+    if rule == "router":
+        a = math.ceil(math.ceil(round(ft * FT_CM / 10, 6)) * 10 + FT_CM)
+        b = math.ceil(a + FT_CM)
+    else:
+        a, b = round((ft + 1) * FT_CM), round((ft + 2) * FT_CM)
+    return ((route > 0) & (est >= a)) | ((route == NODATA) & (est >= b))
 
 
-def opened(est, route, old, xy, laser_cm, tr, res: int, drafts=DRAFTS) -> list[dict]:
+def opened(est, route, old, xy, laser_cm, tr, res: int, drafts=DRAFTS, rule: str = "map") -> list[dict]:
     """Places of one tile open on (est, route), not on old = (est, route), that the laser calls too shallow.
     xy (n, 2), laser_cm: laser positions in the tile's CRS and depths under MLLW. Two ways to be contradicted, both on at least MIN_POINTS
     readings within NEAR_M whose median is under the draft:
@@ -145,7 +152,7 @@ def opened(est, route, old, xy, laser_cm, tr, res: int, drafts=DRAFTS) -> list[d
     pad = int(np.ceil(NEAR_M / res)) + 1
     for ft in drafts:
         lim = ft * FT_CM
-        op = is_open(est, route, ft) & ~is_open(*old, ft)
+        op = is_open(est, route, ft, rule) & ~is_open(*old, ft, rule)
         low = np.flatnonzero(laser_cm < lim)
         near = [i for i in low if op[max(0, r[i] - pad):r[i] + pad + 1, max(0, c[i] - pad):c[i] + pad + 1].any()]
         if not near:
@@ -239,7 +246,7 @@ def _tile_job(a) -> list[dict]:
         else:
             with rasterio.open(fo) as ds:
                 old = ds.read(1), ds.read(3)
-        for h in opened(est, route, old, xy, laser_cm, tr, res):
+        for h in [q for rule in ("map", "router") for q in opened(est, route, old, xy, laser_cm, tr, res, rule=rule)]:
             q, r, c = h["laser"], h["rows"], h["cols"]
             i = int(np.argmin((r - r.mean()) ** 2 + (c - c.mean()) ** 2))
             lon, lat = Transformer.from_crs(crs, 4326, always_xy=True).transform(tr.c + (c[i] + 0.5) * tr.a, tr.f + (r[i] + 0.5) * tr.e)
