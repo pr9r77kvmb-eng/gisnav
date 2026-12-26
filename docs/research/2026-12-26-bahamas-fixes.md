@@ -4,7 +4,7 @@ Date: 2026-12-26. Task #1120. Built and tested only: no pack, no release. Before
 
 ## 1. The owner's page
 
-**All doubtful places but the 13 west of Andros are closed, and the depths west of Cay Sal Bank are nearer to the laser. One thing is left before a release, and it needs one word from you: may I drop the laser pass west of Andros?** Nothing is packed or released.
+**All doubtful places but the 13 west of Andros are closed, and the depths west of Cay Sal Bank are nearer to the laser. The one open question, the laser pass west of Andros, you have since answered: it is dropped there (#1140).** Nothing is packed or released.
 
 ### Your question: drop the laser pass of 23 December 2018 west of Andros?
 **Recommended: yes, drop it there.** My first test, fixed beforehand, did not quite show it faulty, so by your rule I left it in. The way I had written that test counted places the pass does not question.
@@ -43,7 +43,8 @@ In `/data/runner/reports/gisnav-fixes-1226/`: `1-west-of-cay-sal-before-after`, 
 - **The laser sees only its tracks.** Most newly open patches have no laser reading near them. They are not checked, and the closings do not change that.
 - With stricter settings the independent check still finds a few near misses: single dates that read 1 to 13 cm short, and one spot at 24.82 N 78.47 W that rests on the same doubtful pass.
 
-**IMPROVEMENT: NO**, for one condition: the 13 places west of Andros are not settled until you answer. All others are met. The TCarta wording is open. **With your yes it becomes YES without another build.**
+**IMPROVEMENT: YES** (2026-12-26, #1140). You answered "Yes on west Andros". The pass is out of the open-places check there by a named list (`rules.sdb.check_dropped_passes`), and the whole check was run again on the same files: no patch opens over shallow laser at 3, 4, 5 or 6 ft, of any size; all other figures as in section 9.
+The TCarta wording is settled (item 62) and in the code; before the pack is built, `sdb/manifest-part.json` is written again with it.
 
 ## 2. Rules written down before any picture, new laser date or score was opened
 
@@ -292,8 +293,8 @@ The rule is that of the second-opinion note, section 5, unchanged.
 | Held-out laser: 9-of-10 error and share over 1 m too deep both lower at 1-10 m, neither worse at 0-5 m | .84 to .60 m and 1.83 to .94 %; .63 to .56 m and 1.57 to 1.05 % | met |
 | Every owner case works at 3, 4 and 5 ft, red not up by more than 8 m | 37 of 37; red 70.88 to 70.49 km in all, no case up by more than 8 m | met |
 | Boat soundings no worse than the baseline | "no worse" at Andros and Glass Window, run again | met |
-| None of the nine places, and no newly found place, open where the laser says too shallow | none at 3, 4, 5 and 6 ft at any size; **but the 13 west of Andros stay open and the pass is not dropped** | **not met** |
-| TCarta and Thomas in the source list and the credits | waits for the lawyer | OPEN |
+| None of the nine places, and no newly found place, open where the laser says too shallow | none at 3, 4, 5 and 6 ft at any size; the 13 west of Andros stay open, the pass is dropped there by your answer (item 70, #1140) | met |
+| TCarta and Thomas in the source list and the credits | sentence approved (item 62) and in the code (#1131); the layer's own list is written again before the pack | met |
 | Tests pass | section 10 | met |
 
 - **Held-out laser** is #1085's table with the 17QNG samples drawn by the new fit, each track by a fit without it. On this tile alone, 20,875 samples at 1-10 m, all over 5 m deep: middle 0.59 to 0.50 m, 9 of 10 within 1.10 to 0.96 m, over 1 m too deep 0.9 to 2.3 %.

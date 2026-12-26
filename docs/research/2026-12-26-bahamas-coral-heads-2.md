@@ -52,3 +52,40 @@ Same five tests and same limits as #1121, section 2. All five must hold.
 - **Fail:** stop, nothing on the map, no third version.
 - **Pass:** the rest of the chart, area by area, by the rules of #1121, section 2: 40 random marks per area, at most 25 % false; test 1 too where the paper has heads; an area with 15 or more laser crossings must beat its control; under 10 marks not judged and not drawn.
   In the areas used for training, a model that has not seen the area is scored. Big heads are read in all areas together, at most 60, same limit.
+
+## 3. North Exuma: the scores
+16,049 marks, 24 of them big heads. **All five tests hold.**
+
+| | Test | Result | Limit | First try |
+|---|---|---|---|---|
+| 1 | Found, sand ring of 900 m2 or more | **182 of 186, 98 %** | at least 60 % | 177 |
+| 2 | False marks | **36 of 200, 18 %** (margin 5.3 points) | at most 25 % | 28 % |
+| 3 | Laser: crossed marks that stand up | **91 of 361, 25 %** (90 % range 22-29); control 3.4 % of 1,472 | 3 times the control | 25 against 4 % |
+| 4 | Marks on clear ground | **5 on 54 empty squares, 0.22 per km2** (upper end of the 90 % range 0.46) | at most 0.5 | 0.13 |
+| 5 | Four clear old-chart places | a mark on a head at each; at 24.440 N on the big head itself | all four | four, not on the big head |
+
+**By size**
+
+| Test 1, sand ring | found | | Test 2, core radius | false | | Test 2, score | false |
+|---|---|---|---|---|---|---|---|
+| under 400 m2 | 6 of 25 | | 8 m, the smallest | 25 of 104, 24 % | | 1-1.25 | 11 of 19 |
+| 400-900 | 141 of 144 | | 13 m | 11 of 74, 15 % | | 1.25-1.75 | 16 of 29 |
+| 900-2,000 | 165 of 168 | | 19 m | 0 of 16 | | 1.75-2.25 | 5 of 26 |
+| 2,000-4,000 | 17 of 18 | | larger | 0 of 6 | | 2.25-2.75 | 4 of 54 |
+| all | 329 of 355, 93 % | | | | | over 2.75 | 0 of 72 |
+
+- **Heads both square readers are sure of: 61 of 71 carry a mark, 86 %.** By width of the dark core: under 20 m 11 of 14, 20-30 m 41 of 46, 30-45 m 9 of 11. Counting heads that one or both are unsure of, 63 of 88.
+- **Readers.** They agreed on 189 of the 200 marks; the third called 8 of 9 splits a head. With all splits counted as false it would be 22 %. Decoys: 3 of 50 low-score spots and 1 of 50 random places were called heads.
+- **Big heads:** 23 of 24 are heads to the readers, the known one at 24.440 N among them.
+- **Chance:** marks moved 150 m aside hit 3 to 7 % of the scientists' heads.
+- **The picture lies wrong in places.** In squares 47 and 2 both readers found it shifted by about 80 and 65 m against Sentinel-2. The marks follow Sentinel-2.
+
+### 3.1 The independent check, and a stricter rule that follows from it
+A fresh agent recomputed everything with its own code: **pass on all five limits, every number the same.** Its laser measure gives 36 against 5.5 % or 19 against 1.4 %; in one of its 18 variants the ratio is 2.99, just under 3. It confirms that only Sentinel-2 enters the detector, and that where the 2020 picture is shifted (square 47, about 80 m) the marks sit on the Sentinel-2 spots.
+**Its doubts**
+- It read 40 marks of its own: 24 heads, 11 unsure, 5 not. With unsure as false that is 40 %, over the limit. It judges stricter than the two readers (13 against 11 false on the same 36 chips) and holds 18 % for somewhat lucky; pooled about 20 %.
+- **The wrong marks are not spread evenly.** Of the 200 marks, 21 of 166 are false north of 24.80 N and 15 of 34 south of it. The pass rests on the north.
+- Test 1 covers one patch of 60 km2 in the north. It says nothing on the south.
+
+**So north Exuma is split** (written before any mark was read again): north of 24.80 N and south of it are two areas, each with its own 40 fresh marks and the limit of 25 %, as every other area. This can only take marks away. The method and the limits stay as they are.
+All areas are read together, in mixed sheets, so that a reader does not know the area. Decoys: 1 to every 4 marks.

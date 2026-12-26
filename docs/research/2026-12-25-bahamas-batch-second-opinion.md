@@ -61,7 +61,7 @@ In `/data/runner/reports/gisnav-batch-1225/`:
 - **Recommended: close the 41 and the Bimini place in one more step, then build.** Your lawyer's answer is needed before a release anyway, so this should cost no time.
 - For the 13 west of Andros I recommend not counting that one pass.
 
-**IMPROVEMENT: NO**, for this one condition. All others are met; the TCarta wording is open.
+**IMPROVEMENT: NO**, for this one condition. All others are met; the TCarta wording is open. (Since then settled: YES, 2026-12-26, see 2026-12-26-bahamas-fixes.md section 1.)
 
 ## 2. Rules written down before the runs that count
 
