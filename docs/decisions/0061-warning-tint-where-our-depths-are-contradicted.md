@@ -9,7 +9,7 @@ found coral heads missing on the north Exuma bank and charted shoals missing wes
 
 ## Decision
 1. **Listed places are marked.** `curated/bahamas-depth-warnings.geojson`: the uncertain water of the north Exuma bank ("coral heads, not all shown, go by eye") and 1 km round each of 35 charted shoals
-   west of Cay Sal Bank. The router and the tap card give the reason.
+   west of Cay Sal Bank. The tap card gives the reason, and so does the route panel where a route crosses such water on satellite depths.
 2. **The Thomas comparison is built and off** (`rules.sdb.second_opinion: false`). It failed the test set for it: it finds 18 % of the depths that are over 1 m too deep, where half was asked.
    No other threshold was tried to rescue it.
 3. **Only where we draw our own depth**, and never within 100 m of the owner's own lines, observations and tracks (ids `own-`, `obs-`, `ais-` in the channel list). Lines taken from guides
@@ -28,6 +28,8 @@ found coral heads missing on the north Exuma bank and charted shoals missing wes
 
 ## Consequences
 - Routes along the north Exumas show long yellow stretches: 36 of 45 km from Highborne Cay to Warderick Wells.
+- West of Cay Sal Bank the warning is on the map only: the router uses the chart there, which holds the shoals. No tint lies on the shoals themselves, since our depth is not drawn within 250 m of a charted figure.
+- No owner line comes nearer than 65 km to marked water today, so item 3 has not been put to use yet.
 - A new contradicted place is one more entry in the list and one build of 1.5 minutes.
 - The rule for turning the second opinion on is the plan's test 2, on held-out laser depths, with a model that has not learned from that grid.
 - Evidence: docs/research/2026-12-25-bahamas-batch-second-opinion.md.

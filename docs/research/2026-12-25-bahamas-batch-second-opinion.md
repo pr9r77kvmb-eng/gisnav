@@ -4,7 +4,7 @@ Date: 2026-12-26. Task #1085. Built and tested only: no pack, no release. Plan: 
 
 ## 1. The owner's page
 
-**The new Bahamas depths are better than those in the released pack 0.1.26 on every measure except one, which needs your word.** Nothing is packed or released.
+**The new Bahamas depths are clearly better than those in the released pack 0.1.26, but they are not ready to release.** Some small places still open where the laser says too shallow. Nothing is packed or released.
 
 ### What changed for you
 - **Depths**: our model now also learns from two outside depth sets. Bimini to Great Isaac, 2,348 km2 north of Little Bahama Bank and Cat Island are drawn for the first time.
@@ -44,18 +44,24 @@ In `/data/runner/reports/gisnav-batch-1225/`:
 
 ### Defaults taken for you, which you can reverse
 - North Exuma gets the coral-head warning (item 67). On the way from Highborne Cay to Warderick Wells 36 of 45 km are now dashed yellow.
-- West of Cay Sal Bank stays drawn, with the warning (items 60 and 66). There the chart decides the routes, so the warning is on the map only.
+- West of Cay Sal Bank stays drawn, with the warning (items 60 and 66). There the chart decides the routes and knows the shoals, so the warning is on the map only.
 - Cat Island is drawn and used for routes. The plan wanted it drawn only, for lack of shoals to test. Since step 2 there are 4,318 test readings and it passes.
 
 ### Your question: build and release the pack?
-**One condition of the release rule is not met.** No place may open where the laser says too shallow. West of Andros 13 such places (0.46 km2) were left as they are; in 7 of them some water
-is newly open to a 5 or 6 ft boat.
-One laser pass, of 2018-12-23, calls them 3-4 ft. It probably did not see the bottom. Other dates read 7-9 ft at 11 of the 13; at the other two, both tiny, there is no other date. None of the routes we test comes within 50 m of them.
+**Not yet.** The release rule says that no place may open where the laser says too shallow. My last check of the finished routing file found places that do:
 
-- **Recommended: do not count that pass there.** Then every condition is met, and the pack can be built as it is once your lawyer has answered.
-- Or have the 13 places closed as well. That needs a new routing file first.
+| Places that open to a 5 ft boat, but not in the released pack | How many | Area |
+|---|---|---|
+| Small patches, most on Little Bahama Bank. The laser reads 2.3 to 5.0 ft | 41 | 0.05 km2 |
+| One place off Bimini (25.752 N 79.276 W): the map says 18 ft, five laser readings say 1.3 ft | 1 | 0.19 km2 |
+| West of Andros, left open on purpose: one laser pass says 3-4 ft, but it probably did not see the bottom (items 61 and 65) | 13 | 0.46 km2, part of it newly open |
 
-**IMPROVEMENT: NO**, for that one reason.
+- None of the routes we test comes within 50 m of any of them.
+- Most of the 41 are water that went from just under to just over the limit for a 5 ft boat, by about 4 inches.
+- **Recommended: close the 41 and the Bimini place in one more step, then build.** Your lawyer's answer is needed before a release anyway, so this should cost no time.
+- For the 13 west of Andros I recommend not counting that one pass.
+
+**IMPROVEMENT: NO**, for this one condition. All others are met; the TCarta wording is open.
 
 ## 2. Rules written down before the runs that count
 
@@ -114,13 +120,16 @@ marked water would look checked.
 | Test | Limit | Result |
 |---|---|---|
 | 1. Share of the routed satellite water | at most 3 % | 0.80 % (743 km2 in the router's 35 m cells) |
-| 3. Owner cases, Calabash Cay, any lost route | unchanged, none | 133 cases with the warnings on and off: the same ones found, the same red. No owner case moves at all |
+| 3. Owner cases, Calabash Cay, any lost route | unchanged, none | 133 cases with the warnings on and off: the same ones found, the same red. No owner case moves, but none of them crosses marked water either |
 | 4. Depths changed | none | the routing raster is byte for byte #1111's (sha256 `3b8ff0f3...`) |
 
+- The caution hardly steers: from Highborne Cay to Warderick Wells marked water is all round. Its use is the dashes and the reason.
+- The nearest of the owner's lines is 65 km from marked water, so the 100 m rule has had nothing to do yet.
 - Ten line cases in the Exumas shift a little (by 8 to 395 m, length by at most 34 m) to stay out of marked water where that is cheap.
 - Laser readings kept out of the fit say the marked Exuma water deserves it: 6 % of the points there are over 1 m too deep, 0.9 % overall.
 - The bank side of the north Exumas reads 4-6 ft deeper than in the released pack. 26,000 laser readings of six passes support it: middle error 0.30 m, was 0.72 m, none over 1 m too deep. That is the general level. A laser track does not see each coral head.
-- West of Cay Sal Bank only 11 of the 62 km2 are tinted. Within 250 m of a charted figure the chart is drawn and not our depth.
+- West of Cay Sal Bank only 11 of the 62 km2 are tinted. Within 250 m of a charted figure the chart is drawn and not our depth. So no tint lies on the 35 shoals themselves (nearest 283 m). The router uses the chart there and already knows
+  them; its caution counts only on satellite depths and does nothing here.
 - Built from `curated/bahamas-depth-warnings.geojson` by `python -m gisnav.depthwarn build`, 1.5 minutes. Decision 0061.
 
 ## 5. The whole batch against the released pack
@@ -130,7 +139,7 @@ marked water would look checked.
 | Held-out laser: 9-of-10 error and share over 1 m too deep both lower at 1-10 m, neither worse at 0-5 m | .84 to .60 m and 1.83 to .93 %; .63 to .56 m and 1.57 to 1.05 % | met |
 | Every owner case works at 3, 4 and 5 ft, red not up by more than 8 m | 37 of 37; no case over 8 m; 70.9 to 70.5 km in all | met |
 | Boat soundings no worse than the baseline | "no worse" at Andros and Glass Window, run again | met |
-| None of the nine places, and no newly found place, open where the laser says too shallow | the nine are closed; **13 places west of Andros are open** | **not met** |
+| None of the nine places, and no newly found place, open where the laser says too shallow | the nine are closed; **42 other patches of 400 m2 and more open to a 5 ft boat**, and the 13 west of Andros | **not met** |
 | TCarta and Thomas in the source list and the credits | Thomas is in the map credit; the wording for TCarta waits for the lawyer | OPEN |
 | Tests pass | section 6 | met |
 
@@ -146,13 +155,35 @@ Middle error / 9 of 10 within (m) / over 1 m too deep (%):
 
 **Hard bottom.** The owner cases run 14.6 km over coral or rock, 12.4 km before (#1111 has the cases).
 
+**Not better in every tile** (held-out laser, 9 of 10 within / over 1 m too deep, before and after):
+- 18QXL, 1-10 m: 1.39 to 1.44 m, 6.1 to 11.8 % (only 1,123 readings).
+- 18QVM, 1-10 m: 0.66 to 0.74 m, 1.0 to 0.8 %.
+- 18RVN (Cat Island), 0-5 m: 0.65 to 0.72 m, 2.7 to 2.2 %. 17RQL, 0-5 m: 0.82 to 0.81 m, 2.9 to 3.1 %.
+
 **Other route sets.** Guide and tracked lines at 4 and 6 ft: 71 of 72 found, 69 before. Bank crossings: 17 of 24, 11 before. More red than before, none of them owner cases at 3-5 ft:
 - Bimini to Chub Cay at 6 ft, 1.6 km for 0.3;
 - two branches of the owner's South Bight lines at 6 ft, 0.12 and 0.15 km more;
 - West End to Walker's Cay at 4 ft and three others, under 0.06 km each.
 
+**Places that open over shallow laser: how they were found.** An independent agent with its own code saw a few near misses on the finished file. I then scanned all of it (`tools/openscan.py`, list in `out/openscan.csv`) with #1111's closing rule:
+a connected patch that is newly open against the released pack, at least five laser readings within 60 m, their middle shallower than the boat. #1111 ran that rule on the single depth tiles. Why the finished file shows more was not looked into.
+
+| Boat | Patches | of 400 m2 and more | Area of those, km2 |
+|---|---|---|---|
+| 3 ft | 4 | 0 | 0 |
+| 4 ft | 24 | 10 | 0.014 |
+| 5 ft | 61 | 41 | 0.052 |
+| 6 ft | 79 | 62 | 0.101 |
+
+- The table leaves out the water west of Andros and the place off Bimini, which also opens to 3 and 4 ft.
+- At 5 ft 55 of the 61 rest on a single laser pass. In 10 the laser is more than 1 ft under the draft.
+- The ones to look at first are at 26.633-26.636 N 78.656 W: about 7,000 m2 open to a 4 ft boat where the laser reads 2.3 ft (track 1315 of 2018-12-23, five readings). That pass is wrong west of Andros, but nothing shows it wrong here.
+- The place off Bimini rests on pass 1376 of 2018-12-27, already dropped in two other tiles because of milky water. It may be wrong here too. Not checked.
+- A stricter test, with the readings on the open cells themselves, finds no group of five anywhere, the 13 places included (the agent's check). So the shallow readings lie beside the open water, not in the middle of it.
+
 **The 13 places.** Against the released raster, 7 of them hold newly open cells for a 5 ft boat (448 cells, about 0.03 km2) and one also for a 6 ft boat (1,895 cells, 0.14 km2). None opens for 3 or 4 ft. Of the two places without a second date
-one (24.4651 N 78.4223 W) opens in five cells, about 400 m2, the other (24.4647 N 78.4214 W) in none. The photons of the pass show no bottom on any of its six beams (#1113).
+one (24.4651 N 78.4223 W) opens in five cells, about 400 m2, the other (24.4647 N 78.4214 W) in none. Six of the 13 have no newly open cell at all. The photons of the pass show no bottom on any of its six beams (#1113), and its error against
+other passes grows steadily southward, from 1.9 ft at 24.48 N to 9.7 ft at 24.40 N (the agent's check).
 
 ## 6. Tests
 - **Fast suite on the final code**, main data folder and packs: 1,076 passed, none failed.
@@ -162,7 +193,8 @@ one (24.4651 N 78.4223 W) opens in five cells, about 400 m2, the other (24.4647 
   end-to-end tests were not run; nothing of theirs changed here.
 
 ## 7. For the conductor: build and release
-**Not before** the owner has answered the question above and the lawyer's wording is in. Region `bahamas`, version 0.1.26 to **0.1.27** (assemble raises it by itself).
+**Not before** the patches of section 5 are closed, the 13 places are settled and the lawyer's wording is in. Closing them changes the depth tiles, both drawn layers, the routing file and its connectors, so the checksum in step 7 and the size will
+change a little. After that, run `openscan.py` again on the new routing file. It must find nothing of 400 m2 or more. Region `bahamas`, version 0.1.26 to **0.1.27** (assemble raises it by itself).
 Expected size: **1.473 GB** of files, one bundle volume of about 1.474 GB (0.1.26: 1.547 GB). The routing file and the 10 m depths are smaller because the new depths are less grainy.
 
 1. Wording: `CREDITS` in `src/gisnav/sdb/extra.py`, `attribution` of the two depth layers in `regions/regions.yaml`, the licence list in `docs/release-packs.md`. Commit.
@@ -181,5 +213,14 @@ Expected size: **1.473 GB** of files, one bundle volume of about 1.474 GB (0.1.2
 The steps were read from the code and not run, since this task may not assemble a pack.
 
 ## 8. Files
+- Independent check: `verify/` in the work folder. It confirmed the error table, the routes, the shares and the distances, and led to the scan in section 5.
 - Work folder: `tools/` (all scripts), `out/routes-{released,batch-nowarn,batch}.json`, `log/`, `packs/bahamas` (scratch pack for pictures and tests, never to ship), `second/` (the 30 m comparison as built).
 - Source new in this step: the US chart 26b was fetched by #1084 (Leventhal Map Center, "no known restrictions on use"; checksum in its folder). Nothing was downloaded here.
+
+## For the state file
+- Bahamas batch checked as a whole (#1085): IMPROVEMENT NO. Depths better, 37 of 37 routes, but 42 patches open to a 5 ft boat over shallow laser.
+- Next: close them (`secondop-1085/out/openscan.csv`), settle the 13 places, then build 0.1.27 (note, section 7).
+- Depth warnings on: north Exuma, west of Cay Sal (0061). Thomas warning failed, off.
+
+## Owner items
+See the task report (pg-run puts them in the queue).
