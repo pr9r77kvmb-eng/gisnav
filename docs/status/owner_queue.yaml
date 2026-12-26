@@ -670,3 +670,66 @@ items:
   evidence:
   - docs/research/2026-12-25-bahamas-batch-new-layer.md section 7; src/gisnav/sdb/extra.py CREDITS
   card: null
+- id: 63
+  date: '2026-12-26'
+  text: Orange Cay (tile 17RPH) may be better than its mark. It failed on false single laser readings that my rule
+    counted as shoals; at its confirmed shoals the map shows none of 197 readings over 5 m. But the test dates hold
+    only 11 true shoals of the 30 needed, and 11 of 12 charted soundings under 3 m still read over 5 m. Should it
+    get one more try, with the rule corrected beforehand?
+  default: It stays blank.
+  status: null
+  state: open
+  blocks:
+  - Depths on the bank edge around Orange Cay; nothing else.
+  reversible: 'yes'
+  options:
+  - 'stay blank, one more try after #1084'
+  - stay blank, leave it
+  latest_attempt: 'pg-run #1113'
+  recommendation: 'One more try after the old-chart check (#1084) has settled the soundings there. It needs no new
+    laser data: check every doubtful reading, and set one Orange Cay date aside for the test.'
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-25-bahamas-batch-laser-passes.md sections 13.2, 13.5 and 13.6
+  card: null
+- id: 64
+  date: '2026-12-26'
+  text: Cay Sal Bank east (tile 17QPG) still shows real shoals as deep water, and there are no more laser dates
+    to add on its tracks. Should it stay blank for good, or should part of it be drawn?
+  default: It stays blank.
+  status: null
+  state: open
+  blocks:
+  - Depths on Cay Sal Bank east; nothing else.
+  reversible: 'yes'
+  options:
+  - stay blank
+  - draw it, but leave blank everything within 1 km of a charted or laser shoal and all along the rim
+  latest_attempt: 'pg-run #1113'
+  recommendation: Leave it blank. Most of the bank there is over 30 ft deep, so drawing part of it adds little.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-25-bahamas-batch-laser-passes.md section 13; pictures 9-cay-sal-1 and 9-cay-sal-2 in /data/runner/reports/gisnav-batch-1225/
+  card: null
+- id: 65
+  date: '2026-12-26'
+  text: 'New evidence for the open question from #1111 about the laser pass of 2018-12-23 (track 1315) west of Andros:
+    its photons show no bottom on any of the six beams, while the same track three months later shows a clear one.
+    Should the pass be dropped there?'
+  default: It stays; places 1 and 8 stay closed and the 13 others stay open.
+  status: null
+  state: open
+  blocks:
+  - nothing
+  reversible: 'yes'
+  options:
+  - drop it after the picture check
+  - keep it
+  latest_attempt: 'pg-run #1113'
+  recommendation: Drop it west of Andros, after the same before/after picture check as for the 2018-12-27 pass,
+    then look again at places 1 and 8.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-25-bahamas-batch-laser-passes.md section 13.6; 2026-12-25-bahamas-batch-new-layer.md section
+    4
+  card: null
