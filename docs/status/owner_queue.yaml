@@ -589,3 +589,40 @@ items:
   evidence:
   - docs/research/2026-12-25-bahamas-tcarta.md section 5; picture 2-bimini.png
   card: null
+- id: 70
+  date: '2026-12-26'
+  text: 'May we drop the laser pass of 23 December 2018 west of Andros? The first test did not quite show it faulty, so it stayed in. A second test on new pictures did: at all 308 places where the pass says too shallow, the pictures show 2.6 m of water, the pass 1.5 m and our map 2.3 m.'
+  default: The pass stays in and the 13 places stay open; no pack is built
+  status: null
+  state: open
+  blocks:
+  - Bahamas pack 0.1.27
+  reversible: 'yes'
+  options:
+  - Yes, drop the pass west of Andros only
+  - No, close the 13 places (0.46 km2) and build the files once more, about two hours
+  latest_attempt: 'pg-run #1120'
+  recommendation: Yes, drop it there; the batch then passes its last condition without another build
+  confidence: high
+  evidence:
+  - docs/research/2026-12-26-bahamas-fixes.md sections 1 and 3; picture 3-pass-west-of-andros
+  card: null
+- id: 71
+  date: '2026-12-26'
+  text: 'Ask for the depth survey that could settle the reefs west of Cay Sal Bank? The Living Oceans Foundation says its 2011 expedition took 1.9 million soundings and gives data on request only; the US agency NGA holds the lidar survey behind the chart. No public copy of either was found.'
+  default: No letter; the strip along the reefs stays blank and the chart shows the shoals there
+  status: null
+  state: open
+  blocks:
+  - Nothing
+  reversible: 'yes'
+  options:
+  - Yes, draft both letters
+  - Yes, only the Living Oceans Foundation
+  - No, leave the strip blank
+  latest_attempt: 'pg-run #1120'
+  recommendation: Yes, ask the Living Oceans Foundation first; it does not hold up the pack
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-26-bahamas-fixes.md sections 5.3, 5.4 and 11
+  card: null
