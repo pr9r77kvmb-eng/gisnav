@@ -1,6 +1,6 @@
 # Satellite-derived depths, Great Bahama Bank, 30 m (thomas-gbb-sdb)
 
-Checked 2026-12-25 by opening it (docs/research/2026-12-25-bahamas-sources-review.md). Input of our depth model in decision 0059 (PROPOSED, switched off).
+Checked 2026-12-25 by opening it (docs/research/2026-12-25-bahamas-sources-review.md). Input of our depth model since 2026-12-25 (decision 0059, switched on for the next Bahamas build).
 
 - Record: https://doi.org/10.6084/m9.figshare.22270591 ("Bahamas SDB DEM", published 2025-04-28). Paper:
   doi:10.1109/TGRS.2022.3192825. The same set sits behind a subscription at IEEE DataPort (10.21227/dwex-hm52); use figshare.

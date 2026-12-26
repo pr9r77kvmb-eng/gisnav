@@ -1,5 +1,5 @@
 # 0059 TCarta's and Thomas's depth grids become inputs of our own Bahamas depth model, never layers of their own
-Status: PROPOSED
+Status: ACCEPTED (owner, 2026-12-25, box chat: "yes" to the new layer with both sets in the next batch, the nine places closed; "yes" to drawing Bimini to Great Isaac; "no" to the letter)
 Date: 2026-12-25
 
 ## Context
@@ -62,3 +62,12 @@ Elsewhere, 0-5 m: .23 / .74 / 2.76 today, .22 / .69 / 1.77 with TCarta. Everythi
   with the new layer, or it goes blind.
 - A new edition of either grid means a refit. If TCarta objects, taking it out is one word in `regions.yaml` and a rebuild.
 - A build takes about half a day more.
+
+## Owner's answers and what was switched on (2026-12-25, task #1111)
+- Asked whether to use the new layer in the next batch, with both sets and the nine places closed: "yes". Draw Bimini to Great Isaac (17RPJ): "yes". Send TCarta the letter: "no". **The
+  letter was not sent.** The wording of the TCarta source line is open and stays with the owner; nothing about it was written or changed.
+- Item 8's switches are on in `regions.yaml`. 17RPJ is drawn, at 20 m only: `grid` now makes no 10 m raster for a tile that is not in `tiles_10m`. `route_only` is empty.
+- The places the laser contradicts are closed by a tracked list, `curated/bahamas-depth-corrections.geojson` (`rules.sdb.depth_corrections`, `gisnav.sdb.corrections`). Every depth build
+  applies it, so a rebuild keeps it. A fresh search with every laser date held, against today's layer and against the released pack, found more than the nine: all are in the
+  list, each with position, reason and the laser passes. The list only makes water shallower, except one blended tile step on Little Bahama Bank in 5-6 m of water.
+- What was built and checked: docs/research/2026-12-25-bahamas-batch-new-layer.md.

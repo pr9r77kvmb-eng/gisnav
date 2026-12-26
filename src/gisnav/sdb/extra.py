@@ -1,4 +1,4 @@
-"""Outside depth grids as extra inputs of the satellite depth model (decision 0059, PROPOSED).
+"""Outside depth grids as extra inputs of the satellite depth model (decision 0059).
 
 A depth grid made by someone else is never copied into the pack and never drawn. It is one more number per pixel, beside the
 three reflectances, from which the trees learn against the same ICESat-2 laser depths. Reasons: used alone each of these grids is worse than our

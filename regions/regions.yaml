@@ -190,6 +190,9 @@ regions:
       attribution:                   # map footer per style source (replaces the fragments' SF/GY wording)
         land: "(c) OpenStreetMap contributors (ODbL)"
         marine: "Chart data: NOAA Office of Coast Survey ENC, doi:10.25923/jyyk-j845 (copies are not official NOAA ENC)"
+        # sdb.style's line plus the Thomas set, Apache License 2.0 (0059)
+        depth-sdb: &sdb_credit "Satellite depths: estimated from Copernicus Sentinel-2, calibrated with NASA ICESat-2 ATL24; one model input, changed: Thomas and others, Bahamas SDB DEM, doi:10.6084/m9.figshare.22270591, Apache License 2.0; MLLW from NOAA tide predictions."
+        depth-sdb-hd: *sdb_credit
       marine_source:
         attribution: "Chart data: NOAA Office of Coast Survey, Electronic Navigational Charts (S-57), doi:10.25923/jyyk-j845"
         licence: "NOAA ENC user agreement: free to download, use and redistribute; copies are not official NOAA ENC"
