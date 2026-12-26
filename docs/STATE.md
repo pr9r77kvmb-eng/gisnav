@@ -4,6 +4,10 @@ Updated 2026-12-25. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Old-chart check done (#1084), no depth changed; verdicts: data/work/bahamas/oldcharts-1084/out/certainty-verdicts.geojson. (pg-run #1084, 2026-12-26)
+- North Exuma bank contradicted: coral heads missing (7 places, 4 clear in pictures). (pg-run #1084, 2026-12-26)
+- 17QNG: 35 of 86 NOAA laser shoals under 3 m read over 5 m; still drawn (item 60). (pg-run #1084, 2026-12-26)
+- 17QPG, 17RPH, 17RPL stay blank. South Eleuthera and Cat Island not checkable with old charts. (pg-run #1084, 2026-12-26)
 - Cay Sal tried again with 164 more laser passes (#1113): 17QPG and 17RPH still fail and stay blank; no depth or route changed (0058 item 11). (pg-run #1113, 2026-12-26)
 - Newest Bahamas layer stays data/work/bahamas/newlayer-1111; caysal-1113 is work only. (pg-run #1113, 2026-12-26)
 - Note: 2026-12-25-bahamas-batch-laser-passes.md, section 13. (pg-run #1113, 2026-12-26)

@@ -733,3 +733,44 @@ items:
   - docs/research/2026-12-25-bahamas-batch-laser-passes.md section 13.6; 2026-12-25-bahamas-batch-new-layer.md section
     4
   card: null
+- id: 66
+  date: '2026-12-26'
+  text: 'West of Cay Sal Bank (17QNG, item 60): of 86 charted shoals under 3 m, from a laser survey, our layer shows
+    35 deeper than 5 m, mostly along the Double Headed Shot Cays. What should the map do there?'
+  default: The tile stays drawn as it is
+  status: null
+  state: open
+  blocks:
+  - nothing; the next Bahamas release would carry the choice
+  reversible: 'yes'
+  options:
+  - keep drawn
+  - blank a 1 km strip round the shoals and the rim
+  - blank the whole tile
+  latest_attempt: 'pg-run #1084'
+  recommendation: Leave a 1 km strip round the charted shoals and along the rim blank, keep the rest drawn
+  confidence: high
+  evidence:
+  - docs/research/2026-12-25-bahamas-batch-old-charts.md section 4; picture 10-old-charts-3-cay-sal-west.png
+  card: null
+- id: 67
+  date: '2026-12-26'
+  text: 'North Exuma bank: coral heads are missing from our depths, and nothing on the map warns of them. Mark the
+    uncertain water there ''coral heads, not all shown, go by eye''?'
+  default: Yes, in the next step that uses the verdict file
+  status: null
+  state: open
+  blocks:
+  - nothing
+  reversible: 'yes'
+  options:
+  - mark the area
+  - mark the area and find the heads in the pictures
+  - leave as is
+  latest_attempt: 'pg-run #1084'
+  recommendation: Yes, and also queue a separate task that finds the heads in the satellite pictures by their bright
+    sand rings
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-25-bahamas-batch-old-charts.md sections 8 and 9; picture 10-old-charts-2-exuma-coral-heads.png
+  card: null
