@@ -29,3 +29,10 @@ laser readings in the circle first (they overrule the chart), then the pictures.
 - *doubtful*: anything between, or too few soundings.
 
 A verdict changes no depth. It goes into a file for the next step.
+
+**Added later, not fixed in advance.** The code that finds the figures loses most shoals drawn inside a dotted circle, and those matter most. So for the seven areas where single places may be judged,
+two readers also searched every chart picture over low-certainty cells by eye, for soundings under 2 fathoms, circled shoals and rock marks. How finds are matched was decided when the readers were sent out,
+but the first try to save it here failed, and this text was saved only after the first comparison of those shoals with our depths had been seen. Read it as a method note, not as a rule set beforehand.
+A find counts when both readers have it within 40 picture units (inside the search circle) with the same figure; the same place with another figure gets a third look; a find by one reader only gets a third look
+when our depth contradicts it, otherwise it is dropped and counted. The shares of contradicted shoals in the verdicts come from this search; the middle difference and the spread come from the first round.
+The limits of the verdicts above are unchanged.
