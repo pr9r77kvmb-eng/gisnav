@@ -68,6 +68,10 @@
 // ROCK.fade m, so a line goes round where there is room and through where there is none; what may be routed does not
 // change. rocks_near: how many the drawn line passes within ROCK.fade m. A pack without the file, or opt.rocks === false,
 // routes exactly as before.
+// Depth warnings (decision 0061; packs with routing/depth-warnings.json, gisnav.depthwarn): water where another source
+// contradicts our satellite depths. An open cell there whose depth is inferred is treated as a thin-margin cell (+ cost.f,
+// not twice; yellow dashes, on a traced piece too) and warn gives [{note, km}] per kind for the route panel. No depth
+// changes and nothing opens or closes. A pack without the file, or opt.warnings === false, routes exactly as before.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
@@ -107,7 +111,7 @@ export const CH_FAR = 255;                         // channel plane value of a t
 // while it runs, however many it needs; the cache is trimmed back to `cap` when the last running leg ends.
 export const DEPTH_CAP = 150;
 export class Depth {
-  constructor(getTile, cap = DEPTH_CAP) { this.rl = this.rm = this.rkp = this.rt = null; this.rk = -1; this.get = getTile; this.cget = null; this.pilot = true; this.ck = -1; this.ct = null; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
+  constructor(getTile, cap = DEPTH_CAP) { this.rl = this.rm = this.rkp = this.rt = this.wl = this.wkp = this.wt = null; this.wk = -1; this.rk = -1; this.get = getTile; this.cget = null; this.pilot = true; this.ck = -1; this.ct = null; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
   // Connector tiles (decision 0054, the pack's routing/connectors.pmtiles, gisnav.connectors): z11, one plane, the
   // least depth (dm) of the connector paths through each coarse cell, 0 = none. Held in the same cache under zoom 'c'
@@ -142,6 +146,32 @@ export class Depth {
     const k = (gx >> 8) * 16384 + (gy >> 8);
     if (k !== this.rk) { this.rk = k; this.rt = this.rm.get(k) ?? null; }
     return this.rt ? (this.rt.get((gy & 255) * T + (gx & 255)) ?? 0) : 0;
+  }
+  // Depth warnings: the parsed file {z, kinds: [{id, note, tiles: {"x/y": [start, length, ...]}}]}, or a promise of it or
+  // of null (a leg waits for it). Tiles are unpacked when first read: bit k set in the cells of kind k.
+  warnings(file) { this.wkp = Promise.resolve(file).then((d) => { this.wkp = null; this.setWarnings(d); }, () => { this.wkp = null; }); return this.wkp; }
+  setWarnings(d) {
+    this.wl = d && d.kinds && d.kinds.length && d.z <= ZF ? { s: ZF - d.z, kinds: d.kinds, m: new Map() } : null;
+    this.wk = -1; this.wt = null;
+  }
+  // kinds (bits) of the warning at fine cell (gx, gy), 0 without one
+  warn(gx, gy) {
+    const w = this.wl; if (!w) return 0;
+    const x = gx >> w.s, y = gy >> w.s, k = (x >> 8) * 16384 + (y >> 8);
+    if (k !== this.wk) {
+      let t = w.m.get(k);
+      if (t === undefined) {
+        t = null;
+        w.kinds.forEach(({ tiles }, b) => {
+          const r = tiles[`${x >> 8}/${y >> 8}`]; if (!r) return;
+          t ??= new Uint8Array(T * T);
+          for (let i = 0; i < r.length; i += 2) for (let c = r[i], e = c + r[i + 1]; c < e; c++) t[c] |= 1 << b;
+        });
+        w.m.set(k, t);
+      }
+      this.wk = k; this.wt = t;
+    }
+    return this.wt ? this.wt[(y & 255) * T + (x & 255)] : 0;
   }
   // bytes: the tiles held (decision 0053: they count against a leg's memory ceiling); tmax: the largest tile seen
   // (a 5-plane tile until then), the estimate for a tile not loaded yet
@@ -1256,7 +1286,7 @@ export const lineKm = (c) => c.slice(1).reduce((s, p, i) => s + hav(c[i], p), 0)
 // proved there is none (stats.proof); "search limit reached" (limit: true) when it gave up, and then a point between
 // the two may find a route; "no ... water within 500 m of start / end" when an end point has no water to start from.
 // Returns {coords | null, pieces: [{shallow, coords}], shallow_km, thin,
-// thin_km (0050 flagged stretches), shoalest (cell value under the drawn line), zoc / zoc_km and inf / inf_km (amber
+// thin_km (0050 flagged stretches; thin also holds the warned ones of 0061), warn ([{id, note, km}]), shoalest (cell value under the drawn line), zoc / zoc_km and inf / inf_km (amber
 // and inferred stretches as sub-segments, km), reason, stats}. opt.fallback === false skips the least-shallow route (option A
 // only). opt.cost = {a, band, b, r, ...} overrides COST (null: length only); opt.flag === false drops the 0050 thin-
 // margin cost; opt.legacy = true is the 0027 search.
@@ -1294,6 +1324,7 @@ export async function routeLeg(depth, a, b, dft, opt = {}) {
 async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   if (opt.legacy) opt = { ...LEGACY, ...opt };
   if (depth.rkp) await depth.rkp;
+  if (depth.wkp) await depth.wkp;
   const nd = need(dft), K = opt.k ?? K_SHALLOW, cm = opt.cost === undefined ? COST : opt.cost;
   if (opt.coarseMaxExp === undefined) {
     const km = lineKm([a, b]);
@@ -1343,7 +1374,11 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     const z = depth.zoc(x, y);
     return (z === CONF_SDB_LOOSE && v < f9Max) || (z === CONF_SDB && v < fMax);
   };
-  const fF = FP ? (x, y) => (flagged(x, y) ? FP : 0) : () => 0;
+  // depth warnings (0061): the kinds (bits) at an open cell whose depth is inferred; its cost is the thin margin's
+  const WN = !!depth.wl && opt.warnings !== false;
+  const warned = WN ? (x, y) => { const k = depth.warn(x, y); if (!k) return 0; const v = vF(x, y);
+    return v !== NODATA && v >= nd && inferredCode(depth.zoc(x, y)) ? k : 0; } : () => 0;
+  const fF = FP ? (x, y) => (flagged(x, y) || warned(x, y) ? FP : 0) : () => 0;
   const RK = !!(cm && depth.rm && opt.rocks !== false), rF = RK ? (x, y) => depth.rock(x, y) : () => 0;
   // zones (0055 amendment): factor by the coarse cell's bits, the largest that applies. They are a plane of the
   // connector file, so opt.connectors false (benches: the file off) leaves them off as well.
@@ -1399,6 +1434,9 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     const onNet = depth.cget ? (x, y) => depth.net(x >> 3, y >> 3) >= nd : () => false;
     const th7 = thinRuns(ps, (x, y) => flagged(x, y) && z7(x, y) && !onNet(x, y)),
           th9 = thinRuns(ps, (x, y) => flagged(x, y) && !z7(x, y) && !onNet(x, y));
+    // warned water (0061): the yellow dashes where they are not drawn already, and the km of each kind
+    const wr = WN ? thinRuns(ps, (x, y) => warned(x, y) && !(flagged(x, y) && !onNet(x, y))) : { segs: [], km: 0 };
+    const warn = !WN ? [] : depth.wl.kinds.map(({ id, note }, b) => ({ id, note, km: thinRuns(ps, (x, y) => warned(x, y) >> b & 1).km })).filter((w) => w.km > 0);
     const netR = thinRuns(ps, onNet, true), outR = thinRuns(ps, (x, y) => (depth.zn(x >> 3, y >> 3) & ZONE_OUT) !== 0, true);
     const bankR = thinRuns(ps, (x, y) => (depth.zn(x >> 3, y >> 3) & ZONE_BANK) !== 0, true);
     const edgeR = zoned ? thinRuns(ps, (x, y) => (zbF(x, y) & EDGE) !== 0 && !nearEnd(x, y), true) : { km: 0 };
@@ -1411,7 +1449,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     const sir = thinRuns(ps.filter((p) => p.shallow), (x, y) => vF(x, y) < nd && isInf(x, y), true);
     const [sh, sx, sy] = shoalestCell(ps, vF);
     return { coords, pieces: out, shallow_km, shallow_inf_km: sir.km, hard_km: hardKm(ps, hardAt), hard_max_dm: nd + hFade - 1,
-             thin: th7.segs.concat(th9.segs), thin_km: th7.km + th9.km, thin7_km: th7.km, loose_km: th9.km,
+             thin: th7.segs.concat(th9.segs, wr.segs), warn, thin_km: th7.km + th9.km, thin7_km: th7.km, loose_km: th9.km,
              shoalest: sh, shoalest_code: sx == null ? null : depth.zoc(sx, sy), shoalest_at: sx == null ? null : toLL([sx, sy]),
              zoc: zr.segs, zoc_km: zr.km, gebco_km: gr.km, inf: ir.segs, inf_km: ir.km, net_km: netR.km,
              rocks_near: RK ? rocksNear(depth.rl, out) : 0, out_km: outR.km, bank_km: bankR.km, edge_km: edgeR.km, raw: path, stats: st };

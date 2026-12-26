@@ -29,7 +29,7 @@ async function arch(name) {
   await p.getHeader();
   return async (z, x, y) => { const r = await p.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; };
 }
-window.runLegs = async (legs, d, opt, conn, pilot, shared, rocks) => {
+window.runLegs = async (legs, d, opt, conn, pilot, shared, rocks, warnings) => {
   const out = [];
   let depth = null;
   for (const [a, b] of legs) {
@@ -38,6 +38,7 @@ window.runLegs = async (legs, d, opt, conn, pilot, shared, rocks) => {
       if (conn && depth.connectors) depth.connectors(await arch('connectors.pmtiles'));   // as plan.js does (older routers: none)
     }
     if (rocks && depth.rocks && !depth.rl) await depth.rocks(rocks);   // unverified rocks (0057), as plan.js does
+    if (warnings && depth.warnings && !depth.wl) await depth.warnings(warnings);   // depth warnings (0061), as plan.js does
     if (pilot === false) depth.pilot = false;                          // bench only: plane 0 alone (0055)
     const r = await WR.routeLeg(depth, a, b, d, opt);
     const shoal = r.shoalest ?? 255;                                   // under the drawn line, not the search path
@@ -47,7 +48,7 @@ window.runLegs = async (legs, d, opt, conn, pilot, shared, rocks) => {
                hard_km: r.hard_km ?? null, hard_max_dm: r.hard_max_dm ?? null, thin_km: r.thin_km ?? null,
                zoc_km: r.zoc_km ?? null, inf_km: r.inf_km ?? null, out_km: r.out_km ?? null,
                net_km: r.net_km ?? null, bank_km: r.bank_km ?? null, loose_km: r.loose_km ?? null,
-               edge_km: r.edge_km ?? null, rocks_near: r.rocks_near ?? null,
+               edge_km: r.edge_km ?? null, rocks_near: r.rocks_near ?? null, warn: r.warn ?? [],
                stats: r.stats });
   }
   return out;
@@ -74,18 +75,20 @@ def connectors_for(depth: Path) -> Path | None:
 
 def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: str = "chromium",
              module: bytes | None = None, connectors="auto", pilot: bool = True, shared: bool = False,
-             rocks="auto") -> list[dict]:
+             rocks="auto", warnings="auto") -> list[dict]:
     """module: another waterrouting.js to run instead of the checkout's (e.g. `git show <rev>:...`), for comparisons.
     connectors: "auto" (as the app: module docstring), a Path, or None. Each result carries "connectors": the file
     loaded or None. pilot: False reads plane 0 of the connectors only (bench comparisons; the app has had no switch
     since the 0055 amendment 2026-12-07 and always reads the traced pieces). shared: the legs route on one cache, in
     order, as the app's plan does (plan.js depthRaster(): verify #331 finding 1, a route can depend on what earlier legs
     loaded); False: a cold cache per leg. rocks: the unverified rocks (decision 0057): "auto" the map-rocks.json beside the
-    raster, if any, as the app; a Path; None for none."""
+    raster, if any, as the app; a Path; None for none. warnings: the same for depth-warnings.json (decision 0061)."""
     from playwright.sync_api import sync_playwright
     conn = connectors_for(depth) if connectors == "auto" else (Path(connectors) if connectors else None)
     rk = Path(depth).with_name("map-rocks.json") if rocks == "auto" else (Path(rocks) if rocks else None)
     rk = json.loads(rk.read_text(encoding="utf-8"))["rocks"] if rk is not None and rk.exists() else None
+    wn = Path(depth).with_name("depth-warnings.json") if warnings == "auto" else (Path(warnings) if warnings else None)
+    wn = json.loads(wn.read_text(encoding="utf-8")) if wn is not None and wn.exists() else None
     files = {"index.html": PAGE.encode(), "waterrouting.js": VIEWER / "waterrouting.js",
              "pmtiles.js": VIEWER / "vendor" / "pmtiles" / "pmtiles.js", "depth.pmtiles": Path(depth)}
     if conn is not None:
@@ -109,9 +112,9 @@ def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: st
         page.route(ORIGIN + "**", handler)
         page.goto(ORIGIN + "index.html")
         page.wait_for_function("window.ready === true", timeout=30000)
-        res = page.evaluate("([l, d, o, c, p, s, r]) => window.runLegs(l, d, o, c, p, s, r)",
+        res = page.evaluate("([l, d, o, c, p, s, r, w]) => window.runLegs(l, d, o, c, p, s, r, w)",
                             [[[list(a), list(b)] for a, b in legs], dft, opt or {}, conn is not None, bool(pilot),
-                             bool(shared), rk])
+                             bool(shared), rk, wn])
         br.close()
     if errs:
         raise RuntimeError("; ".join(errs))

@@ -91,6 +91,9 @@ function depthRaster() {
   // unverified rocks (0057): a caution cost near each; the router waits for the list, a failed read routes without it
   const rk = ctx.manifest().routing.rocks;
   if (rk) P.depth.rocks(ctx.packText(rk.file).then((t) => (t ? JSON.parse(t).rocks : null)));
+  // depth warnings (0061): water where another source contradicts our depths; a failed read routes without them
+  const dw = ctx.manifest().routing.warnings;
+  if (dw) P.depth.warnings(ctx.packText(dw.file).then((t) => (t ? JSON.parse(t) : null)));
   return P.depth;
 }
 
@@ -127,7 +130,7 @@ async function waterLeg(a, b, gen) {
            shallow_inf_m: km('shallow_inf_km'), shoalest_ft: vToFt(r.shoalest), shoalest_code: r.shoalest_code ?? null,
            shoalest_at: r.shoalest_at ?? null, zoc: r.zoc || [], zoc_m: km('zoc_km'), gebco_m: km('gebco_km'), inf: r.inf || [],
            inf_m: km('inf_km'), net_m: km('net_km'), fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
-           rocks_near: r.rocks_near || 0, hard_m: km('hard_km'), hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null,
+           rocks_near: r.rocks_near || 0, warn: r.warn || [], hard_m: km('hard_km'), hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null,
            thin: r.thin || [], thin_m: km('thin_km'), thin7_m: km('thin7_km'), loose_m: km('loose_km') };
 }
 
@@ -258,13 +261,17 @@ export function clear() {
 export function totals(legs = P.legs) {
   const t = { dist_m: 0, up_m: 0, down_m: 0, off_m: 0, shallow_m: 0, shallow_inf_m: 0, shoalest_ft: Infinity,
               shoalest_code: null, shoalest_at: null, zoc_m: 0, gebco_m: 0, inf_m: 0, net_m: 0, thin_m: 0, thin7_m: 0, loose_m: 0, hard_m: 0, rocks_near: 0,
-              hard_max_ft: 0, no_route: [], limit: [], mem: [] };
+              hard_max_ft: 0, warn: [], no_route: [], limit: [], mem: [] };
   legs.forEach((l, i) => {
     if (l.noRoute) { t.no_route.push(i + 1); if (l.mem) t.mem.push(i + 1); else if (l.limit) t.limit.push(i + 1); return; }
     t.dist_m += l.dist_m; t.up_m += l.up_m || 0; t.down_m += l.down_m || 0; if (l.offTrail) t.off_m += l.dist_m;
     if (!l.water) return;
     for (const k of ['shallow_m', 'shallow_inf_m', 'zoc_m', 'gebco_m', 'inf_m', 'net_m', 'thin_m', 'thin7_m', 'loose_m', 'hard_m', 'rocks_near']) {
       t[k] += l[k] || 0;
+    }
+    for (const w of l.warn || []) {                  // depth warnings (0061), summed by kind
+      const o = t.warn.find((x) => x.id === w.id);
+      if (o) o.m += w.km * 1000; else t.warn.push({ id: w.id, note: w.note, m: w.km * 1000 });
     }
     t.hard_max_ft = Math.max(t.hard_max_ft, l.hard_max_ft || 0);
     if (l.shoalest_ft != null && l.shoalest_ft < t.shoalest_ft) { t.shoalest_ft = l.shoalest_ft; t.shoalest_code = l.shoalest_code ?? null; t.shoalest_at = l.shoalest_at ?? null; }
@@ -491,7 +498,7 @@ export function legend(water, bottom) {
           ['shoal', 'shallower than the slider'],
           ['off', 'to the nearest deep-enough water'],
           ['none', 'no passage, or none found'],
-          ['thin', 'thin water (under 1.5 ft below keel; 1 ft kept) or outside the checked range and under slider + 1.5 ft'],
+          ['thin', 'under 1.5 ft to spare, outside the checked range, or where another source contradicts our depths'],
           ['zoc', 'poorly surveyed'],
           [null, 'Andros: routes stay inside the reef where the slider allows, and off drying banks.'],
           ...(bottom ? [[null, 'Coral and rock avoided, sand preferred; the depth rule is unchanged.']] : [])];
@@ -559,6 +566,7 @@ export function waterText(t, n, dft) {
   }
   if (t.thin7_m > 0) notes.push(`Thin water (yellow): ${nm(t.thin7_m)} under 1.5 ft below keel`);
   if (t.loose_m > 0) notes.push(`Outside checked range (yellow): ${nm(t.loose_m)} under ${dft + 1.5} ft`);
+  for (const w of t.warn || []) notes.push(`${w.note} (yellow): ${nm(w.m)}`);       // 0061
   if (t.rocks_near) notes.push(`Unverified rock${t.rocks_near > 1 ? 's' : ''} within 160 ft: ${t.rocks_near}`);
   const hard = t.hard_m >= M_PER_NM / 100;
   if (hard) notes.push(`Coral or rock: ${nm(t.hard_m)} with ${t.hard_max_ft} ft or less`);

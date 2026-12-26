@@ -45,6 +45,9 @@ sections:
       - {label: "Inferred depth contour", line: {layer: sdb-contour, casing: "#ffffff"}}
       - {label: "Inferred depth area (satellite estimate, same bands as the chart's blue): orange tints, never blue",
          fill: {layer: sdb-area, color: "#f6c79e"}}
+      - {label: "Yellow tint: another source contradicts our satellite depths there (coral heads or charted shoals they miss).
+           Routes there show yellow dashes. Water without the tint is not checked",
+         fill: {layer: sdb-warning, color: "#ffd600"}, covers: [sdb-warning-edge, sdb-warning-label, sdb-warning-imagery]}
       - {legend: coast-nochart, pattern: inland-hatch}
       - {label: "Lake or river with no depth data (hatched). Blank is not deep.",
          fill: {layer: inland-water-base, color: "#aecbf8", pattern: inland-hatch}, covers: [inland-water-nodata]}

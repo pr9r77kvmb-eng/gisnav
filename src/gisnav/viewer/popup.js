@@ -63,7 +63,7 @@ const QUIET = new Set(['m_covr', 'm_qual']);
 
 const SRC = { 'noaa-enc': 'NOAA ENC', 'usgs-3dep': 'USGS 3DEP', osm: 'OpenStreetMap', 'osm-seamarks': 'OpenStreetMap',
   'geofabrik-osm': 'OpenStreetMap', 'osm-aids': 'OpenStreetMap', 'nga-pub110': 'NGA List of Lights',
-  'mgcp-dorian': 'MGCP, UK MOD', 'gebco-2026': 'GEBCO',
+  'mgcp-dorian': 'MGCP, UK MOD', 'gebco-2026': 'GEBCO', 'ho-26b': 'US chart 26b (1882)', 'thomas-gbb-sdb': 'Thomas et al.',
   'fwc-boating': 'FWC', 'usace-ncf': 'USACE', 'pad-us': 'PAD-US', padus: 'PAD-US', owner: "owner's" };
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -109,6 +109,7 @@ export function describe(sl, p, layerId = '') {
     case 'osm_hazards': return { rank: R.hazard, text: hazard(cap(words(p.kind)) || 'Hazard', p, decode('catwrk', p.catwrk)) };
     case 'map_rocks': return { rank: R.hazard, text: titled('Unverified rock', { name: p.name }, ['from a military map, not surveyed',
       has(p.year) ? `image or sheet of ${p.year}` : null]) };
+    case 'depth_warnings': return { rank: R.depth, text: `Depths here in doubt: ${p.why || 'another source contradicts them'}` };
     case 'deep_contours': return { rank: R.depth, text: `Depth contour ${ftm(p.depth_ft, p.depth_m) || ''}${+p.predicted ? ', predicted, not sounded' : ''}`.trim() };
     case 'unsare': return { rank: R.hazard, text: 'Unsurveyed area' };
     case 'pilpnt': return { rank: R.hazard, text: titled('Pile', p, [decode('catple', p.catple)]) };

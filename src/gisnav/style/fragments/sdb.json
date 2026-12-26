@@ -11,6 +11,11 @@
    "type": "vector",
    "url": "pmtiles://{PACK}/tiles/depth-sdb-hd.pmtiles",
    "attribution": "Satellite depths: estimated from Copernicus Sentinel-2, calibrated with NASA ICESat-2 ATL24; MLLW from NOAA tide predictions."
+  },
+  "depth-warnings": {
+   "type": "vector",
+   "url": "pmtiles://{PACK}/tiles/depth-warnings.pmtiles",
+   "attribution": "Depth warnings: US chart 26b (1882), NOAA ENC laser soundings"
   }
  },
  "layers": [
@@ -791,6 +796,119 @@
     ],
     "text-allow-overlap": false
    }
+  },
+  {
+   "id": "sdb-warning",
+   "type": "fill",
+   "source": "depth-warnings",
+   "source-layer": "depth_warnings",
+   "metadata": {
+    "gisnav:order": 101,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true,
+    "gisnav:inferred-note": "Yellow tint: another source contradicts our depths there. Water without the tint is not checked"
+   },
+   "paint": {
+    "fill-color": "#ffd600",
+    "fill-antialias": false,
+    "fill-opacity": 0.35
+   }
+  },
+  {
+   "id": "sdb-warning-imagery",
+   "type": "fill",
+   "source": "depth-warnings",
+   "source-layer": "depth_warnings",
+   "metadata": {
+    "gisnav:order": 101,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true,
+    "gisnav:inferred-note": "Yellow tint: another source contradicts our depths there. Water without the tint is not checked",
+    "gisnav:over-imagery": true
+   },
+   "paint": {
+    "fill-color": "#ffd600",
+    "fill-antialias": false,
+    "fill-opacity": 0.22
+   }
+  },
+  {
+   "id": "sdb-warning-edge",
+   "type": "line",
+   "source": "depth-warnings",
+   "source-layer": "depth_warnings",
+   "metadata": {
+    "gisnav:order": 797,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true,
+    "gisnav:inferred-note": "Yellow tint: another source contradicts our depths there. Water without the tint is not checked"
+   },
+   "paint": {
+    "line-color": "#9a3d00",
+    "line-opacity": 0.8,
+    "line-dasharray": [
+     3,
+     2
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     0.6,
+     15,
+     1.4
+    ]
+   }
+  },
+  {
+   "id": "sdb-warning-label",
+   "type": "symbol",
+   "source": "depth-warnings",
+   "source-layer": "depth_warnings",
+   "metadata": {
+    "gisnav:order": 878,
+    "gisnav:group": "Satellite depths",
+    "gisnav:display": "base",
+    "gisnav:inferred": true,
+    "gisnav:inferred-note": "Yellow tint: another source contradicts our depths there. Water without the tint is not checked"
+   },
+   "paint": {
+    "text-color": "#9a3d00",
+    "text-halo-color": "#ffffff",
+    "text-halo-width": 1.6
+   },
+   "layout": {
+    "text-field": [
+     "match",
+     [
+      "get",
+      "kind"
+     ],
+     "heads",
+     "coral heads not all shown",
+     "shoals",
+     "charted shoals missing",
+     "second",
+     "second depth set shallower",
+     ""
+    ],
+    "text-font": [
+     "Open Sans Italic"
+    ],
+    "text-size": 11,
+    "symbol-spacing": 500,
+    "text-max-width": 9,
+    "text-padding": 40
+   },
+   "minzoom": 11
   }
  ],
  "night": {
@@ -901,6 +1019,19 @@
    "text-halo-color": "#101418"
   },
   "sdb-hd-spot": {
+   "text-color": "#ffad5c",
+   "text-halo-color": "#101418"
+  },
+  "sdb-warning": {
+   "fill-color": "#ffe14d"
+  },
+  "sdb-warning-imagery": {
+   "fill-color": "#ffe14d"
+  },
+  "sdb-warning-edge": {
+   "line-color": "#ffad5c"
+  },
+  "sdb-warning-label": {
    "text-color": "#ffad5c",
    "text-halo-color": "#101418"
   }

@@ -70,6 +70,11 @@ marine:
     what: rocks of a military map where our depths show none, as unverified hazards and a routing caution (decision 0057)
     needs: [satellite_depths]
     missing: off (Bahamas only, gisnav.maprocks.RAW)
+  - id: depth_warnings
+    cli: ["python -m gisnav.depthwarn build --region <id>"]
+    what: a tint and a routing caution where old charts or a laser survey contradict our satellite depths (decision 0061)
+    needs: [satellite_depths]
+    missing: off (rules.sdb.depth_warnings names the curated list; second_opinion is off)
   - id: wide_band_fill
     cli: ["python -m gisnav.depthconf build --region <id>"]
     what: owner and satellite depths inside wide chart bands, depth confidence (0049, 0051); deep water from GEBCO

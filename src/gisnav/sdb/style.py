@@ -14,12 +14,16 @@ inference and a figure in the chart's ink is always published.
 Two sources with the same source-layers: depth-sdb (20 m rasters, z10-13) and depth-sdb-hd (10 m rasters of the
 priority tiles, z10-14; layer ids sdb-hd-*). HD draws above the base, which is cut away under it (sdb.layers). HD
 carries a contour every foot to 12 ft from z14; they are drawn from z15, lighter (LEVEL_MINZOOM).
+
+depth-warnings (gisnav.depthwarn, decision 0061): water where another source contradicts these depths, a yellow tint with a
+dashed edge and its reason, under the same switch. Its callout line says that water without the tint is not checked.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+from .. import depthwarn
 from ..marine import style as M
 
 FRAGMENT = Path(__file__).resolve().parents[1] / "style" / "fragments" / "sdb.json"
@@ -60,6 +64,10 @@ SHOAL_OPACITY = ["interpolate", ["linear"], ["zoom"], 10, 0.22, 15, 0.15, 17, 0.
 OVER_IMAGERY = "gisnav:over-imagery"     # a fill the viewer draws above the imagery, only while Imagery is on
 ATTRIBUTION = ("Satellite depths: estimated from Copernicus Sentinel-2, calibrated with NASA ICESat-2 ATL24; "
                "MLLW from NOAA tide predictions.")
+
+
+WARN_FILL = {"day": "#ffd600", "night": "#ffe14d"}    # the router's thin-margin yellow (viewer plan.js gisnav-plan-thin)
+WARN_NOTE = "Yellow tint: another source contradicts our depths there. Water without the tint is not checked"
 
 
 def area_fill(palette: str) -> list:
@@ -119,13 +127,34 @@ def layers(palette: str) -> list[dict]:
     return out
 
 
+def warning_layers(palette: str) -> list[dict]:
+    """The tint of gisnav.depthwarn: one fill among the depth areas and one above the imagery (only while Imagery is on)."""
+    def lyr(id_, type_, order, paint, layout=None, **kw):
+        return {"id": f"sdb-warning{id_}", "type": type_, "source": depthwarn.LAYER, "source-layer": depthwarn.SOURCE_LAYER,
+                "metadata": {**M.meta(order, GROUP, "base"), INFERRED: True, "gisnav:inferred-note": WARN_NOTE}, "paint": paint,
+                **({"layout": layout} if layout else {}), **kw}
+    fill = {"fill-color": WARN_FILL[palette], "fill-antialias": False}
+    over = lyr("-imagery", "fill", 101, {**fill, "fill-opacity": 0.22})
+    over["metadata"][OVER_IMAGERY] = True
+    return [
+        lyr("", "fill", 101, {**fill, "fill-opacity": 0.35}), over,
+        lyr("-edge", "line", 797, {"line-color": INK[palette], "line-opacity": 0.8, "line-dasharray": [3, 2],
+                                   "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 15, 1.4]}),
+        lyr("-label", "symbol", 878, {"text-color": INK[palette], "text-halo-color": HALO[palette], "text-halo-width": 1.6},
+            {"text-field": ["match", ["get", "kind"], *[x for kv in depthwarn.LABELS.items() for x in kv], ""], "text-font": M.F_IT, "text-size": 11,
+             "symbol-spacing": 500, "text-max-width": 9, "text-padding": 40}, minzoom=11),
+    ]
+
+
 def fragment() -> dict:
-    day = layers("day")
-    nl = {x["id"]: x for x in layers("night")}
+    day = layers("day") + warning_layers("day")
+    nl = {x["id"]: x for x in layers("night") + warning_layers("night")}
     night = {x["id"]: d for x in day if (d := {k: v for k, v in nl[x["id"]]["paint"].items() if x["paint"].get(k) != v})}
     return {"group": "sdb", "description": "Satellite-derived depths (Sentinel-2 + ICESat-2), decision 0032.",
             "sources": {s: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{s}.pmtiles",
-                            "attribution": ATTRIBUTION} for s in (SRC, SRC_HD)},
+                            "attribution": ATTRIBUTION} for s in (SRC, SRC_HD)}
+            | {depthwarn.LAYER: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{depthwarn.LAYER}.pmtiles",
+                                 "attribution": depthwarn.ATTRIBUTION}},
             "layers": day, "night": night}
 
 

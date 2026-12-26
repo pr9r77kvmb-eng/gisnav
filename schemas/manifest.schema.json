@@ -142,6 +142,12 @@
             "source": {"type": "string"},
             "rocks": {"type": "integer", "minimum": 0},
             "near_m": {"type": "number"}}},
+        "warnings": {"type": "object", "description": "water where another source contradicts our satellite depths, decision 0061",
+          "required": ["file", "format", "kinds"],
+          "properties": {
+            "file": {"const": "routing/depth-warnings.json"},
+            "format": {"const": "gisnav-depth-warnings-v1"},
+            "kinds": {"type": "array", "items": {"enum": ["heads", "shoals", "second"]}}}},
         "channelnet": {"type": "object", "description": "channels traced from imagery: the viewer's overlay (decision 0055, pilot)",
           "required": ["file", "format", "pilot"],
           "properties": {
