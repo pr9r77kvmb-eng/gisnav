@@ -380,6 +380,12 @@ a hundred metres. But most misses under 3 m line up along the north-east rim of 
 - Milky days hit the same spot twice in the few dates looked at. A calm pass there needs a picture of its day before it is trusted.
 - "Same day" is not "same hour": the pass and the scene of 2018-12-27 are not matched in time.
 
+**The fresh check.** An agent with its own code and two models of its own, which had not seen this section, found nothing against the outcome.
+- Confirmed: no place under 3 m before or after in either tile (5.1-6.2 m by three models); the pass's other beams read 7.5 m; track 606 beside it 5.5-6.2 m on three dates.
+  The 2022-01-30 date is not a shoal either. 17QPG shows 5 of 42 true shoals deep (11.9 %); all 23 charted ones over 5 m below mean level, 21 below low water.
+- **Its caution:** the 5 laser misses lie at one reef (23.57 N 79.59 W, track 492, two dates). Allowing 20-40 m of position error leaves 6.2 to 4.2 %: still over 2 %, but a small sample. The chart carries the rest.
+- It suspects a detector echo, not milky water, and did not look at the raw photons. They show no peak at 1.7 m, which speaks against an echo; the cause is not proven. Either way there is no shoal.
+
 **Sources of this step** (2026-12-25; checksums in `caysal-1100/SOURCES.json`): Sentinel-2 L2A windows, 1.37 GB, Copernicus, free and open. ICESat-2 ATL24, about 0.55 GB transferred, 4 MB kept, NASA,
 US Government open data. All requests carried a neutral name.
 
