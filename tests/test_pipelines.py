@@ -104,7 +104,7 @@ def test_salish_default_plan_lists_what_it_skips():
     assert {"terrain", "slope", "lake_bathy", "land_features", "inland_water", "vegetation", "lake_imagery",
             "trails", "coast"} <= on
     skipped = set(p["skipped"])
-    assert {"osm_hazards", "light_list", "deep_contours", "map_rocks", "depth_warnings", "satellite_depths", "wide_band_fill", "deep_water", "hard_bottom", "connectors",
+    assert {"osm_hazards", "light_list", "deep_contours", "map_rocks", "depth_warnings", "coral_heads", "satellite_depths", "wide_band_fill", "deep_water", "hard_bottom", "connectors",
             "channel_network", "reef_zones", "topobathy"} == skipped
     assert "rules.sdb" in p["skipped"]["satellite_depths"]
     assert not on & skipped

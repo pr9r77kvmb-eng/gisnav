@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .. import deepcontours, maprocks
+from .. import coralheads, deepcontours, maprocks
 from . import bands, lightlist, osm
 
 FRAGMENT = Path(__file__).resolve().parents[1] / "style" / "fragments" / "marine.json"
@@ -16,6 +16,7 @@ SRC = "marine"
 OSM_SRC = "marine-osm"      # OSM wrecks, rocks and reefs (decision 0038; gisnav.marine.osm), own file and attribution
 LIGHTS_SRC = lightlist.LAYER   # lights, beacons and buoys off the charts (decision 0057; gisnav.marine.lightlist)
 DEEP_SRC, ROCKS_SRC = deepcontours.LAYER, maprocks.LAYER      # decision 0057
+HEADS_SRC = coralheads.LAYER                                  # decision 0064
 F_REG, F_SEMI, F_IT = ["Open Sans Regular"], ["Open Sans Semibold"], ["Open Sans Italic"]
 
 DAY = {"land": "#efe4c4", "coast": "#4a4a3a", "contour": "#2f5680", "unsurveyed": "#d9d9d9", "dredged": "#cfe2f3",
@@ -170,7 +171,7 @@ def layers(p: dict, palette: str) -> list[dict]:
         L.append(lyr(f"{h}-label", "symbol", h, 1001, "Hazards", "base", text_paint,
                      {"text-field": ["coalesce", ["get", "label"], ""], "text-font": F_IT, "text-size": 10,
                       "text-offset": [0, 1.3], "text-optional": True}, filter_=PT, minzoom=12))
-    L += osm_layers(p, text_paint) + list_layers(text_paint) + rock_layers(p, palette) + deep_layers(p, palette)
+    L += osm_layers(p, text_paint) + list_layers(text_paint) + rock_layers(p, palette) + head_layers(p, palette) + deep_layers(p, palette)
     for b in ("bcnlat", "bcnspp", "bcncar", "bcnisd", "boylat", "boyspp", "boysaw", "boycar", "boyisd"):
         L.append(lyr(b, "symbol", b, 920, "Aids to navigation", "base", {},
                      icon_layout({"icon-anchor": "bottom", "icon-offset": [0, 3], "icon-size": AID_SIZE}), filter_=PT))
@@ -276,6 +277,29 @@ def rock_layers(p: dict, palette: str) -> list[dict]:
     ]
 
 
+HEADS_NOTE = f"Orange rings on the banks: {coralheads.LEGEND[0].lower()}{coralheads.LEGEND[1:]}"
+
+
+def head_layers(p: dict, palette: str) -> list[dict]:
+    """Single coral heads seen in Sentinel-2 pictures (gisnav.coralheads, 0064): an inference, so in the inferred features' orange and
+    under their switch. The ring grows with the head; a filled dot far out, where a ring would be a speck."""
+    src = {"source": HEADS_SRC}
+    # ground metres to screen pixels at 24.5 N: 2 ** zoom / 71,300 (tiles of 512 px); at least 3-5 px so that a small head still shows
+    def r(z, least):
+        return ["max", least, ["*", ["get", "radius_m"], 2 ** z / 71300]]
+    out = [lyr("coral-heads", "circle", coralheads.SOURCE_LAYER, 878, "Hazards", "base",
+               {"circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 10, r(10, 1.2), 12, r(12, 2.5), 14, r(14, 4.5), 18, r(18, 7)],
+                "circle-color": INFERRED_INK[palette], "circle-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.8, 13, 0.25],
+                "circle-stroke-color": INFERRED_INK[palette], "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 0, 13, 1.4]},
+               minzoom=10, **src),
+           lyr("coral-heads-label", "symbol", coralheads.SOURCE_LAYER, 999, "Hazards", "base",
+               {"text-color": INFERRED_INK[palette], "text-halo-color": p["halo"], "text-halo-width": 1.2},
+               {"text-field": "head?", "text-font": F_IT, "text-size": 10, "text-offset": [0, 1.3], "text-optional": True}, minzoom=15, **src)]
+    for x in out:
+        x["metadata"].update({"gisnav:inferred": True, "gisnav:inferred-note": HEADS_NOTE})
+    return out
+
+
 def deep_layers(p: dict, palette: str) -> list[dict]:
     """Deep contours (gisnav.deepcontours), z4-10. Sounded: the chart contours' blue, thinner. Predicted: dashed, in the
     inferred features' orange, and only with the inferred switch on (0049)."""
@@ -320,7 +344,9 @@ def fragment() -> dict:
                     DEEP_SRC: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{DEEP_SRC}.pmtiles",
                                "attribution": deepcontours.ATTRIBUTION},
                     ROCKS_SRC: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{ROCKS_SRC}.pmtiles",
-                                "attribution": maprocks.ATTRIBUTION}},
+                                "attribution": maprocks.ATTRIBUTION},
+                    HEADS_SRC: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{HEADS_SRC}.pmtiles",
+                                "attribution": coralheads.ATTRIBUTION}},
         "layers": day,
         "night": night,
         "depth_bands_ft": bands.depth_config()["edges_ft"],

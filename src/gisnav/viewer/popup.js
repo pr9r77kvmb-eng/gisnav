@@ -109,6 +109,8 @@ export function describe(sl, p, layerId = '') {
     case 'osm_hazards': return { rank: R.hazard, text: hazard(cap(words(p.kind)) || 'Hazard', p, decode('catwrk', p.catwrk)) };
     case 'map_rocks': return { rank: R.hazard, text: titled('Unverified rock', { name: p.name }, ['from a military map, not surveyed',
       has(p.year) ? `image or sheet of ${p.year}` : null]) };
+    case 'coral_heads': return { rank: R.hazard, text: `${+p.big ? 'Big coral head' : 'Coral head'}, seen in a satellite picture, ${
+      has(p.radius_m) ? `about ${Math.round(p.radius_m * 2 / 0.3048 / 10) * 10} ft wide, ` : ''}depth not known. Not every head is found` };
     case 'depth_warnings': return { rank: R.depth, text: `Depths here in doubt: ${p.why || 'another source contradicts them'}` };
     case 'deep_contours': return { rank: R.depth, text: `Depth contour ${ftm(p.depth_ft, p.depth_m) || ''}${+p.predicted ? ', predicted, not sounded' : ''}`.trim() };
     case 'unsare': return { rank: R.hazard, text: 'Unsurveyed area' };

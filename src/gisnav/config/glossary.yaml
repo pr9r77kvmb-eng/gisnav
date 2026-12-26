@@ -129,6 +129,8 @@ sections:
       - {label: "Unverified rock: on a military map (images of 1975 to 2012) where our depths show none. Not surveyed; the
            label gives the image's year. Routes keep off it where there is room",
          icon: marine-rock-unverified}
+      - {label: "Coral head, seen in a satellite picture, depth not known. Not every head is found: water without a mark is
+           not checked. Routes treat it as coral bottom", fill: "#9a3d00"}
       - {label: "Wreck, dangerous", icon: marine-wreck-dangerous}
       - {label: "Wreck, not dangerous to surface vessels", icon: marine-wreck-nondangerous}
       - {label: "Wreck showing part of its hull", icon: marine-wreck-showing}

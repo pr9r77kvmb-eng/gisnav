@@ -119,6 +119,7 @@ Paths in the manifest and styles are relative to the pack root, forward slashes 
 | `deep-contours` | vector | contours 50-5,000 m off the banks, z4-10: `deep_contours` and label points `deep_labels`, `predicted` 0 or 1 (0057, `gisnav.deepcontours`) | B | bahamas |
 | `map-rocks` | vector | unverified rocks of a military map: `map_rocks`, `year`, `map_depth_m` (0057, `gisnav.maprocks`) | B | bahamas |
 | `depth-warnings` | vector | water where another source contradicts our satellite depths: `depth_warnings`, `kind`, `why`, `src` (0061, `gisnav.depthwarn`) | B | bahamas |
+| `coral-heads` | vector | single coral heads found in Sentinel-2 pictures, z10-14: `coral_heads`, `radius_m`, `big` 0 or 1, `area` (0064, `gisnav.coralheads`); hard bottom for the router | B | bahamas |
 | `imagery-<subbox>-z<N>` | raster | sizing builds only, not shipped by default | E | sub-boxes |
 
 A layer may be absent from a pack; the manifest lists what is present. A layer over 1.9 GiB ships split into

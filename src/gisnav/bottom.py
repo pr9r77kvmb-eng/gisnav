@@ -14,7 +14,8 @@ Bahamas" (0034). No network.
     python -m gisnav.bottom build      # packs/bahamas/tiles/bottom-hard.pmtiles + data/work/bahamas/bottom/
     python -m gisnav.bottom retile     # the PMTiles only, from the build's GeoPackage (compaction settings, 0041)
     python -m gisnav.bottom routing    # data/work/bahamas/waterroute/depth-bottom.pmtiles (0044): the routing raster
-                                       # with the hard-bottom planes; waterroute.ship() then ships it
+                                       # with the hard-bottom planes; waterroute.ship() then ships it. Single coral
+                                       # heads of gisnav.coralheads count as Coral/Algae where there are any (0064)
 """
 from __future__ import annotations
 
@@ -288,7 +289,7 @@ def _tile_bounds(z, x, y):
     return tile_bounds_m(z, x, y)
 
 
-def _chunk(gp: str, cx: int, cy: int, tiles: list[tuple[int, int]]) -> dict:
+def _chunk(gps: list[str], cx: int, cy: int, tiles: list[tuple[int, int]]) -> dict:
     """Plane 2 for the z14 tiles of one z11 tile (worker; reads only that tile's polygons)."""
     import pyogrio
     from rasterio.features import rasterize
@@ -301,7 +302,9 @@ def _chunk(gp: str, cx: int, cy: int, tiles: list[tuple[int, int]]) -> dict:
     tr = Transformer.from_crs(3857, 4326, always_xy=True)
     lo = tr.transform(x0 - pad * c, y0 - pad * c)
     hi = tr.transform(x1 + pad * c, y1 + pad * c)
-    g = pyogrio.read_dataframe(gp, bbox=(lo[0], lo[1], hi[0], hi[1]))
+    g = pyogrio.read_dataframe(gps[0], bbox=(lo[0], lo[1], hi[0], hi[1]))
+    for q in gps[1:]:
+        g = gpd_concat(g, pyogrio.read_dataframe(q, bbox=(lo[0], lo[1], hi[0], hi[1])))
     out = {}
     if not len(g):
         return out
@@ -354,11 +357,21 @@ def routing_build(log=print, jobs: int = -1) -> dict:
         header, meta = rd.header(), rd.metadata()
         tiles = {k: v for k, v in all_tiles(MmapSource(fh))}
     fine_keys = [(x, y) for (z, x, y) in tiles if z == 14]
+    from . import coralheads
+    heads = coralheads.heads(REGION)                     # single heads seen in Sentinel-2 pictures: Coral/Algae here (0064)
+    gps = [str(gp)]
+    if heads is not None:
+        import pyogrio
+        hp = coralheads.workdir(REGION) / "heads.gpkg"
+        hp.unlink(missing_ok=True)
+        pyogrio.write_dataframe(heads, hp, layer=SOURCE_LAYER)
+        gps.append(str(hp))
+        log(f"  routing planes: {len(heads):,} single coral heads added (decision 0064)")
     chunks: dict = {}
     for x, y in fine_keys:
         chunks.setdefault((x >> 3, y >> 3), []).append((x, y))
     log(f"  routing planes: {len(fine_keys):,} z14 tiles in {len(chunks)} z11 chunks from {src.name}")
-    res = Parallel(n_jobs=jobs, batch_size=1)(delayed(_chunk)(str(gp), cx, cy, ts) for (cx, cy), ts in chunks.items())
+    res = Parallel(n_jobs=jobs, batch_size=1)(delayed(_chunk)(gps, cx, cy, ts) for (cx, cy), ts in chunks.items())
     planes = {k: v for r in res for k, v in r.items()}
     log(f"  routing planes: {len(planes):,} z14 tiles carry hard bottom, {time.time() - t0:.0f} s")
     blobs = {}
@@ -381,6 +394,8 @@ def routing_build(log=print, jobs: int = -1) -> dict:
     meta["bottom"] = ("z14 plane 2: bits 0-2 cells to the nearest Allen Coral Atlas Coral/Algae or Rock cell (0 in "
                       "one, 7 = 7 or more), bit 3 Rubble, bit 4 Rock; z11 planes 2, 3: Coral/Algae-or-Rock and Rubble "
                       "cell counts per 8 x 8 block. " + ATTRIBUTION)
+    if heads is not None:
+        meta["bottom"] += f" With {len(heads):,} single coral heads as Coral/Algae (decision 0064). {coralheads.ATTRIBUTION}."
     with tmp.open("wb") as fh:
         w = Writer(fh)
         for k, data in sorted(blobs.items(), key=lambda kv: zxy_to_tileid(*kv[0])):
@@ -393,7 +408,7 @@ def routing_build(log=print, jobs: int = -1) -> dict:
     n_hard = sum(int(((p & 7) == 0).sum()) for p in planes.values())
     rep = {"source": src.name, "fine_tiles": len(fine_keys), "fine_tiles_with_bottom": len(planes),
            "coarse_tiles_with_bottom": sum(1 for (z, x, y) in blobs if z == 11 and blobs[(z, x, y)] is not tiles[(z, x, y)]),
-           "hard_cells": n_hard, "bytes_before": src.stat().st_size, "bytes": out.stat().st_size,
+           "hard_cells": n_hard, "coral_heads": 0 if heads is None else len(heads), "bytes_before": src.stat().st_size, "bytes": out.stat().st_size,
            "seconds": round(time.time() - t0, 1)}
     (wd / "depth-bottom-report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8", newline="\n")
     log(f"  routing planes: {json.dumps(rep)}")

@@ -579,7 +579,7 @@ export function waterText(t, n, dft) {
   if (zocOnly > 1) details.push(`Amber: ${nm(zocOnly)} over survey zone C, D or U.`);
   if ((t.gebco_m || 0) > 1) details.push(`Amber: ${nm(t.gebco_m)} over the GEBCO global grid (not a survey).`);
   if (t.inf_m > 0) details.push(`Satellite depths: ${nm(t.inf_m)}${t.net_m > 0 ? `, ${nm(t.net_m)} of it on channels traced from the imagery` : ''}.`);
-  if (hard) details.push('Coral and rock: Allen Coral Atlas.');
+  if (hard) details.push('Coral and rock: Allen Coral Atlas, and coral heads found in Sentinel-2 pictures where marked.');
   return { head, notes, details };
 }
 
