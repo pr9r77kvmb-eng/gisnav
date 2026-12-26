@@ -7,6 +7,8 @@ import * as packio from './packio.js';
 import * as tracks from './tracks.js';
 import * as padus from './padus.js';
 import * as search from './search.js';
+import * as highlight from './highlight.js';
+import { lineKeys } from './linenames.js';
 import * as plan from './plan.js';
 import * as tides from './tides.js';
 import * as review from './review.js';
@@ -94,7 +96,7 @@ map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-window.gisnav = { map, state, store, packio, tracks, plan, tides, review, loadStyle: () => loadStyle(),
+window.gisnav = { map, state, store, packio, tracks, highlight, search, plan, tides, review, loadStyle: () => loadStyle(),
   loadPack: (where, id, fit) => loadPack(where, id, fit),
                   setImagery: (on) => setImagery(on) };
 
@@ -242,6 +244,7 @@ async function loadPack(where, id, fit) {
   state.packId = id;
   state.packWhere = where;
   state.searchIndex = null;
+  highlight.clear();
   pref('pack', id);
   if (where === 'device') {
     const rec = await store.getPack(id);
@@ -479,6 +482,7 @@ function applyToMap() {
     if (map.getLayer(l.id)) map.setLayoutProperty(l.id, 'visibility', layerVisible(l) ? 'visible' : 'none');
   }
   restack();
+  highlight.raise();
   tracks.raise();
   plan.raise();
 }
@@ -556,7 +560,7 @@ map.on('click', (e) => {
   const p = e.point, r = 8;
   const feats = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]]);
   const seen = new Set();
-  const list = [], extra = {};
+  const list = [], extra = {}, whole = {};
   for (const f of feats) {
     if (!f.layer || f.layer.type === 'background') continue;
     const key = `${f.source}|${f.sourceLayer}|${f.id}|${JSON.stringify(f.properties)}`;
@@ -567,6 +571,10 @@ map.on('click', (e) => {
     if (sum && sum.length) {
       const d = popup.describe(it.sourceLayer, it.properties, it.layerId);
       if (d) extra[d.text] = sum;
+    }
+    if (it.sourceLayer === 'transportation' || it.sourceLayer === 'trails') {     // "Show all of it" (0062)
+      const d = popup.describe(it.sourceLayer, it.properties, it.layerId);
+      if (d) whole[d.text] = lineKeys(it.sourceLayer, it.properties);
     }
     list.push(it);
     if (list.length >= 60) break;
@@ -585,13 +593,25 @@ map.on('click', (e) => {
   const gen = ++inspectGen;
   const show = (head) => {
     if (gen !== inspectGen || inspectAt) return;   // a later tap came first, or a card is already open
-    const body = popup.html(head, list, esc, extra);
+    const body = popup.html(head, list, esc, extra, whole);
     if (body) openInspect(e.lngLat, body);
   };
   if (!plan.hasWater()) { show(''); return; }
   plan.depthAt(e.lngLat.lng, e.lngLat.lat)
     .then((c) => show(c ? depthinfo.html(depthinfo.describe(c.v, c.code, band, { bandUnread, chartHere: !!depthinfo.bandOf(dp) }), esc) : ''))
     .catch(() => show(''));
+});
+$('inspect-body').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-line]'), at = inspectAt;
+  if (!b || !at) return;
+  b.disabled = true;
+  const idx = await searchIndex().catch(() => null);
+  const e = idx && search.lineAt(idx, b.dataset.line, at.lng, at.lat);
+  if (inspectAt !== at) return;                        // the card was closed meanwhile
+  closeInspect();
+  if (e) showLine(e, idx);
+  else status(idx && idx.linesLate ? 'The road list of this pack is not on this device yet: open Find once with a connection.'
+    : 'This one is not in the pack\'s list.', 6000);
 });
 map.on('mousemove', (e) => {
   const p = e.point;
@@ -777,23 +797,56 @@ function packTides() {
   return tides.load(packText, `${state.packWhere}:${state.packId}@${m.pack_version}`, m.routing.tides.file);
 }
 
-async function searchIndex() {
-  if (state.searchIndex) return state.searchIndex;
-  let text;
-  if (state.packWhere === 'device') {
-    const f = state.manifest.files.find((x) => x.path === 'search/names.json');
-    if (!f) return null;
-    text = await (await store.blobFile(f.sha256)).text();
-  } else {
-    const r = await fetch(`${state.packUrl}/search/names.json`, { cache: 'no-cache' });
-    if (r.status === 404) return null;
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    text = await r.text();
+// The roads, tracks and trails of a pack built before its own index listed them (decision 0062): a small file of the
+// viewer's site named after the pack's land archive, kept in this device's storage from the first time it is seen, so
+// Find and the highlight work offline. null: the pack has no land layer, or its list is not here and cannot be fetched.
+const LINES_KEY = 'lines:';
+function landArchive(m) { return m && (m.files || []).find((f) => f.path === 'tiles/land.pmtiles'); }
+const linesBusy = new Map();                          // one fetch per file at a time
+async function linesText(m, id, keep) {
+  const f = landArchive(m);
+  if (!f) return null;
+  const name = `${id}-${f.sha256.slice(0, 12)}`, k = LINES_KEY + name;
+  if (keep) {
+    const t = await store.kvGet(k, null).catch(() => null);
+    if (t) return t;
   }
-  state.searchIndex = search.makeIndex(JSON.parse(text));
-  return state.searchIndex;
+  if (!linesBusy.has(k)) {
+    linesBusy.set(k, (async () => {
+      const r = await fetch(new URL(`lines/${name}.json`, import.meta.url).href, { cache: 'no-cache' });
+      if (!r.ok) return null;
+      const t = await r.text();
+      if (keep) {
+        for (const old of await store.getAll('kv')) if (old.k.startsWith(`${LINES_KEY}${id}-`)) await store.del('kv', old.k);
+        await store.kvSet(k, t);
+      }
+      return t;
+    })().catch(() => null).finally(() => linesBusy.delete(k)));
+  }
+  return linesBusy.get(k);
+}
+// On launch, after a download and when the connection comes back: every stored pack gets its list, so it is there
+// before the phone goes offline.
+async function keepLines() {
+  if (!store.opfsSupported() || navigator.onLine === false) return;
+  for (const p of await store.listPacks()) if (landArchive(p.manifest)) await linesText(p.manifest, p.id, true);
 }
 
+async function searchIndex() {
+  if (state.searchIndex) return state.searchIndex;
+  const m = state.manifest, id = state.packId, device = state.packWhere === 'device';
+  const text = await packText('search/names.json');
+  const names = text ? JSON.parse(text) : null;
+  const lines = names && names.tiles ? null : await linesText(m, id, device);
+  if (!names && !lines) return null;
+  const idx = search.makeIndex(names, lines ? JSON.parse(lines) : null);
+  idx.linesLate = !idx.lines && !!landArchive(m);     // the roads are missing: looked for again at the next search
+  if (state.manifest === m && !idx.linesLate) state.searchIndex = idx;
+  return idx;
+}
+
+window.gisnav.searchIndex = searchIndex;
+window.gisnav.showResult = (e, idx) => showResult(e, idx);
 let searchMarker = null;
 let searchTimer = null;
 async function runSearch() {
@@ -806,21 +859,33 @@ async function runSearch() {
     ul.innerHTML = '';
     return;
   }
-  $('sr-note').textContent = `${idx.entries.length.toLocaleString()} names in this pack. Names only: no street addresses.`;
+  $('sr-note').textContent = `${idx.entries.length.toLocaleString()} names in this pack. Names only: no street addresses.` +
+    (idx.linesLate ? ' Its roads are not on this device yet: open Find once with a connection.' : '');
   const center = map.getCenter();
   const hits = search.query(idx, q, center);
+  const count = {};
+  for (const h of hits) count[h.e.name] = (count[h.e.name] || 0) + 1;
   ul.innerHTML = '';
   if (q.trim() && !hits.length) ul.innerHTML = '<li class="small">No match in this pack.</li>';
   for (const h of hits) {
     const li = document.createElement('li');
-    li.innerHTML = `<button type="button"><b>${esc(h.e.name)}</b><span class="small">${esc(search.describe(h, center))}</span></button>`;
-    li.querySelector('button').addEventListener('click', () => showResult(h.e));
+    li.innerHTML = `<button type="button"><b>${esc(h.e.name)}</b><span class="small">${esc(search.describe(h, center, h.e.kindId !== 'highway' || count[h.e.name] > 1))}</span></button>`;
+    li.querySelector('button').addEventListener('click', () => showResult(h.e, idx));
     ul.appendChild(li);
   }
 }
-function showResult(e) {
+// A road, track or trail: all of it is drawn (highlight.js). Anything else: the map goes there and a pin marks it.
+function showLine(e, idx) {
+  const { line, box } = search.lineOf(idx, e);
+  if (!line.whole) line.tiles = highlight.tilesIn(box);
+  return highlight.show(e.name, e.kindLabel, line, box);
+}
+function showResult(e, idx) {
   $('search').hidden = true;
   if (searchMarker) searchMarker.remove();
+  searchMarker = null;
+  highlight.clear();
+  if (search.LINES.has(e.kindId) && (e.own || e.bbox) && landArchive(state.manifest)) { showLine(e, idx); return; }
   if (e.bbox && (e.bbox[2] - e.bbox[0] > 1e-4 || e.bbox[3] - e.bbox[1] > 1e-4)) {
     map.fitBounds([[e.bbox[0], e.bbox[1]], [e.bbox[2], e.bbox[3]]], { padding: 60, maxZoom: 15, animate: false });
   } else {
@@ -1118,6 +1183,7 @@ async function finishInstall(res, verb) {
     if (freed) log(`Freed ${mb(freed)} of files the new version no longer uses.`);
   }
   await renderStorage();
+  keepLines().catch(() => {});
 }
 
 // ----------------------------------------------------------------------------------------------- app update (0042)
@@ -1467,7 +1533,10 @@ $('centre').addEventListener('click', () => {
   else status(pos.on ? 'No position yet.' : 'Turn GPS on first.', 3000);
 });
 
-start().catch((e) => { status(e.message); showPackMessage(null, 'Could not open a pack: ' + e.message); });
+highlight.init({ map, status, archive: () => packArchive('tiles/land.pmtiles'), labelBand: tracks.labelBand });
+start().catch((e) => { status(e.message); showPackMessage(null, 'Could not open a pack: ' + e.message); })
+  .then(() => keepLines()).catch(() => {});
+window.addEventListener('online', () => keepLines().catch(() => {}));
 if ((params.get('pos') || pref('gps')) === 'on' || params.get('pos') === 'phone') startGps();
 
 // Ask for persistent storage on every launch until it is granted, so the browser does not evict packs under storage
