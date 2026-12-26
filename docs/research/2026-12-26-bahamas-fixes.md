@@ -2,6 +2,49 @@
 
 Date: 2026-12-26. Task #1120. Built and tested only: no pack, no release. Before this: 2026-12-25-bahamas-batch-second-opinion.md (#1085). Work folder: `data/work/bahamas/fixes-1120`.
 
+## 1. The owner's page
+
+**All doubtful places but the 13 west of Andros are closed, and the depths west of Cay Sal Bank are nearer to the laser. One thing is left before a release, and it needs one word from you: may I drop the laser pass west of Andros?** Nothing is packed or released.
+
+### Your question: drop the laser pass of 23 December 2018 west of Andros?
+**Recommended: yes, drop it there.** My first test, fixed beforehand, did not quite show it faulty, so by your rule I left it in. The way I had written that test counted places the pass does not question.
+A second test on pictures not used before is clear: at all 308 places where the pass calls our map too shallow, the pictures say 2.6 m of water, the pass 1.5 m, our map 2.3 m.
+- *Yes:* the 13 places stay open, as they are in the new files. No rebuild before the release. The pass also has a small part in our model of that tile, which makes it too shallow, not too deep; it comes out at the next build. Places 1 and 8 can be looked at again then.
+- *No:* the 13 places are closed, 0.46 km2, and the files are built once more, about two hours.
+
+### What came of your five answers
+| Your answer | Result |
+|---|---|
+| **A. The pass west of Andros** | See above: probably faulty, not proven by the first rule. Nothing reopened. |
+| **B. Close the 42 places** | Closed. The extra laser dates I fetched showed 381 more small places nearby, closed too. In the Bimini lagoon our map was wrong in more spots than the one found: also closed. In all 616 closings, about 0.9 km2. |
+| **C. Fit to the NOAA soundings west of Cay Sal** | Works on the open bank, not on the reefs. The fit now has 254,520 laser readings, 43,801 before, and 6,511 NOAA soundings. The strip of 1 km along the edge and round the charted shoals is blank. |
+| **D. Cay Sal Bank east** | Not tried: your condition was that the west side works on at least one reef. |
+| **E. Orange Cay** | Failed again, stays blank. The shoal at Orange Cay itself is right now, but 8 of 33 charted rocks and shoals nearby have nothing on our map. |
+
+### Before and after
+| | Before | Now |
+|---|---|---|
+| Places of 400 m2 or more that open to a 3 to 6 ft boat where the laser says too shallow, without the 13 west of Andros | 132 at 5 ft, 63 at 4 ft, counted with the new laser dates | **none, of any size** |
+| West of Cay Sal, laser of 4-12 m: our map is too shallow by | 0.29 m | **0.10 m** |
+| the same, 9 of 10 depths are within | 1.00 m | **0.87 m** |
+| the same, over 1 m too deep | 0.9 % | 2.0 %, mostly in 10-12 m of water |
+| Charted shoals there that our map shows as deep water | 35 | **none drawn** |
+| Water west of Cay Sal with our depths | 2,720 km2 | 2,490 km2 |
+| Your 37 routes at 3, 4 and 5 ft: found, red, length (released pack: 37, 70.9 km, 2,160 km) | 37, 70.5 km, 2,165 km | 37, 70.5 km, 2,165 km |
+
+### Why not closer to the NOAA shoals
+- **The reef edge is narrower than our 20 m pixels**, and the lidar chart gives only the top of each head. With the whole rim held back from the fit, 18 to 25 of 46 charted shoals still showed as deep water.
+- **More data:** I used every free laser date of the six tracks. The lidar survey itself is not public. Two owners could have it or something as good: NGA, and the Living Oceans Foundation (its 2011 expedition counted 1.9 million soundings in the Bahamas). Both give data on request only (section 11).
+
+### Pictures
+In `/data/runner/reports/gisnav-fixes-1226/`: `1-west-of-cay-sal-before-after`, `2-charted-shoals-before-after`, `3-pass-west-of-andros`, `4-bimini-lagoon`.
+
+### What remains unsure
+- **The laser sees only its tracks.** Most newly open patches have no laser reading near them. They are not checked, and the closings do not change that.
+- With stricter settings the independent check still finds a few near misses: single dates that read 1 to 13 cm short, and one spot at 24.82 N 78.47 W that rests on the same doubtful pass.
+
+**IMPROVEMENT: NO**, for one condition: the 13 places west of Andros are not settled until you answer. All others are met. The TCarta wording is open. **With your yes it becomes YES without another build.**
+
 ## 2. Rules written down before any picture, new laser date or score was opened
 
 Known when this was written: the notes of the earlier steps, the positions of the charted soundings, the number of samples of each pass, and the first look at the survey notes of the chart (section 5.1).
@@ -132,6 +175,7 @@ I scanned the finished routing file again: the same 41, 10 and 62 patches of 400
 **Rule, written before its result was looked at** (I had seen the 100 m set at three of the spots): such water stays open only where the 100 m set reads at least what the routing file stores, less 1 m. All other of it is held at 0.34 m, as the first Bimini place. The laser scan runs again afterwards.
 **Result.** The 100 m set confirms 2.78 km2, nearly all on the outer shores from Bimini to 25.2 N. **0.20 km2 is closed**, most of it lagoon and creeks behind Bimini, where our estimate read up to 34 ft. In the lagoon 52 cells stay open
 near 25.758 N 79.270 W: both sets read 2.1 m there. Only 23 cells of all this water have a laser reading within 60 m, too few to check the rule itself.
+I had first searched under one quality code of the chart only. Under the others lie 0.38 km2 more, near 26.03 N 79.01 W: the 100 m set reads 7-11 m there as we do, and nothing had to be closed.
 
 ## 5. West of Cay Sal Bank (17QNG)
 ### 5.1 Which form of the fit, chosen before any shoal under 3 m was scored
@@ -240,6 +284,32 @@ Fit without the set-aside date (606 of 2021-11-01) and without seven dates that 
 - **Seams:** the 55 overlaps of neighbouring tiles differ by the same amounts as before (middle 0.13 m, 9 of 10 within 1.05 m, under 10 m deep). 17QNG overlaps no other drawn tile.
 - **Connectors and channel network** traced again where a tile near them changed, the rest taken over with the new checksum.
 
+## 9. The whole batch against the released pack
+The rule is that of the second-opinion note, section 5, unchanged.
+
+| Condition | Result | |
+|---|---|---|
+| Held-out laser: 9-of-10 error and share over 1 m too deep both lower at 1-10 m, neither worse at 0-5 m | .84 to .60 m and 1.83 to .94 %; .63 to .56 m and 1.57 to 1.05 % | met |
+| Every owner case works at 3, 4 and 5 ft, red not up by more than 8 m | 37 of 37; red 70.88 to 70.49 km in all, no case up by more than 8 m | met |
+| Boat soundings no worse than the baseline | "no worse" at Andros and Glass Window, run again | met |
+| None of the nine places, and no newly found place, open where the laser says too shallow | none at 3, 4, 5 and 6 ft at any size; **but the 13 west of Andros stay open and the pass is not dropped** | **not met** |
+| TCarta and Thomas in the source list and the credits | waits for the lawyer | OPEN |
+| Tests pass | section 10 | met |
+
+- **Held-out laser** is #1085's table with the 17QNG samples drawn by the new fit, each track by a fit without it. On this tile alone, 20,875 samples at 1-10 m, all over 5 m deep: middle 0.59 to 0.50 m, 9 of 10 within 1.10 to 0.96 m, over 1 m too deep 0.9 to 2.3 %.
+- **The finished files at the same laser readings**, 1.84 million on satellite cells, released / #1111 / now: 0-5 m .20/.65/.82, .15/.55/.46, .15/.55/.46; 1-10 m .28/.95/.78, .18/.66/.44, .18/.66/.44 (middle / 9 of 10 within in m / over 1 m too deep in %).
+- **Routes against #1111:** four owner cases shift a little (length by 0.02 to 0.08 km, no red). Guide and tracked lines 71 of 72 found, bank crossings 17 of 24, red the same as #1111 on every one. Owner cases run 14.6 km over coral or rock, 12.4 km in the released pack, as #1085 had it.
+
+## 10. Independent check and tests
+**An agent with its own code**, which had not seen this note, checked the files twice.
+- **First round:** agreed on the patches, on "nothing became deeper", and on 17QNG. It **disagreed on Bimini**, as I had just seen on the picture; that led to section 4.3.
+- **Second round, final files:** no patch of 400 m2 or more over shallow laser but west of Andros; no cell deeper; the lagoon closed but for 590 m2 at 25.759 N 79.270 W. Nothing is drawn in the blank strip.
+- **How much hangs on the settings:** with 100 m instead of 60 m round a patch, 86 patches at 5 ft would count; with each date for itself instead of all together, 9. Most of the latter are 1 to 13 cm short of the boat's need. The worst at 6 ft: 24.820 N 78.468 W, again the pass of 2018-12-23, outside the stretch in question.
+- **Look at these some day:** newly open water within 100 m of land and without laser, at 25.56-25.58 N 79.29 W, 26.03-26.04 N 79.00 W and 25.751 N 79.286 W. The 100 m set agrees with our depth there.
+
+**Tests:** the fast suite on the final code, main data folder and packs: 1,090 passed, none failed. On a scratch pack with the new files: 1,060 passed, 6 failed, the same six as in #1085, because the scratch data folder lacks their files; they pass on the main one.
+Slow tests of routes, reef, marine, depths, mask and the owner's South Bight lines with the new files: 51 passed. The slow terrain, inland, tide, imagery and end-to-end tests were not run; nothing of theirs changed.
+
 ## 11. Leads for the shoals west of Cay Sal that stayed closed to me
 | Lead | What it may hold | Why not |
 |---|---|---|
@@ -256,3 +326,4 @@ The first and the last would settle the rim. Both need a letter in your name, so
 - Work folder `data/work/bahamas/fixes-1120`: `README.md`, `SOURCES.json` (1,191 laser files, 175 picture files, with checksums), `tools/`, `out/`, `log/`, `verify/` (independent check).
 - Pictures: `/data/runner/reports/gisnav-fixes-1226/`.
 - What was fetched: ICESat-2 ATL24 (NASA, open data, through OpenAltimetry) and Sentinel-2 (Copernicus, free and open), both already in the source list of the pack. Nothing else is in the layer that was not there before.
+- New routing file: `packs/bahamas/routing/depth.pmtiles`, sha256 `19a2f4e6...799d`. Build steps: 2026-12-25-bahamas-batch-second-opinion.md, section 7, updated.

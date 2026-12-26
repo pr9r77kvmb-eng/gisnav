@@ -20,7 +20,7 @@ The check of the whole batch (#1085) failed on one condition: places open where 
 4. **No routing on it**: 70 shoal readings in the laser, 0032 asks for 300.
 5. **Cay Sal Bank east (17QPG) is not tried**: the condition was a stretch on the west side that passes, and none did.
 6. **Orange Cay (17RPH) stays blank**: 7 of 127 and 13 of 66 shoal readings over 5 m, and 8 of 33 charted shoals with nothing shallow near them.
-7. **The open patches are closed**, at 3, 4, 5 and 6 ft and at every size, the place off Bimini among them, unless three other laser dates over a patch read deep enough. One of 185 did.
+7. **The open patches are closed**, at 3, 4, 5 and 6 ft and at every size, the place off Bimini among them, unless three other laser dates over a patch read deep enough. The dates fetched for that question more water; the same rule applies there. 544 places in all.
 8. **On the new Bimini tile (17RPJ) our depth may fill a wide chart band only where the 100 m set confirms it within 1 m.** 0.20 of 2.98 km2 goes back to closed: the lagoon and creeks of Bimini, where our estimate reads up to 34 ft and the chart
    gives only a band. 0051 stays as it is on the other tiles; on none of them did such water open in this batch.
 9. **The pass west of Andros (track 1315 of 2018-12-23) stays for now.** By the rule as written it is not shown faulty. A second look at pictures not used before found it faulty at 308 of 308 places. Dropping it needs the owner's word.

@@ -194,8 +194,8 @@ other passes grows steadily southward, from 1.9 ft at 24.48 N to 9.7 ft at 24.40
 
 ## 7. For the conductor: build and release
 **Updated 2026-12-26 by #1120** (docs/research/2026-12-26-bahamas-fixes.md). The new layer is `fixes-1120`; it replaces `newlayer-1111` in every step. **Not before** the owner has answered on the pass west of Andros and the lawyer's wording is in.
-A yes to dropping the pass changes no file. Region `bahamas`, version 0.1.26 to **0.1.27** (assemble raises it by itself).
-Expected size: about **@SIZE@ GB** of files, one bundle volume (0.1.26: 1.547 GB).
+A yes to dropping the pass changes no file now (it leaves the fit of 17RQH at the next build). Region `bahamas`, version 0.1.26 to **0.1.27** (assemble raises it by itself).
+Expected size: about **1.473 GB** of files, one bundle volume (0.1.26: 1.547 GB).
 
 1. Wording: `CREDITS` in `src/gisnav/sdb/extra.py`, `attribution` of the two depth layers in `regions/regions.yaml`, the licence list in `docs/release-packs.md`. New since #1085: tile 17QNG is also fitted to NOAA chart soundings; whether that needs a line is part of the same question. Commit.
 2. Keep the old work: copy `sdb` (without `refl*`), `waterroute`, `connectors`, `channelnet`, `reef`, `map-rocks`, `deep-contours`, `depth-warnings` of `/data/gisnav/data/work/bahamas`, and `packs/bahamas`, to `data/work/bahamas/packs-prev/`.
