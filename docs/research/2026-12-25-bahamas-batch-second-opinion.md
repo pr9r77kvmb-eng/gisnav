@@ -155,10 +155,11 @@ Middle error / 9 of 10 within (m) / over 1 m too deep (%):
 one (24.4651 N 78.4223 W) opens in five cells, about 400 m2, the other (24.4647 N 78.4214 W) in none. The photons of the pass show no bottom on any of its six beams (#1113).
 
 ## 6. Tests
-- Fast suite, in two parts, on a scratch pack with this batch's files: 1,051 passed, 7 failed.
-  - One was a real fault of mine: the new layer's tiles began at zoom 3, not 10 as declared. Fixed; the pack tests pass.
-  - Six could not find files that my scratch data folder does not have. They pass on the main data folder (46 of 46 in those two files).
-- Slow and timing tests of routes, reef and owner lines: 15 passed, 6 skipped. The other slow tests (chart, terrain, tide) were not run; nothing of theirs changed here.
+- **Fast suite on the final code**, main data folder and packs: 1,076 passed, none failed.
+- **The same suite on a scratch pack with this batch's files:** 1,051 passed, 7 failed. One was a real fault of mine: the new layer's tiles began at zoom 3, not 10 as declared. Fixed, and the pack tests pass. The other six could not find
+  files that my scratch data folder does not have; they pass on the main one.
+- **Slow and timing tests** of routes, reef, owner lines, marine and mask: 62 passed (15 on the scratch pack, 47 on the packs as they are), none failed. The Miami to Florida Bay timing test passes too. The slow terrain, inland, tide and
+  end-to-end tests were not run; nothing of theirs changed here.
 
 ## 7. For the conductor: build and release
 **Not before** the owner has answered the question above and the lawyer's wording is in. Region `bahamas`, version 0.1.26 to **0.1.27** (assemble raises it by itself).
