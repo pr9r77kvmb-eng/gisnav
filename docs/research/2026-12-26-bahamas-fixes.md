@@ -81,3 +81,10 @@ Dates and rules of the laser note 13.1, with the corrections of 13.6:
 
 ### 2.7 The new layer
 A tile changes only by the steps above. After the build: `openscan` on the finished routing file finds no patch of 400 m2 or more, but for the places cleared by 2.1 to 2.3, listed one by one. The whole-batch check is that of the second-opinion note, section 5, unchanged.
+
+## 3. The pass west of Andros
+**By the letter of rule 2.1: not shown faulty.** I took every sample of the pass as a place. Along 24.46-24.48 N, 88 of the 429 are places where the pass reads deeper than our map, so it does not call the map too shallow there and has nothing to be right or wrong about. They decide the outcome: with "nearer to the pass"
+the neighbour's model has 19-20 % siding with the pass (limit 10 %), with "above the middle" the tile's own model has 14-16 %. Only when both must hold, as the sentence says, is it 0.2 and 0 %.
+
+**A second look, fixed on 2026-12-26 after that result and before the scenes were fetched:** places as in 12.1 are only those the pass questions: it reads over 0.5 m shallower than the other depth (308 of 429). Scenes: the next 24 clearest on each side, none of which was used in the first look. All limits as
+in 2.1. This cannot undo the first result. It is evidence for the owner, whose word it then needs.
