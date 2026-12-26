@@ -5,27 +5,20 @@ Updated 2026-12-25. Reader: the owner and the next session. Current state only, 
 
 ## Where things stand
 - Cay Sal (#1100, items 52 and 53 done): calm pass 1376 of 2018-12-27 dropped in 17QPG and 17RPH; both tiles still blank, no depth or route changed. (pg-run #1100, 2026-12-25)
-- Newest Bahamas layer stays data/work/bahamas/tcarta-1083/both; caysal-1100 is work only. (pg-run #1100, 2026-12-25)
 - New list rules.sdb.hold_tiles keeps 17QPG blank although its own score passes (0058 items 8-10). (pg-run #1100, 2026-12-25)
 - Note: 2026-12-25-bahamas-batch-laser-passes.md, section 12. (pg-run #1100, 2026-12-25)
 - Whole-line highlight for trails, roads and tracks (search and tap) is published alone (GitHub head 0a15f7f, 2026-12-25), not checked on the iPhone (#1107, decision 0062 ACCEPTED); all else on main since 12-07 push 2 is not. Pictures: /data/runner/reports/gisnav-highlight/. (pg-run #1107, 2026-12-25)
 - Pack format 0.2.3; a new land archive needs `python -m gisnav.search --lines <region>` until packs carry the rows. (pg-run #1107, 2026-12-25)
 - test_e2e all-water case fails on main too (inland tiny-osm.part.gpkg missing); the hourly tide test ran over 25 min. (pg-run #1107, 2026-12-25)
-- Bahamas step 7 (#1083, 0059 PROPOSED): depth model with TCarta + Thomas as inputs beats today's; built, not packed, off in regions.yaml. (pg-run #1083, 2026-12-25)
-- Layer, routing raster, confidence: data/work/bahamas/tcarta-1083/both. Note: docs/research/2026-12-25-bahamas-tcarta.md. (pg-run #1083, 2026-12-25)
-- To ship: 0059 item 8 switches, close 9 places by hand, rebuild layers, routing and connectors. (pg-run #1083, 2026-12-25)
 - Plan step 3 tint must compare Thomas with today's model, not the new layer. (pg-run #1083, 2026-12-25)
 - Bahamas steps 6 and 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), other tiles identical. (pg-run #1082, 2026-12-25)
-- Next tasks read data/work/bahamas/laser-1082 (GISNAV_DATA=.../data, GISNAV_PACKS=.../packs); paths: note 2026-12-25-bahamas-batch-laser-passes.md, section 8. (pg-run #1082, 2026-12-25)
 - Boat check is standing: `python -m gisnav.sdb boat`. (pg-run #1082, 2026-12-25)
-- Left for the release build: depth layers, connectors, channel network. (pg-run #1082, 2026-12-25)
 - Bahamas batch #1081 built and staged, not in a pack: inner-bank tide, 155 lights + 27 beacons/buoys, deep contours, 356 unverified rocks (decision 0057). (pg-run #1081, 2026-12-25)
 - Next Bahamas assemble copies them in from data/work/bahamas. Note: docs/research/2026-12-25-bahamas-batch-tide-lights-rocks.md. (pg-run #1081, 2026-12-25)
 - Miami - Florida Bay timing test sits at its 3 s limit while CFD runs, on main too. (pg-run #1081, 2026-12-25)
 - Known faults in 0.1.26: tide line 4-5 h early on the inner bank NW of Andros; 17RQL blank because of one laser pass (2024-10-10, hurricane). (pg-run #1078, 2026-12-25)
 - 30 m Thomas set: warning only, never a replacement (would close South Bight routes). (pg-run #1078, 2026-12-25)
-- Owner item 42 done (e7ecea7): code 9 is flagged only where the routed depth (estimate less 2 ft) is under the slider + 1.5 ft. Viewer only, no rebuild; ships with batch 2 push 2. (pg-run #349, 2026-12-07)
-- Box pack `packs/bahamas` 0.1.26 had been installed with only 4 of its 17 data files (0.1.25 moved to the attic about 18:24 on 12-07). Missing files were restored from the `_dist` 0.1.26 tar, and all 793 manifest files now match their sha256. The step that installs packs on the box needs checking. (pg-run #349, 2026-12-07)
+- The step that installs packs on the box needs checking: 0.1.26 once went in with 4 of its 17 data files (restored). (pg-run #349, 2026-12-07)
 - Packs: the viewer's packs.json (src/gisnav/viewer/packs.json) offers Bahamas 0.1.26, canyon-country 0.1.10,
   greater-yellowstone 0.1.14, salish-cascades 0.1.9, sierra-tahoe 0.1.6, south-florida 0.1.26, release data-2026.12.
   Bahamas 0.1.26 (owner's South Bight lines own-andros-south-bight-*, 6 lines, no depth; built on the laptop during
