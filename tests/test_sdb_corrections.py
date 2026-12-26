@@ -63,6 +63,19 @@ def test_a_ramp_fades_out_on_its_side_only():
     assert d[0, 29] == 500 or d[0, 29] < 540                                                   # past the end it fades
 
 
+def test_a_blank_takes_the_depth_away_and_wins():
+    d, r = _layer(200)
+    d[5, 5], d[21, 20] = C.NODATA, 0
+    r[5, 5] = C.NODATA
+    b = _cap([20, 21, 5], [20, 20, 5], 0)
+    b["properties"] = {"kind": "blank"}
+    before = d.copy()
+    assert C.apply("17XXX", d, r, TR, CRS, [b, _cap([20, 30], [20, 30], 100)]) == 4          # the capped pixel counts twice
+    assert (d[[20, 21, 5], [20, 20, 5]] == C.NODATA).all() and (r[[20, 21, 5], [20, 20, 5]] == C.NODATA).all()
+    before[[20, 21], [20, 20]], before[30, 30] = C.NODATA, 100
+    assert (d == before).all()
+
+
 def test_caps_win_over_ramps_and_an_unknown_kind_stops():
     with pytest.raises(ValueError):
         C.apply("17XXX", np.zeros((2, 2), np.int16), np.zeros((2, 2), np.int16), TR, CRS,
@@ -114,7 +127,7 @@ def test_the_bahamas_list_is_complete():
     assert f and (paths.REPO / "curated" / s.depth_corrections).exists()
     for q in f:
         p = q["properties"]
-        assert p["reason"] and p["kind"] in ("cap", "ramp")
+        assert p["reason"] and p["kind"] in ("cap", "ramp", "blank")
         if p["kind"] == "cap":
             assert 0 < p["max_cm"] < 7 * 30.48 and p["passes"] and -80.75 < p["lon"] < -72.6 and 20.8 < p["lat"] < 27.6
     nine = json.dumps([q["properties"].get("place") for q in f])

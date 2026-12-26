@@ -506,6 +506,10 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
         route[ok] = np.minimum(route[ok], out[ok])
     from . import corrections
     n_fix = corrections.apply(code, out, route, tr, crs)       # places a laser track contradicts (rules.sdb.depth_corrections)
+    valid &= out != NODATA                                     # blanked ones (kind blank)
+    wat &= valid
+    few &= wat
+    conf[~valid] = 0
     gate = None
     if soundings is not None:
         gate = chart_gate(out, conf, route, tr, crs, soundings, res)

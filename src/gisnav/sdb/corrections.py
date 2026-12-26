@@ -1,13 +1,15 @@
 """Listed corrections of the satellite depths: places where a laser track contradicts the model (decision 0059).
 
 The list is a tracked file, curated/<rules.sdb.depth_corrections> (GeoJSON, EPSG:4326), read by every `grid` run after the model
-and before a tile is written, so a rebuild keeps it. Two kinds of feature:
+and before a tile is written, so a rebuild keeps it. Three kinds of feature:
 
 cap    a polygon with `max_cm` (below MLLW): no pixel it touches is deeper, in any tile and at any resolution. It only makes
        water shallower, never opens a pixel and never touches one without a depth.
 ramp   a line with `raise_cm`, `width_m`, `side` (west | east), `tiles` and `from_cm`: a step along a tile edge of an outside grid. Pixels of
        the named tiles on that side get up to `raise_cm` deeper, full at the line, none `width_m` away or past the line's ends,
        and only where the map already reads `from_cm` or more. Where tiles overlap the shoalest still counts (sdb.layers).
+blank  a polygon in which no satellite depth is drawn or routed, in any tile: water round charted shoals the model does not see
+       (decision 0063). A pixel its outline touches is blank. The chart's own figures are not affected.
 
 search() finds the caps: water that is open to a 3, 4, 5 or 6 ft boat on the new rasters, was not on the older ones, and that a laser
 track calls too shallow for that boat. It proposes features; the file is reviewed and committed like code.
@@ -101,7 +103,8 @@ def apply(code: str, depth: np.ndarray, route: np.ndarray, tr, crs, feats: list[
     """The list on one tile's estimate (band 1) and routing band (band 3), cm, in place; the number of pixels changed."""
     n = 0
     feats = load() if feats is None else feats
-    for f in sorted(feats, key=lambda q: q["properties"]["kind"] != "ramp"):           # caps last: they win
+    order = {"ramp": 0, "cap": 1, "blank": 2}                                         # caps win over ramps, blanks over both
+    for f in sorted(feats, key=lambda q: order.get(q["properties"]["kind"], 3)):
         p = f["properties"]
         if p["kind"] == "ramp":
             n += _ramp(f, depth, tr, crs) if code in p["tiles"] else 0
@@ -115,6 +118,13 @@ def apply(code: str, depth: np.ndarray, route: np.ndarray, tr, crs, feats: list[
                 k = m & (v > p["max_cm"])
                 v[k] = p["max_cm"]
                 n += int(k.sum()) if i == 0 else 0
+        elif p["kind"] == "blank":
+            b = _burn(f["geometry"], crs, tr, depth.shape)
+            if b is None:
+                continue
+            w, m = b
+            n += int((m & (depth[w] != NODATA)).sum())
+            depth[w][m] = route[w][m] = NODATA
         else:
             raise ValueError(f"depth corrections: unknown kind {p['kind']!r}")
     return n
@@ -321,6 +331,7 @@ def apply_all(src: Path, dst: Path, log=print) -> dict:
             with rasterio.open(f) as ds:
                 a, prof, tr, crs = ds.read(), ds.profile, ds.transform, ds.crs
             n = apply(f.stem, a[0], a[2], tr, crs, feats)
+            a[1][a[0] == NODATA] = 0
             o = dst / sub / f.name
             o.unlink(missing_ok=True)
             if not n:
