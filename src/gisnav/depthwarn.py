@@ -236,12 +236,13 @@ def build(region_id: str, workers: int = 2, log=print) -> dict:
         drawn += n
         for k, a in m.items():
             masks[k][(x, y)] = a
+    masks = {k: dict(sorted(ms.items())) for k, ms in masks.items()}       # the workers answer in any order
     rows, area = [], {}
     for k, ms in masks.items():
         if not ms:
             continue
         area[k] = round(sum(km2(m, L.block_bounds(x, y)) for (x, y), m in ms.items()), 1)
-        parts = [p for (x, y), m in sorted(ms.items()) for p in polygons(m, L.block_bounds(x, y))]
+        parts = [p for (x, y), m in ms.items() for p in polygons(m, L.block_bounds(x, y))]
         u = shapely.union_all(parts, grid_size=0.01)                       # joined across the blocks
         rows += [{"kind": k, "why": about[k]["why"], "src": about[k]["src"], "geometry": g} for g in getattr(u, "geoms", [u])]
     d = paths.work(region_id, LAYER)
