@@ -122,3 +122,21 @@ I scanned the finished routing file again: the same 41, 10 and 62 patches of 400
 - **One patch stays open** by the rule: 24.312 N 76.55 W, 5 ft, 303 m2. Six other dates, their middle 6.0 ft, 83 % of them deep enough.
 - **All others are closed.** For 158 of 185 no other date has five readings over them, so nothing could clear them.
 - They are 163 new entries in `curated/bahamas-depth-corrections.geojson`, 0.37 km2 in all. The 13 places west of Andros are not among them.
+
+## 5. West of Cay Sal Bank (17QNG)
+### 5.1 Which form of the fit, chosen before any shoal under 3 m was scored
+Looked at: 224 charted depths of 3-6 m, each drawn by a fit that saw nothing within 1 km of its block, and laser of the fit dates, each track drawn by a fit without it. 17 forms, some with seven windows.
+
+| Form | Charted 3-6 m shown over 2 m too deep, all | On the rim at the Double Headed Shot Cays | Open bank, laser 4-12 m: middle | 9 of 10 within |
+|---|---|---|---|---|
+| As today, with the new laser dates | 21 % | 54 % | -0.45 m | 1.16 m |
+| and with the soundings, each once | 21 % | 53 % | | |
+| soundings under 6 m counted 50 times | 20 % | 51 % | | |
+| and the colour of the 100 m and 300 m around | 16 % | 37 % | -0.47 m | 1.17 m |
+| and, where the ground is uneven, the shallowest within 60 m | 8 % | 12 % | -0.50 m | 1.25 m |
+| **and the shared model only in shallow water: the one tested** | **9 %** | **12 %** | **-0.08 m** | **1.12 m** |
+
+- **Shared model.** "Take the shallower of tile and shared model" makes this bank 0.35-0.42 m too shallow already in today's layer, measured on the fit dates. My limit of -0.30 m cannot be met with it. Without it the reef at 23.69 N is lost (64 % of its 3-6 m depths too deep, against 7 %).
+  So it now counts fully where it reads up to 6 m, and not at all from 8 m on. Rule 2.4 named the old form; what is scored is, as there, exactly what would be drawn. The limits are as they were.
+- **Uneven** means that the drawn depths of the 7 x 7 cells differ by more than 3 m. A charted sounding is the shallowest spot of its surroundings, so the pixel under it alone reads too deep.
+- Heavier weights (100, 200 times) and a cautious fit find a little more on the rim but spoil the open bank (9 of 10 within 1.4-2.5 m).
