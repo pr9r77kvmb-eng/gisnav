@@ -58,3 +58,4 @@
 | 0054 | [Bank connectors: trough paths traced from the pack's own depths guide the water router (owner items 28 and 30; amends 0053)](0054-bank-connectors.md) | PROPOSED | 2026-12-06 |
 | 0055 | [Imagery-led channel network for the banks: design and pilot (owner item 28; builds 0051, 0053, 0054)](0055-imagery-led-channel-network.md) | ACCEPTED for routing (owner, 2026-12-07); rest PROPOSED | 2026-12-06 |
 | 0056 | [One marine pipeline and one land pipeline for every pack, by config; Salish 0.1.9 as the pilot](0056-marine-and-land-pipelines-by-config.md) | PROPOSED | 2026-12-07 |
+| 0062 | [A picked trail, road or track is drawn whole from the pack's own tiles; roads enter the search index](0062-whole-line-highlight-from-pack-tiles.md) | PROPOSED | 2026-12-25 |

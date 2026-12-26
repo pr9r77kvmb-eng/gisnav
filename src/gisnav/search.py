@@ -4,10 +4,15 @@ Reads the named features the workstreams already wrote to data/work/<region>/ (l
 and keeps one entry per name, kind and place:
 - points of the same name and kind within POINT_MERGE_M (places: PLACE_MERGE_M) are one entry;
 - lines and areas of the same name and kind (river reaches, trail segments, island pieces from several chart bands)
-  whose shapes come within SHAPE_MERGE_M of each other are one entry with the bbox of all of them.
-Format (docs/pack-format.md section 6):
-  {"version": 1, "kinds": [[id, label], ...],
-   "names": [[name, kind index, lon, lat], or [name, kind index, lon, lat, w, s, e, n] for lines and areas]}
+  whose shapes come within SHAPE_MERGE_M of each other are one entry with the bbox of all of them;
+- trails, roads and forest tracks, by name and by number (gisnav.lineindex, decision 0062), also list the tiles their
+  line runs through, so the viewer can draw all of it.
+Format (docs/pack-format.md section 1):
+  {"version": 1, "kinds": [[id, label], ...], "tiles": [x, y, x, y, ...], "towns": [...],
+   "names": [[name, kind index, lon, lat], or [name, kind index, lon, lat, w, s, e, n] for lines and areas,
+             or that, [tile positions, delta coded], town (in "towns", -1 none) for a trail, road or track]}
+Packs built before 0062 lack the last kind. For those `python -m gisnav.search --lines <region> ...` writes the same
+rows without bbox to src/gisnav/viewer/lines/<region>-<land archive hash>.json, which ships with the viewer.
 Only named features in the pack are searchable: no addresses, no businesses beyond the OSM points kept below.
 """
 from __future__ import annotations
@@ -18,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import paths
+from . import lineindex, paths
 
 POINT_MERGE_M = 300.0
 PLACE_MERGE_M = 3000.0     # OSM often has several "Key Largo" place nodes (town, CDP, locality) close together
@@ -27,9 +32,9 @@ PATH = "search/names.json"
 
 # (id, label) in display priority order: earlier kinds rank first when matches are equally good.
 KINDS = [
-    ("place", "Place"), ("peak", "Peak"), ("lake", "Lake"), ("sea", "Bay, sound, channel"), ("island", "Island, key"),
+    ("place", "Place"), ("highway", "Highway"), ("peak", "Peak"), ("lake", "Lake"), ("sea", "Bay, sound, channel"), ("island", "Island, key"),
     ("river", "River, creek, canal"), ("protected", "Park, refuge, forest"), ("trail", "Trail"),
-    ("trailhead", "Trailhead"), ("campsite", "Campsite"), ("access", "Ramp, marina, launch"),
+    ("track", "Forest or dirt track"), ("road", "Road"), ("trailhead", "Trailhead"), ("campsite", "Campsite"), ("access", "Ramp, marina, launch"),
     ("feature", "Natural feature"), ("aid", "Marker, light"), ("wreck", "Wreck"), ("structure", "Dam, lock"),
     ("bridge", "Bridge"), ("poi", "Point of interest"),
 ]
@@ -48,7 +53,6 @@ SOURCES = [
     ("land/land-full.gpkg", "poi", "name", lambda c: None if c in POI_SKIP else POI_KIND.get(c, "poi")),
     ("land/land-full.gpkg", "campsites", "name", "campsite"),
     ("land/land-full.gpkg", "protected_label", "name", "protected"),
-    ("land/land-full.gpkg", "trails", "name", "trail"),
     ("inland/inland-full.gpkg", "water", "name", lambda c: "river" if c in ("canal", "river") else "lake"),
     ("inland/inland-full.gpkg", "waterway", "name", lambda c: None if c in ("ditch", "drain") else "river"),
     ("inland/inland-full.gpkg", "access", "name", "access"),
@@ -165,8 +169,14 @@ def build(region_id: str, bbox=None) -> dict:
     if bbox is not None:
         w, s, e, n = bbox
         out = [r for r in out if w <= r[2] <= e and s <= r[3] <= n]
+    lines = lineindex.build(region_id, bbox)
+    idx = {"version": 1, "kinds": [list(k) for k in KINDS]}
+    if lines and lines["rows"]:
+        out += [[r[0], KIND_INDEX[r[1]], *r[2:]] for r in lines["rows"]]
+        idx["towns"] = lines["towns"]
+        idx["tiles"] = [v for t in lines["tiles"] for v in t]
     out.sort(key=lambda r: (r[0].lower(), r[1], r[2], r[3]))
-    return {"version": 1, "kinds": [list(k) for k in KINDS], "names": out}
+    return {**idx, "names": out}
 
 
 def write(region_id: str, pack_dir: Path, bbox=None) -> tuple[Path, int]:
@@ -177,3 +187,35 @@ def write(region_id: str, pack_dir: Path, bbox=None) -> tuple[Path, int]:
     tmp.write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(p)
     return p, len(idx["names"])
+
+
+def viewer_lines(region_id: str, pack_dir: Path, out_dir: Path) -> tuple[Path, int]:
+    """The line rows for a pack that is already out, named after its land archive: every pack version with the same
+    tiles uses the same file. The region box and the hash come from the pack's manifest."""
+    m = json.loads((pack_dir / "manifest.json").read_text(encoding="utf-8"))
+    sha = next(f["sha256"] for f in m["files"] if f["path"] == "tiles/land.pmtiles")
+    lines = lineindex.build(region_id, m["region"]["bbox"])
+    kinds = [list(k) for k in lineindex.KINDS]
+    at = {k: i for i, (k, _) in enumerate(kinds)}
+    rows = sorted(([r[0], at[r[1]], r[2], r[3], r[8], r[9]] for r in lines["rows"]), key=lambda r: (r[0].lower(), *r[1:4]))
+    p = out_dir / f"{region_id}-{sha[:12]}.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"version": 1, "land": sha, "kinds": kinds, "towns": lines["towns"],
+                             "tiles": [v for t in lines["tiles"] for v in t], "names": rows}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    return p, len(rows)
+
+
+def main() -> int:
+    import argparse
+    import gzip
+    ap = argparse.ArgumentParser(description="Line index of packs that are already out (viewer/lines/).")
+    ap.add_argument("--lines", nargs="+", metavar="REGION", required=True)
+    for rid in ap.parse_args().lines:
+        p, n = viewer_lines(rid, paths.PACKS / rid, Path(__file__).parent / "viewer" / "lines")
+        b = p.read_bytes()
+        print(f"{p.name}: {n} lines, {len(b) / 1e6:.2f} MB, {len(gzip.compress(b, 6)) / 1e6:.2f} MB zipped")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

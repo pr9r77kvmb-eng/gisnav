@@ -1,7 +1,8 @@
 # Region pack format (contract)
 
-Format version: **0.2.2** (0.2.1, 0.2.0 and 0.1.0 packs still validate; 0.2.0 removed `not_for_navigation`, decision 0013;
-0.2.1 added the optional `routing` manifest key and `routing/depth.pmtiles`, 0.2.2 `routing/tides.json`, decision 0027). Readers: every pipeline workstream, the web viewer, the LAN server, the iOS app.
+Format version: **0.2.3** (0.2.2, 0.2.1, 0.2.0 and 0.1.0 packs still validate; 0.2.0 removed `not_for_navigation`, decision 0013;
+0.2.1 added the optional `routing` manifest key and `routing/depth.pmtiles`, 0.2.2 `routing/tides.json`, decision 0027;
+0.2.3 the roads and line tiles in `search/names.json`, decision 0062). Readers: every pipeline workstream, the web viewer, the LAN server, the iOS app.
 Machine-checkable part: `schemas/manifest.schema.json`. A change to this file bumps the format version.
 
 ## 1. Directory layout
@@ -27,6 +28,22 @@ their bbox: `[name, kind, lon, lat, w, s, e, n]`. One entry per name, kind and p
 (places 3 km) and same-name lines or areas within 5 km are merged. It holds only named features of the pack (places,
 peaks, lakes, rivers, sea areas, islands, protected areas, trails, trailheads, campsites, ramps and marinas, aids and
 lights, dams, bridges, some OSM points); no addresses. A pack without it simply has no search.
+
+Since 0.2.3 (decision 0062, `gisnav.lineindex`) it also holds roads, highways and forest tracks, by name and by number, and
+trails with their numbers: kinds `highway`, `road`, `track`, `trail`. Such a row has two more columns,
+`[name, kind, lon, lat, w, s, e, n, [tiles], town]`, and the file two more keys. `tiles`: the z13 tiles any line runs
+through, flat (`[x, y, x, y, ...]`); a row's `[tiles]` are positions in that list, delta coded (first position, then
+differences). `towns`: names; a row's `town` is the position of the nearest city, town or village, -1 for none within
+60 km. One row per line: which pieces belong together is `gisnav.linenames` (the same rules in `viewer/linenames.js`);
+the viewer finds a row's pieces from the name it shows, so that name always leads back to the row's key. `lon`, `lat` is a
+point on the line. The geometry is not here: the viewer reads it from `tiles/land.pmtiles`. Readers that do not know
+the two columns still get name, kind, point and bbox. The presence of `tiles` says that the file has the roads.
+
+A pack built before 0.2.3 gets the same rows from the viewer's site: `viewer/lines/<pack id>-<first 12 hex of the sha256
+of tiles/land.pmtiles>.json`, `{"version": 1, "land": sha256, "kinds", "towns", "tiles", "names": [[name, kind, lon, lat,
+[tiles], town], ...]}` (no bbox). `python -m gisnav.search --lines <region> ...` writes it from data/work and the pack's
+manifest. The viewer keeps it on the device beside the pack (IndexedDB `kv`, key `lines:<file name>`). Its trails take the
+place of the pack's own. Delete a file here once every version of the pack in use carries the rows itself.
 
 `routing/trails.json` (owner item O5, decision 0018, written by `gisnav.routing` in the assemble step): a noded walking
 network. `{"version": 1, "scale": 100000, "classes": ["trail", "track", "road", "connector", "major"], "names": [...],
