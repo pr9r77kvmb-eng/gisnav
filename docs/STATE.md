@@ -4,6 +4,9 @@ Updated 2026-12-07. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Whole-line highlight for trails, roads and tracks (search and tap) is on main, not published, not checked on the iPhone (#1107, decision 0062 PROPOSED). Pictures: /data/runner/reports/gisnav-highlight/. (pg-run #1107, 2026-12-25)
+- Pack format 0.2.3; a new land archive needs `python -m gisnav.search --lines <region>` until packs carry the rows. (pg-run #1107, 2026-12-25)
+- test_e2e all-water case fails on main too (inland tiny-osm.part.gpkg missing); the hourly tide test ran over 25 min. (pg-run #1107, 2026-12-25)
 - Bahamas step 7 (#1083, 0059 PROPOSED): depth model with TCarta + Thomas as inputs beats today's; built, not packed, off in regions.yaml. (pg-run #1083, 2026-12-25)
 - Layer, routing raster, confidence: data/work/bahamas/tcarta-1083/both. Note: docs/research/2026-12-25-bahamas-tcarta.md. (pg-run #1083, 2026-12-25)
 - To ship: 0059 item 8 switches, close 9 places by hand, rebuild layers, routing and connectors. (pg-run #1083, 2026-12-25)
