@@ -69,5 +69,5 @@ Elsewhere, 0-5 m: .23 / .74 / 2.76 today, .22 / .69 / 1.77 with TCarta. Everythi
 - Item 8's switches are on in `regions.yaml`. 17RPJ is drawn, at 20 m only: `grid` now makes no 10 m raster for a tile that is not in `tiles_10m`. `route_only` is empty.
 - The places the laser contradicts are closed by a tracked list, `curated/bahamas-depth-corrections.geojson` (`rules.sdb.depth_corrections`, `gisnav.sdb.corrections`). Every depth build
   applies it, so a rebuild keeps it. A fresh search with every laser date held, against today's layer and against the released pack, found more than the nine: all are in the
-  list, each with position, reason and the laser passes. The list only makes water shallower, except one blended tile step on Little Bahama Bank in 5-6 m of water.
+  list, each with position, reason and the laser passes, but 13 west of Andros that only one doubtful pass calls shallow (they stay open). The list only makes water shallower, except one blended tile step on Little Bahama Bank in 5-6 m of water.
 - What was built and checked: docs/research/2026-12-25-bahamas-batch-new-layer.md.
