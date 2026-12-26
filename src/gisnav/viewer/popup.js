@@ -191,20 +191,32 @@ export function compact(feats, opt = {}) {
   return { items: [...items.values()].sort((a, b) => a.rank - b.rank || a.order - b.order), quiet };
 }
 
+// A line key (linenames.js) in words: "us 89" -> US 89, "= cascade canyon trail" -> Cascade Canyon Trail.
+const FAMILY = { st: 'state route', tr: 'trail', nav: 'Navajo Route' };
+function lineText(k) {
+  const [fam, ...rest] = k.split(' ');
+  if (fam === '=') return rest.map(cap).join(' ');
+  return [FAMILY[fam] || fam.toUpperCase(), rest[0].toUpperCase(), ...rest.slice(1)].join(' ');
+}
+
 const table = (p, esc) => '<table>' + Object.entries(p || {})
   .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</table>';
 
 // Pop-up body: head (the depth line, HTML), feats as for compact(); extra: {text: [[label, value]]} summaries shown
-// as one line under the item of that text (PAD-US ownership, owner item O3).
-export function html(head, feats, esc, extra = {}) {
+// as one line under the item of that text (PAD-US ownership, owner item O3). whole: {text: [line key]}, a button per
+// road, track or trail number and name of that item to draw all of it (decision 0062).
+export function html(head, feats, esc, extra = {}, whole = {}) {
   const { items, quiet } = compact(feats, { depthShown: !!head });
   if (!head && !items.length) return '';
   const li = items.map((it) => {
     const n = it.count > 1 ? ` <span class="n">×${it.count}</span>` : '';
     const sum = extra[it.text] ? `<div class="sub" data-summary="padus">${esc(extra[it.text].map((r) => r[1]).join(' · '))}</div>` : '';
+    const keys = whole[it.text] || [];
+    const show = keys.length ? `<div class="whole"><span>Show all of</span>${keys.map((k) =>
+      `<button type="button" data-line="${esc(k)}">${esc(lineText(k))}</button>`).join('')}</div>` : '';
     const i = it.text.indexOf(': ');
     const line = i > 0 ? `<b>${esc(it.text.slice(0, i + 1))}</b> ${esc(it.text.slice(i + 2))}` : `<b>${esc(it.text)}</b>`;
-    return `<li data-rank="${it.rank}"><div class="line">${line}${n}</div>${sum}` +
+    return `<li data-rank="${it.rank}"><div class="line">${line}${n}</div>${sum}${show}` +
       `<details><summary>Details</summary>${it.props.map((p) => table(p, esc)).join('')}</details></li>`;
   }).join('');
   const src = sources(feats.map((f) => f.properties));

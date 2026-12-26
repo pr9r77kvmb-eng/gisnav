@@ -114,6 +114,9 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 .inspect li > .line { display: inline; }
 .inspect .depth { padding-bottom: 6px; border-bottom: 1px solid #ddd; margin-bottom: 4px; }
 .inspect .sub { font-size: 14px; color: #444; }
+.inspect .whole { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; margin: 4px 0; }
+.inspect .whole button { font: inherit; font-size: 14px; color: #ad005f; background: #fff; min-height: 36px; padding: 0 10px;
+  border: 1px solid #e6007e; border-radius: 5px; }
 .inspect .n { font-weight: 400; color: #555; }
 .inspect ul.feats { list-style: none; margin: 0; padding: 0; }
 .inspect ul.feats li { padding: 4px 0; border-bottom: 1px solid #eee; }
@@ -267,6 +270,22 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #sr-list li { border-top: 1px solid var(--panel-border); }
 #sr-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
   padding: 8px 4px; font: inherit; color: inherit; background: transparent; border: none; min-height: 44px; }
+
+/* The highlighted road, track or trail (highlight.js): name, kind and length, and the button that clears it. Beside the
+   map buttons on a phone, at the top centre on a wide screen; under the fix-age line while that shows. */
+#highlight { position: fixed; z-index: 885; top: calc(var(--top) + 58px); right: 10px; max-width: calc(100% - 92px);
+  display: flex; align-items: center; background: #fff; color: #111; border: 1px solid #e6007e; border-left-width: 6px;
+  border-radius: 6px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3); padding-left: 10px; }
+#highlight[hidden] { display: none; }
+#highlight > div { min-width: 0; padding: 4px 0; line-height: 1.25; }
+#highlight b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#highlight .small { opacity: 1; color: #444; font-variant-numeric: tabular-nums; }
+#highlight.busy { border-color: #9e9e9e; }
+#highlight button { flex: none; width: 46px; height: 46px; font-size: 28px; line-height: 1; padding: 0; border: none;
+  background: transparent; color: #222; }
+#fixage:not([hidden]) ~ #highlight { top: calc(var(--top) + 78px); }
+@media (min-width: 601px) { #highlight, #fixage:not([hidden]) ~ #highlight { top: calc(var(--top) + 10px); right: auto;
+  left: 50%; transform: translateX(-50%); max-width: 360px; } }
 
 /* Route panel: Plan (O5, plan.js) and Tracks tabs in one bottom sheet; the map above it stays usable for taps */
 #routes {
