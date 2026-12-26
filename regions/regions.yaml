@@ -203,10 +203,11 @@ regions:
         atl24_dir: ""                # ICESat-2 bins directly under data/raw/icesat2-atl24/
         z0: tile                     # MLLW shift: one mean tide level per MGRS tile (3 nearest stations at its centre)
         ship: true                   # in the pack and the router since decision 0032
-        # Andros; Bimini; Berry Islands; Grand Bahama and Little Bahama Bank; Abacos (owner, 2026-12-01)
-        tiles_10m: ["17RQH", "17RRH", "17QRG", "17QRF", "17RPJ", "17RPH", "17RQJ", "17RRJ", "18RTP", "17RPK",
+        # Andros; Berry Islands; Grand Bahama and Little Bahama Bank; Abacos (owner, 2026-12-01). Bimini (17RPJ) is drawn at
+        # 20 m only: at 10 m it closes one passage by 0.3 ft (0059 item 8; owner 2026-12-25)
+        tiles_10m: ["17RQH", "17RRH", "17QRG", "17QRF", "17RPH", "17RQJ", "17RRJ", "18RTP", "17RPK",
                     "17RQK", "17RQL", "17RPL", "18RTQ", "18RTR"]
-        route_only: ["17RPJ"]                    # 17RQL left it: it passes since the pass of 2024-10-10 is out (0058)
+        route_only: []                           # 17RQL left it with 0058, 17RPJ with 0059: both pass and are drawn
         owner_gate: ["17RQK"]
         # tile:track:date, laser passes left out of a tile's fit: rough sea and contradicted by another date (0058); the calm
         # pass 1376 of 2018-12-27 by the owner's word for this one pass (0058 item 8), in these two tiles only
@@ -216,6 +217,13 @@ regions:
         hold_tiles: ["17QPG"]
         # tiles whose own fit and score also use the dates fetched later (bins-extra; not 17RPL: still fails, 0058)
         added_dates: ["18RVN"]
+        # two outside depth grids as further inputs of our model (0059, owner 2026-12-25): from 2 m below mean sea level on,
+        # in full from 4 m; not where the first grid changes by over 3 m within its 3 x 3 cells; two tiles keep the model without
+        extra_inputs: [tcarta, thomas]
+        extra_ramp_m: [2, 4]
+        extra_relief_m: 3
+        extra_keep: ["17RPL", "18RUP"]
+        depth_corrections: bahamas-depth-corrections.geojson    # curated/: places the laser contradicts (sdb.corrections)
         water: "imagery water (to GEBCO 18 m)"
     pipelines:                       # the marine pipeline of decision 0056 is this region's build
       marine: [chart, osm_hazards, depth_raster, tides, satellite_depths, wide_band_fill, deep_water, hard_bottom,

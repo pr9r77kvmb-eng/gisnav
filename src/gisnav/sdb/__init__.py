@@ -46,6 +46,7 @@ class Settings:
     extra_ramp_m: tuple = ()        # today's estimate up to the first depth, the new one from the second (empty: new)
     extra_keep: tuple = ()          # tiles that keep the model without extra inputs
     extra_relief_m: float = 0.0     # no extra input where the first grid changes by more than this around a pixel (0: no limit)
+    depth_corrections: str = ""     # curated/<file>: listed corrections of the estimate (sdb.corrections)
     chart_gate: bool = False        # second gate: charted soundings per sub-area of each tile (grid.chart_gate)
 
 
@@ -70,6 +71,7 @@ def _load() -> dict[str, Settings]:
                             extra_ramp_m=tuple(float(v) for v in s.get("extra_ramp_m") or ()),
                             extra_keep=tuple(str(c) for c in s.get("extra_keep") or ()),
                             extra_relief_m=float(s.get("extra_relief_m") or 0),
+                            depth_corrections=str(s.get("depth_corrections") or ""),
                             chart_gate=s.get("chart_gate") is True)
     return out
 

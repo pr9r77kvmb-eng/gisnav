@@ -8,7 +8,7 @@ from gisnav import inferred, paths, sdb
 from gisnav.imagery import s2
 from gisnav.sdb import atl24, grid, layers, model, refl
 
-P10M_BAHAMAS = ("17RQH", "17RRH", "17QRG", "17QRF", "17RPJ", "17RPH", "17RQJ", "17RRJ", "18RTP", "17RPK", "17RQK",
+P10M_BAHAMAS = ("17RQH", "17RRH", "17QRG", "17QRF", "17RPH", "17RQJ", "17RRJ", "18RTP", "17RPK", "17RQK",
                 "17RQL", "17RPL", "18RTQ", "18RTR")
 
 
@@ -24,7 +24,7 @@ def test_bahamas_settings_and_constants_are_unchanged(data):
     assert sdb.REGION == "bahamas" and sdb.region() == "bahamas"
     s = sdb.settings("bahamas")
     assert refl.P10M == P10M_BAHAMAS == s.tiles_10m
-    assert grid.ROUTE_ONLY == ("17RPJ",) == s.route_only
+    assert grid.ROUTE_ONLY == () == s.route_only                     # Bimini is drawn since 0059 (owner 2026-12-25)
     assert grid.OWNER_GATE == ("17RQK",) == s.owner_gate
     assert refl.JOB == s2.Job(region="bahamas", name="-national") == refl.job()
     assert s.gebco == "gebco_2026_bahamas_elev.tif" and s.mask == "gebco" and s.z0 == "tile" and s.atl24_dir == ""

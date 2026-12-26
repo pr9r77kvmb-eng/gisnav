@@ -478,7 +478,7 @@ def test_owner_validated_lbb_tiles_route_0051():
     it passed on its own (decision 0058); 17RQK, drawn but
     short of its routing gate, routes as a tile through it (band 3 written, loose pixels allowed)."""
     from gisnav.sdb import grid
-    assert grid.ROUTE_ONLY == ("17RPJ",)
+    assert grid.ROUTE_ONLY == ()
     assert grid.routes("17RQK", {"routing": False}) and grid.routes("17XXX", {"routing": True})
     assert not grid.routes("17RPH", {"routing": False})
 

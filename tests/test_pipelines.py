@@ -50,10 +50,13 @@ def pinned():
 SDB_0058 = {"bahamas": {"dropped_passes": ["17RQK:370:2024-10-10", "17RQL:370:2024-10-10",
                                            "17QPG:1376:2018-12-27", "17RPH:1376:2018-12-27"],    # owner item 52
                         "hold_tiles": ["17QPG"], "added_dates": ["18RVN"],
-                        "route_only": ["17RPJ"]},
+                        "route_only": []},
             "south-florida": {"dropped_passes": [], "hold_tiles": [], "added_dates": []}}
-# decision 0059 (PROPOSED): outside depth grids as model inputs exist in the code and are off in every region
-SDB_0059 = {"extra_inputs": [], "extra_ramp_m": [], "extra_keep": [], "extra_relief_m": 0.0}
+# decision 0059 (owner, 2026-12-25): two outside depth grids as model inputs and a list of corrections, in the Bahamas only; Bimini
+# (17RPJ) is drawn, at 20 m only
+SDB_0059 = {"south-florida": {"extra_inputs": [], "extra_ramp_m": [], "extra_keep": [], "extra_relief_m": 0.0, "depth_corrections": ""},
+            "bahamas": {"extra_inputs": ["tcarta", "thomas"], "extra_ramp_m": [2.0, 4.0], "extra_keep": ["17RPL", "18RUP"],
+                        "extra_relief_m": 3.0, "depth_corrections": "bahamas-depth-corrections.geojson"}}
 
 
 @pytest.mark.parametrize("rid", LIVE)
@@ -61,7 +64,9 @@ def test_live_pack_plans_unchanged(rid, pinned):
     want = json.loads(json.dumps(pinned[rid]))
     if rid in SDB_0058:
         want["params"]["sdb"].update(SDB_0058[rid])
-        want["params"]["sdb"].update(SDB_0059)
+        want["params"]["sdb"].update(SDB_0059[rid])
+        if rid == "bahamas":
+            want["params"]["sdb"]["tiles_10m"] = [c for c in want["params"]["sdb"]["tiles_10m"] if c != "17RPJ"]
     assert effective(rid) == want
 
 

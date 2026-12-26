@@ -243,7 +243,7 @@ def test_10m_run_files_and_paths_sit_beside_the_20m_ones():
     assert model.run_file("heldout.csv.gz", 10).name == "heldout-10m.csv.gz"
     assert refl.tile_path("17RQH").parent.name == "refl" and refl.tile_path("17RQH", 10).parent.name == "refl10"
     assert grid.tile_path("17RQH").parent.name == "depth" and grid.tile_path("17RQH", 10).parent.name == "depth10"
-    assert len(set(refl.P10M)) == 15
+    assert len(set(refl.P10M)) == 14                       # Bimini at 20 m only since 0059 (owner 2026-12-25)
 
 
 def test_scl_is_repeated_onto_the_10m_grid():

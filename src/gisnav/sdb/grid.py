@@ -497,6 +497,8 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
     med = median_filter(np.where(wat, out, CAP_CM).astype(np.int16), size=3, mode="nearest")
     out[wat] = np.minimum(out[wat], med[wat])
     del med
+    from . import corrections
+    n_fix = corrections.apply(code, out, route, tr, crs)       # places a laser track contradicts (rules.sdb.depth_corrections)
     few = wat & (nsc < MIN_SCENES)
     conf = np.where(wat, zoc, 0).astype(np.int16)
     conf[few] = ZOC["near"]
@@ -535,6 +537,7 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
             "route_minus_median_m": round(float(np.median((rw[rw > 0].astype(np.float32) - w[rw > 0]) / 100)), 2)
             if (rw > 0).any() else None,
             **({"chart_gate": gate} if gate is not None else {}),
+            **({"corrected_px": n_fix} if n_fix else {}),
             **({"extra_km2": {"+".join(ext["inputs"][:k]) or "none": round(float((src[wat] == k).sum()) * km2, 1)
                               for k in range(len(ext["inputs"]) + 1)}} if ext is not None else {}),
             "seconds": round(time.time() - t0, 1)}
@@ -588,6 +591,10 @@ def build(tiles: list[str] | None = None, workers: int = 1, log=print, res: int 
     out = {}
     for code, row in sorted(rep["tiles"].items()):
         if tiles and code not in tiles:
+            continue
+        if res != 20 and code not in settings().tiles_10m:       # fitted at 10 m, but the region draws it at 20 m only
+            tile_path(code, res).unlink(missing_ok=True)
+            log(f"  {code}: not in rules.sdb.tiles_10m, no {res} m raster")
             continue
         ext = extra.bundle(code, res)
         if (res == 20 and code in settings().route_only and row["verdict"] not in ZOC and row["model"] == "local"
