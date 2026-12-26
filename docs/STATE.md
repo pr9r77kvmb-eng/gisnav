@@ -4,6 +4,8 @@ Updated 2026-12-26. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Coral heads from pictures: north Exuma FAILED its test (28 % false marks, limit 25; 95 % found). Nothing on map or routes; yellow warning stays; one more try queued (item 72). (pg-run #1121, 2026-12-26)
+- Decision 0064 PROPOSED; note 2026-12-26-bahamas-coral-heads.md; data work/bahamas/coralheads-1121. (pg-run #1121, 2026-12-26)
 - Newest Bahamas layer: data/work/bahamas/fixes-1120 (replaces newlayer-1111; decision 0063). Not packed. (pg-run #1120, 2026-12-26)
 - IMPROVEMENT NO only until the owner decides on the laser pass west of Andros (item 70); no patch open elsewhere. (pg-run #1120, 2026-12-26)
 - 17QNG refitted to laser + NOAA lidar soundings, 1 km rim/shoal strip blank; 17QPG and 17RPH stay blank. (pg-run #1120, 2026-12-26)
@@ -14,7 +16,6 @@ Updated 2026-12-26. Reader: the owner and the next session. Current state only, 
 - Depth warnings on: north Exuma, west of Cay Sal (0061). Thomas warning failed its test, off. (pg-run #1085, 2026-12-26)
 - Note and build steps: 2026-12-25-bahamas-batch-second-opinion.md, sections 1, 5, 7. (pg-run #1085, 2026-12-26)
 - Old-chart check done (#1084), no depth changed; verdicts: data/work/bahamas/oldcharts-1084/out/certainty-verdicts.geojson. (pg-run #1084, 2026-12-26)
-- North Exuma bank contradicted: coral heads missing (7 places, 4 clear in pictures). (pg-run #1084, 2026-12-26)
 - 17QPG, 17RPH, 17RPL stay blank. South Eleuthera and Cat Island not checkable with old charts. (pg-run #1084, 2026-12-26)
 - Bahamas new depth layer built and checked, not packed (#1111, decision 0059 ACCEPTED): TCarta + Thomas as inputs, 17RPJ drawn at 20 m. (pg-run #1111, 2026-12-26)
 - Depth corrections are a tracked list: curated/bahamas-depth-corrections.geojson, applied by every `sdb grid`. (pg-run #1111, 2026-12-26)
@@ -24,7 +25,6 @@ Updated 2026-12-26. Reader: the owner and the next session. Current state only, 
 - test_e2e all-water case fails on main too (inland tiny-osm.part.gpkg missing); the hourly tide test ran over 25 min. (pg-run #1107, 2026-12-25)
 - Bahamas steps 6 and 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), other tiles identical. (pg-run #1082, 2026-12-25)
 - Boat check is standing: `python -m gisnav.sdb boat`. (pg-run #1082, 2026-12-25)
-- Bahamas batch #1081 built and staged, not in a pack: inner-bank tide, 155 lights + 27 beacons/buoys, deep contours, 356 unverified rocks (decision 0057). (pg-run #1081, 2026-12-25)
 - Next Bahamas assemble copies them in from data/work/bahamas. Note: docs/research/2026-12-25-bahamas-batch-tide-lights-rocks.md. (pg-run #1081, 2026-12-25)
 - Miami - Florida Bay timing test sits at its 3 s limit while CFD runs, on main too. (pg-run #1081, 2026-12-25)
 - The step that installs packs on the box needs checking: 0.1.26 once went in with 4 of its 17 data files (restored). (pg-run #349, 2026-12-07)

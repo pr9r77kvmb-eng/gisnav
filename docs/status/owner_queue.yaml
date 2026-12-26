@@ -626,3 +626,40 @@ items:
   evidence:
   - docs/research/2026-12-26-bahamas-fixes.md sections 5.3, 5.4 and 11
   card: null
+- id: 72
+  date: '2026-12-26'
+  text: 'Try the coral heads once more in north Exuma, keeping only the surer marks and adding a rule for big heads, with the same limits, new marks and new readers? The first try had 28 % wrong marks, the limit is 25 %. If it passes, the rest of the chart follows.'
+  default: Yes, one more try; nothing goes on the map without a pass
+  status: null
+  state: open
+  blocks:
+  - Coral heads on the map and routes around them, whole chart
+  reversible: 'yes'
+  options:
+  - Yes, one more try with the same limits
+  - No, keep only the yellow warning
+  latest_attempt: 'pg-run #1121'
+  recommendation: Yes; the surer marks alone had 15 % wrong, but that line was chosen after the result and needs a fresh test
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-26-bahamas-coral-heads.md sections 1, 5, 6; decision 0064
+  card: null
+- id: 73
+  date: '2026-12-26'
+  text: 'If the coral heads pass a later test, may the marks go in the normal Bahamas pack? They are read partly from the 2020 picture of the Allen atlas, which may only be shared non-commercially and under the same licence. One for the lawyer.'
+  default: No, only in the optional non-commercial file until the lawyer has answered
+  status: null
+  state: open
+  blocks:
+  - Shipping coral-head marks; nothing today
+  reversible: 'yes'
+  options:
+  - Optional non-commercial file only
+  - Normal pack, if the lawyer agrees
+  - Test a version made from Sentinel-2 alone
+  latest_attempt: 'pg-run #1121'
+  recommendation: Optional non-commercial file, as decision 0034 does for the picture itself
+  confidence: medium
+  evidence:
+  - decision 0034 items 2 and 3; docs/research/2026-12-26-bahamas-coral-heads.md section 8
+  card: null
