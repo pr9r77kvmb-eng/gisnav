@@ -46,6 +46,7 @@ class Settings:
     extra_ramp_m: tuple = ()        # today's estimate up to the first depth, the new one from the second (empty: new)
     extra_keep: tuple = ()          # tiles that keep the model without extra inputs
     extra_relief_m: float = 0.0     # no extra input where the first grid changes by more than this around a pixel (0: no limit)
+    charted_fit: tuple = ()         # tiles also fitted to the charted soundings of a lidar survey (0063, sdb.charted)
     depth_corrections: str = ""     # curated/<file>: listed corrections of the estimate (sdb.corrections)
     depth_warnings: str = ""        # curated/<file>: places old charts or a laser survey contradict (gisnav.depthwarn, 0061)
     second_opinion: bool = False    # also warn where the Thomas grid reads over 1 m shallower (0061: off, failed its test)
@@ -73,6 +74,7 @@ def _load() -> dict[str, Settings]:
                             extra_ramp_m=tuple(float(v) for v in s.get("extra_ramp_m") or ()),
                             extra_keep=tuple(str(c) for c in s.get("extra_keep") or ()),
                             extra_relief_m=float(s.get("extra_relief_m") or 0),
+                            charted_fit=tuple(str(c) for c in s.get("charted_fit") or ()),
                             depth_corrections=str(s.get("depth_corrections") or ""),
                             depth_warnings=str(s.get("depth_warnings") or ""), second_opinion=s.get("second_opinion") is True,
                             chart_gate=s.get("chart_gate") is True)

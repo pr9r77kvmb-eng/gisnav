@@ -226,6 +226,8 @@ regions:
         extra_ramp_m: [2, 4]
         extra_relief_m: 3
         extra_keep: ["17RPL", "18RUP"]
+        # also fitted to NOAA's lidar soundings; blank on the rim and round the charted shoals, where that fit failed its test (0063)
+        charted_fit: ["17QNG"]
         depth_corrections: bahamas-depth-corrections.geojson    # curated/: places the laser contradicts (sdb.corrections)
         depth_warnings: bahamas-depth-warnings.geojson    # curated/: tint and routing caution, no depth changed (0061)
         second_opinion: false                    # warn where the Thomas grid reads over 1 m shallower: failed its test (0061)

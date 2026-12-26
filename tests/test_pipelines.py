@@ -60,6 +60,8 @@ SDB_0059 = {"south-florida": {"extra_inputs": [], "extra_ramp_m": [], "extra_kee
 # decision 0061: a curated list of depth warnings in the Bahamas; the second opinion failed its test and is off
 SDB_0061 = {"south-florida": {"depth_warnings": "", "second_opinion": False},
             "bahamas": {"depth_warnings": "bahamas-depth-warnings.geojson", "second_opinion": False}}
+# decision 0063: one tile is also fitted to NOAA's lidar soundings
+SDB_0063 = {"south-florida": {"charted_fit": []}, "bahamas": {"charted_fit": ["17QNG"]}}
 
 
 @pytest.mark.parametrize("rid", LIVE)
@@ -69,6 +71,7 @@ def test_live_pack_plans_unchanged(rid, pinned):
         want["params"]["sdb"].update(SDB_0058[rid])
         want["params"]["sdb"].update(SDB_0059[rid])
         want["params"]["sdb"].update(SDB_0061[rid])
+        want["params"]["sdb"].update(SDB_0063[rid])
         if rid == "bahamas":
             want["params"]["sdb"]["tiles_10m"] = [c for c in want["params"]["sdb"]["tiles_10m"] if c != "17RPJ"]
     assert effective(rid) == want

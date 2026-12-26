@@ -497,6 +497,13 @@ def predict_tile(code: str, mdl: dict, zoc: int, z0, routing: bool, pooled: dict
     med = median_filter(np.where(wat, out, CAP_CM).astype(np.int16), size=3, mode="nearest")
     out[wat] = np.minimum(out[wat], med[wat])
     del med
+    if res == 20 and code in settings().charted_fit:           # fitted to the charted lidar soundings as well (0063)
+        from . import charted, extra
+        tc = next(x["pooled"] for x in ext["levels"] if x["inputs"] == (charted.OUTSIDE,))
+        cm, used = charted.depth_cm(code, np.stack([B, G, R, N]), wat, extra.raster(charted.OUTSIDE, tr, crs, B.shape),
+                                    extra.relief(charted.OUTSIDE, tr, crs, B.shape), z0, pooled, tc)
+        out[wat], src[wat] = cm[wat], used[wat]
+        route[wat] = NODATA                                    # no routing gate passed (0063 item 4)
     few = wat & (nsc < MIN_SCENES)
     conf = np.where(wat, zoc, 0).astype(np.int16)
     conf[few] = ZOC["near"]

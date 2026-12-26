@@ -136,7 +136,73 @@ Looked at: 224 charted depths of 3-6 m, each drawn by a fit that saw nothing wit
 | and, where the ground is uneven, the shallowest within 60 m | 8 % | 12 % | -0.50 m | 1.25 m |
 | **and the shared model only in shallow water: the one tested** | **9 %** | **12 %** | **-0.08 m** | **1.12 m** |
 
-- **Shared model.** "Take the shallower of tile and shared model" makes this bank 0.35-0.42 m too shallow already in today's layer, measured on the fit dates. My limit of -0.30 m cannot be met with it. Without it the reef at 23.69 N is lost (64 % of its 3-6 m depths too deep, against 7 %).
+- **Shared model.** "Take the shallower of tile and shared model" makes this bank 0.4-0.5 m too shallow already in today's layer, measured on the fit dates. My limit of -0.30 m cannot be met with it. Without it the reef at 23.69 N is lost (64 % of its 3-6 m depths too deep, against 7 %).
   So it now counts fully where it reads up to 6 m, and not at all from 8 m on. Rule 2.4 named the old form; what is scored is, as there, exactly what would be drawn. The limits are as they were.
 - **Uneven** means that the drawn depths of the 7 x 7 cells differ by more than 3 m. A charted sounding is the shallowest spot of its surroundings, so the pixel under it alone reads too deep.
 - Heavier weights (100, 200 times) and a cautious fit find a little more on the rim but spoil the open bank (9 of 10 within 1.4-2.5 m).
+
+### 5.2 The survey behind the charted depths
+Four NOAA charts cover the tile. Their own quality layer says which survey each sounding comes from.
+
+| Chart | Lidar soundings (under 3 m) | Others |
+|---|---|---|
+| US5PP2U4, 1:12,000, Double Headed Shot Cays and the reef at 23.69 N | 6,570 (81), "Lidar Survey, NGA Archive No. SF402442" | 738 of H08105, 1950s |
+| US4PP2Z0, US4PQ1Q0, US4PQ1V0, 1:45,000 | 1,032 (37), "CSR4338", flown 2016-04-04 to 2017-02-27 | old surveys and ship tracks |
+
+- **None of the older surveys has a depth under 3 m here.** Only the lidar soundings are used, 6,754 of them on this tile's pixels.
+- **Quality class:** all lidar areas are B (CATZOC 3). **Datum:** lowest astronomical tide on the 1:12,000 chart but for two areas, mean low water on the 1:45,000 ones but for one. The two differ by a few centimetres here.
+- The laser reads 0.905 m deeper than the chart at 6-14 m (961 pairs): the tide step of 0.36 m and about 0.5 m of the chart's habit of giving the shallowest spot.
+- NGA's note in the chart: many coral heads are not shown.
+- This changes 0032, which called these soundings a 1950s survey on another datum.
+
+### 5.3 More data
+**Laser.** All dates of the six tracks: 84 for the fit with readings, 23 for the test. 295,667 readings were added for the fit before the checks, 254,520 used in all where 43,801 were used before.
+They hold real shoals at last, nearly all at the reef at 23.69 N 80.38 W. Hazy stretches were found on 41 passes and left out; the worst are 995 on 2021-05-28 and 2023-11-23 and 50 on 2021-06-26.
+**Single doubtful readings** were checked too: 10 false, 3 open.
+
+**Is the raw lidar survey free anywhere?** Not found. Searched on 2026-12-26 with "Cay Sal Bank" and "Double Headed Shot Cays" together with lidar, bathymetry, SF402442 and CSR4338:
+OpenTopography, the US elevation inventory, NOAA BlueTopo, NOAA's hydrographic and crowdsourced archives, GMRT, PANGAEA, Zenodo, figshare, DataCite, ArcGIS Online, the web. Not searched: NCEI ship tracklines (server error), the US Army's JALBTCX, USGS, NGA itself.
+Leads that stayed closed are in section 11.
+
+### 5.4 The test
+Each stretch was drawn by a fit that had seen neither its soundings nor its laser, nor any within 1 km.
+
+| Stretch | Charted shoals under 3 m shown over 5 m | Today's layer | With the laser shoals | Verdict |
+|---|---|---|---|---|
+| Rim at the Double Headed Shot Cays | **18 of 46** (39 %) | 28 of 46 | 18 of 48 | **fails** |
+| Reef at 23.69 N | **1 of 41** (2.4 %) | 2 of 41 | 1 of 71 | **fails, narrowly** |
+| Rim east of the cays | 0 of 4 | 4 of 4 | 0 of 4 | too few to test |
+| Shoal at 23.773 N 80.458 W | 0 of 1 | 1 of 1 | 0 of 1 | too few to test |
+| Rest of the rim | none charted | | | cannot be tested |
+
+| The whole tile | Middle error | 9 of 10 within | Middle, open bank 4-12 m | 9 of 10 within there | Shoals over 5 m | |
+|---|---|---|---|---|---|---|
+| Held-out tracks | 0.38 m | 0.98 m | | | 0 of 70 | passes 0032 |
+| Test dates, new | 0.31 m | 0.83 m | **+0.04 m** | **0.90 m** | 0 of 58 | passes |
+| Test dates, today's layer | 0.41 m | 0.85 m | -0.26 m | 1.01 m | 0 of 58 | |
+
+- **The reef at 23.69 N fails by one sounding.** With 41 shoals, 2 % means none. The one is charted at 2.8 m and shown at 5.12 m. I did not bend the limit; you can (owner item).
+- **The rim does not work.** The share of missed shoals falls from 61 to 39 %, but the limit is 2 %. The reef edge there is narrower than our 20 m pixels, and its colour is not that of the reefs the fit has seen.
+- **A slip, corrected:** I first took 0.42 m for the tile's step from low water to mean level; it is 0.356 m. The whole test was run again with the right figure: 15 of 46, 2 of 41, 2 of 4, 0 of 1, and the same on the open bank. No verdict changes.
+
+### 5.5 What was built
+- **The open bank passed, so the tile is drawn with the new fit**, now with all soundings in it: `gisnav.sdb.charted`, setting `charted_fit`.
+- **Blank: everything within 1 km of a charted shoal under 3 m and within 1 km of the bank's edge**, because no stretch passed. That is a strip of 393 km2 of the 3,495 drawn before.
+- The tile is still not used for routing: 70 shoal readings where the gate of 0032 asks for 300.
+
+## 6. Cay Sal Bank east (17QPG): not tried
+You asked for it only if the west side works. The rule was: at least one stretch with charted shoals passes. None did. The tile stays blank.
+
+## 7. Orange Cay (17RPH): fails again, stays blank
+Fit without the set-aside date (606 of 2021-11-01) and without seven dates that hold a false or unsettled group; 145 groups checked, down to single readings. No date was fetched.
+
+| | Shoals under 3 m shown over 5 m | Limit | |
+|---|---|---|---|
+| Held-out tracks | 7 of 127, 5.5 % | 2 % | fails |
+| Test dates | 13 of 66, 20 % | 2 % | fails |
+| Chart: shoals and rocks with nothing under 5 m within 520 m | 8 of 33 | 1 | fails |
+
+- **The shoal at Orange Cay itself is right now:** 0 of 103 held-out readings and 0 of 50 on the set-aside date read over 5 m (laser 2.3 m, map 1.9 m). At 25.28 N 0 of 17.
+- **The laser misses are probably no shoals.** All 7 are one group (24.917 N 78.992 W, 2021-05-03) with no bottom in the photons, kept because the pictures there changed. 12 of the 13 are leftovers of the milky day 2023-01-17. The rule counts them, so the tile fails.
+- **The chart decides it anyway.** Eight charted shoals and rocks have nothing near them on our map, the same number as before. The new fit moved none of them. They lie at 24.46-24.50 N 79.20 W, 24.92-24.97 N 79.15 W and 25.23-25.25 N 79.15 W.
+- The coral-head job has to cover this edge first, as you said.
