@@ -263,6 +263,34 @@ Also from the check, none of it caused by this change:
 - 18RVN was accepted after its score was seen; its dates were chosen before. Its 80 passes lie on 5 tracks.
 - Water over about 8 m is loose everywhere (section 6).
 
+## 12. Cay Sal: the calm pass of 2018-12-27 (task #1100, owner item 52)
+
+Owner, 2026-12-25, 17:04: "Yes, for this one pass, after the same picture check from before and after".
+
+### 12.1 Rules written down before any picture was opened (2026-12-25)
+
+The places are the samples of track 1376, 2018-12-27, that read under 3 m where our held-out depth is over 5 m: 290 in 17QPG and 502 in 17RPH
+(section 10), 24.08-24.64 N, 79.10-79.15 W. The laser says 1.7 m; the other track says 4.9 m (2018-11-07) and 6.1 m (2024-10-26).
+
+As in section 2: on every Sentinel-2 scene that sees a place clear, the present tile model gives a depth from that one scene. Before: the 24 clearest scenes in
+the 24 months to 2018-12-26. After: the 24 clearest in the 24 months from 2018-12-28. Same clear-water test, same 3 x 3 pixel median.
+
+- **Bottom changed:** at more than 10 % of the places the median after is over 1.0 m shoaler than the median before.
+- **Cannot tell:** under 3 clear scenes on either side at more than half the places; or known shoals are not recognised (laser samples of other
+  dates under 2 m must read under 3 m at 80 % of the places, before and after).
+- **Added here**, because this pass may show a shoal that was always there and not only a new one: the pass is contradicted only when at most 10 % of the places have a median
+  under 3 m before, and at most 10 % after.
+- **The pictures contradict the pass** when none of the three holds against it. Otherwise it stays, both tiles stay blank, and the task stops.
+- Tested per tile. The pass is dropped in a tile only if the pictures contradict it in that tile.
+
+Known shoals: the two tiles hold only two such laser samples outside this pass, so they are taken from the next tile east, 17RQH (24.45-24.72 N, 78.34-78.48 W), on
+scenes chosen the same way, with that tile's own model.
+
+The present models were trained with the false samples in. So the neighbour's model (17QQG, 17RQH), which never saw this pass, is run on the same scenes as well; both must
+give the same verdict. The pictures are also looked at by eye, and the picture of the day itself (2018-12-27) with them; neither decides.
+
+If the pass falls, it falls whole in 17QPG and 17RPH only (as in 0058, item 2) and stays in 17RPJ and in the shared model. The limits of section 6 then decide each tile, unchanged.
+
 ## For the state file
 - Bahamas step 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), all other tiles identical.
 - Next tasks read data/work/bahamas/laser-1082 (GISNAV_DATA=.../data, GISNAV_PACKS=.../packs); paths in the note, section 8.
