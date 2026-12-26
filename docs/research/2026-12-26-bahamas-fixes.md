@@ -1,0 +1,83 @@
+# Bahamas: fixes after the whole-batch check
+
+Date: 2026-12-26. Task #1120. Built and tested only: no pack, no release. Before this: 2026-12-25-bahamas-batch-second-opinion.md (#1085). Work folder: `data/work/bahamas/fixes-1120`.
+
+## 2. Rules written down before any picture, new laser date or score was opened
+
+Known when this was written: the notes of the earlier steps, the positions of the charted soundings, the number of samples of each pass, and the first look at the survey notes of the chart (section 5.1).
+
+### 2.1 The pass west of Andros (track 1315 of 2018-12-23)
+**The stretch in question:** 24.37 to 24.48 N, tile 17RQH. North of it the pass and the other dates come together.
+**Pictures, as in the laser note 12.1:** the 24 clearest Sentinel-2 scenes of the 24 months before and the 24 clearest of the 24 months after; same clear-water test, same 3 x 3 pixel median. Places: every 20 m sample of
+the pass in the stretch. Two models read each scene: the tile's own, trained again without this pass, and that of the next tile east, 17RRH. Both must give the same verdict.
+The pass and the other dates are only about 1 m apart here, not 4 m, so two numbers of 12.1 are scaled down:
+- *A place sides with the pass* when its middle picture depth is nearer to the pass than to the other depth, that is above the middle between the two. The other depth is the reading of 2019-03-24 within 100 m, else our map.
+- *Bottom changed:* at more than 10 % of the places the middle depth after is over 0.5 m shoaler than before.
+- *Cannot tell:* under 3 clear scenes on a side at more than half the places; or the scenes do not know shoal from deep: samples of other dates of 1.0-1.7 m in the tile must read under 2.1 m, and samples of 2.3-3.5 m over 2.1 m, at 80 % of the places each, before and after.
+- *Faulty:* nothing changed, the scenes can tell, and at most 10 % of the places side with the pass, before and after. The scenes nearest to the day itself are looked at too and described; they do not decide.
+
+**If faulty:** the pass is left out of this stretch only: as laser that closes places, in the score, and in the fit of 17RQH, provided the tile still passes the limits of 0032. The 13 places stay open.
+Places 1 and 8 and the other places that were closed on this pass alone open again only where (a) no other date with five readings within 60 m reads under the boat, and (b) the pictures' middle depth over the place, before and after, by both models, is at least the
+depth of the boat. **If not faulty:** the pass stays, nothing reopens, owner item.
+
+### 2.2 The place off Bimini (25.752 N 79.276 W)
+Pass 1376 of 2018-12-27, tile 17RPJ. The check of 12.1 with its own numbers (4 m apart): places are the samples of the pass within 3 km that read under 3 m where our map is over 5 m. Models: 17RPJ trained again without the pass, and 17RQJ. Known shoals: samples of other dates under
+2 m in 17RPJ, or in 17RQJ if there are under 20. Pictures contradict the pass: the place stays open. Anything else: closed.
+
+### 2.3 The 41 patches and the like at 3, 4 and 6 ft
+All patches of `secondop-1085/out/openscan.csv` but the 13 places and the Bimini place, at every size. For each track named there, every date we do not hold is fetched in a box of 1 km round the patch.
+A patch that opens to a boat of D feet stays open only if
+- at least three dates other than the one or ones that question it have five or more readings within 60 m of it,
+- the middle of all dates (one value a date, the questioned ones included) is at least D + 0.5 ft, and
+- at least three of four of all these dates read D or more.
+
+Readings as in the scan: bins of five photons or more, depth under the tile's own mean sea level less 0.42 m. Rough dates (over 0.3617 m) do not count for or against. All else is closed, to the depth that three of four readings within 60 m reach (the rule of
+#1111). Where a new date questions other water that is newly open, the same rule and the same closing apply.
+
+### 2.4 West of Cay Sal Bank (17QNG)
+**Soundings.** Only those inside a lidar survey polygon of the chart's own quality layer. Datum and class are read from the chart file. A sounding becomes a depth under mean sea level by adding a shift: for soundings of 6 m and more the middle of laser minus
+chart within 40 m (dates of the fit only); for soundings of 3 m and less the tile's own step from low water to mean level (0.42 m), so that a shoal is not moved deeper by the average; between, a straight blend.
+
+**Laser.** Tracks 50, 225, 553, 667, 995 and 1170: all dates not held, over the bank in this tile. Of each track's sorted list of free dates the 3rd, 7th, 11th and so on are the test and never enter a fit. Rough dates by 0058. Every reading under 3 m that another date
+within 100 m puts over 5 m, or where the present tile model reads over 5 m, is questioned, single ones too. Pictures recognise no reef on this bank (laser note 13.4), so two witnesses are left: photons (bottom at 1.5 or more, none at 1.2 or less) and other dates within 100 m (agree
+within 1 m, contradict when over 2 m deeper). *True:* a bottom, or more dates agree than contradict. *Out:* no bottom, or refuted by the dates, and not confirmed. *Open:* the rest: not in the fit, but true in the test. A date is *milky* where at 20 or more readings with two or more other dates near it
+reads over 0.5 m shallower than their middle; that stretch of the date (joined over 2 km) is left out of fit and test and listed.
+
+**Stretches** (from the positions of the charted shoals alone; a shoal is a lidar sounding under 3 m):
+
+| | Stretch | Box | Charted shoals |
+|---|---|---|---|
+| R1 | rim along the Double Headed Shot Cays | 80.50-80.22 W, 23.88-24.05 N | 46 |
+| R2 | reef at 23.69 N | 80.41-80.30 W, 23.66-23.72 N | 41 |
+| R3 | rim east of it, 80.22-79.99 W, north of 23.95 N | | 4 |
+| R4 | the shoal at 23.773 N 80.458 W | | 1 |
+| R5 | all the rest of the rim in the tile | | 0 |
+
+**The test.** For each stretch the model is trained without any sounding and any laser inside the stretch and 1 km round it, and then draws the stretch. R1 is 24 km long and is held out in pieces of about 6 km, each with 1 km round it; one verdict for the stretch, each piece reported. True shoals are the lidar soundings under
+3 m and the true laser readings under 3 m (thinned to one per 100 m cell). The depth shown is that of the finished form: the shallower of tile and shared model, after the despeckling of the grid step, at the sounding's own cell. A stretch passes when
+- at most 2 % of its true shoals show over 5 m, for the soundings alone and for both together,
+- it has at least 30 true shoals from at least two places 500 m apart.
+
+**The whole tile** must also pass the limits of 0032 on held-out tracks and on the test dates. And **the open bank must not get too shallow**: on the test dates, laser 4-12 m, the middle of map minus laser is at least -0.30 m and not over 0.10 m shallower than today's layer; the 9-of-10
+error is not over 0.05 m worse than today's.
+
+**What may be tuned, and on what.** The form of the model (which inputs, what weight a sounding gets) may be chosen on charted depths of 3 to 6 m and on laser of the fit dates only, with the same blocks. The shoals under 3 m are in the training of the other blocks, but no score of them is looked at before the choice is
+made. They are scored once.
+
+**What follows.** A stretch that fails, or has too few shoals, is blank within 1 km of its charted shoals and within 1 km of the bank's edge (the 18 m line the layer is cut by). If the open-bank test fails, the soundings stay out and only the blanking is done. The final map may use all soundings after the scoring.
+**C "works"** when at least one stretch with charted shoals passes.
+
+### 2.5 Cay Sal Bank east (17QPG), only if 2.4 works
+The same fit and test, lidar soundings only, with the dates of #1113 (fit and test split as they are). Stretches: north corner (north of 23.98 N, 5 charted shoals), north-east rim (23.60-23.98 N, 14), south-east corner with the reef at 23.57 N (south of 23.60 N, 7). The part at the edge of the Great Bahama Bank (east of 79.35 W) has no lidar soundings
+and stays blank. No routing unless the tile meets the gate of 0032.
+
+### 2.6 Orange Cay (17RPH)
+Dates and rules of the laser note 13.1, with the corrections of 13.6:
+- Every questioned reading is checked, whatever the size of the group.
+- Set aside for the test: date 606 of 2021-11-01, the one furthest in time from the held date (2024-10-26) among those with at least 30 readings on the shoal.
+- The limits of 13.1 are unchanged (2 %, at least 30 true shoals from at least 2 places, on the held-out tracks and on the test dates each; the limits of 0032).
+- **The chart:** of the 33 charted shoals or rocks of #1084 at most one may have nothing under 5 m within 520 m (5 %, the line by which #1084 calls an area contradicted). Today 8.
+- One failure is enough: the tile stays blank.
+
+### 2.7 The new layer
+A tile changes only by the steps above. After the build: `openscan` on the finished routing file finds no patch of 400 m2 or more, but for the places cleared by 2.1 to 2.3, listed one by one. The whole-batch check is that of the second-opinion note, section 5, unchanged.
