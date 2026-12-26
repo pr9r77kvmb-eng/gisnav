@@ -41,7 +41,8 @@ def test_index_merges_names_and_skips_amenities(tmp_path, monkeypatch):
     trails = by[("Cascade Canyon Trail", "trail")]
     assert len(trails) == 2                                                          # two touching pieces + one far away
     near = min(trails, key=lambda r: abs(r[2] + 110.78))
-    assert len(near) == 8 and near[4:] == [-110.81, 43.76, -110.75, 43.78]            # bbox of both pieces
+    assert near[4:8] == [-110.81, 43.76, -110.75, 43.78]            # bbox of both pieces
+    assert len(near) == 10 and near[8]                                                # and the tiles it runs through (0062)
     lake = by[("Jenny Lake", "lake")][0]
     assert -110.74 <= lake[2] <= -110.72 and 43.75 <= lake[3] <= 43.77
     assert ("Outside", "sea") not in by and "" not in {n for n, _ in by}

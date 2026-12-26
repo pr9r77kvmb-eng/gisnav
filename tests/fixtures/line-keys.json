@@ -1,0 +1,743 @@
+{
+ "about": "[layer, class, subclass, name, ref, keys]: the keys of a piece, and the key of a number as written. Read by tests/test_line_index.py (linenames.py) and tests/test_highlight.py (linenames.js), so the two stay equal.",
+ "pieces": [
+  [
+   "transportation",
+   "trunk",
+   "trunk",
+   "North Highway 89",
+   "US 26;US 89;US 191",
+   [
+    "us 26",
+    "us 89",
+    "us 191",
+    "= north highway 89"
+   ]
+  ],
+  [
+   "transportation",
+   "motorway",
+   "motorway",
+   null,
+   "I 95 EXPR",
+   [
+    "i 95 express"
+   ]
+  ],
+  [
+   "transportation",
+   "motorway",
+   "motorway_link",
+   null,
+   "I 95",
+   []
+  ],
+  [
+   "transportation",
+   "motorway",
+   "motorway",
+   "Palmetto Expressway",
+   "SR 826",
+   [
+    "st 826",
+    "= palmetto expressway"
+   ]
+  ],
+  [
+   "transportation",
+   "motorway",
+   "motorway",
+   "Dolphin Expressway",
+   "SR 836 Toll",
+   [
+    "st 836",
+    "= dolphin expressway"
+   ]
+  ],
+  [
+   "transportation",
+   "primary",
+   "primary",
+   "US Highway 89",
+   null,
+   [
+    "us 89"
+   ]
+  ],
+  [
+   "transportation",
+   "primary",
+   "primary",
+   "Highway 89",
+   "US 89",
+   [
+    "us 89"
+   ]
+  ],
+  [
+   "transportation",
+   "primary",
+   "primary",
+   "State Highway 3 Northwest",
+   "SR 3",
+   [
+    "st 3"
+   ]
+  ],
+  [
+   "transportation",
+   "secondary",
+   "secondary",
+   null,
+   "US 395;CA 168;US 6 Hist",
+   [
+    "us 395",
+    "st 168",
+    "us 6 historic"
+   ]
+  ],
+  [
+   "transportation",
+   "primary",
+   "primary",
+   null,
+   "US 89A",
+   [
+    "us 89a"
+   ]
+  ],
+  [
+   "transportation",
+   "primary",
+   "primary",
+   "Collins Avenue",
+   "SR A1A",
+   [
+    "st a1a",
+    "= collins avenue"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "National Forest Development Road 082",
+   null,
+   [
+    "fs 82"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "Taylor Mountain Road",
+   "FR 0501A",
+   [
+    "fs 501a",
+    "= taylor mountain road"
+   ]
+  ],
+  [
+   "transportation",
+   "service",
+   "service",
+   "BIG ELK CREEK LOOP B",
+   "FS 40262-B",
+   [
+    "fs 40262b",
+    "= big elk creek loop b"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "Forest Road 5400-314",
+   "FS 5400314",
+   [
+    "fs 5400314"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "nfs_road",
+   "640C",
+   "FS 370640C",
+   [
+    "fs 370640c"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "nfs_road",
+   null,
+   "FS 446.1B",
+   [
+    "fs 4461b"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   null,
+   "2421",
+   [
+    "fs 2421"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "residential",
+   "Oregon Lane",
+   "151",
+   [
+    "= oregon lane"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "unclassified",
+   "Big Creek Road",
+   "10S69",
+   [
+    "fs 10s69",
+    "= big creek road"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "Forest Route 5N02",
+   "FS 05N02",
+   [
+    "fs 5n2"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "nfs_road",
+   null,
+   "FS 10S024R",
+   [
+    "fs 10s24r"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "FS-10002  Murphy Creek",
+   null,
+   [
+    "= fs 10002 murphy creek"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "L-31E",
+   "L-31E",
+   [
+    "= l 31e"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "NF-225",
+   "FS 205",
+   [
+    "fs 205",
+    "fs 225"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "Sand Island Road",
+   "CR 275;BLM B275",
+   [
+    "cr 275",
+    "blm b275",
+    "= sand island road"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   null,
+   "BLM D1008",
+   [
+    "blm d1008"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "unclassified",
+   "Navajo Route 6486; Nav Route 6486",
+   "N6486",
+   [
+    "nav 6486"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "residential",
+   "SW 7th St",
+   null,
+   [
+    "= southwest 7th street"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "residential",
+   "Southwest 7th Street",
+   null,
+   [
+    "= southwest 7th street"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "residential",
+   "19th Ct SW",
+   null,
+   [
+    "= 19th court southwest"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "residential",
+   "E Street",
+   null,
+   [
+    "= e street"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "residential",
+   "St. Johns Rd",
+   null,
+   [
+    "= st johns road"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "residential",
+   "Calle Ocho/SW 8th St",
+   null,
+   [
+    "= calle ocho sw 8th street"
+   ]
+  ],
+  [
+   "transportation",
+   "rail",
+   "rail",
+   "Florida East Coast Railway",
+   null,
+   []
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "NO NAME",
+   null,
+   []
+  ],
+  [
+   "transportation",
+   "minor",
+   "residential",
+   "Côte d'Azur Dr",
+   null,
+   [
+    "= cote dazur drive"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "John Muir Trail",
+   "PCT",
+   [
+    "= pacific crest",
+    "= john muir"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "Tahoe Rim Trail (Marlette Peak)",
+   null,
+   [
+    "= tahoe rim"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "Heart Lake Trail / Continental Divide",
+   null,
+   [
+    "= heart lake",
+    "= continental divide"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "Continental Divide National Scenic Trail",
+   null,
+   [
+    "= continental divide"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   null,
+   "NST AZT",
+   [
+    "= arizona"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "Cascade Canyon Trail",
+   "7094",
+   [
+    "tr 7094",
+    "= cascade canyon"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   null,
+   "TR 1068.1",
+   [
+    "= tr 1068 1"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "National Forest Development Road 078 Trail",
+   null,
+   [
+    "= national forest development road 078"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "NF 7N17 (Twain Harte Horsemen)",
+   null,
+   [
+    "fs 7n17"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "cycleway",
+   "Commodore Trail",
+   "A1",
+   [
+    "= a1",
+    "= commodore"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   null,
+   null,
+   []
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "Turkey Pen Trail",
+   null,
+   [
+    "= turkey pen"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "residential",
+   "constructor",
+   null,
+   [
+    "= constructor"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "Teton Crest",
+   null,
+   [
+    "= teton crest"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "Teton Crest Trail",
+   null,
+   [
+    "= teton crest"
+   ]
+  ],
+  [
+   "transportation",
+   "track",
+   "track",
+   "Teton Crest Trail",
+   null,
+   [
+    "= teton crest"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "Airport Road Trail",
+   null,
+   [
+    "= airport road trail"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "E Trail",
+   null,
+   [
+    "= e trail"
+   ]
+  ],
+  [
+   "transportation",
+   "minor",
+   "residential",
+   "The Trl",
+   null,
+   [
+    "= the"
+   ]
+  ],
+  [
+   "trails",
+   "trail",
+   "path",
+   "Carson Emigrant National Recreational Trail",
+   null,
+   [
+    "= carson emigrant national recreational"
+   ]
+  ]
+ ],
+ "numbers": [
+  [
+   "US 89",
+   "us 89"
+  ],
+  [
+   "US-89",
+   "us 89"
+  ],
+  [
+   "us89",
+   "us 89"
+  ],
+  [
+   "U.S. 89",
+   "us 89"
+  ],
+  [
+   "US Highway 89",
+   "us 89"
+  ],
+  [
+   "I-75",
+   "i 75"
+  ],
+  [
+   "I75",
+   "i 75"
+  ],
+  [
+   "Interstate 75",
+   "i 75"
+  ],
+  [
+   "FR 082",
+   "fs 82"
+  ],
+  [
+   "FS 82",
+   "fs 82"
+  ],
+  [
+   "FSR 82",
+   "fs 82"
+  ],
+  [
+   "NF-82",
+   "fs 82"
+  ],
+  [
+   "Forest Road 82",
+   "fs 82"
+  ],
+  [
+   "Forest Service Road 082",
+   "fs 82"
+  ],
+  [
+   "USFS 82",
+   "fs 82"
+  ],
+  [
+   "National Forest Development Road 82",
+   "fs 82"
+  ],
+  [
+   "SR A1A",
+   "st a1a"
+  ],
+  [
+   "State Road A1A",
+   "st a1a"
+  ],
+  [
+   "WY 22",
+   "st 22"
+  ],
+  [
+   "Hwy 22",
+   null
+  ],
+  [
+   "US 95 Alt",
+   "us 95 alt"
+  ],
+  [
+   "US 95 Alternate",
+   "us 95 alt"
+  ],
+  [
+   "CR 858",
+   "cr 858"
+  ],
+  [
+   "County Road 858",
+   "cr 858"
+  ],
+  [
+   "BLM 102M",
+   "blm 102m"
+  ],
+  [
+   "Trail 568",
+   "tr 568"
+  ],
+  [
+   "tr 7094",
+   "tr 7094"
+  ],
+  [
+   "TCH 1",
+   "tch 1"
+  ],
+  [
+   "BC 17",
+   "bc 17"
+  ],
+  [
+   "N 5th Street",
+   null
+  ],
+  [
+   "7th Street",
+   null
+  ],
+  [
+   "US Forest Service Road 12519",
+   "fs 12519"
+  ],
+  [
+   "I 15 Bus",
+   "i 15 business"
+  ],
+  [
+   "State Route 20 Spur",
+   "st 20 spur"
+  ],
+  [
+   "State Route 410 East",
+   "st 410"
+  ],
+  [
+   "5N28",
+   "fs 5n28"
+  ],
+  [
+   "05N28",
+   "fs 5n28"
+  ],
+  [
+   "2870-050",
+   null
+  ],
+  [
+   "toString 5",
+   null
+  ]
+ ]
+}
