@@ -21,13 +21,15 @@ The check of the whole batch (#1085) failed on one condition: places open where 
 5. **Cay Sal Bank east (17QPG) is not tried**: the condition was a stretch on the west side that passes, and none did.
 6. **Orange Cay (17RPH) stays blank**: 7 of 127 and 13 of 66 shoal readings over 5 m, and 8 of 33 charted shoals with nothing shallow near them.
 7. **The open patches are closed**, at 3, 4, 5 and 6 ft and at every size, the place off Bimini among them, unless three other laser dates over a patch read deep enough. One of 185 did.
-8. **The pass west of Andros (track 1315 of 2018-12-23) stays for now.** By the rule as written it is not shown faulty. A second look at pictures not used before found it faulty at 308 of 308 places. Dropping it needs the owner's word.
+8. **On the new Bimini tile (17RPJ) our depth may fill a wide chart band only where the 100 m set confirms it within 1 m.** 0.20 of 2.98 km2 goes back to closed: the lagoon and creeks of Bimini, where our estimate reads up to 34 ft and the chart
+   gives only a band. 0051 stays as it is on the other tiles; on none of them did such water open in this batch.
+9. **The pass west of Andros (track 1315 of 2018-12-23) stays for now.** By the rule as written it is not shown faulty. A second look at pictures not used before found it faulty at 308 of 308 places. Dropping it needs the owner's word.
 
 ## Alternatives considered
 - Soundings alone, without laser: they lie on two reefs and the rim; the open bank would have nothing.
 - More weight on the soundings, or a cautious fit: finds a little more on the rim, spoils the open bank.
 - Blank the whole tile: 2,490 km2 of bank that pass every test would be lost.
-- Draw the reef at 23.69 N, since it missed by one sounding: the limit was fixed before; the owner can decide it.
+- Draw the reef at 23.69 N, where only 1 or 2 of 41 soundings are missed: the limit was fixed before. The chart shows these shoals, and the router uses the chart there.
 - Drop the pass west of Andros on the second look: it was a new rule, made after the first result.
 
 ## Consequences

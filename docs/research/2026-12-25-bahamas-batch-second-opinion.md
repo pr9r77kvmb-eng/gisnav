@@ -193,24 +193,25 @@ other passes grows steadily southward, from 1.9 ft at 24.48 N to 9.7 ft at 24.40
   end-to-end tests were not run; nothing of theirs changed here.
 
 ## 7. For the conductor: build and release
-**Not before** the patches of section 5 are closed, the 13 places are settled and the lawyer's wording is in. Closing them changes the depth tiles, both drawn layers, the routing file and its connectors, so the checksum in step 7 and the size will
-change a little. After that, run `openscan.py` again on the new routing file. It must find nothing of 400 m2 or more. Region `bahamas`, version 0.1.26 to **0.1.27** (assemble raises it by itself).
-Expected size: **1.473 GB** of files, one bundle volume of about 1.474 GB (0.1.26: 1.547 GB). The routing file and the 10 m depths are smaller because the new depths are less grainy.
+**Updated 2026-12-26 by #1120** (docs/research/2026-12-26-bahamas-fixes.md). The new layer is `fixes-1120`; it replaces `newlayer-1111` in every step. **Not before** the owner has answered on the pass west of Andros and the lawyer's wording is in.
+A yes to dropping the pass changes no file. Region `bahamas`, version 0.1.26 to **0.1.27** (assemble raises it by itself).
+Expected size: about **@SIZE@ GB** of files, one bundle volume (0.1.26: 1.547 GB).
 
-1. Wording: `CREDITS` in `src/gisnav/sdb/extra.py`, `attribution` of the two depth layers in `regions/regions.yaml`, the licence list in `docs/release-packs.md`. Commit.
-2. Keep the old work: copy `sdb` (without `refl*`), `waterroute`, `connectors`, `channelnet`, `reef`, `map-rocks`, `deep-contours` of `/data/gisnav/data/work/bahamas`, and `packs/bahamas`, to `data/work/bahamas/packs-prev/`.
-3. Put the new work in place with `cp -aL`: the file times matter, the build picks the newest routing file. From `newlayer-1111/data/work/bahamas/` into `/data/gisnav/data/work/bahamas/`:
-   - `sdb/`: `depth depth10 depth-route confidence confidence10 depth-sdb*.gpkg depth-sdb*.conf.json fit-report*.json heldout*.csv.gz models*.joblib extra`
-   - whole folders: `waterroute connectors channelnet reef map-rocks deep-contours`
-   - from `secondop-1085/data/work/bahamas/`: `depth-warnings`. `marine-lights` and `tides/bank.json` are in place already.
-4. Copy `depth-sdb.pmtiles` and `depth-sdb-hd.pmtiles` from `newlayer-1111/packs/bahamas/tiles/` to `packs/bahamas/tiles/`.
+1. Wording: `CREDITS` in `src/gisnav/sdb/extra.py`, `attribution` of the two depth layers in `regions/regions.yaml`, the licence list in `docs/release-packs.md`. New since #1085: tile 17QNG is also fitted to NOAA chart soundings; whether that needs a line is part of the same question. Commit.
+2. Keep the old work: copy `sdb` (without `refl*`), `waterroute`, `connectors`, `channelnet`, `reef`, `map-rocks`, `deep-contours`, `depth-warnings` of `/data/gisnav/data/work/bahamas`, and `packs/bahamas`, to `data/work/bahamas/packs-prev/`.
+3. Put the new work in place with `cp -aL`: the file times matter, the build picks the newest routing file. From `fixes-1120/data/work/bahamas/` into `/data/gisnav/data/work/bahamas/`:
+   - `sdb/`: `depth depth10 depth-route confidence confidence10 depth-sdb*.gpkg depth-sdb*.conf.json fit-report*.json heldout*.csv.gz models*.joblib extra charted` (`charted` is new: inputs and model of the 17QNG fit; without it a later grid build of that tile stops)
+   - whole folders: `waterroute connectors channelnet reef map-rocks deep-contours depth-warnings`
+   - `marine-lights` and `tides/bank.json` are in place already. Not `fixes-1120/prev`, `scratch` or `blocks`.
+4. Copy `depth-sdb.pmtiles` and `depth-sdb-hd.pmtiles` from `fixes-1120/packs/bahamas/tiles/` to `packs/bahamas/tiles/`.
 5. Write the depth layers' manifest part without building them again:
    `python -c "from gisnav import paths; from gisnav.sdb import use, layers as L; use('bahamas'); L.manifest_part({p: paths.pack('bahamas')/'tiles'/f'{p.layer}.pmtiles' for p in L.PRODUCTS})"`
 6. `GISNAV_OPTIONAL_LAYERS=imagery-s2,imagery-noaa,imagery-noaa-detail,imagery-orbview3,imagery-composite python -m gisnav build --region bahamas --layers assemble`
-7. Check: `routing/depth.pmtiles` has sha256 `3b8ff0f3...a88`; the manifest's `routing` has `rocks`, `warnings` and `tides.bank`; `pytest tests/test_packs.py`; the 37 owner cases.
+7. Check: `routing/depth.pmtiles` has sha256 `19a2f4e6...799d`; the manifest's `routing` has `rocks`, `warnings` and `tides.bank`; `pytest tests/test_packs.py`; the 37 owner cases; `fixes-1120/tools/openscan.py` on the packed routing file (`SCAN=`, `ADDED=fixes-1120/out/added.pkl`)
+   lists nothing but water west of Andros at 24.40-24.50 N.
 8. `python -m gisnav bundle --region bahamas`, then `release-index`, upload and `packs.json`, as in `docs/release-packs.md`.
 
-The steps were read from the code and not run, since this task may not assemble a pack.
+The steps were read from the code and not run, since neither task may assemble a pack.
 
 ## 8. Files
 - Independent check: `verify/` in the work folder. It confirmed the error table, the routes, the shares and the distances, and led to the scan in section 5.

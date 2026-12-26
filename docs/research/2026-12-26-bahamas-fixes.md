@@ -130,6 +130,8 @@ I scanned the finished routing file again: the same 41, 10 and 62 patches of 400
 **Found on the picture of the closed Bimini place, and by the independent check:** other spots in the same lagoon still opened, up to 18 ft deep in the file, where the released pack has 0.3 ft. No laser runs within 250 m of them, so my scan could not see them.
 **Cause.** The chart gives only a wide band there ("0 to 18 ft"). By decision 0051 that counts as no figure, and our depth fills it. Tile 17RPJ is drawn for the first time in this batch, and beside land its estimate is wrong. All such water in the batch lies on this tile: 2.98 km2 that open to a 3 ft boat.
 **Rule, written before its result was looked at** (I had seen the 100 m set at three of the spots): such water stays open only where the 100 m set reads at least what the routing file stores, less 1 m. All other of it is held at 0.34 m, as the first Bimini place. The laser scan runs again afterwards.
+**Result.** The 100 m set confirms 2.78 km2, nearly all on the outer shores from Bimini to 25.2 N. **0.20 km2 is closed**, most of it lagoon and creeks behind Bimini, where our estimate read up to 34 ft. In the lagoon 52 cells stay open
+near 25.758 N 79.270 W: both sets read 2.1 m there. Only 23 cells of all this water have a laser reading within 60 m, too few to check the rule itself.
 
 ## 5. West of Cay Sal Bank (17QNG)
 ### 5.1 Which form of the fit, chosen before any shoal under 3 m was scored
@@ -190,7 +192,7 @@ Each stretch was drawn by a fit that had seen neither its soundings nor its lase
 | Test dates, new | 0.31 m | 0.83 m | **+0.04 m** | **0.90 m** | 0 of 58 | passes |
 | Test dates, today's layer | 0.41 m | 0.85 m | -0.26 m | 1.01 m | 0 of 58 | |
 
-- **The reef at 23.69 N fails by one sounding.** With 41 shoals, 2 % means none. The one is charted at 2.8 m and shown at 5.12 m. I did not bend the limit; you can (owner item).
+- **The reef at 23.69 N fails by one sounding.** With 41 shoals, 2 % means none. The one is charted at 2.8 m and shown at 5.12 m. The limit was fixed before, so it is blank. The chart shows these shoals.
 - **The rim does not work.** The share of missed shoals falls from 61 to 39 %, but the limit is 2 %. The reef edge there is narrower than our 20 m pixels, and its colour is not that of the reefs the fit has seen.
 - **A slip, corrected:** I first took 0.42 m for the tile's step from low water to mean level; it is 0.356 m. The whole test was run again with the right figure: 15 of 46, 2 of 41, 2 of 4, 0 of 1, and the same on the open bank. No verdict changes.
 
@@ -210,7 +212,8 @@ So the shared model now fades out between 8 and 10 m instead of 6 and 8 m; that 
 - **The price:** today's layer erred to the shallow side, the new one hardly does. So more readings are over 1 m too deep, 2.0 % for 0.9 %; three quarters of them lie in water of 10-12 m, one reading in water under 6 m.
 - **As built:** `gisnav.sdb.charted`, setting `charted_fit`, all soundings in the fit.
 - **Blank: everything within 1 km of a charted shoal under 3 m and within 1 km of the bank's edge**, because no stretch passed. The tile drew 2,720 km2 before and draws 2,490 km2 now; 231 km2 are blank.
-- The tile is still not used for routing: 70 shoal readings where the gate of 0032 asks for 300.
+- The tile is still not used for routing: 70 shoal readings where the gate of 0032 asks for 300. The routing file did not change there, it holds the chart's depths.
+- **Where it is weakest** (found by the independent check, on all laser): just inside the blank strip on the west and south side. In one patch at the west rim 72 % of 216 readings are over 1 m too deep, 44 % before. It is water of 7-12 m. I did not widen the strip after the fact.
 
 ## 6. Cay Sal Bank east (17QPG): not tried
 You asked for it only if the west side works. The rule was: at least one stretch with charted shoals passes. None did. The tile stays blank.
@@ -229,6 +232,14 @@ Fit without the set-aside date (606 of 2021-11-01) and without seven dates that 
 - **The chart decides it anyway.** Eight charted shoals and rocks have nothing near them on our map, the same number as before. The new fit moved none of them. They lie at 24.46-24.50 N 79.20 W, 24.92-24.97 N 79.15 W and 25.23-25.25 N 79.15 W.
 - The coral-head job has to cover this edge first, as you said.
 
+## 8. The new layer
+`data/work/bahamas/fixes-1120`, built from `newlayer-1111` by the steps above and nothing else.
+- **Depth tiles:** 17QNG with the new fit and the blank strip; 616 closings on the others. No cell outside 17QNG became deeper (independent check).
+- **Routing file:** 116 of 122,212 fine tiles changed, all inside the closings. Charted depths are as they were.
+- **Drawn layers, deep contours, unverified rocks, depth warnings:** built again. The tint west of Cay Sal is gone, because that water is blank now. North Exuma stays, 729 km2.
+- **Seams:** the 55 overlaps of neighbouring tiles differ by the same amounts as before (middle 0.13 m, 9 of 10 within 1.05 m, under 10 m deep). 17QNG overlaps no other drawn tile.
+- **Connectors and channel network** traced again where a tile near them changed, the rest taken over with the new checksum.
+
 ## 11. Leads for the shoals west of Cay Sal that stayed closed to me
 | Lead | What it may hold | Why not |
 |---|---|---|
@@ -240,3 +251,8 @@ Fit without the set-aside date (606 of 2021-11-01) and without seven dates that 
 
 The first and the last would settle the rim. Both need a letter in your name, so I did not write.
 
+## 12. Files
+- Decision 0063. Corrections: 0032 (what the Cay Sal soundings are), 0061 (tint).
+- Work folder `data/work/bahamas/fixes-1120`: `README.md`, `SOURCES.json` (1,191 laser files, 175 picture files, with checksums), `tools/`, `out/`, `log/`, `verify/` (independent check).
+- Pictures: `/data/runner/reports/gisnav-fixes-1226/`.
+- What was fetched: ICESat-2 ATL24 (NASA, open data, through OpenAltimetry) and Sentinel-2 (Copernicus, free and open), both already in the source list of the pack. Nothing else is in the layer that was not there before.
