@@ -148,3 +148,14 @@ def test_router_rule_is_the_routers_own():
             v = L.route_values(L.route_pixels(e, rt, True)[0])
             assert ((v != 255) & (v >= need) == C.is_open(e, rt, ft, "router")).all()
         assert not C.is_open(np.int16([185]), np.int16([5]), 5, "router")[0] and C.is_open(np.int16([185]), np.int16([5]), 5)[0]
+
+
+def test_the_pass_west_of_andros_is_out_of_the_check_there_only():
+    """Owner, 2026-12-26 (0063 item 9): the named stretch of the named date leaves the check; everything else stays, the fit's list too."""
+    import pandas as pd
+    p = pd.DataFrame([(1315, "2018-12-23", 24.36), (1315, "2018-12-23", 24.45), (1315, "2018-12-23", 24.82), (1315, "2019-03-24", 24.45),
+                      (606, "2018-12-23", 24.45)], columns=["track", "date", "lat"])
+    assert C.check_laser(p, "bahamas").index.tolist() == [0, 2, 3, 4] and len(C.check_laser(p, "south-florida")) == 5
+    assert not any("1315" in s for s in settings("bahamas").dropped_passes)
+    places = [q["properties"].get("place") for q in C.load(settings("bahamas").depth_corrections)]
+    assert [1] in places and any(8 in (k or []) for k in places)                              # places 1 and 8 stay closed

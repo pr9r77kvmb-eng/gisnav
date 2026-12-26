@@ -23,7 +23,9 @@ The check of the whole batch (#1085) failed on one condition: places open where 
 7. **The open patches are closed**, at 3, 4, 5 and 6 ft and at every size, the place off Bimini among them, unless three other laser dates over a patch read deep enough. The dates fetched for that question more water; the same rule applies there. 544 places in all.
 8. **On the new Bimini tile (17RPJ) our depth may fill a wide chart band only where the 100 m set confirms it within 1 m.** 0.20 of 2.98 km2 goes back to closed: the lagoon and creeks of Bimini, where our estimate reads up to 34 ft and the chart
    gives only a band. 0051 stays as it is on the other tiles; on none of them did such water open in this batch.
-9. **The pass west of Andros (track 1315 of 2018-12-23) stays for now.** By the rule as written it is not shown faulty. A second look at pictures not used before found it faulty at 308 of 308 places. Dropping it needs the owner's word.
+9. **The pass west of Andros (track 1315 of 2018-12-23) is dropped there** (item 70, "Drop the laser pass of 23 December 2018 west of Andros?"; owner, 2026-12-26: "Yes on west Andros"). By the rule as written it was not shown faulty; a second look
+   at pictures not used before found it faulty at 308 of 308 places. It leaves the check of open places between 24.37 and 24.48 N and nowhere else, by the named list `rules.sdb.check_dropped_passes`. The 13 places stay open; places 1 and 8 stay closed as they are.
+   Its small part in the model of tile 17RQH makes that tile too shallow, not too deep, and stays until the next build.
 
 ## Alternatives considered
 - Soundings alone, without laser: they lie on two reefs and the rim; the open bank would have nothing.

@@ -11,6 +11,9 @@ ramp   a line with `raise_cm`, `width_m`, `side` (west | east), `tiles` and `fro
 blank  a polygon in which no satellite depth is drawn or routed, in any tile: water round charted shoals the model does not see
        (decision 0063). A pixel its outline touches is blank. The chart's own figures are not affected.
 
+Laser that the owner has ruled out for this search is named in rules.sdb.check_dropped_passes ("track:date:south:north");
+check_laser() leaves it out. It stays in the fit and the score, and the places already listed stay closed (decision 0063 item 9).
+
 search() finds the caps: water that is open to a 3, 4, 5 or 6 ft boat on the new rasters, was not on the older ones, and that a laser
 track calls too shallow for that boat. It proposes features; the file is reviewed and committed like code.
 
@@ -226,6 +229,16 @@ def _polygon(rows, cols, tr, crs) -> dict:
     return json.loads(shapely.to_geojson(g))
 
 
+def check_laser(p, region_id: str | None = None):
+    """The laser table (track, date, lat, ...) without the stretches of rules.sdb.check_dropped_passes."""
+    keep = np.ones(len(p), bool)
+    for s in settings(region_id).check_dropped_passes:
+        track, date, south, north = s.split(":")
+        keep &= ~((p.track.astype(str) == track) & (p.date.astype(str).str[:10] == date)
+                  & p.lat.between(float(south), float(north))).to_numpy()
+    return p[keep]
+
+
 def _tile_job(a) -> list[dict]:
     """The proposals of one raster of the new layer against every older one."""
     import pandas as pd
@@ -240,7 +253,7 @@ def _tile_job(a) -> list[dict]:
         return []
     with rasterio.open(Path(new) / sub / f"{code}.tif") as ds:
         est, route, tr, crs = ds.read(1), ds.read(3), ds.transform, ds.crs
-    p = pd.read_pickle(f)
+    p = check_laser(pd.read_pickle(f))
     fwd = Transformer.from_crs(4326, crs, always_xy=True)
     xy = np.column_stack(fwd.transform(p.lon.values, p.lat.values))
     b = rasterio.transform.array_bounds(*est.shape, tr)

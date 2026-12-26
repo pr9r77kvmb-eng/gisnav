@@ -40,6 +40,7 @@ class Settings:
     ship: bool = False              # satellite depths reach the pack and the router (has_sdb, sdb.layers); off unless
                                     # the region's decision says so (south-florida: 0052 owner items 19-21)
     dropped_passes: tuple = ()      # "tile:track:date" laser passes left out of a tile (decision 0058, sdb.passes)
+    check_dropped_passes: tuple = ()  # "track:date:south:north" laser left out of the open-places check only (0063 item 9)
     hold_tiles: tuple = ()          # tiles kept blank although their own score passes: they failed on other evidence (0058)
     added_dates: tuple = ()         # tiles that also fit and score the dates in bins-extra (decision 0058)
     extra_inputs: tuple = ()        # outside depth grids as extra model inputs, richest level first (0059, sdb.extra)
@@ -68,6 +69,7 @@ def _load() -> dict[str, Settings]:
                             owner_gate=tuple(str(c) for c in s.get("owner_gate") or ()),
                             dropped_passes=tuple(str(c) for c in s.get("dropped_passes") or ()), water=str(s["water"]),
                             ship=s.get("ship") is True,
+                            check_dropped_passes=tuple(str(c) for c in s.get("check_dropped_passes") or ()),
                             hold_tiles=tuple(str(c) for c in s.get("hold_tiles") or ()),
                             added_dates=tuple(str(c) for c in s.get("added_dates") or ()),
                             extra_inputs=tuple(str(c) for c in s.get("extra_inputs") or ()),
