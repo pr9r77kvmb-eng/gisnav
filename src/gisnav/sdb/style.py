@@ -142,7 +142,7 @@ def warning_layers(palette: str) -> list[dict]:
                                    "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 15, 1.4]}),
         lyr("-label", "symbol", 878, {"text-color": INK[palette], "text-halo-color": HALO[palette], "text-halo-width": 1.6},
             {"text-field": ["match", ["get", "kind"], *[x for kv in depthwarn.LABELS.items() for x in kv], ""], "text-font": M.F_IT, "text-size": 11,
-             "symbol-spacing": 500, "text-max-width": 9, "text-padding": 40}, minzoom=11),
+             "symbol-spacing": 500, "text-max-width": 9, "text-padding": 15}, minzoom=11),
     ]
 
 

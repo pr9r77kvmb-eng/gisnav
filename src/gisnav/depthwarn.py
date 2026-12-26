@@ -254,7 +254,7 @@ def build(region_id: str, workers: int = 2, log=print) -> dict:
     pyogrio.write_dataframe(g, d / "tiling.gpkg", layer="w")
     pm = d / f"{LAYER}.pmtiles"
     tiles.write_pmtiles(d / "tiling.gpkg", {"w": {"target_name": SOURCE_LAYER, "minzoom": ZOOMS[0], "maxzoom": ZOOMS[1]}}, pm, name=LAYER,
-                        description=ATTRIBUTION)
+                        description=ATTRIBUTION, zooms=ZOOMS)
     route = {"format": FORMAT, "z": Z_ROUTE,
              "kinds": [{"id": k, "note": KINDS[k], "tiles": route_tiles(ms)} for k, ms in masks.items() if ms]}
     (d / ROUTE_FILE).write_text(json.dumps(route, separators=(",", ":")), encoding="utf-8")

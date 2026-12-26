@@ -906,7 +906,7 @@
     "text-size": 11,
     "symbol-spacing": 500,
     "text-max-width": 9,
-    "text-padding": 40
+    "text-padding": 15
    },
    "minzoom": 11
   }
