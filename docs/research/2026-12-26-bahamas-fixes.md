@@ -117,11 +117,14 @@ All under mean sea level; 2.3 m is 6.2 ft at low water. The second place has one
 No reading qualifies as questioned: along pass 1376 of 2018-12-27 the tile's own depth agrees with it within 0.1-0.35 m. The patch is the shallow lagoon behind North Bimini (25.746-25.756 N, 79.271-79.281 W, 0.19 km2). The released pack holds about 1 ft there.
 **The fault was ours.** The new estimate for tile 17RPJ reads up to 5.4 m in that lagoon, and the step that fills wide chart bands took it. It is now held at 0.34 m.
 
-### 4.2 The patches: all but one closed
+### 4.2 The patches: all closed, and the new laser dates found more
 I scanned the finished routing file again: the same 41, 10 and 62 patches of 400 m2 or more at 5, 4 and 6 ft as #1085 found. For every track over them I fetched all dates not held: 1,004 passes, 315 with readings, 8 of 220 dates too rough.
-- **One patch stays open** by the rule: 24.312 N 76.55 W, 5 ft, 303 m2. Six other dates, their middle 6.0 ft, 83 % of them deep enough.
-- **All others are closed.** For 158 of 185 no other date has five readings over them, so nothing could clear them.
-- They are 163 new entries in `curated/bahamas-depth-corrections.geojson`, 0.37 km2 in all. The 13 places west of Andros are not among them.
+- **First round:** 163 closed, 0.37 km2 (Bimini 0.19). For 158 of 185 no other date has five readings over them, so nothing could clear them. One patch passed the rule and stays open: 24.312 N 76.55 W, 5 ft, 303 m2; six other dates, their middle 6.0 ft.
+- **Second round:** the fetched dates cross more water than the patches, and there they question other places that are newly open: 423 patches at 3 to 6 ft, all at every size. None met the rule. 381 more closings, 0.30 km2, most of them on Little Bahama Bank round 26.6-26.9 N 78.6-78.9 W.
+  There up to seven dates agree that our map reads 0.7 to 1.9 ft too deep in single cells.
+- **Third round:** nothing new.
+- The closings are entries in `curated/bahamas-depth-corrections.geojson`. The 13 places west of Andros are not among them.
+- **What this says about the rest:** water with no laser track near it has never been asked. The closings remove what the laser can see, not every such place.
 
 ## 5. West of Cay Sal Bank (17QNG)
 ### 5.1 Which form of the fit, chosen before any shoal under 3 m was scored
