@@ -4,6 +4,10 @@ Updated 2026-12-25. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas batch checked as a whole (#1085): IMPROVEMENT NO. Depths better, 37/37 routes, but 42 patches open to a 5 ft boat over shallow laser. (pg-run #1085, 2026-12-26)
+- Next: close them (data/work/bahamas/secondop-1085/out/openscan.csv), settle the 13 places, rescan, then build 0.1.27. (pg-run #1085, 2026-12-26)
+- Depth warnings on: north Exuma, west of Cay Sal (0061). Thomas warning failed its test, off. (pg-run #1085, 2026-12-26)
+- Note and build steps: 2026-12-25-bahamas-batch-second-opinion.md, sections 1, 5, 7. TCarta wording OPEN. (pg-run #1085, 2026-12-26)
 - Old-chart check done (#1084), no depth changed; verdicts: data/work/bahamas/oldcharts-1084/out/certainty-verdicts.geojson. (pg-run #1084, 2026-12-26)
 - North Exuma bank contradicted: coral heads missing (7 places, 4 clear in pictures). (pg-run #1084, 2026-12-26)
 - 17QNG: 35 of 86 NOAA laser shoals under 3 m read over 5 m; still drawn (item 60). (pg-run #1084, 2026-12-26)

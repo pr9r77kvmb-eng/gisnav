@@ -774,3 +774,44 @@ items:
   evidence:
   - docs/research/2026-12-25-bahamas-batch-old-charts.md sections 8 and 9; picture 10-old-charts-2-exuma-coral-heads.png
   card: null
+- id: 68
+  date: '2026-12-26'
+  text: 'Bahamas pack: the new depths are better, but 41 small patches (0.05 km2) and one place off Bimini (0.19
+    km2) open to a 5 ft boat where the laser reads shallower. Close them in one more step before the pack is built?'
+  default: Yes, they are closed first. No pack is built until then, and no release before the lawyer has answered.
+  status: null
+  state: open
+  blocks:
+  - Bahamas pack 0.1.27
+  reversible: 'yes'
+  options:
+  - close all 42, then build
+  - close the 41, and first check whether the laser pass off Bimini saw milky water
+  - build as it is
+  latest_attempt: 'pg-run #1085'
+  recommendation: Close them. None of the tested routes comes within 50 m of them, and the release waits for the
+    lawyer anyway.
+  confidence: high that the patches open; low that the Bimini reading is a real shoal
+  evidence:
+  - docs/research/2026-12-25-bahamas-batch-second-opinion.md, sections 1 and 5; data/work/bahamas/secondop-1085/out/openscan.csv
+  card: null
+- id: 69
+  date: '2026-12-26'
+  text: The 13 places west of Andros (items 61 and 65) also count against the release rule. May the one laser pass
+    of 2018-12-23 be ignored there, so that they can stay open?
+  default: They stay open and the rule counts as not met, so there is no release.
+  status: null
+  state: open
+  blocks:
+  - Bahamas pack 0.1.27
+  reversible: 'yes'
+  options:
+  - ignore the pass there, the places stay open
+  - close the 13 places too
+  latest_attempt: 'pg-run #1085'
+  recommendation: Ignore that pass there. Other dates read 7 to 9 ft at 11 of the 13, its photons show no bottom,
+    and its error against other passes grows steadily southward.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-25-bahamas-batch-second-opinion.md, section 5; laser-passes note, section 13
+  card: null
