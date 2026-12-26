@@ -35,7 +35,8 @@ Laser depths not used for fitting, tiles drawn today (middle error / 90 % of err
 | 1-10 m, 1,769,328 points | .26 / .84 / 1.83 | .18 / .60 / .93 |
 | 1-10 m, 2022 on, over 2 km from older laser | .29 / .93 / 1.20 | .21 / .69 / .68 |
 
-No depth band is worse, at 20 m or 10 m. Boat soundings no worse than the recorded baseline. Steps between tiles halve (0.32 to 0.16 m). All 37 owner routes stay, none with over
+No depth band is worse against the laser, at 20 m or 10 m. Against the old NOAA chart at Cay Sal the new depths are over 1 m deeper in 17 % of soundings at 6-10 m (today 10 %);
+the laser there sides with the new depths. Boat soundings no worse than the recorded baseline. Steps between tiles halve (0.32 to 0.16 m). All 37 owner routes stay, none with over
 0.01 km more red. A fresh agent with its own code and another kind of model confirmed the gain. It also found that most of it is Thomas: on the Great Bahama Bank TCarta adds nothing on top.
 Elsewhere, 0-5 m: .23 / .74 / 2.76 today, .22 / .69 / 1.77 with TCarta. Everything: docs/research/2026-12-25-bahamas-tcarta.md.
 
@@ -55,6 +56,8 @@ Elsewhere, 0-5 m: .23 / .74 / 2.76 today, .22 / .69 / 1.77 with TCarta. Everythi
 - Thomas in place of our depth: closes South Bight routes the owner has vouched for (#1078). Rejected.
 
 ## Consequences
+- Before it ships, nine small places (0.4 km2) that turn deep enough for a 5 or 6 ft boat against the laser's word are closed by hand (list in the note, section 6).
+- One TCarta seam shows on Little Bahama Bank (0.44 m step at 77.878 W, 27.0 N, in 5-6 m of water).
 - The three depth sets are no longer independent of each other. The warning tint of step 3 of the #1078 plan must compare Thomas with **today's** model, not
   with the new layer, or it goes blind.
 - A new edition of either grid means a refit. If TCarta objects, taking it out is one word in `regions.yaml` and a rebuild.

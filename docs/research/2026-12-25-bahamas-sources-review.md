@@ -290,7 +290,7 @@ estimates from the file times of the builds of 1 and 4 December. Pack size today
 - Built and checked, not packed: `data/work/bahamas/tcarta-1083/both/`. Pack size: about 80 MB less (routing raster 136 against 171 MB; the fine
   depth layer about a third smaller on a sample; the 20 m layer about the same).
 - Left for the next batch, once the owner has seen the pictures: five lines in `regions.yaml` (0059 item 8), copy the finished rasters, rebuild the depth layers, the
-  routing raster and the connectors (built against today's depths), the credits in the manifest, one release.
+  routing raster and the connectors (built against today's depths), the credits in the manifest, one release. First close by hand the nine places where the laser contradicts a newly opened one.
 - Step 3 changes with it: the warning tint must compare Thomas with **today's** model, because the new layer has already learned from Thomas. Cat Island (18RVN) is drawn
   by step 2 already.
 

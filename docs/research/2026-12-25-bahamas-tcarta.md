@@ -4,7 +4,7 @@ Date: 2026-12-25. Task #1083. Built and tested only: no pack, no release. Decisi
 
 ## 1. For the owner
 
-**The new layer is better than ours, and it is ready.** Between 3 and 33 ft of water, 9 of 10 depths are now within 0.60 m (2 ft) of the laser instead
+**The new layer is better than ours. It is built; nine small places need closing by hand before it ships.** Between 3 and 33 ft of water, 9 of 10 depths are now within 0.60 m (2 ft) of the laser instead
 of 0.84 m, and half as many read over 1 m too deep (0.9 % against 1.8 %). In the shallow water that decides, 0-5 m, too-deep readings fall by a third. Under
 about 5 ft nothing changes: nothing we tried did better there without new too-deep spots.
 
@@ -22,8 +22,9 @@ about 5 ft nothing changes: nothing we tried did better there without new too-de
 - Routes: all 37 of your cases still work at 3, 4 and 5 ft, with the same water shown red (at most 8 m more). The South Bight routes keep their water. Details in section 6.
 - The routing file and the fine depth layer get smaller, because the new layer is less grainy: about 80 MB off the pack.
 
-**Not solved:** a 5 ft boat gains 71 km2 and a 6 ft boat 209 km2 of water that was just too shallow before, nearly all by a few inches. Where only TCarta
-says so, the places are listed (section 6). The corner north-west of Little Bahama Bank (17RPL) stays blank: it failed on fresh laser dates.
+**Not solved:** a 5 ft boat gains 71 km2 and a 6 ft boat 209 km2 of water that was just too shallow before, mostly by a few inches (section 6). At nine
+small places the laser says that is wrong; they are listed and should be closed by hand first. At Cay Sal the new depths read deeper than the old NOAA chart more often
+than today's do (section 5). On Little Bahama Bank one TCarta seam shows, a 1.4 ft step in 18 ft of water. The corner north-west of Little Bahama Bank (17RPL) stays blank: it failed on fresh laser dates.
 Around Glass Window, north Eleuthera, today's depths stay, because the boat soundings there were matched worse.
 
 **Your call:** use it in the next batch? I recommend yes. If you would rather keep TCarta out altogether, the layer with Thomas alone is as good on the Great Bahama
@@ -211,7 +212,7 @@ about 5 ft at low water), a straight blend between. Outside Thomas's area it use
 **Two changes after the scores were seen**, both fall back to today's model, both in the column "as built":
 1. *No outside depth on steep ground.* The first build made the narrow, deep Exuma cuts and the east end of South Bight several feet too shallow: a 100 m cell
    cannot see a cut. The laser says the same: where TCarta changes by more than about 5 m within 300 m the outside grids give no gain (90 % error 1.96 against
-   1.84 m today). So where it changes by more than 3 m, today's model counts alone. That is 2.3 % of the water. The scores hardly move; the wrongly
+   1.84 m today). So where it changes by more than 3 m, today's model counts alone (up to the 3 x 3 smoothing at the border, 210 km2). That is 2.3 % of the water. The scores hardly move; the wrongly
    shallow cells in the Exuma box fell from 966 to 233, at South Bight from 527 to 108.
 2. *Tile 18RUP (north Eleuthera, Glass Window) keeps today's model.* It missed rule 4: against the boat soundings at 6-12 m the spread rose from 0.87 to 1.16 m, mostly
    readings too shallow (over 1 m too deep fell from 15.5 to 6.5 %). The slope limit alone does not cure it. Section 2 lets a tile that loses its verdict keep today's
@@ -277,7 +278,7 @@ comes from the depths alone. The router reads the estimate less 1 ft (0050); eve
 | | Cases | Found before | Found now | |
 |---|---|---|---|---|
 | Your cases, 3-5 ft | 37 | 37 | 37 | red in all 70.9 km before, 70.5 now; most added to one case 0.008 km; thin water 38.5 to 35.5 km |
-| Published and tracked lines, 4 and 6 ft | 72 | 69 | 71 | new: Bimini to Morgan's Bluff at 6 ft; Sweetings to Cherokee at 4 ft, with 14 km of red |
+| Published and tracked lines, 4 and 6 ft | 72 | 69 | 71 | two that hit the router's size or time limit before now finish; that is not new water |
 | Bank crossings, 3-6 ft | 24 | 17 | 17 | |
 
 Every owner route shifts by some metres. Those that change by over 0.5 km in length or 2 km in place:
@@ -289,10 +290,10 @@ Every owner route shifts by some metres. Those that change by over 0.5 km in len
 | Bimini (Sapona) to Chub Cay, 4 ft | 143.6 km | 143.2 km | up to 2.2 km apart |
 | Bimini to Andros Town, 4 ft | 213.1 km | 211.6 km | straighter |
 | Cat Cay to Bimini east, 5 ft | 55.4 km, 2.1 thin | 56.5 km, 0.9 thin | up to 4.4 km apart, less thin water |
-| East Andros inside the reef (line), 5 ft | 20.4 km, 0.23 red | 21.3 km, no red | |
+| East Andros inside the reef (line), 5 ft | 20.4 km, 0.23 red | 21.3 km, no red | more over hard bottom, see below |
 | Calabash Cay, 5 ft | 10.6 km, 1.11 red | 8.8 km, 1.10 red | shorter |
 
-At 6 ft, the draft you do not use, three lines change more: Bimini to Chub over the bank (1.3 km more red, 2.7 km shorter), Calabash Cay (12.7 km instead of 2.4 km all red), Chub to Great
+At 6 ft four lines change more: Andros Town to Nicholls (3.3 km shorter), Bimini to Chub over the bank (1.3 km more red, 2.7 km shorter), Calabash Cay (12.7 km instead of 2.4 km all red), Chub to Great
 Harbour (9 km shorter, 1.9 km less red).
 
 **One rule-6 miss, found and cured.** At first Bimini was also built at 10 m, which it never had. That raster closed one pinch south-east of Bimini by 0.3 ft (5.84
@@ -300,10 +301,16 @@ against 6.17 ft; a 5 ft boat needs 6), and Cat Cay to Bimini east got 2.4 km of 
 
 **From "too shallow" to "deep enough".** At 3 and 4 ft: none. At 5 ft 71 km2, at 6 ft 209 km2 (33 and 109 km2 go the other way), mostly flips of a few inches at the limit.
 On TCarta's word alone: 483 patches, 4.5 km2, at 5 ft and 1,214 patches, 17.8 km2, at 6 ft, all listed in `places-opened-on-tcarta-alone.csv` in the report folder.
-The laser crosses 129 of these and agrees the boat floats at 123. Largest at 5 ft: 22.606 N 74.153 W and 26.305 N 77.263 W, both under 0.25 km2 and up by at most 0.3 ft. Laser
-points say too shallow at nine places of the full list; the largest, 24.469 N 78.429 W (0.25 km2, laser 3 ft, map 6 ft), is wrong today as well.
+Of 173 listed patches with laser on them the boat floats at 164, but only 142 also have the 1 ft margin. At 5 ft nearly all rises are under 6 inches; at 6 ft a fifth are
+more, 5 % over 1 ft (largest worry: 23.104 N 73.779 W, 6.5 to 8.7 ft, no laser).
 
-## 7. The fresh check
+**The laser contradicts nine opened places** (five points or more, 0.4 km2 in all, both sources; `places-opened-that-the-laser-calls-too-shallow.csv`). The largest, 24.469 N 78.429 W
+on the bank west of Andros (0.25 km2), read 5.9 ft and was closed to a 5 ft boat; it now reads 6.0 ft and is open, and the laser there says 3 ft. The map is wrong
+there today too, but the half inch opens it. **These nine should be closed by hand before the layer ships.**
+
+**Hard bottom.** Owner routes over coral or rock near the needed depth rise from 12.4 to 14.6 km in all. The East Andros line at 5 ft loses its red but runs 1.75 km over hard bottom, was 0.43.
+
+## 7. The fresh checks
 
 An agent that had not seen this note recomputed the key figures with its own code, another kind of model (extra trees, and a plain regression), its own reading
 of the grids and its own way of holding data out (5 km blocks; whole tracks and dates; training before 2022, testing after and over 2 km away).
@@ -313,6 +320,8 @@ of the grids and its own way of holding data out (5 km blocks; whole tracks and 
 - **Its main correction, taken over:** most of the gain is Thomas. In tiles without Thomas its gain from TCarta was small and not certain (middle error
   .25 to .24 m) and it got worse at 8-12 m. On our own model the 90 % error there does fall for certain (section 4), the middle error does not.
 - **Also noted:** the "deep" ramp is a safety choice, not a gain in accuracy: under 2 m "both" would be slightly better in the middle and worse in the tail.
+- **A second agent** checked the finished rasters and this note. Confirmed cell by cell: no place under 1.5 m got deeper, none turns deep enough for a 3 or 4 ft
+  boat, 18RUP is untouched, the areas of section 5 and the routes of section 6. Its corrections are taken over in sections 1, 6 and 8.
 - 12 % of laser points appear twice, where tiles overlap. Our shared models leave out whole tile areas, so this does not leak into the scores.
 
 ## 8. What stays weak
@@ -321,7 +330,10 @@ of the grids and its own way of holding data out (5 km blocks; whole tracks and 
 - **Under 2 m nothing got better.** That is by choice: no candidate improved it safely.
 - **Steep edges and narrow cuts** are as good or bad as today; a few spots beside them (2.3 km2 in the Exuma box) still come out over 1 m shallower.
 - **The little water neither grid covers** keeps today's error: over 1 m too deep in 4.6 % at 1-10 m (24,000 points).
-- **TCarta's own seams** (straight lines along 25.25 N, 23.4 N and 78 W) do not show in the new layer; checked along 14 lines, not everywhere.
+- **Two of TCarta's own seams do show**, on Little Bahama Bank north-west of Abaco in water 5-6 m deep: at 77.878 W from 27.00 to 27.06 N a step of 0.44 m (today 0.07), and
+  along 27.00 N from 78.03 to 77.89 W one of 0.14-0.21 m. Too deep to matter to a boat, but not "no seams". My own check was along 14 whole lines and missed them; the
+  second fresh check found them. The steep-ground rule also leaves blocky 100 m edges, clearest near 26.99 N 77.60 W (mean step 0.39 m, today 0.27).
+- **By tile**, three get slightly worse at 90 % of errors on 2022-on laser: 18QWM (1.17 to 1.29 m), 18QVM (0.61 to 0.69) and 18QWL (0.69 to 0.73), all in the south-east.
 - The rules' "tiles" test follows 0032: a tile is judged on its own model. In the shipped form, limited by the shared model, four tiles drawn today (17QNG,
   18QTK, 18QTM, 17RRH) already miss a limit because they read too shallow. That is so today and is not changed by this work.
 - The rules did not foresee two things: what to do when the boat check fails, and that TCarta as sole input would fail. The first is told in section 4. For the
