@@ -28,7 +28,7 @@ found coral heads missing on the north Exuma bank and charted shoals missing wes
 
 ## Consequences
 - Routes along the north Exumas show long yellow stretches: 36 of 45 km from Highborne Cay to Warderick Wells.
-- West of Cay Sal Bank the warning is on the map only: the router uses the chart there, which holds the shoals. No tint lies on the shoals themselves, since our depth is not drawn within 250 m of a charted figure.
+- West of Cay Sal Bank the warning is on the map only: the router uses the chart there, which holds the shoals. [2026-12-26, 0063: that water is blank now, so its tint is gone; the entries stay in the list.] No tint lies on the shoals themselves, since our depth is not drawn within 250 m of a charted figure.
 - No owner line comes nearer than 65 km to marked water today, so item 3 has not been put to use yet.
 - A new contradicted place is one more entry in the list and one build of 1.5 minutes.
 - The rule for turning the second opinion on is the plan's test 2, on held-out laser depths, with a model that has not learned from that grid.

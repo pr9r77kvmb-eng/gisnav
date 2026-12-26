@@ -120,11 +120,16 @@ No reading qualifies as questioned: along pass 1376 of 2018-12-27 the tile's own
 ### 4.2 The patches: all closed, and the new laser dates found more
 I scanned the finished routing file again: the same 41, 10 and 62 patches of 400 m2 or more at 5, 4 and 6 ft as #1085 found. For every track over them I fetched all dates not held: 1,004 passes, 315 with readings, 8 of 220 dates too rough.
 - **First round:** 163 closed, 0.37 km2 (Bimini 0.19). For 158 of 185 no other date has five readings over them, so nothing could clear them. One patch passed the rule and stays open: 24.312 N 76.55 W, 5 ft, 303 m2; six other dates, their middle 6.0 ft.
-- **Second round:** the fetched dates cross more water than the patches, and there they question other places that are newly open: 423 patches at 3 to 6 ft, all at every size. None met the rule. 381 more closings, 0.30 km2, most of them on Little Bahama Bank round 26.6-26.9 N 78.6-78.9 W.
-  There up to seven dates agree that our map reads 0.7 to 1.9 ft too deep in single cells.
+- **Second round:** the fetched dates cross more water than the patches, and there they question other places that are newly open: 409 patches at 3 to 6 ft, counted at every size. None met the rule. 381 more closings, 0.30 km2, most of them on Little Bahama Bank round 26.6-26.9 N 78.6-78.9 W.
+  Our map reads 1.1 ft too deep there in the middle, 3.6 ft at worst. 232 of the 409 rest on one date or less, the others on two to seven.
 - **Third round:** nothing new.
 - The closings are entries in `curated/bahamas-depth-corrections.geojson`. The 13 places west of Andros are not among them.
 - **What this says about the rest:** water with no laser track near it has never been asked. The closings remove what the laser can see, not every such place.
+
+### 4.3 The same fault where no laser runs: Bimini to 25.2 N
+**Found on the picture of the closed Bimini place, and by the independent check:** other spots in the same lagoon still opened, up to 18 ft deep in the file, where the released pack has 0.3 ft. No laser runs within 250 m of them, so my scan could not see them.
+**Cause.** The chart gives only a wide band there ("0 to 18 ft"). By decision 0051 that counts as no figure, and our depth fills it. Tile 17RPJ is drawn for the first time in this batch, and beside land its estimate is wrong. All such water in the batch lies on this tile: 2.98 km2 that open to a 3 ft boat.
+**Rule, written before its result was looked at** (I had seen the 100 m set at three of the spots): such water stays open only where the 100 m set reads at least what the routing file stores, less 1 m. All other of it is held at 0.34 m, as the first Bimini place. The laser scan runs again afterwards.
 
 ## 5. West of Cay Sal Bank (17QNG)
 ### 5.1 Which form of the fit, chosen before any shoal under 3 m was scored
@@ -223,3 +228,15 @@ Fit without the set-aside date (606 of 2021-11-01) and without seven dates that 
 - **The laser misses are probably no shoals.** All 7 are one group (24.917 N 78.992 W, 2021-05-03) with no bottom in the photons, kept because the pictures there changed. 12 of the 13 are leftovers of the milky day 2023-01-17. The rule counts them, so the tile fails.
 - **The chart decides it anyway.** Eight charted shoals and rocks have nothing near them on our map, the same number as before. The new fit moved none of them. They lie at 24.46-24.50 N 79.20 W, 24.92-24.97 N 79.15 W and 25.23-25.25 N 79.15 W.
 - The coral-head job has to cover this edge first, as you said.
+
+## 11. Leads for the shoals west of Cay Sal that stayed closed to me
+| Lead | What it may hold | Why not |
+|---|---|---|
+| Living Oceans Foundation, Bahamas expedition 2011 with Cay Sal Bank, https://www.livingoceansfoundation.org/?p=46834 | says 1.9 million depth soundings and habitat maps | the site has a bot check; the data is given on request |
+| Starr 1970, scan at https://www.biodiversitylibrary.org/itempdf/125455 | a study of the bank, may have depth profiles | download refused |
+| Stanford's scan of the old chart | the same charted shoals | download refused |
+| NOAA cruise NF-14-01T, multibeam sonar | shelf edge near the bank | found, not looked into: ship sonar rarely covers 1-3 m |
+| NGA, survey SF402442 itself | the raw lidar behind the 41 and 46 shoals | no public copy found; would need a request |
+
+The first and the last would settle the rim. Both need a letter in your name, so I did not write.
+
