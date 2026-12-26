@@ -858,3 +858,40 @@ items:
   evidence:
   - docs/research/2026-12-25-bahamas-batch-new-layer.md section 7; src/gisnav/sdb/extra.py CREDITS
   card: null
+- id: 70
+  date: '2026-12-26'
+  text: 'May we drop the laser pass of 23 December 2018 west of Andros? The first test did not quite show it faulty, so it stayed in. A second test on new pictures did: at all 308 places where the pass says too shallow, the pictures show 2.6 m of water, the pass 1.5 m and our map 2.3 m.'
+  default: The pass stays in and the 13 places stay open; no pack is built
+  status: 'yes, drop the pass west of Andros only (owner 2026-12-26, box chat), applied by #1140'
+  state: closed
+  blocks:
+  - Bahamas pack 0.1.27
+  reversible: 'yes'
+  options:
+  - Yes, drop the pass west of Andros only
+  - No, close the 13 places (0.46 km2) and build the files once more, about two hours
+  latest_attempt: 'pg-run #1120'
+  recommendation: Yes, drop it there; the batch then passes its last condition without another build
+  confidence: high
+  evidence:
+  - docs/research/2026-12-26-bahamas-fixes.md sections 1 and 3; picture 3-pass-west-of-andros
+  card: null
+- id: 73
+  date: '2026-12-26'
+  text: 'If the coral heads pass a later test, may the marks go in the normal Bahamas pack? They are read partly from the 2020 picture of the Allen atlas, which may only be shared non-commercially and under the same licence. One for the lawyer.'
+  default: No, only in the optional non-commercial file until the lawyer has answered
+  status: 'marks may go in the normal pack, the atlas picture only checks (owner 2026-12-26, box chat), #1140'
+  state: closed
+  blocks:
+  - Shipping coral-head marks; nothing today
+  reversible: 'yes'
+  options:
+  - Optional non-commercial file only
+  - Normal pack, if the lawyer agrees
+  - Test a version made from Sentinel-2 alone
+  latest_attempt: 'pg-run #1121'
+  recommendation: Optional non-commercial file, as decision 0034 does for the picture itself
+  confidence: medium
+  evidence:
+  - decision 0034 items 2 and 3; docs/research/2026-12-26-bahamas-coral-heads.md section 8
+  card: null
