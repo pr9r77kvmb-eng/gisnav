@@ -389,6 +389,51 @@ a hundred metres. But most misses under 3 m line up along the north-east rim of 
 **Sources of this step** (2026-12-25; checksums in `caysal-1100/SOURCES.json`): Sentinel-2 L2A windows, 1.37 GB, Copernicus, free and open. ICESat-2 ATL24, about 0.55 GB transferred, 4 MB kept, NASA,
 US Government open data. All requests carried a neutral name.
 
+## 13. Cay Sal again, with the laser dates not yet held (task #1113, owner item 59)
+
+Owner, 2026-12-25, to "Shall I fetch the missing laser dates for the two Cay Sal tiles, 17QPG and 17RPH, and try them again?": "Yes".
+
+### 13.1 Rules written down before any new date was fetched (2026-12-26)
+
+Known when this was written: the date lists, the tracks, the dates already held or used in section 12. No new depth, score or picture.
+
+**Which dates.** The nine tracks that give the two tiles samples: 50, 164, 431, 492, 606, 667, 1048, 1109, 1376. All their dates that are neither held nor among the 27 of section 12, over the whole
+mask of the two tiles. Two dates one day apart are one pass, filed twice.
+
+**Fit or test, by position.** The 27 dates stay out of every fit. Of each track's list of free dates, sorted, the 3rd, 7th, 11th and so on are set aside as well. The test is the 27 plus these.
+
+**The check of a questioned shoal, the same for fit and test, the 27 dates included.** Questioned: a sample under 3 m where another date within 100 m reads over 5 m (its middle value), or where the picture mosaic
+reads over 5 m with the tile's own model of section 12 or the neighbour's (17QQG for 17QPG, 17RQH for 17RPH). Questioned samples of one date up to 500 m apart are one stretch. Stretches of under 3 samples are not checked: they
+count as true. Each other stretch has three witnesses:
+- **Pictures, as in 12.1:** up to 12 clearest Sentinel-2 scenes in the 90 days before and 12 in the 90 days after, read with both models. Changed, cannot tell (under 3 clear scenes on a side at more than half the
+  places, or known shoals not recognised) and agrees (over 10 % of the places under 3 m) are as there. Only if neither model gives one of these do the pictures contradict. Known shoals: those of 17RQH for the
+  edge of the Great Bahama Bank; for Cay Sal Bank (west of 79.35 W) its own laser samples under 2 m with a bottom in the photons. Fewer than 20 of those: cannot tell. The scene of the day is looked at too.
+- **Photons:** a real bottom gives a peak. Photons within 0.5 m of the reported depth against those per metre in the metre above (from 0.7 m under the surface on), 60 m each way along the beam, middle value of the stretch.
+  At least 1.5: a bottom. At most 1.2: none. Fixed on dates already looked at: the two milky days give 0.75 and 0.9-1.1 by beam, four known shoals 1.3 to 44 (seven of eight beams at the two weak ones 1.8 or more).
+- **Other dates** within 100 m, of any set, by section 2: agree within 1 m, contradict when over 2 m deeper. They confirm when at least two dates decide and more agree than contradict, and refute the other way round.
+
+| | Verdict |
+|---|---|
+| Pictures contradict, no bottom peak (under 1.5), other dates do not confirm | **false**: not a shoal |
+| Pictures cannot tell, no peak (at most 1.2), and other dates refute | **unsettled** |
+| anything else | **true shoal** |
+
+The peak and the other dates are my addition to the check of 12.1. Our model does not see the reef of section 12 on any day, so pictures read with it would call every such reef false. Those shoals would leave the test, and the
+tile would pass for the wrong reason. How the result looks by the pictures alone is reported beside it.
+
+**What follows.** A date with a false or unsettled stretch in a tile is not added to that tile's fit, whole, and is listed. In the test only the stretch itself is taken out, never the rest of its date. The tile must
+pass with the unsettled samples counted as true shoals and without them.
+
+**Rough dates:** limit 0.3617 m. Over it, section 2's rule: the date falls in a tile only where contradicted. In the test rough dates are reported and stay unless they fall.
+
+**Limits, unchanged:** those of 0032 with the 2 % rule (true under 3 m, shown over 5 m), on the held-out tracks and on the test dates, each by itself. The test is run on the finished raster.
+The shoal rule counts as tested only with at least 30 true shoals and at least 2 separate places, on the held-out tracks and on the test dates each. A place is all true shoals up to 500 m apart, of any date, with at least
+3 samples. Otherwise the tile stays blank. The 2 % is counted over all samples; how each place reads is given beside it.
+
+**The chart, a check and never an input:** 23 NOAA soundings under 3 m, today 21 read over 5 m. More than 2 of them over 5 m, read at the sounding's own cell as in 12.4: the tile stays in `hold_tiles`, whatever the laser says, and the owner decides.
+
+**If the new dates bring no true shoal, the work stops there.** The added dates count in these two tiles only; the 44 others must stay identical. Nothing here is changed after a score has been seen.
+
 ## For the state file
 - Bahamas step 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), all other tiles identical.
 - Next tasks read data/work/bahamas/laser-1082 (GISNAV_DATA=.../data, GISNAV_PACKS=.../packs); paths in the note, section 8.
