@@ -4,6 +4,10 @@ Updated 2026-12-25. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Cay Sal (#1100, items 52 and 53 done): calm pass 1376 of 2018-12-27 dropped in 17QPG and 17RPH; both tiles still blank, no depth or route changed. (pg-run #1100, 2026-12-25)
+- Newest Bahamas layer stays data/work/bahamas/tcarta-1083/both; caysal-1100 is work only. (pg-run #1100, 2026-12-25)
+- New list rules.sdb.hold_tiles keeps 17QPG blank although its own score passes (0058 items 8-10). (pg-run #1100, 2026-12-25)
+- Note: 2026-12-25-bahamas-batch-laser-passes.md, section 12. (pg-run #1100, 2026-12-25)
 - Whole-line highlight for trails, roads and tracks (search and tap) is published alone (GitHub head 0a15f7f, 2026-12-25), not checked on the iPhone (#1107, decision 0062 PROPOSED); all else on main since 12-07 push 2 is not. Pictures: /data/runner/reports/gisnav-highlight/. (pg-run #1107, 2026-12-25)
 - Pack format 0.2.3; a new land archive needs `python -m gisnav.search --lines <region>` until packs carry the rows. (pg-run #1107, 2026-12-25)
 - test_e2e all-water case fails on main too (inland tiny-osm.part.gpkg missing); the hourly tide test ran over 25 min. (pg-run #1107, 2026-12-25)
