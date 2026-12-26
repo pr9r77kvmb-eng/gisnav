@@ -4,6 +4,10 @@ Updated 2026-12-25. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas new depth layer built and checked, not packed (#1111, decision 0059 ACCEPTED): TCarta + Thomas as inputs, 17RPJ drawn at 20 m. (pg-run #1111, 2026-12-26)
+- Newest layer for #1084/#1085: data/work/bahamas/newlayer-1111 (GISNAV_DATA=.../data, GISNAV_PACKS=.../packs); note 2026-12-25-bahamas-batch-new-layer.md, section 2. (pg-run #1111, 2026-12-26)
+- Depth corrections are a tracked list: curated/bahamas-depth-corrections.geojson, applied by every `sdb grid`. (pg-run #1111, 2026-12-26)
+- Before a pack: settle the TCarta wording, then write the depth layers' manifest part (note section 7). (pg-run #1111, 2026-12-26)
 - Cay Sal (#1100, items 52 and 53 done): calm pass 1376 of 2018-12-27 dropped in 17QPG and 17RPH; both tiles still blank, no depth or route changed. (pg-run #1100, 2026-12-25)
 - New list rules.sdb.hold_tiles keeps 17QPG blank although its own score passes (0058 items 8-10). (pg-run #1100, 2026-12-25)
 - Note: 2026-12-25-bahamas-batch-laser-passes.md, section 12. (pg-run #1100, 2026-12-25)
