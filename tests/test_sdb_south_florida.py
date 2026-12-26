@@ -227,7 +227,8 @@ def test_south_florida_grid_needs_the_soundings(data):
 
 def test_bahamas_grid_build_has_no_chart_gate(data, monkeypatch):
     import rasterio
-    write_region(data, "bahamas")
+    write_region(data, "bahamas")                                   # a toy world: no outside depth grids (0059) in it
+    monkeypatch.setitem(sdb._SETTINGS, "bahamas", dataclasses.replace(sdb.settings("bahamas"), extra_inputs=()))
     monkeypatch.setattr(grid, "chart_soundings", lambda: (_ for _ in ()).throw(AssertionError("gate in bahamas")))
     rep = grid.build(log=lambda *a: None)
     assert "chart_gate" not in rep["17RNH"] and "z0_range_m" not in rep["17RNH"]
