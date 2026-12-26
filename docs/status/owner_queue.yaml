@@ -627,31 +627,6 @@ items:
   evidence:
   - docs/decisions/0062-whole-line-highlight-from-pack-tiles.md
   card: null
-- id: 59
-  date: '2026-12-25'
-  text: Cay Sal Bank east (tile 17QPG) passes the old limits without the bad laser pass, but only because no shoal
-    is left in its laser data to test it on. On laser dates no fit has used it shows 5 of 43 true shoals as over
-    5 m deep, and on the NOAA chart 21 of 23. Should it stay blank, and should more laser dates be fetched so the
-    model can learn the shoals there?
-  default: It stays blank; nothing more is fetched.
-  status: null
-  state: open
-  blocks:
-  - Depths at Cay Sal Bank east and Orange Cay; nothing else.
-  reversible: 'yes'
-  options:
-  - keep blank, fetch more laser dates and try again
-  - keep blank, leave it
-  - draw it as built (about 2,060 km2, mostly over 5 m deep; uncharted shoals may show as deep)
-  latest_attempt: 'pg-run #1100'
-  recommendation: Keep it blank and fetch the laser dates not yet held for 17QPG and 17RPH (about 20 per track,
-    roughly 0.5 GB per 27 dates, free). The same step brought Cat Island back. The 27 dates used as the test stay
-    out of the fit.
-  confidence: high
-  evidence:
-  - docs/research/2026-12-25-bahamas-batch-laser-passes.md sections 12.4 and 12.5; picture 8-cay-sal-tile-not-used.png
-    in /data/runner/reports/gisnav-batch-1225/
-  card: null
 - id: 60
   date: '2026-12-25'
   text: 'Tile 17QNG (west of Cay Sal Bank) is drawn today with the same gap: its laser data holds no shoal, so the
