@@ -88,3 +88,37 @@ the neighbour's model has 19-20 % siding with the pass (limit 10 %), with "above
 
 **A second look, fixed on 2026-12-26 after that result and before the scenes were fetched:** places as in 12.1 are only those the pass questions: it reads over 0.5 m shallower than the other depth (308 of 429). Scenes: the next 24 clearest on each side, none of which was used in the first look. All limits as
 in 2.1. This cannot undo the first result. It is evidence for the owner, whose word it then needs.
+
+**Result of the second look: faulty, without exception.** None of the 308 places sides with the pass: 0 of 308 by both models, before and after. Known shoals and known deeper water were recognised at 92-100 % of their places in the first look.
+
+| Middle depth under mean sea level at the places | Pass | Other date or our map | Pictures before | after |
+|---|---|---|---|---|
+| Tile's own model | 1.5 m | 2.3 m | 2.6 m | 2.6 m |
+| Model of the next tile | | | 2.8 m | 2.8 m |
+
+**The day itself:** no scene. The nearest ones read, with the tile's own model, 2.6 m on 2018-12-14, 3.3 m on 12-19, 2.5 m on 12-29 and 3.2 m on 2019-01-03. None reads 1.5 m.
+
+**What I did with it.** The rule fixed first did not give the word "faulty", so I did not use it: the pass stays in the layer, nothing reopens, and it goes back to you with my advice to drop it. The 13 places stay open meanwhile, as ordered. The layer needs no rebuild for a yes.
+
+**The two places with no second date.** What there is instead:
+
+| | Pass | Our map | Pictures before / after, both models | Thomas set | Photons |
+|---|---|---|---|---|---|
+| 24.4651 N 78.4223 W | 1.4 m | 2.3 m | 2.5-2.8 / 2.7-2.8 m | 2.6 m | no bottom |
+| 24.4647 N 78.4214 W | 1.4 m | 2.3 m | 2.6-2.8 / 2.7-2.9 m | 2.6 m | no bottom |
+
+All under mean sea level; 2.3 m is 6.2 ft at low water. The second place has one single reading of 2019-03-24 within 120 m: 2.65 m. The 100 m set reads 1.5 m at both, but it reads 0.8-1.6 m too shallow against every laser date in this water, so it does not speak for the pass.
+
+**Places 1 and 8** stay closed (rule: "if not faulty, nothing reopens"). For your answer: at place 8 the pictures read 2.4-2.8 m, 6.4-7.7 ft at low water, enough for a 5 ft boat by the rule. At place 1 the middle of the patch lies
+700 m from the pass and was not read. If you drop the pass, both need the second half of the rule run, about an hour.
+
+## 4. The place off Bimini, and the patches
+### 4.1 Bimini: closed, and the laser pass is right
+No reading qualifies as questioned: along pass 1376 of 2018-12-27 the tile's own depth agrees with it within 0.1-0.35 m. The patch is the shallow lagoon behind North Bimini (25.746-25.756 N, 79.271-79.281 W, 0.19 km2). The released pack holds about 1 ft there.
+**The fault was ours.** The new estimate for tile 17RPJ reads up to 5.4 m in that lagoon, and the step that fills wide chart bands took it. It is now held at 0.34 m.
+
+### 4.2 The patches: all but one closed
+I scanned the finished routing file again: the same 41, 10 and 62 patches of 400 m2 or more at 5, 4 and 6 ft as #1085 found. For every track over them I fetched all dates not held: 1,004 passes, 315 with readings, 8 of 220 dates too rough.
+- **One patch stays open** by the rule: 24.312 N 76.55 W, 5 ft, 303 m2. Six other dates, their middle 6.0 ft, 83 % of them deep enough.
+- **All others are closed.** For 158 of 185 no other date has five readings over them, so nothing could clear them.
+- They are 163 new entries in `curated/bahamas-depth-corrections.geojson`, 0.37 km2 in all. The 13 places west of Andros are not among them.
