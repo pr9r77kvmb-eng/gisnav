@@ -201,7 +201,7 @@ So the shared model now fades out between 8 and 10 m instead of 6 and 8 m; that 
 
 - **The price:** today's layer erred to the shallow side, the new one hardly does. So more readings are over 1 m too deep, 2.0 % for 0.9 %; three quarters of them lie in water of 10-12 m, one reading in water under 6 m.
 - **As built:** `gisnav.sdb.charted`, setting `charted_fit`, all soundings in the fit.
-- **Blank: everything within 1 km of a charted shoal under 3 m and within 1 km of the bank's edge**, because no stretch passed. The tile drew 2,720 km2 before and draws 2,498 km2 now; 223 km2 are blank.
+- **Blank: everything within 1 km of a charted shoal under 3 m and within 1 km of the bank's edge**, because no stretch passed. The tile drew 2,720 km2 before and draws 2,490 km2 now; 231 km2 are blank.
 - The tile is still not used for routing: 70 shoal readings where the gate of 0032 asks for 300.
 
 ## 6. Cay Sal Bank east (17QPG): not tried

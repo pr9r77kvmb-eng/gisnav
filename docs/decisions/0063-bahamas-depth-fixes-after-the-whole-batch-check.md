@@ -26,7 +26,7 @@ The check of the whole batch (#1085) failed on one condition: places open where 
 ## Alternatives considered
 - Soundings alone, without laser: they lie on two reefs and the rim; the open bank would have nothing.
 - More weight on the soundings, or a cautious fit: finds a little more on the rim, spoils the open bank.
-- Blank the whole tile: 2,498 km2 of bank that pass every test would be lost.
+- Blank the whole tile: 2,490 km2 of bank that pass every test would be lost.
 - Draw the reef at 23.69 N, since it missed by one sounding: the limit was fixed before; the owner can decide it.
 - Drop the pass west of Andros on the second look: it was a new rule, made after the first result.
 
