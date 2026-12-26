@@ -566,3 +566,26 @@ items:
   evidence:
   - docs/research/2026-12-25-bahamas-batch-laser-passes.md section 6, left out 1
   card: null
+- id: 57
+  date: '2026-12-25'
+  text: 'Whole-line highlight for trails, roads and tracks: look at the pictures (/data/runner/reports/gisnav-highlight/index.html).
+    Publish it? A push also carries everything on main since 12-07 (route panel, reef routing, depth flags, declutter,
+    Salish switches) and a pack list offering Bahamas 0.1.26 and Salish 0.1.9.'
+  default: 'Default: nothing is pushed.'
+  status: 'highlight published alone on the live version, 0a15f7f (owner 2026-12-25, box chat: Ok push it so I can update app)'
+  state: closed
+  blocks:
+  - highlight on the phone
+  reversible: 'yes'
+  options:
+  - publish all of main after the upload check
+  - publish the highlight alone on top of the live version
+  - change the look first
+  latest_attempt: 'pg-run #1107'
+  recommendation: publish all of main, after checking that the Bahamas 0.1.26 and Salish 0.1.9 files are in release
+    data-2026.12; if they are not, upload them first or keep the old pack list
+  confidence: high
+  evidence:
+  - /data/runner/reports/gisnav-highlight/index.html
+  - docs/decisions/0062-whole-line-highlight-from-pack-tiles.md
+  card: null
