@@ -65,6 +65,6 @@ If something goes wrong after the push: revert the last commit and push; 0.1.27 
 | Nearest charted sounding | Pass: 242 m or more, the 250 m rule on 17 m pixels |
 | Chart figures and all z10 layers, 24 views, before against after | Pass: identical counts, no page error |
 | New tests on the old code and the old pack | Fail there, as they should |
-@@SUITE@@
+| Full test suite, once, in four parts | 1,202 passed, 4 skipped, 4 expected failures, 2 failed. One is the known `test_all_water_bbox_skips_terrain` (a South Florida work file is missing). The other was a style test that imitates packs from before 2026-12-07 and did not expect the new layer; I corrected the test and its file passes (13 of 13) |
 
 RELEASE READY: YES
