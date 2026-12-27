@@ -27,6 +27,9 @@ sources:        # code -> what the card prints. `data`: name and date come from 
   yp: {name: "Yellowstone Park Roads page (2027 dates are the park's plan)", date: 2026-12-15, end: 2027-12-31, url: "https://www.nps.gov/yell/planyourvisit/parkroads.htm"}
   yd: {name: "Yellowstone pets page", date: 2026-12-27, url: "https://www.nps.gov/yell/planyourvisit/pets.htm"}
   gc: {name: "Grand Teton Superintendent's Compendium", date: 2026-06-23, url: "https://www.nps.gov/grte/learn/management/compendium.htm"}
+  gt: {name: "Grand Teton trail conditions page (Taggart Lake, summer 2027)", date: 2026-11-10, end: 2027-11-15, url: "https://www.nps.gov/grte/planyourvisit/backcountry-trail-conditions.htm"}
+  gd: {name: "Grand Teton trail conditions page (Death Canyon trailhead)", date: 2026-11-10, end: 2027-06-18, url: "https://www.nps.gov/grte/planyourvisit/backcountry-trail-conditions.htm"}
+  gm: {name: "Grand Teton road construction page (Moose-Wilson Road, 2027)", date: 2026-12-10, end: 2027-06-19, url: "https://www.nps.gov/grte/planyourvisit/road-construction.htm"}
   jl: {name: "Forest Service order 04-03-334 (Jackson dog leash)", date: 2024-12-19, end: 2028-04-24, url: "https://web.archive.org/web/20251128183249/https://www.fs.usda.gov/r04/bridger-teton/alerts/dog-leash-order-jackson-ranger-district"}
   jw: {name: "Forest Service order 04-03-24-205 (winter closures)", date: 2024-12-02, end: 2029-05-01, url: "https://web.archive.org/web/20260211155417/https://www.fs.usda.gov/r04/bridger-teton/alerts/winter-travel-restrictions-jackson-blackrock-big-piney-pinedale-ranger"}
   gw: {name: "Forest Service orders 04-03-304 and 04-03-305 (winter closures; titles known, text not read)", date: 2026-04-09, url: "https://www.fs.usda.gov/r04/bridger-teton/alerts"}
@@ -80,6 +83,9 @@ notes:          # u_note codes -> one line on the card; src: unit = the source n
   ebike: {src: mv, text: "The vehicle map data for this forest leaves e-bikes blank."}
   ohvonly: {src: mv, text: "The vehicle map names this road for off-highway vehicles. It does not say whether a licensed car or truck may drive it."}
   foot: {src: mv, text: "The vehicle map speaks of motor vehicles only."}
+  taggart: {src: gt, text: "The park closes the Taggart Lake trailhead and trail for the summer of 2027. The lake is reached by the Valley Trail."}
+  moosewilson: {src: gm, text: "Road works: closed between the Rockefeller Preserve and Moose from 1 May to 19 June 2027."}
+  deathcanyon: {src: gd, text: "The park closes the Death Canyon trailhead until 19 June 2027. It names no other way in."}
   posted: {src: gc, text: "Closed when signs are up, in spring and in fall. The park gives no fixed dates."}
   part: "Horses are not allowed on part of this trail."
   pelican: {src: yc, text: "Open for the day only, 9 am to 7 pm, from 4 July to 10 November."}
@@ -152,6 +158,11 @@ rules:
   - {unit: "040303", land: USFS, line: any, use: {foot: "?1201-0430", horse: "?1201-0430", bike: "?1201-0430", dog: "?1201-0430"}, src: gw}
   - {unit: "041556", land: USFS, line: any, use: {foot: "?1120-0415", horse: "?1120-0415", bike: "?1120-0415", dog: "?1120-0415"}, src: tw}
   - {unit: "041554", land: USFS, line: any, use: {foot: "?1215-0415", horse: "?1215-0415", bike: "?1215-0415", dog: "?1215-0415"}, src: pw}
+  # the same orders on motor trails (the national data gives motorcycles a "yes" all winter); roads keep the dates of the vehicle map
+  - {unit: ["040302", "040304", "040306", "040307"], land: USFS, line: trail, use: {ohv: "?1201-0430", atv: "?1201-0430", mc: "?1201-0430", eb: "?1201-0430", e2: "?1201-0430"}, src: jw}
+  - {unit: "040303", land: USFS, line: trail, use: {ohv: "?1201-0430", atv: "?1201-0430", mc: "?1201-0430", eb: "?1201-0430", e2: "?1201-0430"}, src: gw}
+  - {unit: "041556", land: USFS, line: trail, use: {ohv: "?1120-0415", atv: "?1120-0415", mc: "?1120-0415", eb: "?1120-0415", e2: "?1120-0415"}, src: tw}
+  - {unit: "041554", land: USFS, line: trail, use: {ohv: "?1215-0415", atv: "?1215-0415", mc: "?1215-0415", eb: "?1215-0415", e2: "?1215-0415"}, src: pw}
 
   # --- Yellowstone trails
   - {unit: YELL, line: trail, use: {car: n, ohv: n, atv: n, mc: n}, src: cf}
@@ -212,6 +223,9 @@ rules:
   - {unit: GRTE, line: trail, mode: wins, use: {horse: n}, src: gc, names: ["^Rende[zv]", "^Surprise", "Amphitheater Lake|Ampitheater", "^Hidden Falls",
      "^S(outh)? Jenny Lake", "^String Lake Trail", "^String Lake Walk", "^Woodland Trail", "^Boulder Ridge", "^Aspen Ridge", "^Lake Creek Trail"]}
   - {unit: GRTE, line: trail, mode: wins, use: {horse: "?"}, src: gc, names: ["^Jenny Lake Loop", "^Holly Lake Trail", "^Phelps Lake Loop"], note: part}
+  - {unit: GRTE, line: trail, use: {foot: "n0501-1115", horse: "n0501-1115"}, src: gt, names: ["^Taggart Lake Trail"], note: taggart}
+  - {unit: GRTE, line: road, use: {car: "n0501-0619,y"}, src: gm, names: ["Moose-Wilson Road"], box: [-110.80, 43.6265, -110.70, 43.6605], note: moosewilson}
+  - {unit: GRTE, line: trail, use: {foot: n, horse: n}, src: gd, names: ["^Death Canyon Trailhead"], note: deathcanyon}
   - {unit: [GRTE, JODR], line: road, cls: [trunk, primary, secondary, tertiary, minor], use: {dog: l, bike: y, eb: y, e2: y}, src: gc}
   - {unit: [GRTE, JODR], line: road, cls: [trunk, primary, secondary, tertiary, minor, track], use: {ohv: n, atv: n, mc: n}, src: gc}
   - {unit: [GRTE, JODR], line: road, cls: [tertiary, minor, track], use: {foot: y}, src: gc}     # closed roads: "Foot traffic is permitted unless specifically posted otherwise"

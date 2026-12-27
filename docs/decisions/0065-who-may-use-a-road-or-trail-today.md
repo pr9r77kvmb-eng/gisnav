@@ -22,8 +22,8 @@ follow in build 2.
 5. **What an empty field may mean is fixed once**: a park's list of uses that leaves out horses, bicycles or motors is a no, because the federal rules allow
    them in parks only where designated. On forest roads walkers, riders and bicycles are a yes until an order says no (36 CFR 261.54). Everything else
    empty is "not known".
-6. **Winter zones of item 79:** in the forest districts that have them, foot, horse, bicycle and dog are "not known" in the closure months, with the
-   office's number. The card says that parts are closed and that the map does not show which.
+6. **Winter zones of item 79:** in the forest districts that have them, foot, horse, bicycle and dog, and motorcycles on trails, are "not known" in the
+   closure months, with the office's number. The card says that parts are closed and that the map does not show which.
 7. **Roadside parking** is given in words without a distance: the national rule leaves the distance to each forest, and the maps do not print it.
 8. **Drawing:** green open to cars, orange only smaller vehicles, red dashes closed, grey dots not known; from zoom 11; one switch, on at first.
 9. **Printed map against data:** where the legal printed vehicle map closes a road that the data opens, the printed map is added as a second source.

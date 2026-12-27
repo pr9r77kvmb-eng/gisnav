@@ -42,7 +42,7 @@ DAY_NO = {d: i for i, d in enumerate(DAYS)}
 USES = ["car", "ohv", "atv", "mc", "eb", "e2", "foot", "horse", "bike", "dog"]
 MOTOR = ["car", "ohv", "atv", "mc"]
 STEP_M, NEAR_M, FAR_M, MIN_RUN_M = 12.0, 20.0, 45.0, 60.0
-INSIDE_M = 25.0      # wilderness: this far inside the line of the area, so a road on the edge is not caught
+INSIDE_M = 25.0      # wilderness: this far inside the line of the area, so a road on the edge is not caught (test points: STEP_M)
 
 
 @lru_cache(maxsize=1)
@@ -290,7 +290,7 @@ class Context:
                     self.areas.append((kind, key))
         for key in ("usfs-edw/wilderness", "nps-arcgis/wilderness", "blm-recreation/wilderness"):
             if (m := metas.get(key)) and m["count"]:
-                add("wild", key, shapely.buffer(agency._read(m).to_crs(M_CRS).geometry.values, -INSIDE_M))
+                add("wild", key, shapely.buffer(agency._read(m).to_crs(M_CRS).geometry.values, STEP_M / 2 - INSIDE_M))
         self.units: dict[str, dict] = {}
         if (m := metas.get("usfs-edw/districts")) and m["count"]:
             g = agency._read(m).to_crs(M_CRS)

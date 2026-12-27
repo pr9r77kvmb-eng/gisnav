@@ -348,3 +348,14 @@ def test_a_closed_spur_does_not_close_the_road_it_leaves():
     hit = {"rd": (np.zeros(4, int), np.array([1.0, 1, 1, 9])), "cl": (np.array([-1, 0, 0, 0]), np.array([0, 1.0, 9, 1]))}
     landuse._choose(hit, C, line, [{"class": "track"}], True)                # no number: even at 1 m (the closed one counts), then by distance
     assert list(hit["cl"][0]) == [-1, 0, -1, 0] and list(hit["rd"][0]) == [0, -1, 0, -1]
+
+
+def test_grand_teton_closures_of_2027_and_motor_trails_in_winter_districts():
+    """The park's trail conditions page, last updated 10 Nov 2026; Forest Service order 04-03-24-205."""
+    grte = [("park", "GRTE"), ("land", "NPS")]
+    a = _ans({"name": "Taggart Lake Trail"}, False, [_ev("nt", {"foot": "y", "horse": "y"})], grte)
+    assert [on(a["u_foot"], d) for d in ("0430", "0501", "1115", "1116")] == ["y", "n", "n", "y"] and a["u_foot"].endswith("!nt")
+    assert _ans({"name": "Taggart Lake Loop Trail"}, False, [_ev("nt", {"foot": "y"})], grte)["u_foot"] == "y@nt"
+    assert _ans({"name": "Death Canyon Trailhead Spur"}, False, [_ev("nt", {"foot": "y"})], grte)["u_foot"] == "n@gd!nt"
+    assert _ans({}, False, [_ev("mt", {"mc": "y", "car": "n"})], JACKSON)["u_mc"].startswith("y0501-1130@mt")
+    assert _ans({}, True, [_ev("mv", {"car": "y", "mc": "y"})], JACKSON)["u_mc"] == "y@mv"
