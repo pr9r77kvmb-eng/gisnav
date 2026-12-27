@@ -9,7 +9,7 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 - Trap: in a fresh worktree `waterroute.depth_source` takes the older depth file without a word (file dates); no guard yet. (#1153)
 - Coral heads (0064): marks in five areas and 14 big heads in north Exuma, 1 ft more water over them. They cost nothing on
   the owner's own lines and in charted channels (0050; owner 2026-12-27: no change).
-- 17QPG (rules.sdb.hold_tiles), 17RPH and 17RPL stay blank; the rim west of Cay Sal is blank (item 71). South Eleuthera and
+- 17QPG (rules.sdb.hold_tiles), 17RPH and 17RPL stay blank; the rim west of Cay Sal stays blank (owner 2026-12-27: good enough). South Eleuthera and
   Cat Island cannot be checked with old charts.
 - Depth warnings on: north Exuma, west of Cay Sal (0061). Depth corrections: curated/bahamas-depth-corrections.geojson, applied
   by every `sdb grid`. Boat check: `python -m gisnav.sdb boat`.

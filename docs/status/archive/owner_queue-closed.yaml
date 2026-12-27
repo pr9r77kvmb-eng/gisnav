@@ -954,3 +954,22 @@ items:
   evidence:
   - docs/research/2026-12-26-bahamas-coral-heads-2.md sections 1, 3 and 4
   card: null
+- id: 71
+  date: '2026-12-26'
+  text: 'Ask for the depth survey that could settle the reefs west of Cay Sal Bank? The Living Oceans Foundation says its 2011 expedition took 1.9 million soundings and gives data on request only; the US agency NGA holds the lidar survey behind the chart. No public copy of either was found.'
+  default: No letter; the strip along the reefs stays blank and the chart shows the shoals there
+  status: 'no letter, strip stays blank (owner 2026-12-27, box chat: Close item 71, cay sal looks good enough)'
+  state: closed
+  blocks:
+  - Nothing
+  reversible: 'yes'
+  options:
+  - Yes, draft both letters
+  - Yes, only the Living Oceans Foundation
+  - No, leave the strip blank
+  latest_attempt: 'pg-run #1120'
+  recommendation: Yes, ask the Living Oceans Foundation first; it does not hold up the pack
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-26-bahamas-fixes.md sections 5.3, 5.4 and 11
+  card: null
