@@ -4,6 +4,8 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas 0.1.28 built, not yet released: inferred depths from z6 (tiles/depth-sdb-overview.pmtiles, `python -m gisnav.sdb overview`); phones fetch 0.23 MB. Note: docs/research/2026-12-27-bahamas-0128-release.md. (pg-run #1160, 2026-12-27)
+- 0.1.27's tree: data/work/bahamas/packs-prev/bahamas-0.1.27. (pg-run #1160, 2026-12-27)
 - Viewer: credits folded behind a 44 px "i" from the start and after a pack change (#1159). (2026-12-27)
 - One short line shows for five seconds, then fades: OSM in all packs, UK MOD in the Bahamas (`SHOWN_CREDITS` in app.js; owner 2026-12-27).
 - Licence reading per source: docs/research/2026-12-27-credits-folded.md. (pg-run #1159, 2026-12-27)
