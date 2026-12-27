@@ -197,7 +197,7 @@ def test_inferred_layers_declutter_new_and_old_packs(page):
     # an old pack: the pre-2026-12-07 layers (no shoal fill; every level from z12, halo under every line)
     old = []
     for l in json.loads(json.dumps(new)):
-        if l["id"].endswith("shoal"):
+        if l["id"].endswith("shoal") or l["id"] == "sdb-overview-spot":      # neither was in those packs
             continue
         if l["id"].endswith(("contour", "contour-halo")):
             l["filter"] = ["any", [">=", ["zoom"], 12], ["in", ["get", "depth_ft"], ["literal", [6, 12, 30]]]]
@@ -213,7 +213,7 @@ def test_inferred_layers_declutter_new_and_old_packs(page):
              "filter": ["==", 1, 1], "paint": {"line-width": 1}}
     js_old = _ev(page, "(ls) => window.DI.declutterInferred(ls)", old + [other])
     js_new = _ev(page, "(ls) => window.DI.declutterInferred(ls)", new)
-    assert _norm(js_old[:-1]) == _norm(new) and js_old[-1] == other
+    assert _norm(js_old[:-1]) == _norm([l for l in new if l["id"] != "sdb-overview-spot"]) and js_old[-1] == other
     assert _norm(js_new) == _norm(new)
     # the viewer's constants are the generator's
     js = _ev(page, """() => [window.DI.SDB_CONTOUR_FILTER, window.DI.SDB_HALO_FILTER, window.DI.SDB_SPOT_PADDING,
