@@ -238,27 +238,36 @@ def build(log=print) -> dict:
 # The water router reads hard bottom from extra planes of the routing raster (routing/depth.pmtiles, gisnav-depth-v1,
 # waterroute.py), on the same z14 / z11 grid; a tile with no hard bottom within NEAR cells keeps its two planes.
 #   z14 plane 2, one byte per cell: bits 0-2 = cells to the nearest Coral/Algae or Rock cell (0 = in one, 7 = 7 or
-#        more), bit 3 = Rubble, bit 4 = Rock (with distance 0; Coral/Algae wins where both touch a cell).
+#        more), bit 3 = Rubble, bit 4 = Rock (with distance 0; Coral/Algae wins where both touch a cell); bits 5-7 =
+#        1 + cells to the nearest marked coral head (gisnav.coralheads), 0 = none within NEAR cells. Heads are in bits
+#        0-2 as well; the router asks more water at them (0064: HEAD_EXTRA_FT in viewer/waterrouting.js).
 #   z11 planes 2 and 3: per 8 x 8 block, the number of fine cells in Coral/Algae or Rock (0-64), and of Rubble cells
 #        not in either (0-64).
 # Coral/Algae and Rock are burnt all-touched (a head smaller than a cell still marks it), Rubble by cell centre.
 NEAR = 7
 NONE = NEAR                                  # plane-2 value of a cell with nothing within NEAR cells
 RUBBLE_BIT, ROCK_BIT = 8, 16
+HEAD_SHIFT = 5
 ROUTING_RASTER = "depth-bottom.pmtiles"      # data/work/bahamas/waterroute/: depth-merged.pmtiles + these planes
 
 
-def fine_plane(hard: np.ndarray, rock: np.ndarray, rubble: np.ndarray, pad: int) -> np.ndarray:
-    """Plane-2 codes of the inner (n - 2 pad)^2 cells from boolean rasters padded by `pad` cells (pad >= NEAR);
-    `rock` is a subset of `hard` (Coral/Algae taken out)."""
+def _cells_to(m: np.ndarray) -> np.ndarray:
+    """Cells to the nearest true cell, rounded down, at most NEAR."""
     from scipy.ndimage import distance_transform_edt
-    if hard.any():
-        d = np.floor(distance_transform_edt(~hard) + 1e-9)
-        d = np.minimum(d, NEAR).astype(np.uint8)
-    else:
-        d = np.full(hard.shape, NEAR, np.uint8)
+    if not m.any():
+        return np.full(m.shape, NEAR, np.uint8)
+    return np.minimum(np.floor(distance_transform_edt(~m) + 1e-9), NEAR).astype(np.uint8)
+
+
+def fine_plane(hard: np.ndarray, rock: np.ndarray, rubble: np.ndarray, pad: int, head: np.ndarray | None = None) -> np.ndarray:
+    """Plane-2 codes of the inner (n - 2 pad)^2 cells from boolean rasters padded by `pad` cells (pad >= NEAR);
+    `rock` (Coral/Algae taken out) and `head` (marked coral heads) are subsets of `hard`."""
+    d = _cells_to(hard)
     v = d | np.where(rubble & (d > 0), RUBBLE_BIT, 0).astype(np.uint8) \
         | np.where(rock, ROCK_BIT, 0).astype(np.uint8)
+    if head is not None and head.any():
+        h = _cells_to(head)
+        v |= np.where(h < NEAR, (h + 1) << HEAD_SHIFT, 0).astype(np.uint8)
     s = slice(pad, hard.shape[0] - pad)
     return v[s, s]
 
@@ -290,7 +299,8 @@ def _tile_bounds(z, x, y):
 
 
 def _chunk(gps: list[str], cx: int, cy: int, tiles: list[tuple[int, int]]) -> dict:
-    """Plane 2 for the z14 tiles of one z11 tile (worker; reads only that tile's polygons)."""
+    """Plane 2 for the z14 tiles of one z11 tile (worker; reads only that tile's polygons). gps: the atlas's hard
+    bottom, then the marked coral heads if there are any."""
     import pyogrio
     from rasterio.features import rasterize
     from rasterio.transform import from_bounds
@@ -303,6 +313,7 @@ def _chunk(gps: list[str], cx: int, cy: int, tiles: list[tuple[int, int]]) -> di
     lo = tr.transform(x0 - pad * c, y0 - pad * c)
     hi = tr.transform(x1 + pad * c, y1 + pad * c)
     g = pyogrio.read_dataframe(gps[0], bbox=(lo[0], lo[1], hi[0], hi[1]))
+    n_atlas = len(g)
     for q in gps[1:]:
         g = gpd_concat(g, pyogrio.read_dataframe(q, bbox=(lo[0], lo[1], hi[0], hi[1])))
     out = {}
@@ -322,15 +333,15 @@ def _chunk(gps: list[str], cx: int, cy: int, tiles: list[tuple[int, int]]) -> di
         t = from_bounds(*b, n, n)
 
         def burn(sel, touched):
-            gg = [geoms[i] for i in idx if sel(cls[i])]
+            gg = [geoms[i] for i in idx if sel(i)]
             if not gg:
                 return np.zeros((n, n), bool)
             return rasterize([(q, 1) for q in gg], out_shape=(n, n), transform=t, fill=0, all_touched=touched,
                              dtype="uint8").astype(bool)
-        coral = burn(lambda k: k == "Coral/Algae", True)
-        rock = burn(lambda k: k == "Rock", True) & ~coral
-        rubble = burn(lambda k: k == "Rubble", False)
-        p = fine_plane(coral | rock, rock, rubble, pad)
+        coral = burn(lambda i: cls[i] == "Coral/Algae", True)
+        rock = burn(lambda i: cls[i] == "Rock", True) & ~coral
+        rubble = burn(lambda i: cls[i] == "Rubble", False)
+        p = fine_plane(coral | rock, rock, rubble, pad, burn(lambda i: i >= n_atlas, True))
         if (p != NONE).any():
             out[(x, y)] = p
     return out
@@ -395,7 +406,8 @@ def routing_build(log=print, jobs: int = -1) -> dict:
                       "one, 7 = 7 or more), bit 3 Rubble, bit 4 Rock; z11 planes 2, 3: Coral/Algae-or-Rock and Rubble "
                       "cell counts per 8 x 8 block. " + ATTRIBUTION)
     if heads is not None:
-        meta["bottom"] += f" With {len(heads):,} single coral heads as Coral/Algae (decision 0064). {coralheads.ATTRIBUTION}."
+        meta["bottom"] += (f" With {len(heads):,} single coral heads as Coral/Algae, z14 bits 5-7: 1 + cells to the nearest one, 0 none "
+                           f"within {NEAR} (decision 0064). {coralheads.ATTRIBUTION}.")
     with tmp.open("wb") as fh:
         w = Writer(fh)
         for k, data in sorted(blobs.items(), key=lambda kv: zxy_to_tileid(*kv[0])):

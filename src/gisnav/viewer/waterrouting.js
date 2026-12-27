@@ -19,7 +19,8 @@
 // Hard bottom (decision 0044; tiles of packs built with it carry a third plane, gisnav.bottom): a cell in Allen Coral
 // Atlas Coral/Algae or Rock costs H more, its margin up to M cells fades from H, Rubble costs HR more; the term counts
 // in full where the water is charted at most FULL dm deeper than the slider minimum and fades out at FADE dm deeper, so
-// a deep cut over rock is not avoided. The coarse level uses the Coral/Algae-or-Rock and Rubble shares of its 8 x 8
+// a deep cut over rock is not avoided. At a marked coral head (0064) both depths lie HEAD_EXTRA_FT deeper; the coarse
+// level, which only picks the corridor, does not tell heads apart. The coarse level uses the Coral/Algae-or-Rock and Rubble shares of its 8 x 8
 // cells. A pack without the plane routes exactly as before. What may be routed (the slider) does not change.
 // Known channels (decision 0047; plane 4 of tiles near a channel, gisnav.channels): an open cell within CR fine cells
 // of a channel cell but not in one costs (1 + C) x its 0039 / 0044 cost, fading to x 1 at 2 CR cells; the coarse
@@ -241,7 +242,7 @@ export class Depth {
     return t ? t[(gy & 255) * T + (gx & 255)] : NODATA;
   }
   // Bottom plane (0044) at global cell (gx, gy): fine (z14) the cell code (bits 0-2 cells to the nearest Coral/Algae or
-  // Rock cell, 0 in one, 7 none within 7; bit 3 Rubble; bit 4 Rock), HARD_NONE where the tile has no plane; coarse
+  // Rock cell, 0 in one, 7 none within 7; bit 3 Rubble; bit 4 Rock; bits 5-7: 1 + cells to the nearest marked coral head, 0 none), HARD_NONE where the tile has no plane; coarse
   // (z11) plane p = 2 (Coral/Algae-or-Rock cells of 64) or 3 (Rubble cells), 0 where absent.
   b(z, gx, gy, p = 2) {
     const tx = gx >> 8, ty = gy >> 8, k = (tx * 16384 + ty) * 32 + z;
@@ -786,7 +787,10 @@ function coarseWindow(fa, fb, pad) {
 // Rubble (hr); full where the water is at most full dm deeper than the slider minimum, none from fade dm deeper.
 // h = K_SHALLOW: coral or rock read near the slider depth costs as much again as water charted shallower than it
 // (satellite depths over hard bottom read up to 1.7 m too deep at p90, decision 0032; heads are smaller than a cell).
-export const HARD = { h: K_SHALLOW, hr: 4, m: 3, full: 20, fade: 40 };
+// head: at a marked coral head (0064; margin included) full and fade lie this many feet deeper: the router asks 1 ft more
+// water there before it takes the place for deep enough (owner, 2026-12-26: "just increase the clearance a bit, 1ft?").
+export const HEAD_EXTRA_FT = 1;
+export const HARD = { h: K_SHALLOW, hr: 4, m: 3, full: 20, fade: 40, head: HEAD_EXTRA_FT };
 
 // Defaults (decision 0039 pilot, docs/water-routing-pilot.md): depth term A over BAND dm above the slider minimum,
 // clearance term B fading over R cells, corridor repairs, widening steps.
@@ -1347,12 +1351,13 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   const hFull = cm?.full ?? HARD.full, hFade = Math.max(hFull + 1, cm?.fade ?? HARD.fade);
   const hw = (v) => (v < nd ? 1 : Math.min(1, Math.max(0, (nd + hFade - v) / (hFade - hFull))));
   const C = cm && opt.channels !== false ? (cm.c ?? 0) : 0, CR = LM.cr, CRC = Math.max(1, CR / F);
+  const HX = (cm?.head ?? HARD.head) * 3.048, hNear = (d) => (d === 0 ? H : d <= M ? H * (M + 1 - d) / (M + 1) : 0);
   const hF = (x, y, v) => {
     const c = depth.b(ZF, x, y); if (c === HARD_NONE) return 0;
     if (C && depth.ch(ZF, x, y) === 0) return 0;      // in a known channel (0050 amendment)
-    const d = c & 7; let h = d === 0 ? H : d <= M ? H * (M + 1 - d) / (M + 1) : 0;
-    if (c & 8) h = Math.max(h, HR);
-    return h ? h * hw(v) : 0;
+    let h = hNear(c & 7); if (c & 8) h = Math.max(h, HR);
+    const t = h ? h * hw(v) : 0, e = c >> 5, g = e ? hNear(e - 1) : 0;      // e: a marked coral head near (0064)
+    return g ? Math.max(t, g * hw(v - HX)) : t;
   };
   // where the term applies (0044 item 3): coral or rock, shallower than the fade, and not in a known channel (as hF)
   const hardAt = (x, y) => (depth.b(ZF, x, y) & 7) === 0 && vF(x, y) < nd + hFade && !(C && depth.ch(ZF, x, y) === 0);

@@ -42,6 +42,10 @@ def test_fine_plane_codes_distance_rubble_and_rock():
     assert at(20, 20) == 0                            # coral: distance 0, no bits
     assert at(20, 30) == BT.ROCK_BIT                  # rock: distance 0 + rock bit
     assert at(20, 21) == 1 | BT.RUBBLE_BIT
+    hd = np.zeros((n, n), bool)
+    hd[20, 20] = True                                 # the coral cell is a marked head (0064): its distance in bits 5-7
+    q = BT.fine_plane(hard, rock, rub, pad, hd)
+    assert ((q & 31) == p).all() and int(q[20 - pad, 22 - pad]) >> 5 == 3 and int(q[20 - pad, 30 - pad]) >> 5 == 0
     assert at(20, 22) == 2 and at(23, 20) == 3 and at(22, 22) == 2   # Euclidean, rounded down
     assert at(25, 10) == NONE | BT.RUBBLE_BIT        # 7 or more cells from coral and rock
     assert at(10, 10) == NONE
@@ -202,7 +206,7 @@ def _run(page, d_arr, a, b, d, opt=None, bottom=None):
     return r
 
 
-def _plane(hard_box=None, rock=False, rubble_box=None):
+def _plane(hard_box=None, rock=False, rubble_box=None, head=False):
     """Fine bottom plane from boxes (r0, r1, c0, c1) through the same encoder as the build."""
     n, pad = 256 + 2 * (BT.NEAR + 1), BT.NEAR + 1
     h = np.zeros((n, n), bool)
@@ -213,7 +217,7 @@ def _plane(hard_box=None, rock=False, rubble_box=None):
     if rubble_box:
         r0, r1, c0, c1 = rubble_box
         rb[r0 + pad:r1 + pad, c0 + pad:c1 + pad] = True
-    return BT.fine_plane(h, h if rock else np.zeros_like(h), rb, pad)
+    return BT.fine_plane(h, h if rock else np.zeros_like(h), rb, pad, h if head else None)
 
 
 def _two_passages(north_v=DEEP, south_v=DEEP):
@@ -261,6 +265,26 @@ def test_deep_cut_over_rock_is_not_avoided(page):
     r = _run(page, d, a, b, 4, {}, rock)
     assert r["found"] and {row for row, col in r["touched"] if col == 128} <= set(range(120, 132))
     assert r["hard_km"] == 0                          # not counted: deeper than the panel's "under N ft"
+
+
+def test_a_marked_head_asks_one_foot_more_water(page):
+    """0064, owner 2026-12-26 ("just increase the clearance a bit, 1ft?"): one patch of coral, 10 cells across, on the straight
+    line over an open flat, in water where the ordinary term has just ended (need(4) + 4 m). As ordinary bottom it is crossed;
+    as a marked head it still counts for 1 ft more, then no longer. In shallower water the route goes round both. What is
+    found, red or reported does not change."""
+    box = (121, 131, 123, 133)
+    plain, head = _plane(box), _plane(box, head=True)
+    over = lambda r: any(box[0] <= row < box[1] and box[2] <= col < box[3] for row, col in r["touched"])
+    n = W.need(4)
+    for v, p_over, h_over in ((n + 20, False, False), (n + 40, True, False), (n + 44, True, True)):
+        d = np.zeros((W.TILE, W.TILE), dtype=np.uint8)
+        d[60:200, 10:246] = v
+        p, h = (_run(page, d, _ll(126, 30), _ll(126, 226), 4, {}, q) for q in (plain, head))
+        assert (over(p), over(h)) == (p_over, h_over), v
+        assert p["found"] and h["found"] and p["shallow_km"] == h["shallow_km"] == 0 and p["hard_max_dm"] == h["hard_max_dm"]
+        assert h["km"] < 1.02 * p["km"]
+    # the distances of the ordinary bottom stay bit for bit; only bits 5-7 are new
+    assert (head & 31 == plain).all() and (plain >> BT.HEAD_SHIFT == 0).all() and int(head[126, 128]) >> BT.HEAD_SHIFT == 1
 
 
 def test_rubble_costs_less_than_coral(page):

@@ -13,6 +13,7 @@ HEAD = (-76.9485, 24.4403)
 
 def _marks(tmp_path, monkeypatch, rows):
     monkeypatch.setattr(paths, "DATA", tmp_path)
+    monkeypatch.setattr(C, "confirmed_file", lambda r: tmp_path / "confirmed.csv")     # none unless a test writes it
     w = C.workdir("bahamas")
     w.mkdir(parents=True)
     (w / "marks.csv").write_text("\n".join([",".join(C.COLUMNS), *rows]) + "\n", encoding="utf-8")
@@ -52,6 +53,23 @@ def test_build_writes_tiles_and_a_manifest_part(tmp_path, monkeypatch):
     assert "Not every head is found" in ly["description"] and "Copernicus Sentinel data" in part["sources"][0]["licence"]
 
 
+def test_the_heads_confirmed_one_by_one_join_the_table(tmp_path, monkeypatch):
+    """Owner item 75: 14 big heads south of 24.80 N, where the area carries no marks of its own."""
+    listed = C._read(C.confirmed_file("bahamas"))
+    assert len(listed) == 14 and set(listed["kind"]) == {"big"} and set(listed["area"]) == {"EXN-S"} and listed["lat"].max() < 24.8
+    assert ((listed["lat"] - 24.440).abs() + (listed["lon"] + 76.948).abs()).min() < 0.003      # the one the owner knows
+    real = C.confirmed_file("bahamas").read_text(encoding="utf-8")
+    monkeypatch.setattr(paths, "DATA", tmp_path / "none")
+    assert C.marks("bahamas") is None                                            # the list alone makes no layer
+    w = _marks(tmp_path, monkeypatch, ["-76.7,24.9,12,1.4,spot,EXN-N"])
+    (tmp_path / "confirmed.csv").write_text(real, encoding="utf-8")
+    assert len(C.marks("bahamas")) == len(C.heads("bahamas")) == 15
+    rep = C.build("bahamas", log=lambda *_: None)
+    assert rep["heads"] == 15 and rep["big"] == 14 and rep["confirmed_singly"] == 14
+    notes = json.loads((w / "manifest-part.json").read_text(encoding="utf-8"))["layers"][0]["notes"]
+    assert "in 1 areas that passed their test and 14 big ones outside them" in notes
+
+
 def test_the_routing_plane_reads_the_heads_beside_the_atlas(tmp_path, monkeypatch):
     import geopandas as gpd
     import pyogrio
@@ -69,6 +87,9 @@ def test_the_routing_plane_reads_the_heads_beside_the_atlas(tmp_path, monkeypatc
     before = BT._chunk([str(a)], tx >> 3, ty >> 3, [(tx, ty)])
     after = BT._chunk([str(a), str(h)], tx >> 3, ty >> 3, [(tx, ty)])[(tx, ty)]
     assert (after[py, px] & 7) == 0 and not after[py, px] & BT.ROCK_BIT          # coral, not rock
+    assert after[py, px] >> BT.HEAD_SHIFT == 1                                   # and marked as a head: 1 + 0 cells
+    ry, rx = np.nonzero(after & BT.ROCK_BIT)
+    assert (after[ry, rx] >> BT.HEAD_SHIFT == 0).all()                           # the atlas's rock is not a head
     if (tx, ty) in before:
         b = before[(tx, ty)]
         assert (b[py, px] & 7) != 0 and (after[(b & BT.ROCK_BIT) != 0] & BT.ROCK_BIT).all()

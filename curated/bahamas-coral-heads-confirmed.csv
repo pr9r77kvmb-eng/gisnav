@@ -1,0 +1,18 @@
+# Big coral heads drawn one by one (decision 0064, owner 2026-12-26 on item 75: "Yes"). North Exuma south of 24.80 N failed its test on the small marks
+# and gets none; these 14 of its 15 big heads were confirmed by two blind readers each (the last one by a third, after a split). The one left out:
+# 24.269567 N 76.523265 W. Source: Sentinel-2 median, task #1140, out/marks-EXN.csv and read/EXN-r1..3.json. Added to marks.csv by gisnav.coralheads.
+lon,lat,radius_m,score,kind,area
+-76.715403,24.079619,70.5,9.0,big,EXN-S
+-76.591974,24.089382,67.7,9.0,big,EXN-S
+-76.499518,24.158035,62.3,9.0,big,EXN-S
+-76.89188,24.222829,79.4,9.0,big,EXN-S
+-77.150633,24.266225,60.2,9.0,big,EXN-S
+-76.879205,24.279444,59.7,9.0,big,EXN-S
+-76.880676,24.28086,76.5,9.0,big,EXN-S
+-76.97663,24.336741,80.2,9.0,big,EXN-S
+-76.999325,24.438633,65.1,9.0,big,EXN-S
+-76.947036,24.438673,107.2,9.0,big,EXN-S
+-77.230766,24.569729,58.4,9.0,big,EXN-S
+-77.256608,24.613937,65.6,9.0,big,EXN-S
+-77.007336,24.700595,73.1,9.0,big,EXN-S
+-76.849097,24.719119,78.0,9.0,big,EXN-S

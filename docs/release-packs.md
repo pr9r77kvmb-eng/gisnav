@@ -48,6 +48,13 @@ Map data in these packs (attribution for each layer is shown in the map's footer
 - GEBCO grid: public domain; GEBCO Compilation Group (2026) GEBCO 2026 Grid.
 - Bahamas and South Florida satellite depths: our own estimate from Copernicus Sentinel-2 data, calibrated with NASA ICESat-2 ATL24
   (doi:10.5067/ATLAS/ATL24.003; no ICESat-2 data is in the pack); tide levels from NOAA CO-OPS predictions.
+- Bahamas from 0.1.27 on:
+  - TCarta satellite-derived bathymetry was used for the verification and enhancement of our own depth models. © TCarta, all rights reserved.
+  - Bahamas SDB DEM (Thomas and others, doi:10.6084/m9.figshare.22270591), Apache License 2.0: used, changed, as an input of the depth model; the grid itself is not in the pack.
+  - Bank tide: Geyman and Maloof (2020), PANGAEA (doi:10.1594/PANGAEA.911256), CC BY 4.0.
+  - Lights: NGA List of Lights, Pub. 110 (2024), US Government work; beacons, buoys and some positions (c) OpenStreetMap contributors, ODbL 1.0.
+  - Unverified rocks: MGCP Foundation Feature Data, Public Release, (c) UK MOD Crown copyright 2015.
+  - Coral heads: found in Copernicus Sentinel-2 pictures; the detector was trained on heads drawn by Franceschini and others 2023 (BCO-DMO 932211), CC BY 4.0.
 - State public records: Florida Fish and Wildlife Conservation Commission, South Florida Water Management District,
   Idaho Department of Fish and Game, Wyoming Game and Fish Department.
 - Recreation.gov (RIDB) US Government open data.

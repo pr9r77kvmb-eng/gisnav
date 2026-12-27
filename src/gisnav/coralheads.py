@@ -5,9 +5,10 @@
   coral-heads   z10-14   source-layer coral_heads: points with radius_m (the dark core), big (a head over 105 m) and area
 
 Input: data/work/<region>/coral-heads/marks.csv (lon, lat, radius_m, score, kind, area), written by the detector of task #1140
-from Sentinel-2 alone, and only of the areas that passed their test (docs/research/2026-12-26-bahamas-coral-heads-2.md).
+from Sentinel-2 alone, and only of the areas that passed their test (docs/research/2026-12-26-bahamas-coral-heads-2.md), and
+curated/<region>-coral-heads-confirmed.csv: single big heads outside those areas that were confirmed one by one (same columns).
 The depth of a head is not known, so no depth changes. For the router a head is Coral/Algae of decision 0044: gisnav.bottom
-burns heads() into the hard-bottom plane, same costs. Not every head is found: the legend says so.
+burns heads() into the hard-bottom plane, same costs, but it needs 1 ft more water before it stops counting. Not every head is found: the legend says so.
 """
 from __future__ import annotations
 
@@ -34,13 +35,23 @@ def workdir(region_id: str) -> Path:
     return paths.DATA / "work" / region_id / LAYER
 
 
+def confirmed_file(region_id: str) -> Path:
+    return paths.REPO / "curated" / f"{region_id}-coral-heads-confirmed.csv"
+
+
 def marks(region_id: str):
-    """The marks table, or None without one. A malformed table raises: a head must not be lost silently."""
+    """The marks table with the heads confirmed one by one, or None without a table. A malformed one raises: a head must not be lost silently."""
     import pandas as pd
     f = workdir(region_id) / "marks.csv"
     if not f.exists():
         return None
-    d = pd.read_csv(f)
+    d, c = _read(f), confirmed_file(region_id)
+    return pd.concat([d, _read(c)], ignore_index=True) if c.exists() else d
+
+
+def _read(f: Path):
+    import pandas as pd
+    d = pd.read_csv(f, comment="#")
     if list(d.columns) != list(COLUMNS):
         raise ValueError(f"{f}: columns {list(d.columns)}, expected {list(COLUMNS)}")
     if d.isna().any().any() or not d["radius_m"].between(MIN_R, MAX_R).all() or not d["kind"].isin(["spot", "big"]).all():
@@ -85,13 +96,16 @@ def build(region_id: str, log=print) -> dict:
     pm = w / f"{LAYER}.pmtiles"
     tiles.write_pmtiles(t, {"h": {"target_name": SOURCE_LAYER, "minzoom": ZOOMS[0], "maxzoom": ZOOMS[1]}}, pm, name=LAYER, description=ATTRIBUTION)
     sha = hashlib.sha256((w / "marks.csv").read_bytes()).hexdigest()
+    c = confirmed_file(region_id)
+    single = len(_read(c)) if c.exists() else 0
     rep = {"heads": len(g), "big": int(g["big"].sum()), "by_area": {str(k): int(v) for k, v in d["area"].value_counts().items()},
-           "bytes": pm.stat().st_size, "marks_sha256": sha}
+           "confirmed_singly": single, "bytes": pm.stat().st_size, "marks_sha256": sha}
     part = {"layers": [{"id": LAYER, "file": f"tiles/{LAYER}.pmtiles", "kind": "vector", "encoding": "mvt", "minzoom": ZOOMS[0], "maxzoom": ZOOMS[1],
                         "bounds": [round(float(v), 6) for v in g.total_bounds], "sources": [SOURCE_ID], "vector_layers": [SOURCE_LAYER],
                         "description": LEGEND + " (decision 0064).",
-                        "notes": f"{len(g):,} heads, {rep['big']} of them over 105 m across, in {len(rep['by_area'])} areas that passed their test; "
-                                 f"at most a quarter of the marks may be wrong; marks.csv sha256 {sha[:12]}"}],
+                        "notes": f"{len(g):,} heads, {rep['big']} of them over 105 m across, in {d['area'].iloc[:len(d) - single].nunique()} areas that passed their test"
+                                 + (f" and {single} big ones outside them, confirmed one by one" if single else "")
+                                 + f"; at most a quarter of the marks may be wrong; marks.csv sha256 {sha[:12]}"}],
             "sources": [source_entry()]}
     (w / "manifest-part.json").write_text(json.dumps(part, indent=1), encoding="utf-8")
     (w / "build-report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")

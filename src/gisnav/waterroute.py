@@ -40,7 +40,8 @@ MAX_DM = 250
 MIN_BAND = 3                        # 0027: band 2 (1:700k+) is too coarse for routing
 PACK_PATH = "routing/depth.pmtiles"
 BOTTOM_NOTE = ("tiles with hard bottom carry a third plane (z14: cells to the nearest Allen Coral Atlas Coral/Algae or "
-               "Rock cell, Rubble, Rock; z11: their counts per 8 x 8 cells); the router keeps off it (decision 0044)")
+               "Rock cell, Rubble, Rock, cells to the nearest marked coral head (0064); z11: their counts per 8 x 8 "
+               "cells); the router keeps off it (decision 0044)")
 CHANNEL_NOTE = ("tiles near a known channel carry plane 4 (z14: cells to the nearest channel cell, 0 in one, 64 = 64 "
                 "or more; z11: coarse cells to the nearest block holding one, 8 = 8 or more; tiles with it carry "
                 "planes 2-3 too); the router prefers channel cells (decision 0047, gisnav.channels)")
