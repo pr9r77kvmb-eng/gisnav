@@ -6,6 +6,7 @@ import * as store from './store.js';
 import * as packio from './packio.js';
 import * as tracks from './tracks.js';
 import * as padus from './padus.js';
+import * as landuse from './landuse.js';
 import * as search from './search.js';
 import * as highlight from './highlight.js';
 import { lineKeys } from './linenames.js';
@@ -45,6 +46,8 @@ const state = {
   groups: [],          // group names, in the pack's order (top of the stack first)
   groupOn: {},         // set by the one view only: no per-group toggles (owner, 2026-12-03, decision 0049)
   presets: [],         // style metadata gisnav:presets [{id, name, groups}]; only boating and hiking are read
+  landuse: null,       // the style's gisnav:landuse table (sources, offices, texts, calendars), or null (0065)
+  landuseOn: true,     // "Open and closed roads" switch: on by default, remembered per pack
   imagery: false,      // "Imagery" switch (owner, 2026-12-04): off by default, remembered per pack
   review: false,       // the channel review (?review=channels) sets its own groups until the next pack load
   inferred: false,     // "Inferred features" (0049): off by default, remembered per pack
@@ -317,6 +320,7 @@ async function loadPack(where, id, fit) {
   state.imagery = pref('imagery:' + id) === 'true';
   state.review = false;
   state.inferred = pref('inferred:' + id) === 'true';
+  state.landuseOn = pref('landuse:' + id) !== 'false';
   await loadStyle();
   if (stale()) return;
   creditsSeen.clear();                           // a pack change shows the short line again
@@ -370,7 +374,9 @@ async function loadStyle() {
   // slope shading and the chart hatches under the "Inferred features" switch, in packs built before that rule
   style.layers = style.layers.map(markSwitched);
   readLayers(style);
+  state.landuse = (style.metadata || {})['gisnav:landuse'] || null;
   arrange(style);
+  landuseDay(style);
   $('pack').value = `${state.packWhere}:${state.packId}`;
   map.setStyle(style, { diff: false });
   map.once('idle', () => { document.body.dataset.ready = '1'; status(''); });
@@ -427,7 +433,7 @@ function readLayers(style) {
 const ONE_VIEW = ['boating', 'hiking'];
 // The same union from src/gisnav/config/presets.yaml (tests/test_presets.py keeps it equal), so packs built with older
 // preset lists draw the full view too.
-const ONE_VIEW_GROUPS = new Set(["base", "inland", "Depths", "Satellite depths", "Lake depths", "Topobathy relief", "Chart land", "Regulated areas", "Routes", "Channels", "Cables and pipelines", "Bridges", "Hazards", "Lights", "Aids to navigation", "inland-hazards", "inland-bridges", "inland-structures", "inland-access", "inland-gauges", "inland-zones", "labels", "Chart labels", "Overscale", "land cover", "ownership", "Relief", "Slope angle", "Contours", "boundaries", "roads", "trails", "points of interest", "campsites"]);
+const ONE_VIEW_GROUPS = new Set(["base", "inland", "Depths", "Satellite depths", "Lake depths", "Topobathy relief", "Chart land", "Regulated areas", "Routes", "Channels", "Cables and pipelines", "Bridges", "Hazards", "Lights", "Aids to navigation", "inland-hazards", "inland-bridges", "inland-structures", "inland-access", "inland-gauges", "inland-zones", "labels", "Chart labels", "Overscale", "land cover", "ownership", "Relief", "Slope angle", "Contours", "boundaries", "roads", "trails", "land use", "points of interest", "campsites"]);
 const IMAGERY = 'Imagery';
 const COVERS = new Set(['fill', 'raster', 'hillshade', 'color-relief', 'fill-extrusion', 'background']);
 // A pack whose only imagery is the lake mosaic (imagery-lakes, decision 0017: NAIP over lakes of 0.5 km2 and more)
@@ -442,6 +448,9 @@ function renderSwitches() {
   $('imagery').checked = state.imagery;
   const label = $('imagery-row').lastChild;   // the text after the checkbox
   if (label && label.nodeType === Node.TEXT_NODE) label.textContent = lakesOnly() ? ' Imagery (lakes only)' : ' Imagery';
+  $('landuse-row').hidden = !state.landuse;
+  $('landuse').checked = state.landuseOn;
+  renderLanduseNote();
   $('inferred-row').hidden = !state.layers.some((l) => l.inferred);
   $('inferred').checked = state.inferred;
   renderNote();
@@ -465,7 +474,7 @@ function setGroups() {
   const ps = state.presets.filter((p) => ONE_VIEW.includes(p.id));
   // a pack without presets (test fixtures): every group
   const on = ps.length ? new Set([...ONE_VIEW_GROUPS, ...ps.flatMap((p) => p.groups)]) : new Set(state.groups);
-  for (const g of state.groups) state.groupOn[g] = g === IMAGERY ? state.imagery : on.has(g);
+  for (const g of state.groups) state.groupOn[g] = g === IMAGERY ? state.imagery : g === landuse.GROUP ? !!state.landuse && state.landuseOn : on.has(g);
 }
 function refresh() {
   renderSwitches();
@@ -476,6 +485,38 @@ function setImagery(on) {
   pref('imagery:' + state.packId, String(state.imagery));
   if (state.review) state.groupOn[IMAGERY] = state.imagery;
   else setGroups();
+  refresh();
+}
+// Open and closed roads (0065): the line layers hold every calendar; which one is open is worked out here from the day,
+// again when the app comes back to the front, so a phone left on over midnight does not show yesterday.
+let landuseDrawn = '';
+function landuseDay(style = null) {
+  if (!state.landuse) return;
+  const day = landuse.today(location.search), key = `${state.packId}|${landuse.iso(day)}`;
+  if (!style && key === landuseDrawn) return;
+  for (const l of (style || map.getStyle() || { layers: [] }).layers) {
+    const mark = (l.metadata || {})[landuse.MARK];
+    if (!mark) continue;
+    const f = landuse.filter(mark, state.landuse, day);
+    if (style) l.filter = f; else map.setFilter(l.id, f);
+  }
+  landuseDrawn = key;
+  renderLanduseNote();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) landuseDay(); });
+setInterval(() => landuseDay(), 600_000);
+function renderLanduseNote() {
+  const note = $('landuse-note');
+  note.hidden = !state.landuse || !state.landuseOn;
+  if (note.hidden) return;
+  const line = (cls, text) => `<span class="lu"><i class="${cls}"></i>${text}</span>`;
+  note.innerHTML = `Today, ${landuse.dateText(landuse.iso(landuse.today(location.search)))}, for motor vehicles (zoom in to see it): ` +
+    line('yes', 'open to cars') + line('small', 'open to ATVs or motorcycles') + line('no', 'closed') + line('unk', 'not known: ask');
+}
+function setLanduse(on) {
+  state.landuseOn = !!on;
+  pref('landuse:' + state.packId, String(state.landuseOn));
+  setGroups();
   refresh();
 }
 function setInferred(on) {
@@ -599,7 +640,9 @@ map.on('click', (e) => {
   const p = e.point, r = 8;
   const feats = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]]);
   const seen = new Set();
-  const list = [], extra = {}, whole = {};
+  const list = [], extra = {}, whole = {}, near = [];
+  landuseDay();
+  const day = landuse.today(location.search);
   for (const f of feats) {
     if (!f.layer || f.layer.type === 'background') continue;
     const key = `${f.source}|${f.sourceLayer}|${f.id}|${JSON.stringify(f.properties)}`;
@@ -614,10 +657,14 @@ map.on('click', (e) => {
     if (it.sourceLayer === 'transportation' || it.sourceLayer === 'trails') {     // "Show all of it" (0062)
       const d = popup.describe(it.sourceLayer, it.properties, it.layerId);
       if (d) whole[d.text] = lineKeys(it.sourceLayer, it.properties);
+      const c = d && landuse.card(it.sourceLayer, it.properties, state.landuse, day);    // who may use it today (0065)
+      if (c) near.push({ text: d.text, html: landuse.html(c, state.landuse, day, esc), at: landuse.distance(f.geometry, (q) => map.project(q), p) });
     }
     list.push(it);
     if (list.length >= 60) break;
   }
+  const cards = {};                                          // the line nearest to the tap first
+  for (const c of near.sort((a, b) => a.at - b.at)) if (!cards[c.text]) cards[c.text] = c.html;
   // depth here, with its source and confidence (decision 0049), from the pack's routing raster. The chart's depth
   // area is the one under the tapped point itself, not the first in the tap box: near a band edge that picked the
   // neighbouring band and dropped the "or more (chart band ...)" words (owner screenshot 2026-12-05: "0 ft")
@@ -632,7 +679,7 @@ map.on('click', (e) => {
   const gen = ++inspectGen;
   const show = (head) => {
     if (gen !== inspectGen || inspectAt) return;   // a later tap came first, or a card is already open
-    const body = popup.html(head, list, esc, extra, whole);
+    const body = popup.html(head, list, esc, extra, whole, cards);
     if (body) openInspect(e.lngLat, body);
   };
   if (!plan.hasWater()) { show(''); return; }
@@ -1498,6 +1545,7 @@ $('pack').addEventListener('change', (e) => {
 });
 $('imagery').addEventListener('change', (e) => setImagery(e.target.checked));
 $('inferred').addEventListener('change', (e) => setInferred(e.target.checked));
+$('landuse').addEventListener('change', (e) => setLanduse(e.target.checked));
 
 // Route panel: one panel, two tabs. Map taps add route points only while the Plan tab is open.
 function routesTab(tab) {

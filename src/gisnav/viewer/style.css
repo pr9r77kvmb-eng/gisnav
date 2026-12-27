@@ -94,7 +94,7 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 /* Last row (owner, 2026-12-04): Storage left of Symbols, the two the same width. */
 #lastrow button { flex: 1 1 0; min-width: 0; }
 .row.switches > label.switch { width: auto; flex: 0 1 auto; }
-#imagery-row[hidden], #inferred-row[hidden], #inferred-note[hidden] { display: none; }
+#imagery-row[hidden], #inferred-row[hidden], #inferred-note[hidden], #landuse-row[hidden], #landuse-note[hidden] { display: none; }
 
 #status {
   position: fixed; z-index: 950; left: 50%; transform: translateX(-50%);
@@ -380,3 +380,24 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 #pl-help .sw-none { background: repeating-linear-gradient(90deg, #d50000 0 4px, transparent 4px 8px); }
 #pl-help .sw-thin { background: repeating-linear-gradient(90deg, #ffd600 0 4px, #6a1b9a 4px 8px); }
 #pl-help .sw-zoc { height: 8px; background: repeating-linear-gradient(90deg, #ff8f00 0 5px, transparent 5px 8px); }
+/* who may use a road or trail today (landuse.js, decision 0065) */
+.landuse h3 { margin: 0 40px 0 0; font-size: 18px; line-height: 1.2; }
+.landuse .box { margin: 6px 0; padding: 7px 10px; border-radius: 8px; font-size: 16px; font-weight: 700; }
+.landuse .box.yes { background: #e3f3e6; color: #14612a; }
+.landuse .box.small { background: #fdeedd; color: #8a4700; }
+.landuse .box.no { background: #fbe4e4; color: #a61b1b; }
+.landuse .box.unk { background: #ececec; color: #333; }
+.inspect .landuse table.uses { width: 100%; font-size: 14px; margin: 4px 0; }
+.inspect .landuse table.uses td { padding: 4px 8px 4px 0; border-top: 1px solid #ddd; word-break: normal; overflow-wrap: anywhere; }
+.inspect .landuse table.uses td:first-child { font-weight: 400; color: #444; white-space: normal; width: 34%; }
+.landuse b.yes { color: #14702c; }
+.landuse b.no { color: #b71c1c; }
+.landuse b.unk { color: #444; }
+.landuse .two { color: #555; font-size: 12px; }
+.landuse sup { color: #555; font-size: 10px; line-height: 0; }
+.landuse .srcs a { color: #2a5d9f; }
+.lu { display: block; padding-top: 2px; }
+.lu i { display: inline-block; width: 34px; height: 0; border-top: 5px solid #1a7f37; vertical-align: middle; margin-right: 8px; }
+.lu i.small { border-top: 4px dashed #c56a00; }
+.lu i.no { border-top: 5px dashed #c62828; }
+.lu i.unk { border-top: 4px dotted #6b6b6b; }

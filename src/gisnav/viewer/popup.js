@@ -202,15 +202,20 @@ function lineText(k) {
   return [FAMILY[fam] || fam.toUpperCase(), rest[0].toUpperCase(), ...rest.slice(1)].join(' ');
 }
 
-const table = (p, esc) => '<table>' + Object.entries(p || {})
+// raw attributes behind "Details": without empty values, and without the land-use codes (landuse.js says them in words)
+const BLANK = new Set(['', '<NA>', 'nan', 'NaN', 'None', 'NaT', 'null']);
+const table = (p, esc) => '<table>' + Object.entries(p || {}).filter(([k, v]) => v != null && !BLANK.has(String(v)) && !/^u_/.test(k))
   .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</table>';
 
 // Pop-up body: head (the depth line, HTML), feats as for compact(); extra: {text: [[label, value]]} summaries shown
 // as one line under the item of that text (PAD-US ownership, owner item O3). whole: {text: [line key]}, a button per
-// road, track or trail number and name of that item to draw all of it (decision 0062).
-export function html(head, feats, esc, extra = {}, whole = {}) {
+// road, track or trail number and name of that item to draw all of it (decision 0062). cards: {text: HTML}, the land-use
+// card of a road or trail (landuse.js) in place of its line: the first one open and on top, the others behind a tap.
+export function html(head, feats, esc, extra = {}, whole = {}, cards = {}) {
   const { items, quiet } = compact(feats, { depthShown: !!head });
   if (!head && !items.length) return '';
+  const carded = Object.keys(cards), at = (it) => { const i = carded.indexOf(it.text); return i < 0 ? carded.length : i; };
+  if (carded.length) items.sort((a, b) => at(a) - at(b));     // stable: the others keep their order
   const li = items.map((it) => {
     const n = it.count > 1 ? ` <span class="n">×${it.count}</span>` : '';
     const sum = extra[it.text] ? `<div class="sub" data-summary="padus">${esc(extra[it.text].map((r) => r[1]).join(' · '))}</div>` : '';
@@ -219,7 +224,9 @@ export function html(head, feats, esc, extra = {}, whole = {}) {
       `<button type="button" data-line="${esc(k)}">${esc(lineText(k))}</button>`).join('')}</div>` : '';
     const i = it.text.indexOf(': ');
     const line = i > 0 ? `<b>${esc(it.text.slice(0, i + 1))}</b> ${esc(it.text.slice(i + 2))}` : `<b>${esc(it.text)}</b>`;
-    return `<li data-rank="${it.rank}"><div class="line">${line}${n}</div>${sum}${show}` +
+    const body = cards[it.text] ? at(it) === 0 ? cards[it.text] :
+      `<div class="line">${line}${n}</div><details class="use"><summary>Who may use it today</summary>${cards[it.text]}</details>` : `<div class="line">${line}${n}</div>`;
+    return `<li data-rank="${it.rank}">${body}${sum}${show}` +
       `<details><summary>Details</summary>${it.props.map((p) => table(p, esc)).join('')}</details></li>`;
   }).join('');
   const src = sources(feats.map((f) => f.properties));

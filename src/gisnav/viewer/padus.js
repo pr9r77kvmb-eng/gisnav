@@ -14,12 +14,15 @@ const AGENCY = {
 };
 const TYPE = { FED: 'federal', STAT: 'state', LOC: 'local', DIST: 'district', JNT: 'joint', NGO: 'non-profit',
   PVT: 'private', TRIB: 'tribal', UNK: 'unknown', DESG: 'designation' };
-const ACCESS = { OA: 'Open to the public', RA: 'Restricted access (permit, season or hours)',
+const ACCESS = { ST: 'State trust land: the state has its own rules',
+  TR: 'Tribal land. The tribes set the rules: ask them before you enter', OA: 'Open to the public', RA: 'Restricted access (permit, season or hours)',
   XA: 'Closed to the public', UK: 'Access unknown' };
+// Board of Land Commissioners rules, chapter 13, sections 4, 5, 7 and 8
+const WYOMING = 'State trust land, day use only: no camping, no fire, vehicles on established roads (Wyoming land board rules, chapter 13)';
 const DESIGNATION = {
   NP: 'National Park', NM: 'National Monument', NF: 'National Forest', NG: 'National Grassland',
   NWR: 'National Wildlife Refuge', NRA: 'National Recreation Area', WA: 'Wilderness Area',
-  WSA: 'Wilderness Study Area', MPA: 'Marine Protected Area', SP: 'State Park', SREC: 'State Recreation Area',
+  WSA: 'Wilderness Study Area', TRIBL: 'Reservation', MPA: 'Marine Protected Area', SP: 'State Park', SREC: 'State Recreation Area',
   SCA: 'State Conservation Area', LP: 'Local Park', LREC: 'Local Recreation Area', LCA: 'Local Conservation Area',
   REA: 'Research or Educational Area', HCA: 'Historic or Cultural Area', ACC: 'Access Area',
   FOTH: 'Other federal designation', SOTH: 'Other state designation', LOTH: 'Other local designation',
@@ -38,7 +41,10 @@ export function summary(sourceLayer, p) {
   if (p.designation) rows.push(['Type', DESIGNATION[p.designation] || p.designation]);
   if (p.owner) rows.push(['Owner', who(p.owner, p.own_type)]);
   if (p.manager) rows.push(['Manager', who(p.manager, p.mang_type)]);
-  if (p.access) rows.push(['Access', ACCESS[p.access] || p.access]);
+  // PAD-US calls state trust land and tribal land "open": both have rules of their own (packs before 0065 say OA)
+  const access = p.mang_type === 'TRIB' || p.manager === 'TRIB' ? 'TR' : (p.manager === 'SLB' || p.manager === 'SDOL') && p.access === 'OA' ? 'ST' : p.access;
+  if (access) rows.push(['Access', access === 'ST' && /^(WY|Wyoming)$/.test(p.state || '') ? WYOMING : ACCESS[access] || access]);
+  if (p.designation === 'WA') rows.push(['Rules', 'No motor vehicles, no bicycles, no e-bikes (Wilderness Act, 1964)']);
   if (p.feat_class === 'easement') rows.push(['Note', 'Conservation easement: usually private land, no public access implied']);
   return rows;
 }

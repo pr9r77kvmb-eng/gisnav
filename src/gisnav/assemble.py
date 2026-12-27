@@ -106,8 +106,10 @@ def assemble(region: Region) -> dict:
     for old in (pack / "styles").glob("*.json"):       # a palette no longer built (night) must not ship
         if old.stem not in PALETTES:
             old.unlink()
+    landuse = paths.work(region.id, "land") / "landuse.json"          # who may use a road or trail (0065)
+    landuse = json.loads(landuse.read_text(encoding="utf-8")) if landuse.exists() and "land" in layer_ids else None
     for palette in PALETTES:
-        st = style.compose(region.name, palette, layer_ids, center=_center(region), zoom=8)
+        st = style.compose(region.name, palette, layer_ids, center=_center(region), zoom=8, landuse=landuse)
         grids = region.rules.get("lake_grids")
         if grids and "lake-bathy" in st["sources"]:   # the fragment credits Yellowstone Lake's survey (GY)
             st["sources"]["lake-bathy"]["attribution"] = "; ".join(g.get("attribution", g["source"]) for g in grids)

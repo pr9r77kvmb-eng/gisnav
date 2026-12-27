@@ -522,6 +522,52 @@
    }
   },
   {
+   "id": "land-protected-inside",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "protected",
+   "metadata": {
+    "gisnav:order": 322,
+    "gisnav:group": "ownership",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "any",
+    [
+     "==",
+     [
+      "get",
+      "feat_class"
+     ],
+     "reservation"
+    ],
+    [
+     "all",
+     [
+      "==",
+      [
+       "get",
+       "feat_class"
+      ],
+      "designation"
+     ],
+     [
+      "==",
+      [
+       "get",
+       "designation"
+      ],
+      "WA"
+     ]
+    ]
+   ],
+   "minzoom": 9,
+   "paint": {
+    "fill-color": "#ffffff",
+    "fill-opacity": 0
+   }
+  },
+  {
    "id": "land-protected-designation",
    "type": "line",
    "source": "land",
@@ -722,6 +768,49 @@
     "line-dasharray": [
      3,
      3
+    ]
+   }
+  },
+  {
+   "id": "land-boundary-reservation",
+   "type": "line",
+   "source": "land",
+   "source-layer": "boundaries",
+   "metadata": {
+    "gisnav:order": 654,
+    "gisnav:group": "boundaries",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "reservation"
+   ],
+   "paint": {
+    "line-color": "#8a5a2b",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     6,
+     1.2,
+     14,
+     3.5
+    ],
+    "line-opacity": 0.8,
+    "line-dasharray": [
+     5,
+     1.5,
+     1,
+     1.5
     ]
    }
   },
@@ -2031,6 +2120,492 @@
    }
   },
   {
+   "id": "land-use-casing-road",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 721,
+    "gisnav:group": "land use",
+    "gisnav:display": "standard",
+    "gisnav:landuse-state": "*"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "u_mot"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     3.2,
+     14,
+     7,
+     17,
+     11
+    ],
+    "line-opacity": 0.9
+   }
+  },
+  {
+   "id": "land-use-open-road",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 724,
+    "gisnav:group": "land use",
+    "gisnav:display": "standard",
+    "gisnav:landuse-state": "y"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "u_mot"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#1a7f37",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     1.6,
+     14,
+     4,
+     17,
+     7
+    ]
+   }
+  },
+  {
+   "id": "land-use-small-road",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 723,
+    "gisnav:group": "land use",
+    "gisnav:display": "standard",
+    "gisnav:landuse-state": "l"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "u_mot"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#c56a00",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     1.4,
+     14,
+     3.4,
+     17,
+     6
+    ],
+    "line-dasharray": [
+     2.2,
+     1.1
+    ]
+   }
+  },
+  {
+   "id": "land-use-closed-road",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 725,
+    "gisnav:group": "land use",
+    "gisnav:display": "standard",
+    "gisnav:landuse-state": "n"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "u_mot"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#c62828",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     1.6,
+     14,
+     4,
+     17,
+     7
+    ],
+    "line-dasharray": [
+     2.4,
+     1.3
+    ]
+   }
+  },
+  {
+   "id": "land-use-unknown-road",
+   "type": "line",
+   "source": "land",
+   "source-layer": "transportation",
+   "metadata": {
+    "gisnav:order": 722,
+    "gisnav:group": "land use",
+    "gisnav:display": "standard",
+    "gisnav:landuse-state": "?"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "u_mot"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#6b6b6b",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     1.5,
+     14,
+     3.6,
+     17,
+     6
+    ],
+    "line-dasharray": [
+     0.8,
+     1.1
+    ]
+   }
+  },
+  {
+   "id": "land-use-casing-trail",
+   "type": "line",
+   "source": "land",
+   "source-layer": "trails",
+   "metadata": {
+    "gisnav:order": 721,
+    "gisnav:group": "land use",
+    "gisnav:display": "standard",
+    "gisnav:landuse-state": "*"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "u_mot"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     3.2,
+     14,
+     7,
+     17,
+     11
+    ],
+    "line-opacity": 0.9
+   }
+  },
+  {
+   "id": "land-use-open-trail",
+   "type": "line",
+   "source": "land",
+   "source-layer": "trails",
+   "metadata": {
+    "gisnav:order": 724,
+    "gisnav:group": "land use",
+    "gisnav:display": "standard",
+    "gisnav:landuse-state": "y"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "u_mot"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#1a7f37",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     1.6,
+     14,
+     4,
+     17,
+     7
+    ]
+   }
+  },
+  {
+   "id": "land-use-small-trail",
+   "type": "line",
+   "source": "land",
+   "source-layer": "trails",
+   "metadata": {
+    "gisnav:order": 723,
+    "gisnav:group": "land use",
+    "gisnav:display": "standard",
+    "gisnav:landuse-state": "l"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "u_mot"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#c56a00",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     1.4,
+     14,
+     3.4,
+     17,
+     6
+    ],
+    "line-dasharray": [
+     2.2,
+     1.1
+    ]
+   }
+  },
+  {
+   "id": "land-use-closed-trail",
+   "type": "line",
+   "source": "land",
+   "source-layer": "trails",
+   "metadata": {
+    "gisnav:order": 725,
+    "gisnav:group": "land use",
+    "gisnav:display": "standard",
+    "gisnav:landuse-state": "n"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "u_mot"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#c62828",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     1.6,
+     14,
+     4,
+     17,
+     7
+    ],
+    "line-dasharray": [
+     2.4,
+     1.3
+    ]
+   }
+  },
+  {
+   "id": "land-use-unknown-trail",
+   "type": "line",
+   "source": "land",
+   "source-layer": "trails",
+   "metadata": {
+    "gisnav:order": 722,
+    "gisnav:group": "land use",
+    "gisnav:display": "standard",
+    "gisnav:landuse-state": "?"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "u_mot"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "minzoom": 11,
+   "layout": {
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "#6b6b6b",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     1.5,
+     14,
+     3.6,
+     17,
+     6
+    ],
+    "line-dasharray": [
+     0.8,
+     1.1
+    ]
+   }
+  },
+  {
    "id": "land-trail-urban",
    "type": "line",
    "source": "land",
@@ -2465,7 +3040,8 @@
       [
        "wilderness",
        "wsa",
-       "park"
+       "park",
+       "reservation"
       ]
      ]
     ]

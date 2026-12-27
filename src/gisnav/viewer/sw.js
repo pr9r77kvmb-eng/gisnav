@@ -9,10 +9,10 @@
 //   the stored packs in IndexedDB, so an app update does not fetch them again.
 // BUILD is the sha256 (first 12 hex) of the shell files below except this one; scripts/stamp_sw.py updates it and
 // tests/test_viewer.py checks it, so any shell change ships a new cache.
-const BUILD = '76748e1682b0';
+const BUILD = 'cc67998a24ec';
 const CACHE = 'gisnav-shell-' + BUILD;
 const SHELL = [
-  'index.html', 'offline.html', 'app.js', 'store.js', 'packio.js', 'packworker.js', 'tracks.js', 'padus.js', 'search.js', 'linenames.js', 'highlight.js', 'routing.js', 'waterrouting.js', 'tides.js', 'plan.js', 'depthinfo.js', 'popup.js', 'compass.js', 'velocity.js', 'review.js', 'review/bahamas-channels.json', 'glossary.json', 'style.css',
+  'index.html', 'offline.html', 'app.js', 'store.js', 'packio.js', 'packworker.js', 'tracks.js', 'padus.js', 'landuse.js', 'search.js', 'linenames.js', 'highlight.js', 'routing.js', 'waterrouting.js', 'tides.js', 'plan.js', 'depthinfo.js', 'popup.js', 'compass.js', 'velocity.js', 'review.js', 'review/bahamas-channels.json', 'glossary.json', 'style.css',
   'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   'vendor/maplibre-gl/maplibre-gl.mjs', 'vendor/maplibre-gl/maplibre-gl-worker.mjs',
   'vendor/maplibre-gl/maplibre-gl.css', 'vendor/pmtiles/pmtiles.js', 'vendor/js-sha256/sha256.min.js',

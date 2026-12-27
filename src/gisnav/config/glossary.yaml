@@ -179,6 +179,7 @@ sections:
       - {label: "Special designation edge", line: {layer: land-protected-designation}}
       - {label: "Wilderness boundary", line: {layer: land-boundary-wilderness, dash: [6, 2]}}
       - {label: "Wilderness study area boundary", line: {layer: land-boundary-wilderness, dash: [2, 2]}}
+      - {label: "Reservation boundary: tribal land, the tribes set the rules", line: {layer: land-boundary-reservation}}
       - {label: "Park boundary", line: {layer: land-boundary-park}}
       - {label: "State boundary", line: {layer: land-boundary-state}}
       - {label: "County boundary", line: {layer: land-boundary-county}}
@@ -221,6 +222,13 @@ sections:
       - {label: "Trail, very difficult or route-finding (dots)", line: {layer: land-trail, dash: [0.4, 1.6],
                                                                          casing: "#f6f4ec"}}
       - {label: "Path in town", line: {layer: land-trail-urban}}
+
+  - title: Open and closed roads (switch in the Menu, from zoom 11)
+    entries:
+      - {label: "Open to cars on the day shown by your phone. Trails: open to a motor vehicle", line: {layer: land-use-open-road, casing: "#ffffff"}}
+      - {label: "Open today only to ATVs, side-by-sides or motorcycles, or not known for cars", line: {layer: land-use-small-road, casing: "#ffffff"}}
+      - {label: "Closed to every motor vehicle today", line: {layer: land-use-closed-road, casing: "#ffffff"}}
+      - {label: "Not known whether it is open: tap the road for the office to ask", line: {layer: land-use-unknown-road, casing: "#ffffff"}}
 
   - title: Places and camping
     entries:
