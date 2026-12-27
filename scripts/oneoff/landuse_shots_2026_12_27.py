@@ -26,6 +26,7 @@ VIEWS = {   # name: (zoom, lat, lon, {tap: (lat, lon)})
     "5-trail-slough-creek": (13.0, 44.9500, -110.3050, {}),
     "6-wilderness-edge-pole-creek": (14.0, 43.0075, -109.7203, {"line": (43.00746, -109.7203), "inside": (43.0120, -109.7120)}),
     "7-wind-river-reservation": (10.2, 43.2000, -109.3500, {"inside": (43.1300, -109.3000)}),
+    "8-hebgen-horse-butte": (13.0, 44.7587, -111.2150, {"road": (44.7587, -111.2208)}),
     "0-overview-z8": (8.0, 43.6, -110.3, {}),
 }
 

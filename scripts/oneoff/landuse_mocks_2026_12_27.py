@@ -77,7 +77,7 @@ def svg_paths(rows, v, style):
     return "".join(f'<path d="{v.path(g)}" {style}/>' for g in rows)
 
 
-GREEN, RED, GREY, BLUE = "#1a7f37", "#c62828", "#666", "#1f5fa8"
+GREEN, RED, BLUE = "#1a7f37", "#c62828", "#1f5fa8"
 LINE = 'fill="none" stroke-linecap="round" stroke-linejoin="round"'
 
 
@@ -116,7 +116,14 @@ def trail_overlay(v):
     return s + svg_paths(t[no].geometry, v, f'{LINE} stroke="{BLUE}" stroke-width="4"')
 
 
-Y, N, Q = f'<b style="color:{GREEN}">Yes</b>', f'<b style="color:{RED}">No</b>', f'<b style="color:{GREY}">Not known</b>'
+def unknown_overlay(v):
+    t = load(LAND, v, layer="transportation")
+    t = t[t.maint_level.notna() & t.mvum.isna()]
+    return (svg_paths(t.geometry, v, f'{LINE} stroke="#fff" stroke-width="7"')
+            + svg_paths(t.geometry, v, f'{LINE} stroke="#777" stroke-width="4" stroke-dasharray="2 7"'))
+
+
+Y, N = f'<b style="color:{GREEN}">Yes</b>', f'<b style="color:{RED}">No</b>'
 
 
 def table(rows):
@@ -137,24 +144,35 @@ MOCKS = {
                '<h1>Shadow Mountain Road, FS 30340</h1><div class="sub">Forest road · Bridger-Teton, Jackson Ranger District</div>'
                '<div class="big no">Closed to motor vehicles today (27 Dec). Opens 1 May</div>'
                + table([("Cars, ATVs, motorcycles", "1 May to 30 Nov"), ("E-bikes", "1 May to 30 Nov"),
-                        ("Park", "Beside the road, close to it, where it is safe and does no damage"),
-                        ("Camp", "Marked sites only; 5 days at most, 1 May to Labor Day"), ("Dogs", Q)])
+                        ("Park", "Right beside the road, clear of traffic, no damage. Not off across the land"),
+                        ("Camp", "Marked sites only; 5 days at most, 1 May to Labor Day"), ("Dogs", Y + "; on a leash in camp sites")])
                + '<div class="src">Forest Service vehicle map, data of 28 Nov 2026 · Camping order 04-03-24-204, to 10 Jul 2029 · '
                  'Jackson Ranger District 307-739-5400</div>'),
     "B-trail": ("6-wilderness-edge-pole-creek", (14.0, 43.0075, -109.7203), trail_overlay,
                 [key(GREEN, "foot, horse, bicycle"), key(BLUE, "foot, horse")],
                 '<h1>Pole Creek Trail, 7119</h1><div class="sub">Forest trail · Bridger Wilderness from here on</div>'
                 + table([("On foot", Y), ("Horses, pack stock", Y), ("Bicycles, e-bikes", N + " (wilderness)"),
-                         ("Motorcycles, ATVs", N), ("Dogs", Y + ", under control"), ("Camp", "16 days at most")])
-                + '<div class="src">Forest Service trail data, 28 Nov 2026 · Pinedale Ranger District</div>'),
+                         ("Motorcycles, ATVs", N), ("Dogs", Y + "; on a leash at trailheads and camps"),
+                         ("Camp", "14 days in any 30 at most; food stored bear-safe")])
+                + '<div class="src">Forest Service trail data, 28 Nov 2026 · Orders 04-03-328 (to 1 Jul 2030) and 04-03-23-201 · '
+                  'Pinedale Ranger District</div>'),
     "C-land": ("3-checkerboard-daniel", (12.2, 42.9900, -110.1850), land_overlay,
                ['<svg width="30" height="12"><rect width="30" height="12" fill="url(#h)" stroke="#8d6e63"/></svg> not recorded as public'],
-               '<h1>Not recorded as public land</h1><div class="big unk">Treat as private: ask the owner before you enter</div>'),
+               '<h1>Not recorded as public land</h1><div class="big unk">Treat as private: ask the owner before you enter</div>'
+               '<div class="src">Manager of the land: PAD-US 4.1 (state land of 2012, BLM of 2022)</div>'),
+    "E-not-known": ("8-hebgen-horse-butte", (13.0, 44.7587, -111.2150), unknown_overlay,
+                    [key("#777", "not known: ask", "2 7")],
+                    '<h1>Horse Butte Road, FS 610</h1><div class="sub">Forest road · Custer Gallatin, Hebgen Lake Ranger District</div>'
+                    '<div class="big unk">Not known whether it is open to motor vehicles today</div>'
+                    + table([("Ask", "Hebgen Lake Ranger District, 406-823-6961"), ("Why", "The national vehicle-map data holds nothing "
+                             "for this district; its printed 2025 map does")])
+                    + '<div class="src">Forest road list, 28 Nov 2026 · Vehicle map: no data</div>'),
     "D-winter": ("0-overview-z8", (8.0, 43.6, -110.3), winter_overlay,
                  ['<svg width="16" height="12"><rect width="16" height="12" fill="#6a1b9a" opacity=".6"/></svg> closed in winter',
                   '<svg width="16" height="12"><rect width="16" height="12" fill="#8e6bbf" opacity=".6"/></svg> restricted'],
-                 '<h1>Muddy Creek winter closure</h1>'
-                 '<div class="big no">No entry today, on foot or on skis either. Opens 1 May, 6 am</div>'),
+                 '<h1>Porcupine Creek to Poison Creek</h1><div class="sub">Winter range, elk, deer and moose · Bridger-Teton, Jackson</div>'
+                 '<div class="big no">No entry today, on foot or on skis either. Opens 1 May, 6 am</div>'
+                 '<div class="src">Order 04-03-24-205, to 1 May 2029 · zones: Teton Conservation District, 20 Nov 2026</div>'),
 }
 
 CSS = """body{margin:0;font:15px/1.35 system-ui,'DejaVu Sans',sans-serif;color:#111}
