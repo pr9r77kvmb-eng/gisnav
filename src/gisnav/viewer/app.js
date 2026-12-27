@@ -95,7 +95,31 @@ map.touchZoomRotate.disableRotation();
 // No + / - buttons (owner, 2026-12-01): zoom with pinch, double-tap or the mouse wheel.
 map.addControl(new maplibregl.ScaleControl({ unit: 'nautical', maxWidth: 120 }), 'bottom-left');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }), 'bottom-left');
+// Credits (owner, 2026-12-27): folded behind the "i" button at the start; one tap opens them, the next closes them.
+// MapLibre opens a compact control by itself when it first turns it compact, so the class is set here, before a pack loads.
+// Sources whose terms want the credit in view (or say too little to tell) also stand in one short line at the bottom
+// edge while they are on the map: docs/research/2026-12-27-credits-folded.md. The full line stays behind the button.
+const SHOWN_CREDITS = [
+  [/OpenStreetMap/, '© OpenStreetMap (ODbL)'],
+  [/UK MOD Crown copyright 2015/, '© UK MOD Crown copyright 2015'],
+];
 map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+const creditsEl = document.querySelector('.maplibregl-ctrl-attrib');
+creditsEl.classList.add('maplibregl-compact');
+function foldCredits() {
+  creditsEl.classList.remove('maplibregl-compact-show');
+  creditsEl.removeAttribute('open');
+}
+function drawShownCredits() {
+  const all = creditsEl.classList.contains('maplibregl-attrib-empty') ? ''
+    : creditsEl.querySelector('.maplibregl-ctrl-attrib-inner').textContent;
+  const line = SHOWN_CREDITS.filter(([re]) => re.test(all)).map(([, text]) => text).join(' · ');
+  if ($('credits').textContent === line) return;
+  $('credits').textContent = line;
+  document.body.classList.toggle('has-credits', !!line);
+  barHeight();                                   // the bottom row of controls stands above the line
+}
+new MutationObserver(drawShownCredits).observe(creditsEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 window.gisnav = { map, state, store, packio, tracks, highlight, search, plan, tides, review, loadStyle: () => loadStyle(),
   loadPack: (where, id, fit) => loadPack(where, id, fit),
                   setImagery: (on) => setImagery(on) };
@@ -239,6 +263,7 @@ async function loadPack(where, id, fit) {
   const seq = ++loadSeq, stale = () => seq !== loadSeq;
   status('Loading ' + id + ' ...');
   hidePackMessage();
+  foldCredits();
   readErrorShown = false;
   delete document.body.dataset.packError;
   state.packId = id;

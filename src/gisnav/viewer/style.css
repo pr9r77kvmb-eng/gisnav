@@ -24,8 +24,23 @@ input, select, textarea { font-size: 16px !important; }
 /* The map fills the whole screen, under iOS's blurred strip too (owner, 2026-12-04: "the map can and should fill the
    whole screen"); only the buttons and panels start below the strip (--top). */
 #map { position: absolute; inset: 0; }
-.maplibregl-ctrl-bottom-left { left: var(--corner); bottom: calc(env(safe-area-inset-bottom) / 2); }
-.maplibregl-ctrl-bottom-right { right: var(--corner); bottom: calc(env(safe-area-inset-bottom) / 2); }
+.maplibregl-ctrl-bottom-left { left: var(--corner); bottom: calc(env(safe-area-inset-bottom) / 2 + var(--credits-h)); }
+.maplibregl-ctrl-bottom-right { right: var(--corner); bottom: calc(env(safe-area-inset-bottom) / 2 + var(--credits-h)); }
+
+/* Credits (owner, 2026-12-27): folded behind a 44 px "i"; the few that must stay in view stand in one line at the
+   bottom edge, and the map controls move up by its height (app.js SHOWN_CREDITS). */
+:root { --credits-h: 0px; }
+.has-credits { --credits-h: 16px; }
+#credits { position: fixed; z-index: 2; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) / 2); height: 16px;
+  font-size: 11px; line-height: 16px; text-align: center; white-space: nowrap; color: #1a1a1a; pointer-events: none;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+@media (max-width: 370px) { #credits { font-size: 10px; } }
+.maplibregl-ctrl-attrib.maplibregl-compact { min-height: 44px; min-width: 44px; padding: 0; margin: 4px 10px;
+  border-radius: 22px; box-sizing: border-box; box-shadow: 0 0 0 1px var(--panel-border), 0 1px 4px rgba(0, 0, 0, .3); }
+.maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show { padding: 10px 48px 10px 12px; }
+.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { width: 44px; height: 44px; border-radius: 22px;
+  background-position: center; background-repeat: no-repeat; background-size: 30px 30px; }
+.maplibregl-ctrl-attrib-inner { max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); overflow: auto; }
 
 #panel-toggle {
   position: fixed; z-index: 900; left: 10px; top: calc(var(--top) + 10px);
