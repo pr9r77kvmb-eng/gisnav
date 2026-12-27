@@ -4,6 +4,9 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Viewer: credits folded behind a 44 px "i" from the start and after a pack change (#1159); not pushed yet. (pg-run #1159, 2026-12-27)
+- One short line stays in view: OSM in all packs, UK MOD in the Bahamas (`SHOWN_CREDITS` in app.js). (pg-run #1159, 2026-12-27)
+- Licence reading per source: docs/research/2026-12-27-credits-folded.md. (pg-run #1159, 2026-12-27)
 - Bahamas 0.1.27 released, pushed and live (fcac583, 2026-12-27); not checked on the iPhone. Note, checks and what to test:
   docs/research/2026-12-27-bahamas-0127-release.md. 0.1.26's tree: data/work/bahamas/packs-prev/bahamas-0.1.26.
 - Trap: in a fresh worktree `waterroute.depth_source` takes the older depth file without a word (file dates); no guard yet. (#1153)
