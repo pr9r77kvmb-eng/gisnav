@@ -19,7 +19,7 @@ from gisnav import paths
 pytest.importorskip("playwright.sync_api")
 
 RASTER = paths.PACKS / "bahamas" / "routing" / "depth.pmtiles"
-MARINE = paths.PACKS / "bahamas" / "features" / "marine.gpkg"
+MARINE = paths.work("bahamas", "marine") / "marine-full.gpkg"     # packs no longer carry features/marine.gpkg: with it these cases skipped unseen
 REDLINE = paths.REPO / "tests" / "fixtures" / "bimini-chub-owner-redline.geojson"
 built = pytest.mark.skipif(not (RASTER.exists() and MARINE.exists()), reason="Bahamas pack not built")
 

@@ -50,6 +50,10 @@ def test_build_writes_tiles_and_a_manifest_part(tmp_path, monkeypatch):
     part = json.loads((w / "manifest-part.json").read_text(encoding="utf-8"))
     ly = part["layers"][0]
     assert (w / f"{C.LAYER}.pmtiles").stat().st_size > 0 and ly["id"] == C.LAYER and ly["vector_layers"] == [C.SOURCE_LAYER]
+    from pmtiles.reader import MmapSource, Reader
+    with (w / f"{C.LAYER}.pmtiles").open("rb") as f:
+        h = Reader(MmapSource(f)).header()
+    assert (h["min_zoom"], h["max_zoom"]) == (ly["minzoom"], ly["maxzoom"]) == C.ZOOMS
     assert "Not every head is found" in ly["description"] and "Copernicus Sentinel data" in part["sources"][0]["licence"]
 
 

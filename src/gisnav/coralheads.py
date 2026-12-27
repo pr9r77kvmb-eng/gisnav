@@ -94,7 +94,8 @@ def build(region_id: str, log=print) -> dict:
     t.unlink(missing_ok=True)
     pyogrio.write_dataframe(g, t, layer="h")
     pm = w / f"{LAYER}.pmtiles"
-    tiles.write_pmtiles(t, {"h": {"target_name": SOURCE_LAYER, "minzoom": ZOOMS[0], "maxzoom": ZOOMS[1]}}, pm, name=LAYER, description=ATTRIBUTION)
+    tiles.write_pmtiles(t, {"h": {"target_name": SOURCE_LAYER, "minzoom": ZOOMS[0], "maxzoom": ZOOMS[1]}}, pm, name=LAYER, description=ATTRIBUTION,
+                        zooms=ZOOMS)                    # the header must say what the manifest says
     sha = hashlib.sha256((w / "marks.csv").read_bytes()).hexdigest()
     c = confirmed_file(region_id)
     single = len(_read(c)) if c.exists() else 0
