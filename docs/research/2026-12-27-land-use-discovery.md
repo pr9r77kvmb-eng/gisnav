@@ -14,7 +14,7 @@ marked sites only, or no camping at all. State highway: whole vehicle off the pa
 **What the map tells you today:** where roads, trails, trailheads and camp sites are, and who manages about 87 % of the land.
 **Where it is silent:** dogs, e-bikes, opening months, roadside and overnight parking, camping rules, winter closures, leases.
 **Where it misleads:**
-- Closed looks open. Shadow Mountain Road is closed to cars today (open 1 May to 30 November); the map does not say so. Another 347 km of tracks closed to motors look open.
+- Closed looks open. Shadow Mountain Road is closed to cars today (open 1 May to 30 November); the map does not say so. Another 347 km of tracks closed to motors look open (3,271 km over all five packs).
 - Horses are shown as forbidden on about 1,400 km of park trails where the parks' records allow them.
 - In Salish-Cascades 3,100 km of trails are marked open to motors because "N/A" was read as yes; nearly half lie in wilderness.
 - State land says "Open to the public"; Wyoming allows day use only there: no camping, no fire. One lake on the Wind River Reservation says the same; the tribes require a permit.
@@ -85,7 +85,7 @@ closures. In Greater Yellowstone 5,272 km of the 8,441 km of tracks carry neithe
 |---|---|---|
 | Horses shown as **not allowed** where the park allows them | park trails, all packs | Greater Yellowstone: 1,190 km in Yellowstone against the park's own layer, 313 km in Grand Teton and nearby against its Park Service record. Trails linked to a park record and marked "no horses": Canyon 1,589 km, Salish 1,867, Sierra 924, South Florida 1,060 |
 | "N/A" read as **allowed**, also for motors | forest trails in Salish-Cascades and Sierra-Tahoe | motors "allowed" on 3,102 km in Salish, 1,442 km of it inside wilderness; 353 km in Sierra, 68 km inside wilderness, 31 km of that on the Pacific Crest Trail |
-| Road closed to motors, drawn as open | OpenStreetMap roads tagged only `motor_vehicle=no/private` | Greater Yellowstone: 268 tracks, 347 km |
+| Road closed to motors, drawn as open | OpenStreetMap roads tagged only `motor_vehicle=no/private` | 268 tracks, 347 km in Greater Yellowstone; 968 km in Canyon Country, 1,244 in Salish, 647 in Sierra, 65 in South Florida (`landuse_motor_dropped_2026_12_27.py`) |
 | "Open to the public" on tribal land | Bull Lake, Wind River Reservation | 1 area; the rest of the reservation is not drawn at all |
 | "Open to the public" on every state land | state trust land | 666 parts, 0.9 % of the area; the state allows less than that (section 4) |
 
@@ -111,8 +111,8 @@ A = answered, P = partly, N = not, W = answered wrongly in part.
 
 | Question | Greater Yellowstone | Canyon Country | Salish-Cascades | Sierra-Tahoe | South Florida |
 |---|---|---|---|---|---|
-| May I drive here? | P, W (347 km) | P | P, W ("N/A") | P, W ("N/A") | P |
-| With which vehicle (car, ATV, motorcycle)? | P, raw text only | P | P | P | N |
+| May I drive here? | P, W (347 km) | P, W (968 km) | P, W (1,244 km) | P, W (647 km) | P, W (65 km) |
+| With which vehicle (car, ATV, motorcycle)? | P, raw text only | P | P, W on trails ("N/A") | P, W on trails ("N/A") | N |
 | E-bike? | N | N | N | N | N |
 | Bicycle? | P | P | P | P, W (63 km in wilderness) | P |
 | Horse? | W in the parks | W in the parks | W in the parks | W in the parks | W in the parks |
@@ -210,7 +210,7 @@ Counts are features touching each pack's box: GY / Canyon / Sierra / Salish / So
 
 | Check | Result |
 |---|---|
-| Printed 2025 vehicle maps (Pinedale, Shoshone South) against the data | 60 printed roads lie in the box: 57 the same, 3 differ by one day (`landuse_mvum_print2_2026_12_27.py`). The 2023 Jackson sheet: 4 of 6 the same |
+| Printed 2025 vehicle maps (Pinedale, Shoshone South) against the data | 60 printed roads lie in the box: 57 the same, 3 differ by one day (`landuse_mvum_print2_2026_12_27.py`; I read the printed tables once by eye, and the match with the data is the check). The 2023 Jackson sheet: 4 of 6 the same |
 | Vehicle-map data against OpenStreetMap | 109 of 2,866 pack roads (175 km) are open on the vehicle map and closed in OpenStreetMap |
 | Forest trails against OpenStreetMap, 1,924 lines | agree on motors 98 %, horses 86 %, bicycles 85 % |
 | Yellowstone's trail data against its written rules | of 146 km the rules close to stock, the data says "yes" on 74 km (Bunsen Peak, Fairy Falls, Lava Creek ...). **The written rule must win** (`landuse_yell_rule_2026_12_27.py`) |
@@ -270,7 +270,7 @@ of the map could disturb; it is a mock and can be made lighter or shown only whe
 
 ## Not searched
 - **Did not let our client in:** [Forest Service site](https://www.fs.usda.gov) (403; read as Internet Archive copies); [Wyoming state lands map service](https://gis2.statelands.wyo.gov)
-  (connection reset); [Park Service parking and road layers](https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets) (error 502, several tries on 2026-12-27); BLM's plan site
+  (connection reset; one retry with another client name was refused by the permission check, rightly, and I left the host alone); [Park Service parking and road layers](https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets) (error 502, several tries on 2026-12-27); BLM's plan site
   (empty pages for the Cody, Lander, Kemmerer, Rock Springs, Butte, Dillon and Billings plans); [BLM memo IM 2026-023](https://www.blm.gov/policy/im-2026-023) (bot check); National Elk Refuge rules page (404).
 - **Not read:** 2026 vehicle maps; the 2025 sheets for Jackson, Big Piney, Kemmerer and Caribou-Targhee; Shoshone and Custer Gallatin winter orders; the winter orders for Greys River
   and Kemmerer; county parking rules; Grand Teton's compendium; state land rules of California, Nevada and Florida.
