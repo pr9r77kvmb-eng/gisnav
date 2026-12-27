@@ -27,6 +27,8 @@ follow in build 2.
 7. **Roadside parking** is given in words without a distance: the national rule leaves the distance to each forest, and the maps do not print it.
 8. **Drawing:** green open to cars, orange only smaller vehicles, red dashes closed, grey dots not known; from zoom 11; one switch, on at first.
 9. **Printed map against data:** where the legal printed vehicle map closes a road that the data opens, the printed map is added as a second source.
+10. **A record speaks for a line only when it runs the same way** (within 45 degrees). US and state highways take no record of a forest road at all.
+11. **A motorcycle with plates follows the cars** on roads open to street-legal vehicles only; the card says so. ATVs and side-by-sides stay "no".
 
 ## Alternatives considered
 - *Work out "open today" in the build:* wrong the day after. Rejected.

@@ -86,6 +86,8 @@ notes:          # u_note codes -> one line on the card; src: unit = the source n
   taggart: {src: gt, text: "The park closes the Taggart Lake trailhead and trail for the summer of 2027. The lake is reached by the Valley Trail."}
   moosewilson: {src: gm, text: "Road works: closed between the Rockefeller Preserve and Moose from 1 May to 19 June 2027."}
   deathcanyon: {src: gd, text: "The park closes the Death Canyon trailhead until 19 June 2027. It names no other way in."}
+  plates: {src: fp, text: "Motorcycles: street-legal ones only, with plates."}
+  platespark: {src: cf, text: "Motorcycles: street-legal ones only, with plates."}
   posted: {src: gc, text: "Closed when signs are up, in spring and in fall. The park gives no fixed dates."}
   part: "Horses are not allowed on part of this trail."
   pelican: {src: yc, text: "Open for the day only, 9 am to 7 pm, from 4 July to 10 November."}
@@ -206,6 +208,8 @@ rules:
   - {unit: YELL, line: road, public: true, closure: false, use: {car: y, bike: y, eb: y, e2: "?"}, src: yp}
   - {unit: YELL, line: road, public: true, closure: true, use: {car: "n1101-0414,?0415-0531,y", bike: "?1101-1214,n1215-0315,?0316-0531,y",
      eb: "?1101-1214,n1215-0315,?0316-0531,y", e2: "?"}, src: yp, note: winterroad}
+  # the park's roads in the south-west corner begin on forest land
+  - {line: road, public: true, closure: true, use: {car: "n1101-0414,?0415-0531,y"}, src: yp, names: ["^Cave Falls Road", "^Bechler Station Road"], note: winterroad}
   - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0415,y"}, names: ["^West Entrance Road", "^Norris-Canyon Road"]}
   - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0506,y"}, names: ["^East Entrance Road"]}
   - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0513,y"}, names: ["^South Entrance Road"]}
@@ -233,7 +237,7 @@ rules:
   - {unit: GRTE, line: road, use: {car: "n1101-0430,y", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430"}, src: gc, names: ["^Jenny Lake Loop", "^Signal Mountain Road"]}
   - {unit: GRTE, line: road, use: {car: "n1101-0430,y", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430"}, src: gc, names: ["Moose-Wilson Road"], box: [-110.80, 43.6072, -110.7665, 43.6403]}
   - {unit: GRTE, line: road, use: {car: "?1101-0430,y"}, src: gc, names: ["^Antelope Flats Road"], box: [-110.640, 43.650, -110.60, 43.68], note: posted}
-  - {unit: GRTE, line: road, use: {car: "?", bike: "?", eb: "?", e2: "?", ohv: n, atv: n, mc: n}, src: gc, names: ["^RKO", "^Bar ?BC", "^Mormon Row", "^East Boundary"], note: posted}
+  - {unit: GRTE, line: road, use: {car: "?", bike: "?", eb: "?", e2: "?", ohv: n, atv: n, mc: n}, src: gc, names: ["^R\\.?K\\.?O", "^Bar ?BC", "^Mormon Row", "^East Boundary"], note: posted}
   - {unit: GRTE, line: road, mode: wins, use: {car: n, ohv: n, atv: n, mc: n, bike: n, eb: n, e2: n, dog: n, foot: y}, src: gc, names: ["^River Road"]}
   - {unit: GRTE, line: road, mode: wins, use: {car: n, ohv: n, atv: n, mc: n, bike: n, eb: n, e2: n, dog: n, foot: y}, src: gc, names: ["^Triangle X R"], box: [-110.62, 43.75, -110.558, 43.78]}
   - {unit: JODR, line: road, use: {car: "n0315-0531,y0601-0930,?"}, src: gc, names: ["^Grassy Lake Road"]}

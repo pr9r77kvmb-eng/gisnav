@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import shapely
 
-from .common import DERIVED_LAYERS, SOURCE_LAYERS, TILE_ATTRS, approx_area_m2, area_minzoom, cfg, norm_name
+from .common import DERIVED_LAYERS, HIGHWAY, SOURCE_LAYERS, TILE_ATTRS, approx_area_m2, area_minzoom, cfg, norm_name
 
 M_CRS = 5070  # CONUS Albers, metres (both regions)
 _DIGITS = re.compile(r"\d+")
@@ -221,6 +221,8 @@ def conflate_lines(layer: str, osm: gpd.GeoDataFrame, ag: gpd.GeoDataFrame) -> t
     hits = df[df["ag"].isin(drop) & (df["osm"] >= 0)]
     # each OSM line takes the agency line that contributed most sample points to it
     best = hits.groupby(["osm", "ag"]).size().reset_index(name="n").sort_values("n").drop_duplicates("osm", keep="last")
+    if layer == "transportation" and "ref" in osm:       # a highway is no forest road: a side road would give it its name
+        best = best[~osm["ref"].astype(str).str.contains(HIGHWAY)[best["osm"].values].values]
     for col in ["agency_id", *TRANSFER[layer]]:
         if col not in osm:
             osm[col] = None

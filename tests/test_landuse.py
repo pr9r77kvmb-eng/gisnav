@@ -345,6 +345,9 @@ def test_a_closed_spur_does_not_close_the_road_it_leaves():
     hit = {"rd": (np.zeros(4, int), np.array([1.0, 1, 1, 9])), "cl": (np.array([-1, 0, 0, 0]), np.array([0, 1.0, 1, 1]))}
     landuse._choose(hit, C, line, [{"ref": "FS 291", "class": "minor"}], True)
     assert list(hit["cl"][0]) == [-1] * 4 and list(hit["rd"][0]) == [0] * 4
+    hit = {"rd": (np.zeros(4, int), np.full(4, 18.0)), "cl": (np.zeros(4, int), np.ones(4))}      # 2071B: the line runs on the closed spur
+    landuse._choose(hit, C, line, [{"ref": "FS 291", "class": "minor"}], True)
+    assert list(hit["rd"][0]) == [-1] * 4 and list(hit["cl"][0]) == [0] * 4
     hit = {"rd": (np.zeros(4, int), np.array([1.0, 1, 1, 9])), "cl": (np.array([-1, 0, 0, 0]), np.array([0, 1.0, 9, 1]))}
     landuse._choose(hit, C, line, [{"class": "track"}], True)                # no number: even at 1 m (the closed one counts), then by distance
     assert list(hit["cl"][0]) == [-1, 0, -1, 0] and list(hit["rd"][0]) == [0, -1, 0, -1]
@@ -359,3 +362,42 @@ def test_grand_teton_closures_of_2027_and_motor_trails_in_winter_districts():
     assert _ans({"name": "Death Canyon Trailhead Spur"}, False, [_ev("nt", {"foot": "y"})], grte)["u_foot"] == "n@gd!nt"
     assert _ans({}, False, [_ev("mt", {"mc": "y", "car": "n"})], JACKSON)["u_mc"].startswith("y0501-1130@mt")
     assert _ans({}, True, [_ev("mv", {"car": "y", "mc": "y"})], JACKSON)["u_mc"] == "y@mv"
+
+
+def test_a_record_counts_only_when_it_runs_with_the_line():
+    """Wyoming 296: a closed side road at 90 degrees, 0 m away, must not close the highway; a parallel record 10 m off counts."""
+    import numpy as np
+    import shapely
+
+    class C:
+        tree, of, head, recs = {}, {}, {}, {"cl": [{"ref": "side", "names": []}, {"ref": "own", "names": []}]}
+    lines = shapely.linestrings([[(100, 0), (100, 200)], [(150, 10), (300, 10)]])
+    pieces, C.of["cl"] = landuse._short(lines)
+    C.tree["cl"] = shapely.STRtree(pieces)
+    e = shapely.get_coordinates(pieces).reshape(-1, 4)
+    C.head["cl"] = np.arctan2(e[:, 3] - e[:, 1], e[:, 2] - e[:, 0])
+    xy = np.c_[np.arange(0, 301, 12.0), np.zeros(26)]
+    part = np.zeros(26, int)
+    idx, dist = landuse._hits(C, "cl", shapely.points(xy), part, landuse._heading(xy, part))
+    assert set(idx[:9]) == {-1} and 0 not in idx and set(idx[13:]) == {1} and dist[20] == 10
+
+
+def test_highways_take_no_forest_road_and_no_road_is_closed_while_cars_are_not_known():
+    import numpy as np
+
+    class C:
+        recs = {"mv": [{"num": "1"}], "cl": [{"num": "296.2J1"}]}
+    hit = {"mv": (np.zeros(4, int), np.ones(4)), "cl": (np.zeros(4, int), np.ones(4))}
+    landuse._choose(hit, C, np.array([0, 0, 1, 1]), [{"ref": "WY 296", "class": "secondary"}, {"ref": "FS 1", "class": "secondary"}], True)
+    assert list(hit["cl"][0][:2]) == list(hit["mv"][0][:2]) == [-1, -1] and list(hit["mv"][0][2:]) == [0, 0]
+    a = _ans({"class": "track", "name": "Some Road"}, True, [], [("park", "GRTE"), ("land", "NPS")])
+    assert a["u_mot"] == "?" and a["u_atv"].startswith("n")
+    a = _ans({"class": "track", "name": "R.K.O. Road"}, True, [], [("park", "GRTE"), ("land", "NPS")])
+    assert a["u_mot"] == "?" and "posted" in a["u_note"]
+
+
+def test_a_motorcycle_with_plates_follows_the_cars():
+    a = _ans({}, True, [_ev("mv", {"car": "y0501-1130,n", "atv": "n", "mc": "n", "ohv": "n"})], JACKSON)
+    assert a["u_mc"] == "n1201-0430,y@mv" and a["u_atv"] == "n@mv" and "plates" in a["u_note"]
+    assert _ans({}, True, [_ev("mv", {"car": "n", "mc": "n"})], JACKSON)["u_mc"] == "n@mv"
+    assert _ans({"osm_mc": "no"}, True, [_ev("mv", {"car": "y", "mc": "n"})], JACKSON)["u_mc"].startswith("n@")

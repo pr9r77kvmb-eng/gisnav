@@ -28,7 +28,7 @@ import yaml
 
 from .. import paths
 from . import agency
-from .common import USE_ATTRS
+from .common import HIGHWAY, USE_ATTRS
 
 M_CRS = 5070
 RULES_PATH = paths.REPO / "src" / "gisnav" / "config" / "landuse.yaml"
@@ -42,6 +42,7 @@ DAY_NO = {d: i for i, d in enumerate(DAYS)}
 USES = ["car", "ohv", "atv", "mc", "eb", "e2", "foot", "horse", "bike", "dog"]
 MOTOR = ["car", "ohv", "atv", "mc"]
 STEP_M, NEAR_M, FAR_M, MIN_RUN_M = 12.0, 20.0, 45.0, 60.0
+MAX_TURN = 45.0      # degrees between a line and a record that speaks for it: a side road is no record of the road it leaves
 INSIDE_M = 25.0      # wilderness: this far inside the line of the area, so a road on the edge is not caught (test points: STEP_M)
 
 
@@ -252,6 +253,7 @@ class Context:
         self.mapped: set[str] | None = None
         self.tree: dict[str, shapely.STRtree] = {}      # over short pieces of the lines; `of`: piece -> record
         self.of: dict[str, np.ndarray] = {}
+        self.head: dict[str, np.ndarray] = {}          # direction of each piece
         nogeom = {}
         if (m := metas.get("usfs-edw/mvum_trails_nogeom")) and m["count"]:
             for f in json.loads(Path(m["path"]).read_text(encoding="utf-8"))["features"]:
@@ -280,6 +282,8 @@ class Context:
             self.recs[code] = rec
             pieces, of = _short(g.to_crs(M_CRS).geometry.values)
             self.tree[code], self.of[code] = shapely.STRtree(pieces), of
+            e = shapely.get_coordinates(pieces).reshape(-1, 4)
+            self.head[code] = np.arctan2(e[:, 3] - e[:, 1], e[:, 2] - e[:, 0])
         self.areas: list[tuple[str, str]] = []       # (kind, key) per polygon
         polys = []
 
@@ -338,18 +342,12 @@ class Context:
         return bool(self.recs) or self.area_tree is not None
 
 
-def _short(lines, k: int = 16) -> tuple[np.ndarray, np.ndarray]:
-    """Lines cut into pieces of at most k vertices (nearest-line search is slow on long lines), and each piece's line."""
-    out, of = [], []
+def _short(lines) -> tuple[np.ndarray, np.ndarray]:
+    """Lines cut into their straight segments (each has one direction), and each segment's line."""
     parts, own = shapely.get_parts(lines, return_index=True)
-    for q, o in zip(parts, own):
-        xy = shapely.get_coordinates(q)
-        for i in range(0, max(1, len(xy) - 1), k - 1):
-            seg = xy[i:i + k]
-            if len(seg) > 1:
-                out.append(shapely.linestrings(seg))
-                of.append(o)
-    return np.array(out, dtype=object), np.array(of, int)
+    xy, o = shapely.get_coordinates(parts, return_index=True)
+    a = np.flatnonzero((o[1:] == o[:-1]) & (xy[1:] != xy[:-1]).any(axis=1))
+    return shapely.linestrings(np.stack([xy[a], xy[a + 1]], axis=1)), own[o[a]]
 
 
 def _pieces(q, cell: float = 8000.0):
@@ -370,27 +368,43 @@ def _pieces(q, cell: float = 8000.0):
 
 
 # ------------------------------------------------------------------------------------------------ matching
-def _hits(ctx: Context, code: str, pts, owner) -> tuple[np.ndarray, np.ndarray]:
-    """Nearest record of one source per sample point: within NEAR_M, or up to FAR_M when the same route already covers
-    part of the line nearer by (the two drawings of one road drift apart)."""
+def _heading(xy: np.ndarray, part: np.ndarray) -> np.ndarray:
+    """Direction (radians) of the line at every sample point, from the points before and after it on the same part."""
+    n = len(xy)
+    i = np.arange(n)
+    a, b = np.maximum(i - 1, 0), np.minimum(i + 1, n - 1)
+    a, b = np.where(part[a] == part, a, i), np.where(part[b] == part, b, i)
+    d = xy[b] - xy[a]
+    return np.arctan2(d[:, 1], d[:, 0])
+
+
+def _hits(ctx: Context, code: str, pts, owner, head) -> tuple[np.ndarray, np.ndarray]:
+    """Nearest record of one source per sample point, among those that run in the line's own direction: within NEAR_M, or up
+    to FAR_M when the same route already covers part of the line nearer by (the two drawings of one road drift apart)."""
     n = len(pts)
     idx, dist = np.full(n, -1), np.full(n, np.inf)
     if code not in ctx.tree or not n:
         return idx, dist
     tree, recs, of = ctx.tree[code], ctx.recs[code], ctx.of[code]
-    (a, b), d = tree.query_nearest(pts, max_distance=NEAR_M, all_matches=False, return_distance=True)
-    b = of[b]
-    idx[a], dist[a] = b, d
     refs = np.array([r["ref"] or "|".join(r["names"]) for r in recs], dtype=object)
-    have = pd.DataFrame({"o": owner[a], "r": refs[b]}).drop_duplicates()
-    known = set(zip(have.o, have.r))
-    miss = np.flatnonzero((idx < 0) & np.isin(owner, have.o.unique()))
-    if len(miss):
-        (a, b), d = tree.query_nearest(pts[miss], max_distance=FAR_M, all_matches=False, return_distance=True)
-        b = of[b]
-        ok = np.array([(owner[miss[i]], refs[j]) in known and bool(refs[j]) for i, j in zip(a, b)], bool)
-        a, b, d = a[ok], b[ok], d[ok]
-        idx[miss[a]], dist[miss[a]] = b, d
+
+    def nearest(which, reach, wanted=None):
+        for part in np.array_split(which, max(1, len(which) // 200_000)):
+            a, b = tree.query(pts[part], predicate="dwithin", distance=reach)
+            turn = np.abs((head[part[a]] - ctx.head[code][b] + np.pi / 2) % np.pi - np.pi / 2)
+            ok = turn <= np.radians(MAX_TURN)
+            if wanted is not None:
+                ok &= np.array([(owner[part[i]], refs[of[j]]) in wanted and bool(refs[of[j]]) for i, j in zip(a, b)], bool)
+            a, b = a[ok], b[ok]
+            d = shapely.distance(pts[part[a]], tree.geometries[b])
+            o = np.lexsort((d, a))
+            a, b, d = a[o], b[o], d[o]
+            first = np.r_[True, a[1:] != a[:-1]] if len(a) else np.array([], bool)
+            idx[part[a[first]]], dist[part[a[first]]] = of[b[first]], d[first]
+    nearest(np.arange(n), NEAR_M)
+    got = np.flatnonzero(idx >= 0)
+    known = set(zip(owner[got], refs[idx[got]]))
+    nearest(np.flatnonzero((idx < 0) & np.isin(owner, np.unique(owner[got]))), FAR_M, known)
     return idx, dist
 
 
@@ -441,7 +455,8 @@ def _apply_layer(g: gpd.GeoDataFrame, road: bool, ctx: Context, used: dict) -> g
     frac = (np.arange(len(pid)) - first[pid]) / (n_s[pid] - 1)
     pts = shapely.line_interpolate_point(parts[pid], frac, normalized=True)
     line = owner[pid]
-    hit = {c: _hits(ctx, c, pts, line) for c in EVIDENCE if c in ctx.tree}
+    head = _heading(shapely.get_coordinates(pts), pid)
+    hit = {c: _hits(ctx, c, pts, line, head) for c in EVIDENCE if c in ctx.tree}
     rows = g.drop(columns="geometry").to_dict("records")
     _choose(hit, ctx, line, rows, road)
     # areas and rule boxes per point
@@ -555,8 +570,9 @@ def _choose(hit: dict, ctx: Context, line: np.ndarray, rows: list[dict], road: b
             both = (i1 >= 0) & (i2 >= 0)
             n1, n2 = (np.array([str(x["num"] or "").upper() for x in ctx.recs[k]] + ["-"], dtype=object)[i] for k, i in ((c, i1), ("cl", i2)))
             own1, own2 = both & (n1 == refs) & (n2 != refs), both & (n2 == refs) & (n1 != refs)
-            even = both & ~own1 & ~own2
             with np.errstate(invalid="ignore"):     # no record: distance inf
+                own1 &= ~(d1 - d2 > 10)              # the number can be a neighbour's: a closed road right under the line closes it
+                even = both & ~own1 & ~own2
                 far = np.where(even, d2 - d1, 0.0)
             i2[own1 | (far > 5)] = -1
             i1[own2 | (far < -5)] = -1
@@ -571,6 +587,10 @@ def _choose(hit: dict, ctx: Context, line: np.ndarray, rows: list[dict], road: b
         for c in ("mt", "ft", "yt", "nt"):
             if c in hit:
                 hit[c][0][main] = -1
+        high = np.array([r["class"] in ROAD_KIND and bool(re.search(HIGHWAY, str(r.get("ref") or ""))) for r in rows])[line]
+        for c in ("mv", "cl", "rd"):        # a US or state highway is in no forest's vehicle map, but a frontage road beside it is
+            if c in hit:
+                hit[c][0][high] = -1
 
 
 def _foreign_ok(r: dict, road: bool) -> bool:
@@ -695,6 +715,8 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
     if "wild" in kinds and not big:
         for u in [*MOTOR, "eb", "e2", "bike"]:
             cell[u].add("wa", "n")
+    if road and _plates(cell):
+        note.append("platespark" if kinds.get("park") else "plates")
     out = {}
     for u, c in cell.items():
         if c.said and (t := c.text()):
@@ -739,13 +761,27 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
     return out
 
 
+def _plates(cell: dict) -> bool:
+    """A road open to cars only is a road for street-legal vehicles, and a motorcycle with plates is one: it follows the cars,
+    unless a source other than the lists of off-road classes says no."""
+    car, mc = cell["car"], cell["mc"]
+    no = [s for s, c in mc.said if (c == NO).any()]
+    days = (car.a == YES) & (mc.a == NO)
+    if not days.any() or set(no) - {"mv", "cf", "gc"}:
+        return False
+    src = max(car.said, key=lambda x: int(((x[1] == car.a) & days).sum()))[0]
+    mc.a = np.where(mc.a == NO, car.a, mc.a)
+    mc.said.append((src, mc.a.copy()))
+    return True
+
+
 def _motor(cell: dict) -> str:
     """Line colour, a calendar: y a car may drive, l only smaller vehicles may (or the car is not known), n closed to every
     class, ? not known. '' = never known. "@xx" names a source with an end date: after it the line is not known."""
     a = np.array([cell[u].a for u in MOTOR])
     car = a[MOTOR.index("car")]
     any_yes = (a == YES).any(axis=0)
-    ask = (a == ASK).any(axis=0) | (a == SILENT).all(axis=0)
+    ask = (a == ASK).any(axis=0) | (car == SILENT)          # cars not known: the road is not "closed"
     v = np.where(car == YES, YES, np.where(any_yes, LEASH, np.where(ask, ASK, NO)))
     cal = render(v.astype(np.int8))
     ends = {c for c, s in rules()["sources"].items() if s.get("end")}

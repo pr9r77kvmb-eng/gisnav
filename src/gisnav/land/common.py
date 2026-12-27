@@ -22,6 +22,7 @@ DERIVED_LAYERS = {"protected_label"}
 COMMON = ["id", "src", "src_date", "class", "subclass", "name"]
 
 # Who may use a road or trail, by use and date (landuse.py, docs/land-schema.md "Land use")
+HIGHWAY = r"(?:^|;)\s*(?:I|US|WY|ID|MT|UT|CO|CA|NV|WA|OR|FL)[ -]?\d"      # an OSM ref of a US or state highway
 USE_ATTRS = ["u_car", "u_ohv", "u_atv", "u_mc", "u_eb", "u_e2", "u_foot", "u_horse", "u_bike", "u_dog", "u_park",
              "u_unit", "u_mot", "u_note"]
 
