@@ -141,6 +141,14 @@
    "maxzoom": 15,
    "attribution": "Contains modified Copernicus Sentinel data 2024-2026; Imagery: NOAA National Geodetic Survey, Hurricane Dorian Emergency Response Imagery (2019); OrbView-3 imagery courtesy of USGS / GeoEye, public domain; Imagery: Coral Reefs 2020 Visual V1 mosaic, (c) 2021 Planet Labs, via the Allen Coral Atlas; CC BY-NC-SA 4.0 (non-commercial)"
   },
+  "imagery-cbers": {
+   "type": "raster",
+   "url": "pmtiles://{PACK}/tiles/imagery-cbers.pmtiles",
+   "tileSize": 256,
+   "minzoom": 16,
+   "maxzoom": 16,
+   "attribution": "Imagery: CBERS-4A, INPE (Brazil), CC BY 4.0, changed: coloured from Sentinel-2; contains modified Copernicus Sentinel data 2024-2026"
+  },
   "imagery-orbview3": {
    "type": "raster",
    "url": "pmtiles://{PACK}/tiles/imagery-orbview3.pmtiles",
@@ -201,6 +209,24 @@
     "gisnav:group": "Imagery",
     "gisnav:display": "full",
     "gisnav:title": "Imagery over water to 18 m and 800 m past it, composite detail (Sentinel-2 colour, NOAA / OrbView-3 / Planet detail; non-commercial)"
+   }
+  },
+  {
+   "id": "imagery-cbers",
+   "type": "raster",
+   "source": "imagery-cbers",
+   "layout": {
+    "visibility": "none"
+   },
+   "paint": {
+    "raster-opacity": 1.0,
+    "raster-fade-duration": 0
+   },
+   "metadata": {
+    "gisnav:order": 200,
+    "gisnav:group": "Imagery",
+    "gisnav:display": "full",
+    "gisnav:title": "Imagery over shallow water, satellite detail (CBERS-4A 2020 and 2025, 2 m: Acklins, Grand Bahama, Exuma bank)"
    }
   },
   {
@@ -594,6 +620,10 @@
    "raster-saturation": -0.3
   },
   "imagery-composite": {
+   "raster-brightness-max": 0.55,
+   "raster-saturation": -0.3
+  },
+  "imagery-cbers": {
    "raster-brightness-max": 0.55,
    "raster-saturation": -0.3
   },

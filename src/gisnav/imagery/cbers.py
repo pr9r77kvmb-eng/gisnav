@@ -394,7 +394,8 @@ def fit(scene, log=print, workers=3, stages=None) -> dict:
     t0 = time.time()
     area = SCENES[scene]["area"]
     wat = water32618(area)
-    src = json.loads((raw(scene, "BAND0") / "source.json").read_text())
+    f = raw(scene, "BAND0") / "source.json"
+    src = json.loads((f if f.exists() else raw(scene, "BAND4") / "source.json").read_text())
     mdl = SCENES[scene]["start"] or START_2020
     dE, dN = mdl[0]
     box = shapely.box(src["x0"] - dE, src["y0"] - src["rows"][1] * src["px"] - dN,
@@ -549,3 +550,100 @@ def render(area, x, y, one_date=True, full=False):
         return out, st | {"two": two[c4], "dates": {k: {q: d[q][c4 if d[q].shape[0] == n // F else c] for q in
                           ("pan", "use", "cloud", "shadow", "trust", "d")} for k, d in dates.items()}, "s2": s2[c]}
     return (out if out[..., 3].any() else None), st
+
+
+# ---------------------------------------------------------------- build
+
+def blocks(area):
+    """z12 blocks with imagery water under one of the area's pictures."""
+    import shapely
+    from . import bahamas as B
+    return W.blocks(B.masks(cache_only=True)["s2"].intersection(shapely.box(*AREAS[area])), BLOCK_Z)
+
+
+def _job(a):
+    area, x, y, one_date = a
+    arr, st = render(area, x, y, one_date)
+    if arr is None:
+        return {}, st
+    lv = T.cut_tiles(arr, x << (Z - BLOCK_Z), y << (Z - BLOCK_Z))
+    return {(Z, tx, ty): W.encode(t, W.QUALITY) for (tx, ty), t in lv.items()}, st
+
+
+def source_entry(scenes):
+    days = sorted({SCENES[s]["date"] for s in scenes})
+    return {"id": SOURCE_ID, "name": "CBERS-4A WPM, 2 m panchromatic, level 2 digital numbers, INPE (Brazil)",
+            "url": "https://data.inpe.br/bdc/stac/v1/collections/CB4A-WPM-L2-DN-1",
+            "licence": f"CC BY 4.0. Credit: {ATTRIBUTION}", "edition": f"{len(scenes)} scenes, {days[0]} to {days[-1]}",
+            "edition_date": days[-1], "retrieved": "2026-12-27"}
+
+
+def layer_entry(rep, bounds, scenes):
+    names = {"acklins": "Acklins bight", "grand-bahama": "the shallows by Grand Bahama", "exuma": "the Exuma bank"}
+    what = "; ".join(f"{names[a]} ({', '.join(sorted({SCENES[s]['date'] for s in scenes_of(a)}))}, {v['drawn_km2']:,.0f} km2)"
+                     for a, v in rep["areas"].items())
+    return {"id": LAYER, "file": f"tiles/{LAYER}.pmtiles", "kind": "raster", "encoding": "webp", "minzoom": Z, "maxzoom": Z,
+            "bounds": bounds, "sources": [SOURCE_ID, "sentinel-2"], "optional": True,
+            "description": f"Real 2 m pictures of CBERS-4A over shallow water, coloured from Sentinel-2: {what}. WebP q{W.QUALITY}, z{Z} only. "
+                           "Drawn only where the picture's 20 to 60 m pattern agrees with Sentinel-2; edges fade over 50 m.",
+            "notes": "A picture only: feeds no depth, coral mark or route (decision 0068). Where two dates are clear (part of Acklins) "
+                     f"only what both show is drawn: {rep['areas'].get('acklins', {}).get('drawn_two_dates_km2', 0):,.0f} km2."}
+
+
+def build(plan, log=print, workers=3, out=None) -> dict:
+    """plan: {area: one_date (bool)}. Writes the PMTiles (default: the pack's tiles folder) and the manifest part."""
+    import shapely
+    t0 = time.time()
+    out = out or paths.pack(REGION) / "tiles" / f"{LAYER}.pmtiles"
+    jobs = [(a, x, y, o) for a, o in plan.items() for x, y in blocks(a)]
+    blobs, rows = {}, []
+    with cf.ProcessPoolExecutor(workers) as ex:
+        for i, (b, st) in enumerate(ex.map(_job, jobs)):
+            twice = blobs.keys() & b.keys()
+            if twice:
+                raise RuntimeError(f"two areas draw tile {sorted(twice)[0]}")
+            blobs.update(b)
+            if st:
+                rows.append(st | {"bytes": sum(map(len, b.values())), "tiles": len(b)})
+            if i % 10 == 0:
+                log(f"  {LAYER}: block {i + 1}/{len(jobs)}, {len(blobs):,} tiles, {time.time() - t0:.0f} s")
+    if not blobs:
+        raise RuntimeError(f"{LAYER}: no tiles")
+    ll = [T.tile_lonlat_bbox(*k) for k in blobs]
+    bounds = [round(v, 6) for v in shapely.union_all([shapely.box(*b) for b in ll]).bounds]
+    size = T.write_pmtiles(out, blobs, "WEBP", bounds, {"attribution": ATTRIBUTION, "name": LAYER,
+                                                        "description": "CBERS-4A 2 m pictures, coloured from Sentinel-2"})
+    keys = ("water_km2", "picture_km2", "clear_km2", "two_dates_clear_km2", "drawn_km2", "drawn_two_dates_km2", "bytes", "tiles")
+    rep = {"areas": {a: {k: round(sum(r[k] for r in rows if r["area"] == a), 1) for k in keys} for a in plan},
+           "bytes": size, "tiles": len(blobs), "seconds": round(time.time() - t0)}
+    scenes = [s for a in plan for s in scenes_of(a)]
+    from . import bahamas as B
+    from . import s2
+    part = {"layers": [layer_entry(rep, bounds, scenes)],
+            "sources": [source_entry(scenes), s2.source_entry(s2.plan(cache_only=True, job=B.S2_JOB))]}
+    (workdir() / "manifest-part.json").write_text(json.dumps(part, indent=1), encoding="utf-8", newline="\n")
+    (workdir() / "build-report.json").write_text(json.dumps(rep | {"blocks": rows}, indent=1), encoding="utf-8", newline="\n")
+    log(json.dumps(rep, indent=1))
+    return rep
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m gisnav.imagery.cbers")
+    ap.add_argument("step", choices=["fit", "build"])
+    ap.add_argument("scenes", nargs="*")
+    ap.add_argument("--workers", type=int, default=3)
+    a = ap.parse_args(argv)
+
+    def log(*m):
+        print(*m, flush=True)
+    if a.step == "fit":
+        for s in a.scenes or SCENES:
+            fit(s, log, a.workers)
+    else:
+        from ..regions import get
+        build(get(REGION).rules["cbers_areas"], log, a.workers)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
