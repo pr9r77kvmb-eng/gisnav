@@ -64,4 +64,4 @@
 | 0061 | [Water where another source contradicts our satellite depths gets a tint, a routing caution and the reason](0061-warning-tint-where-our-depths-are-contradicted.md) | ACCEPTED (owner, 2026-12-25); items 1-3 PROPOSED | 2026-12-26 |
 | 0062 | [A picked trail, road or track is drawn whole from the pack's own tiles; roads enter the search index](0062-whole-line-highlight-from-pack-tiles.md) | ACCEPTED (owner, 2026-12-25) | 2026-12-25 |
 | 0063 | [Bahamas depth fixes after the whole-batch check: NOAA's lidar soundings in the fit, a blank rim, patches closed (amends 0032, 0058)](0063-bahamas-depth-fixes-after-the-whole-batch-check.md) | ACCEPTED (owner, 2026-12-26) | 2026-12-26 |
-| 0064 | [Coral heads found in pictures: not on the map until the method passes its test](0064-coral-heads-from-pictures-not-on-the-map-yet.md) | PROPOSED | 2026-12-26 |
+| 0064 | [Coral heads found in pictures: marked where the method passed its test, hard bottom for the router](0064-coral-heads-from-pictures.md) | PROPOSED | 2026-12-26 |

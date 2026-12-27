@@ -278,7 +278,7 @@ def test_route_notes_never_call_satellite_estimates_charted(page):
         assert t["head"].endswith(f"({short})") and f"Shallowest 12 ft: {full}." in t["details"], (code, t)
     t = _text(page, hard_m=2000, hard_max_ft=6)
     assert "Coral or rock: 1.08 nm (2.00 km) with 6 ft or less" in t["notes"] and "charted" not in " ".join(t["notes"])
-    assert "Coral and rock: Allen Coral Atlas." in t["details"]
+    assert "Coral and rock: Allen Coral Atlas, and coral heads found in Sentinel-2 pictures where marked." in t["details"]
 
 
 def test_route_texts_follow_the_router(page):
