@@ -6,7 +6,7 @@ from pathlib import Path
 
 from . import paths
 
-LAYERS = ("marine-lights", "deep-contours", "map-rocks", "depth-warnings", "coral-heads")
+LAYERS = ("marine-lights", "deep-contours", "map-rocks", "depth-warnings", "coral-heads", "depth-sdb-overview")
 
 
 def ship(region_id: str, pack_dir: Path, layers=LAYERS) -> list[str]:

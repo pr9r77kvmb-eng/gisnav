@@ -9,7 +9,7 @@ from . import REGION, REGIONS, settings, use
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m gisnav.sdb")
-    ap.add_argument("step", choices=["mask", "size", "refl", "atl24", "fit", "grid", "check", "boat", "passes", "layers", "retile",
+    ap.add_argument("step", choices=["mask", "size", "refl", "atl24", "fit", "grid", "check", "boat", "passes", "layers", "overview", "retile",
                                        "estimate-gate", "routing", "extra", "confidence"])
     ap.add_argument("--region", default=REGION, choices=list(REGIONS),
                     help="region with satellite depths (regions.yaml rules.sdb; default bahamas)")
@@ -61,6 +61,9 @@ def main(argv=None) -> int:
     elif a.step == "layers":
         from . import layers
         layers.build_all(log, workers=a.workers)
+    elif a.step == "overview":               # the spot depths under z10 alone (depth-sdb-overview; last step of layers too)
+        from . import overview
+        overview.build(log, workers=min(a.workers, 4))
     elif a.step == "routing":                # decision 0050: depth-merged.pmtiles only (vector layers unchanged)
         from . import layers
         layers.routing_only(log)

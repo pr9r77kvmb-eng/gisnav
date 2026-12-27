@@ -15,6 +15,10 @@ Two sources with the same source-layers: depth-sdb (20 m rasters, z10-13) and de
 priority tiles, z10-14; layer ids sdb-hd-*). HD draws above the base, which is cut away under it (sdb.layers). HD
 carries a contour every foot to 12 ft from z14; they are drawn from z15, lighter (LEVEL_MINZOOM).
 
+depth-sdb-overview (gisnav.sdb.overview, z6-9): the spot depths of both under z10, so that the inferred figures come in with the chart's
+(owner, 2026-12-27); layer sdb-overview-spot stops at z10, where the two depth layers carry their own. No contours, areas or coral heads there: the depth
+layers have none of the contours at z10, so lines from z9 would come and go.
+
 depth-warnings (gisnav.depthwarn, decision 0061): water where another source contradicts these depths, a yellow tint with a
 dashed edge and its reason, under the same switch. Its callout line says that water without the tint is not checked.
 """
@@ -29,6 +33,7 @@ from ..marine import style as M
 FRAGMENT = Path(__file__).resolve().parents[1] / "style" / "fragments" / "sdb.json"
 SRC, GROUP = "depth-sdb", "Satellite depths"
 SRC_HD = SRC + "-hd"
+SRC_FAR = SRC + "-overview"                         # = gisnav.sdb.overview.LAYER
 INK = {"day": "#9a3d00", "night": "#ffad5c"}        # inferred-feature orange (0049); halo white by day
 # Contrast (WCAG ratio, tests/test_presets.py): day ink on the shallowest day fills 2.1-3.0 and 5.1 on sand imagery,
 # 6.5 on its white halo; night ink 5.2-10 on every night fill.
@@ -59,6 +64,8 @@ HALO_WIDTH = ["interpolate", ["linear"], ["zoom"], 11, 1.6, 14, 2.4, 17, 3.4]
 HALO_OPACITY = 0.5
 LABEL_SPACING = 350
 SPOT_PADDING = ["step", ["zoom"], 28, 13, 18, 14, 10, ALL_ZOOM, 4]
+FAR_MAXZOOM = 10
+FAR_PADDING = ["step", ["zoom"], 6, 9, 10]          # px round an overview figure: about the chart figures' spacing
 SHOAL_FILTER = ["all", [">=", ["coalesce", ["get", "drval1_ft"], -1], 0], ["<", ["coalesce", ["get", "drval1_ft"], -1], 3]]
 SHOAL_OPACITY = ["interpolate", ["linear"], ["zoom"], 10, 0.22, 15, 0.15, 17, 0.1]
 OVER_IMAGERY = "gisnav:over-imagery"     # a fill the viewer draws above the imagery, only while Imagery is on
@@ -124,6 +131,9 @@ def layers(palette: str) -> list[dict]:
                  "text-size": M.SOUNDING_SIZE,
                  "symbol-sort-key": ["get", "depth_m"], "text-padding": SPOT_PADDING, "text-allow-overlap": False}),
         ]
+    far = next(x for x in out if x["id"] == "sdb-spot")
+    out.append({**far, "id": "sdb-overview-spot", "source": SRC_FAR, "metadata": dict(far["metadata"]), "maxzoom": FAR_MAXZOOM,
+                "layout": {**far["layout"], "text-padding": FAR_PADDING}})
     return out
 
 
@@ -152,7 +162,7 @@ def fragment() -> dict:
     night = {x["id"]: d for x in day if (d := {k: v for k, v in nl[x["id"]]["paint"].items() if x["paint"].get(k) != v})}
     return {"group": "sdb", "description": "Satellite-derived depths (Sentinel-2 + ICESat-2), decision 0032.",
             "sources": {s: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{s}.pmtiles",
-                            "attribution": ATTRIBUTION} for s in (SRC, SRC_HD)}
+                            "attribution": ATTRIBUTION} for s in (SRC, SRC_HD, SRC_FAR)}
             | {depthwarn.LAYER: {"type": "vector", "url": f"pmtiles://{{PACK}}/tiles/{depthwarn.LAYER}.pmtiles",
                                  "attribution": depthwarn.ATTRIBUTION}},
             "layers": day, "night": night}

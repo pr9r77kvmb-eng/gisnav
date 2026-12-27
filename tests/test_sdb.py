@@ -308,3 +308,42 @@ def test_unique_features_give_the_same_numbers_as_every_pixel():
     B[:50], G[:50], R[:50], N[:50] = 133, 24, 1, 1          # dark deep water: every band at the floor or near it
     f, inv = grid.unique_features(B, G, R, N)
     assert len(f) < n and np.array_equal(f[inv], model.features(B, G, R, N))
+
+
+# ---------------------------------------------------------------- overview figures under z10 (owner, 2026-12-27)
+
+def test_overview_figures_are_the_shoalest_pixel_of_their_cell_and_stay_on_zooming_in():
+    from gisnav.sdb import overview as O
+    d = np.full((1024, 1024), 900, np.int16)
+    d[700, 300] = 120
+    d[:, 512:] = grid.NODATA                                   # half the block without data, a drying strip on the west edge
+    d[:, :4] = 0
+    cells = [(i, j, v, float(c), -float(r), w) for i, j, v, r, c, w in O.shoalest_cells(d, O.SUB)]
+    assert sum(w for *_, w in cells) == int((d > 0).sum())
+    out = O.thin(cells, [(1024, 7, 0.25), (512, 8, 0.25), (256, 9, 0.5)])
+    assert [(x, y, v) for x, y, v, mz in out if mz == 7] == [(300.0, -700.0, 120)]
+    at = {z: [(x, y, v) for x, y, v, mz in out if mz <= z] for z in (7, 8, 9)}
+    assert len(at[8]) == 2 and len(at[9]) == 8 and set(at[7]) < set(at[8]) < set(at[9])
+    for cell, z in ((512, 8), (256, 9)):                       # never deeper than any pixel of the cell it stands for
+        for x, y, v in at[z]:
+            i, j = int(-y) // cell * cell, int(x) // cell * cell
+            q = d[i:i + cell, j:j + cell]
+            assert v == q[q > 0].min() == d[int(-y), int(x)]
+    one = lambda w: [mz for *_, mz in O.thin([(0, 0, 50, 1.0, -1.0, w)])]                   # noqa: E731
+    assert one(256 * 256 / 2) == [8] and one(256 * 256 / 2 - 1) == [] and one(512 * 512 / 4) == [7]
+
+
+def test_overview_figures_draw_from_z6_to_z10_under_the_same_switch_as_the_others():
+    from gisnav import staged
+    from gisnav.sdb import overview as O
+    assert sdb_style.SRC_FAR == O.LAYER and O.LAYER in staged.LAYERS and O.ZOOMS == (6, 9)
+    st = style.compose("t", "day", {"depth-sdb": {}, "depth-sdb-hd": {}, O.LAYER: {}, "marine": {}})
+    by = {l["id"]: l for l in st["layers"]}
+    far, near = by["sdb-overview-spot"], by["sdb-spot"]
+    assert far["maxzoom"] == 10 and "minzoom" not in far and far["source"] == O.LAYER and far["source-layer"] == "sdb_spot"
+    assert far["paint"] == near["paint"] and far["metadata"]["gisnav:inferred"] is True
+    assert {k: v for k, v in far["layout"].items() if k != "text-padding"} == {k: v for k, v in near["layout"].items() if k != "text-padding"}
+    ids = list(by)
+    assert ids.index("sdb-overview-spot") < ids.index("marine-soundg")      # the chart's figures are placed first
+    old = style.compose("t", "day", {"depth-sdb": {}, "depth-sdb-hd": {}})  # a pack without the file
+    assert not any(l["source"] == O.LAYER for l in old["layers"] if "source" in l)

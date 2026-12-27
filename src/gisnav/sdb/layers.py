@@ -757,6 +757,8 @@ def build_all(log=print, routing: bool = True, workers: int = 6) -> dict:
         res["routing"] = merge_routing(mos, mos.blocks(BASE, every=True), enc,
                                        paths.work(region(), "waterroute") / "depth-merged.pmtiles", log)
     manifest_part(outs)
+    from . import overview
+    res[overview.LAYER] = overview.build(log, workers=min(workers, 4))      # its figures are these layers' pixels
     res["seconds"] = round(time.time() - t0, 1)
     (workdir() / "layers-report.json").write_text(json.dumps(res, indent=1), encoding="utf-8", newline="\n")
     log(f"sdb layers: {json.dumps(res)[:600]}")
