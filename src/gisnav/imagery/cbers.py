@@ -28,9 +28,11 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+import hashlib
 import json
 import math
 import os
+import pickle
 import sys
 import time
 from pathlib import Path
@@ -48,12 +50,16 @@ ATTRIBUTION = ("Imagery: CBERS-4A, INPE (Brazil), CC BY 4.0, changed: coloured f
                "contains modified Copernicus Sentinel data 2024-2026")
 CRS = 32618                      # both the filed and the true positions are written in UTM 18 N
 # start: filed minus true position (m): constant, per 100 km east of 200 km, per 100 km north of 2,900 km
+# The strip of 2020: found from the coast in #1167, then fitted in the infrared band to coasts and banks (#1178: 219 and 135
+# windows of 4 km, 1.7 and 1.4 m median). Six rows: 1, x, y, x*x, x*y, y*y.
+START_080 = [[119920.2, -18866.1], [-1002.1, 5798.4], [183.0, -1396.9], [3057.5, -514.7], [-1489.0, 235.7], [196.9, 21.2]]
+START_079 = [[119922.4, -18841.7], [-1023.8, 5795.6], [184.8, -1406.5], [3095.9, -543.9], [-1433.5, 207.4], [192.6, -6.4]]
 SCENES = {
     "20250313_250_085": {"area": "acklins", "date": "2025-03-13", "start": [[45, -60], [0, 0], [0, 0]]},
     "20250308_251_085": {"area": "acklins", "date": "2025-03-08", "start": [[45, -60], [0, 0], [0, 0]]},
     "20250313_250_084": {"area": "acklins", "date": "2025-03-13", "start": [[45, -60], [0, 0], [0, 0]]},
-    "20201119_255_080": {"area": "grand-bahama", "date": "2020-11-19", "start": None},   # START_2020
-    "20201119_255_079": {"area": "grand-bahama", "date": "2020-11-19", "start": None},
+    "20201119_255_080": {"area": "grand-bahama", "date": "2020-11-19", "start": START_080},
+    "20201119_255_079": {"area": "grand-bahama", "date": "2020-11-19", "start": START_079},
     "20251105_253_083": {"area": "exuma", "date": "2025-11-05", "start": [[45, -60], [0, 0], [0, 0]]},
 }
 # lon/lat boxes the layer may draw in, per area
@@ -63,6 +69,7 @@ Z, BLOCK_Z = 16, 12
 PRE_M, HP_M, STAT_M = 1.5, 6.0, 45.0          # sigma: grain filter, high pass, window of the local agreement
 RMIN, GAIN_CAP, RATIO = 0.3, 4.0, (0.6, 1.8)
 TRUST_MIN, REGION_M, EDGE_M, MIN_HA = 0.25, 60.0, 50.0, 10.0
+NIR_SLOPE = 0.11                              # counts per 0.0001 of reflectance; over land and water 0.09 to 0.105 in four scenes
 WATER_NDWI = 0.1                              # as the trial: Sentinel-2 (green - NIR) / (green + NIR), below it is land
 F = 4                                         # masks and local statistics on every 4th pixel, about 9 m
 MARGIN = 100 * F                              # px round a block, about 900 m
@@ -118,8 +125,9 @@ def up(a, f=F):
     return zoom(a.astype(np.float32), f, order=1, grid_mode=True, mode="nearest")
 
 
-def detail(tp, ts, use, px):
-    """(detail, trust on the F grid). tp: log counts of the 2 m picture; ts: tone of Sentinel-2; use: clear water."""
+def detail(tp, ts, use, px, gate=True):
+    """(detail, trust on the F grid). tp: log counts of the 2 m picture; ts: tone of Sentinel-2; use: clear water.
+    gate=False: trust everything (the controls of the spot check only)."""
     n = down(use)
     u, p = n > 0.5, F * px
     a = np.where(u, down(np.where(use, tp, 0)) / np.maximum(n, 0.01), 0)
@@ -131,6 +139,7 @@ def detail(tp, ts, use, px):
     r = vab / np.sqrt(np.maximum(va * vb, 1e-12))
     g = np.clip(np.sqrt(np.maximum(vb, 0) / np.maximum(va, 1e-9)), 0, GAIN_CAP)
     trust = np.clip((r - RMIN) / 0.3, 0, 1) * np.clip(gauss(u, 10 / p) * 2 - 1, 0, 1)
+    trust = trust if gate else np.ones_like(trust)
     f = np.where(use, tp, up(lmean(a, u, 15 / p))).astype(np.float32)
     return up(g * trust) * (gauss(f, PRE_M / px) - gauss(f, HP_M / px)), trust
 
@@ -198,8 +207,6 @@ def shadow(tp, ts, use, px):
 
 # ---------------------------------------------------------------- place
 
-# 77 windows of #1167 (its gbmodel and gbwest) round Grand Bahama, 4 m median there; it drifts off outside 26.5-26.7 N
-START_2020 = [[119745.1, -18829.1], [-1076.0, 5808.4], [981.4, -1512.4], [3091.5, -578.1], [-1310.5, 173.6], [-712.1, 110.8]]
 
 
 def terms(e, n, deg):
@@ -219,7 +226,7 @@ def model(scene: str):
     d = json.loads(f.read_text()) if f.exists() else {}
     if scene in d:
         return d[scene]["model"]
-    return SCENES[scene]["start"] or START_2020
+    return SCENES[scene]["start"]
 
 
 _OPEN: dict = {}
@@ -396,14 +403,13 @@ def fit(scene, log=print, workers=3, stages=None) -> dict:
     wat = water32618(area)
     f = raw(scene, "BAND0") / "source.json"
     src = json.loads((f if f.exists() else raw(scene, "BAND4") / "source.json").read_text())
-    mdl = SCENES[scene]["start"] or START_2020
+    mdl = SCENES[scene]["start"]
     dE, dN = mdl[0]
     box = shapely.box(src["x0"] - dE, src["y0"] - src["rows"][1] * src["px"] - dN,
                       src["x0"] + src["W"] * src["px"] - dE, src["y0"] - src["rows"][0] * src["px"] - dN)
     g = shapely.intersection(wat, box)
     # (band, pixel m, window px, search px, waves m, degree)
-    coarse = [("BAND4", 32.0, 256, 60, (120, 1500), 1), ("BAND4", 8.0, 512, 40, (30, 400), 2)] if SCENES[scene]["start"] is None else []
-    coarse = coarse or [("BAND0", 8.0, 384, 24, (30, 200), 1)]
+    coarse = [("BAND0", 8.0, 384, 24, (30, 200), 1)] if len(mdl) == 3 else []
     stages = stages or coarse + [("BAND0", 4.0, 512, 12, (12, 60), 2), ("BAND0", 4.0, 512, 8, (12, 60), 2)]
     out = {"windows": []}
     with cf.ProcessPoolExecutor(workers) as ex:
@@ -478,7 +484,7 @@ def date(scene, b, shape, rgb, ts, wat, nirref, px):
     p = F * px
     nir = read(scene, "BAND4", m, (shape[0] // F, shape[1] // F))
     w4 = down(wat) > 0.5
-    c = cloud(nir, nirref, w4, p, _geometry()[scene].get("nir_slope", 0.11))
+    c = cloud(nir, nirref, w4, p, NIR_SLOPE)
     c = gauss(maximum_filter(c, 2 * int(round(25 / p)) + 1), 1) > 0.3
     use = wat & (pan > 0) & (nir > 0).repeat(F, 0).repeat(F, 1) & ~c.repeat(F, 0).repeat(F, 1)
     tp = np.log(np.maximum(pan, 1))
@@ -547,7 +553,7 @@ def render(area, x, y, one_date=True, full=False):
           "clear_km2": round(float(clear[c4].sum()) * km, 3), "two_dates_clear_km2": round(float(two[c4].sum()) * km, 3),
           "drawn_km2": round(float(al[c4].sum()) * km, 3), "drawn_two_dates_km2": round(float((al * two)[c4].sum()) * km, 3)}
     if full:
-        return out, st | {"two": two[c4], "dates": {k: {q: d[q][c4 if d[q].shape[0] == n // F else c] for q in
+        return out, st | {"two": two[c4], "wat": wat[c], "dates": {k: {q: d[q][c4 if d[q].shape[0] == n // F else c] for q in
                           ("pan", "use", "cloud", "shadow", "trust", "d")} for k, d in dates.items()}, "s2": s2[c]}
     return (out if out[..., 3].any() else None), st
 
@@ -562,12 +568,30 @@ def blocks(area):
 
 
 def _job(a):
-    area, x, y, one_date = a
-    arr, st = render(area, x, y, one_date)
-    if arr is None:
-        return {}, st
-    lv = T.cut_tiles(arr, x << (Z - BLOCK_Z), y << (Z - BLOCK_Z))
-    return {(Z, tx, ty): W.encode(t, W.QUALITY) for (tx, ty), t in lv.items()}, st
+    """Tiles, numbers and the alpha of one block; kept in data/work under a key of the code and the geometry."""
+    area, x, y, one_date, key = a
+    f = workdir() / "blocks" / key / f"{area}-{'one' if one_date else 'two'}-{x}-{y}.pkl"
+    if f.exists():
+        return pickle.loads(f.read_bytes())
+    arr, st = render(area, x, y, one_date, full=True)
+    two = st.pop("two", None)
+    st.pop("dates", None), st.pop("s2", None), st.pop("wat", None)
+    blobs, al = {}, None
+    if arr is not None:
+        lv = T.cut_tiles(arr, x << (Z - BLOCK_Z), y << (Z - BLOCK_Z))
+        blobs = {(Z, tx, ty): W.encode(t, W.QUALITY) for (tx, ty), t in lv.items()}
+        al = (down(arr[..., 3]).astype(np.uint8), two)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(f".{os.getpid()}")
+    tmp.write_bytes(pickle.dumps((blobs, st, al)))
+    tmp.rename(f)
+    return blobs, st, al
+
+
+def key() -> str:
+    g = json.dumps({s: v["model"] for s, v in sorted(_geometry().items())})
+    t = Path(__file__).read_text(encoding="utf-8").split("# " + "-" * 64 + " build")[0]
+    return hashlib.sha256((g + t).encode()).hexdigest()[:12]
 
 
 def source_entry(scenes):
@@ -595,10 +619,10 @@ def build(plan, log=print, workers=3, out=None) -> dict:
     import shapely
     t0 = time.time()
     out = out or paths.pack(REGION) / "tiles" / f"{LAYER}.pmtiles"
-    jobs = [(a, x, y, o) for a, o in plan.items() for x, y in blocks(a)]
+    jobs = [(a, x, y, o, key()) for a, o in plan.items() for x, y in blocks(a)]
     blobs, rows = {}, []
     with cf.ProcessPoolExecutor(workers) as ex:
-        for i, (b, st) in enumerate(ex.map(_job, jobs)):
+        for i, (b, st, _) in enumerate(ex.map(_job, jobs)):
             twice = blobs.keys() & b.keys()
             if twice:
                 raise RuntimeError(f"two areas draw tile {sorted(twice)[0]}")
