@@ -674,3 +674,30 @@ items:
   evidence:
   - docs/research/2026-12-27-land-use-discovery.md sections 5 and 6
   card: null
+- id: 81
+  date: '2026-12-27'
+  text: 'Blurry zooms: may we add real, sharper satellite pictures (CBERS-4A, 2 m, free licence) for Acklins bight,
+    the shallows by Grand Bahama and the Exuma bank, and leave the rest of the Bahamas as it is? AI and stacking
+    did not bring out the small coral heads. Please look at the four pictures first, 1-acklins.jpg above all.'
+  default: Nothing is built; the map stays as it is until you have seen the pictures.
+  status: null
+  state: open
+  blocks:
+  - The CBERS picture layer in a coming Bahamas pack; nothing else waits.
+  reversible: 'yes'
+  options:
+  - '1: Add the real pictures in the three areas, Acklins first (about 11 GB download on the box, 4 hours, about
+    0.1 GB more in the pack).'
+  - '2: Leave the map as it is.'
+  - '3: Also build the computed mix of A and B for the whole country (215 GB download, over the 100 GB limit, about
+    33 machine hours, non-commercial layer; the gain is hard to see on the phone).'
+  - '4: First look through the 87 unseen OrbView-3 previews with your USGS login; each clear scene gives 1 m pictures.'
+  latest_attempt: 'pg-run #1168'
+  recommendation: Option 1. It is the only method that shows clearly more real heads (19 % against 8 % today where
+    a clear picture exists). It covers about 3 % of the blurry banks. An area with one date only is built only if
+    a check of 40 spots finds at most 2 with false heads.
+  confidence: High that computing alone does not fix it; medium for the real pictures (proof from Acklins and two
+    places by Grand Bahama).
+  evidence:
+  - docs/research/2026-12-27-imagery-trial-review.md; pictures in /data/runner/reports/gisnav-sr/review/
+  card: null

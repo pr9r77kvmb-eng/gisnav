@@ -4,6 +4,7 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Imagery trial reviewed (#1168): A, B and all mixes fail on the sealed sites (best clean mix +2.0 points, 10 needed); real CBERS-4A pictures (C) work but cover about 3 % of the banks. Small CBERS layer proposed, waits for the owner. Mayaguana's cloud leftovers and seam can be redone from passes we hold. Note: `docs/research/2026-12-27-imagery-trial-review.md`. (pg-run #1168, 2026-12-27)
 - Land use and access (#1174): audit and plan done, nothing built; waits for the owner's choice of size. `docs/research/2026-12-27-land-use-discovery.md`, rules in `...-land-use-rules.md`. (pg-run #1174, 2026-12-27)
 - Known errors in released packs: 3,271 km of closed tracks look open; horses "no" on park trails; motors "yes" from "N/A" (Salish 3,102 km, Sierra 353 km); state trust land and Bull Lake "Open to the public". (pg-run #1174, 2026-12-27)
 - Imagery trial C done (#1167): free real pictures (CBERS-4A 2 m) fix about 3 % of the blurry banks (Acklins bight, Exuma bank, Grand Bahama shallows) and fail the pass line; entry `deliver/C/cbers-2020`, note `docs/research/2026-12-27-imagery-trial-C.md`. (pg-run #1167, 2026-12-27)
