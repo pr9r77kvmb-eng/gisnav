@@ -2,6 +2,7 @@
 # Imagery trial, method C, part 1: free pictures we do not use yet
 
 Date: 2026-12-27. Task #1166. Search and small samples only: nothing went into a pack.
+**Read part 2 first (`2026-12-27-imagery-trial-C.md`): it found a misfiled strip over the north-west and corrects the Exumas share below.**
 Footprints: `data/2026-12-27-imagery-trial-C-footprints.geojson` (283 pictures). Script: `scripts/oneoff/imagery_trial_c_2026_12_27.py`.
 
 ## 1. Verdict
@@ -82,7 +83,7 @@ Medians over 14 to 42 water tiles of 512 m per CBERS-4A place; 35 to 686 tiles f
 - **Fetch crops, not whole files:** the server gave about 0.25 MB/s, so a whole file takes about 3 hours. GDAL's remote reads broke off; the script's `crop` command works (17 to 24 MB per 1 km high strip).
 - **Move it first:** in the four places measured it lies about 40 to 50 m east and 45 to 70 m south of Sentinel-2.
 - Whitecaps, breakers and detector seams show in the 2 m band. Keep only what both dates show, or a false coral head gets drawn. Scene 253_084 (south of Exuma) is nearly cloud-free but mostly waves: leave it.
-- Do not use the 2020-11-19 strip (255_078 to 255_087): it is placed wrongly and shows other land.
+- The 2020-11-19 strip (255_078 to 255_087) is placed wrongly. **Corrected in part 2:** it shows Grand Bahama, the Berry Islands and the bank west of Andros, filed about 120 km too far east.
 
 ### Rank 2: Maxar/Vantor open data, Hurricane Melissa
 Image 103001011D87AB00, 2025-11-04, 0.8 m colour, seen from 41 degrees off vertical, scattered cloud. It covers 0.6 % of the southern banks. No account.
