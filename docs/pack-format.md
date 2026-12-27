@@ -182,6 +182,10 @@ Marine and lake bathymetry both read it. Darker/bluer = shallower.
   groups (all present in the style) and turns every other group off. Viewers that do not know the key ignore it, so
   older viewers keep working.
 - Hazard layers (rocks, wrecks, obstructions) use `icon-allow-overlap` and `icon-ignore-placement` and no `maxzoom`.
+- Style-level `gisnav:landuse` (only packs built with decision 0065): the table for the land-use card, `sources` (code -> name, date, end, url),
+  `units` (offices), `notes`, `parking`, `cals` (every `u_mot` calendar in the tiles). Layers of group `land use` carry
+  `gisnav:landuse-state` (`y` `l` `n` `?`, `*` = all) and ship with a filter that matches nothing: the viewer sets the filter for the
+  day. A viewer that does not know the key draws none of them. Value grammar: docs/land-schema.md.
 - Fonts: Open Sans / Noto Sans glyph PBFs (OFL). Sprites generated from SVG in `src/gisnav/style/icons/`.
 
 ## 4. manifest.json

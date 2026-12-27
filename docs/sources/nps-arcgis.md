@@ -11,3 +11,8 @@ Checked 2026-11-28.
 - Filtering: yes: envelope and where per layer
 - New edition: EDITDATE field on YELL_/GRTE_ layers; no versions
 - Status: verified-by-request (counts only; attributes beyond YELL POITYPE not inspected)
+
+## Added 2026-12-27 (land use, decision 0065)
+- YELL_TRAILS and YELL_ROADS with one field per use, seasons and road status (`config/land.yaml`). Yellowstone's national-layer TRLUSE is empty; the
+  park's own layer fills it. Written rules (compendium) are laid over it in `config/landuse.yaml`.
+- TRLUSE says "Pack and Saddle", never "Horse": the first search word marked every such trail "no horses".

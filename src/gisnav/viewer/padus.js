@@ -22,7 +22,9 @@ const WYOMING = 'State trust land, day use only: no camping, no fire, vehicles o
 const DESIGNATION = {
   NP: 'National Park', NM: 'National Monument', NF: 'National Forest', NG: 'National Grassland',
   NWR: 'National Wildlife Refuge', NRA: 'National Recreation Area', WA: 'Wilderness Area',
-  WSA: 'Wilderness Study Area', TRIBL: 'Reservation', MPA: 'Marine Protected Area', SP: 'State Park', SREC: 'State Recreation Area',
+  WSA: 'Wilderness Study Area', TRIBL: 'Reservation', IRA: 'Roadless area',
+  PUB: 'Public land', SRMA: 'Special recreation management area', CONE: 'Conservation easement', RANE: 'Ranch easement',
+  AGRE: 'Agricultural easement', OTHE: 'Easement', MPA: 'Marine Protected Area', SP: 'State Park', SREC: 'State Recreation Area',
   SCA: 'State Conservation Area', LP: 'Local Park', LREC: 'Local Recreation Area', LCA: 'Local Conservation Area',
   REA: 'Research or Educational Area', HCA: 'Historic or Cultural Area', ACC: 'Access Area',
   FOTH: 'Other federal designation', SOTH: 'Other state designation', LOTH: 'Other local designation',

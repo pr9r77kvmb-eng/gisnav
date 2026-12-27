@@ -11,3 +11,4 @@ Checked 2026-11-28.
 - Filtering: yes: envelope query on the 4.1 service (max 2000)
 - New edition: version in the service name (PAD_US_4_1) and USGS data-history page
 - Status: partial: 4.1 layer 0 verified; other layers and download sizes unverified
+- "OA, open access" is no rule: it also stands on state trust land and tribal land. Both have an access value of their own since decision 0065 (`ST`, `TR`).

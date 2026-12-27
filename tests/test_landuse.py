@@ -165,6 +165,9 @@ def test_osm_conditional():
 class FakeCtx:
     region, metas, units = "greater-yellowstone", {}, {}
 
+    def has_map(self, unit):
+        return unit != "011107"
+
 
 def _ev(code, ans, **kw):
     return {"code": code, "ans": ans, "num": None, "names": [], "season": None, "facuse": None, "ref": "", **kw}
@@ -293,3 +296,55 @@ def test_notes_name_a_source_that_exists():
         assert "src" not in v or v["src"] in r["sources"], k
         if any(isinstance(r["notes"][n], dict) and r["notes"][n]["src"] == "unit" for n in v.get("note", [])):
             assert "src" in v, k
+
+
+def test_a_forest_road_of_a_district_without_vehicle_map_data_is_grey_and_says_why():
+    """Horse Butte Road, FS 610, Hebgen Lake (mock E): in the road list, in no vehicle map data."""
+    a = _ans({"class": "minor", "name": "Horse Butte Road"}, True, [_ev("rd", {}, num="610")], [("unit", "011107"), ("land", "USFS")])
+    assert a["u_mot"] == "?" and "u_car" not in a and a["u_note"].startswith("nodata") and a["u_foot"] == "y@fr" and a["u_park"] == "fs"
+    b = _ans({"class": "minor"}, True, [_ev("rd", {}, num="1")], JACKSON)
+    assert b["u_note"].startswith("nomap")
+
+
+def test_walkers_and_riders_on_a_forest_road_until_an_order_says_no():
+    a = _ans({}, True, [_ev("mv", {"car": "n1201-0430,y"})], JACKSON)
+    assert a["u_foot"] == a["u_horse"] == a["u_bike"] == "y0501-1130@fr!jw"
+    assert _ans({}, True, [_ev("mv", {"car": "y"})], [*JACKSON, ("wild", "x")])["u_bike"].startswith("n@wa")
+    assert "u_foot" not in _ans({}, True, [], [("land", "BLM")])
+
+
+def test_campground_roads_close_when_the_printed_shoshone_map_says_so():
+    """Fox Creek loop A, 126.1A: data 1 May to 31 Oct, printed 2025 map 15 Jun to 15 Sep. Crazy Creek 129: Memorial Day to Labor Day."""
+    sho = [("unit", "021401"), ("land", "USFS")]
+    a = _ans({}, True, [_ev("mv", {"car": "y0501-1031,n"}, num="126.1A")], sho)
+    assert a["u_car"] == "y0615-0915,n@mv!sp"
+    assert _ans({}, True, [_ev("mv", {"car": "y"}, num="129")], sho)["u_car"].split("@")[0] == "n0908-0524,y0531-0901"
+    assert _ans({}, True, [_ev("mv", {"car": "y"}, num="129")], JACKSON)["u_car"] == "y@mv"        # another forest's 129
+
+
+def test_dates_the_card_needs_are_in_the_shoshone_transcription():
+    r = [x for x in landuse.rules()["rules"] if x["src"] == "sp"]
+    nums = [n for x in r for n in x["nums"]]
+    assert len(nums) == len(set(nums)) == 32 and all(isinstance(n, str) for n in nums)
+
+
+def test_short_pieces_join_their_neighbour_but_not_inside_a_wilderness():
+    import numpy as np
+    k = np.array([0] * 10 + [1] * 2 + [0] * 10 + [2] * 2)
+    assert list(landuse._smooth(k, 12.0)) == [0] * 24
+    assert list(landuse._smooth(k, 12.0, frozenset({2}))) == [0] * 22 + [2] * 2
+
+
+def test_a_closed_spur_does_not_close_the_road_it_leaves():
+    """Madison Arm Road, FS 291, Hebgen Lake: Pond Road, closed, touches it (both within a metre of the line)."""
+    import numpy as np
+
+    class C:
+        recs = {"rd": [{"num": "291"}], "cl": [{"num": "1736"}]}
+    line = np.zeros(4, int)
+    hit = {"rd": (np.zeros(4, int), np.array([1.0, 1, 1, 9])), "cl": (np.array([-1, 0, 0, 0]), np.array([0, 1.0, 1, 1]))}
+    landuse._choose(hit, C, line, [{"ref": "FS 291", "class": "minor"}], True)
+    assert list(hit["cl"][0]) == [-1] * 4 and list(hit["rd"][0]) == [0] * 4
+    hit = {"rd": (np.zeros(4, int), np.array([1.0, 1, 1, 9])), "cl": (np.array([-1, 0, 0, 0]), np.array([0, 1.0, 9, 1]))}
+    landuse._choose(hit, C, line, [{"class": "track"}], True)                # no number: even at 1 m (the closed one counts), then by distance
+    assert list(hit["cl"][0]) == [-1, 0, -1, 0] and list(hit["rd"][0]) == [0, -1, 0, -1]

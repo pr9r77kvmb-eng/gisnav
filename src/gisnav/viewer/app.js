@@ -373,8 +373,8 @@ async function loadStyle() {
   style.layers = depthinfo.declutterInferred(style.layers);
   // slope shading and the chart hatches under the "Inferred features" switch, in packs built before that rule
   style.layers = style.layers.map(markSwitched);
+  state.landuse = (style.metadata || {})['gisnav:landuse'] || null;   // before readLayers: it sets the groups
   readLayers(style);
-  state.landuse = (style.metadata || {})['gisnav:landuse'] || null;
   arrange(style);
   landuseDay(style);
   $('pack').value = `${state.packWhere}:${state.packId}`;

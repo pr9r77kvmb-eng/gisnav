@@ -190,6 +190,7 @@ EVIDENCE = {
     "mv": ("usfs-edw/mvum_roads", mvum_answers, "id", ["name"], "road"),
     "cl": ("usfs-edw/roads_closed", lambda r: {u: "n" for u in [*MOTOR, "eb", "e2"]}, "id", ["name"], "road"),
     "yr": ("nps-arcgis/yell_roads", yell_road_answers, None, ["RDNAME", "RDALTNAME"], "road"),
+    "rd": ("usfs-edw/roads", lambda r: {}, "id", ["name"], "road"),       # says that it is a forest road, and no more
     "mt": ("usfs-edw/mvum_trails", mvum_answers, "id", ["name"], "trail"),
     "ft": ("usfs-edw/trails", forest_trail_answers, "trail_no", ["trail_name"], "trail"),
     "yt": ("nps-arcgis/yell_trails", yell_trail_answers, None, ["TRLNAME", "TRLALTNAME"], "trail"),
@@ -248,6 +249,7 @@ class Context:
     def __init__(self, metas: dict[str, dict], protected: gpd.GeoDataFrame | None, region_id: str, box=None):
         self.region, self.metas = region_id, metas
         self.recs: dict[str, list[dict]] = {}
+        self.mapped: set[str] | None = None
         self.tree: dict[str, shapely.STRtree] = {}      # over short pieces of the lines; `of`: piece -> record
         self.of: dict[str, np.ndarray] = {}
         nogeom = {}
@@ -271,7 +273,7 @@ class Context:
             for r in rows:
                 rec.append({"code": code, "ans": fn(r), "num": _clean(r.get(num)) if num else None,
                             "names": [n for n in (_clean(r.get(c)) for c in names) if n],
-                            "season": _clean(r.get("SEASDESC")), "facuse": _clean(r.get("FACUSE")),
+                            "season": _clean(r.get("SEASDESC")), "facuse": _clean(r.get("FACUSE")), "dist": _clean(r.get("districtname")),
                             "ref": str(r.get("rte_cn") or r.get("trail_cn") or "")})
                 if code == "ft" and (v := nogeom.get(rec[-1]["ref"])):   # in the vehicle map list, but without a shape there
                     rec[-1]["also"] = ("mt", mvum_answers(v))
@@ -324,6 +326,12 @@ class Context:
         self.area_keys = [a for _, a in parts]
         shapely.prepare(self.area_geoms)
         self.area_tree = shapely.STRtree(self.area_geoms) if len(parts) else None
+
+    def has_map(self, unit: str | None) -> bool:
+        """Does the vehicle-map data hold any road of this ranger district? For some districts it is empty."""
+        if self.mapped is None:
+            self.mapped = {str(r["dist"]).lower() for r in self.recs.get("mv", []) if r["dist"]}
+        return unit not in self.units or str(self.units[unit]["name"]).lower() in self.mapped
 
     @property
     def any(self) -> bool:
@@ -386,17 +394,19 @@ def _hits(ctx: Context, code: str, pts, owner) -> tuple[np.ndarray, np.ndarray]:
     return idx, dist
 
 
-def _smooth(keys: np.ndarray, step: float) -> np.ndarray:
-    """Runs shorter than MIN_RUN_M take the longer neighbour's value (crossings, junctions)."""
+def _smooth(keys: np.ndarray, step: float, keep: frozenset = frozenset()) -> np.ndarray:
+    """Runs shorter than MIN_RUN_M take the longer neighbour's value (crossings, junctions); a value of `keep` stays (the end
+    of a road inside a wilderness)."""
     k = keys.copy()
     while True:
         cut = np.flatnonzero(np.r_[True, k[1:] != k[:-1]])
         size = np.diff(np.r_[cut, len(k)])
-        if len(cut) < 2 or size.min() * step >= MIN_RUN_M:
+        free = np.array([k[c] not in keep for c in cut])
+        if len(cut) < 2 or not free.any() or size[free].min() * step >= MIN_RUN_M:
             return k
-        i = int(np.argmin(size))
-        left, right = size[i - 1] if i else -1, size[i + 1] if i + 1 < len(cut) else -1
-        k[cut[i]:cut[i] + size[i]] = k[cut[i] - 1] if left >= right else k[cut[i] + size[i]]
+        i = int(np.argmin(np.where(free, size, len(k) + 1)))
+        near = [(size[j], -j, j) for j in (i - 1, i + 1) if 0 <= j < len(cut)]
+        k[cut[i]:cut[i] + size[i]] = k[cut[max(near)[2]]]
 
 
 ROAD_KIND = {"motorway", "trunk", "primary", "secondary", "tertiary"}
@@ -465,10 +475,11 @@ def _apply_layer(g: gpd.GeoDataFrame, road: bool, ctx: Context, used: dict) -> g
         if of_state[i] == len(answers):
             answers.append(a)
     val = of_state[keys]
+    keep = frozenset(i for i, a in enumerate(answers) if any(re.search("[@!]wa", v) for v in a.values()))
     pieces, meta = [], []
     for p in range(len(parts)):
         s, e = first[p], first[p] + n_s[p]
-        v = _smooth(val[s:e], length[p] / (n_s[p] - 1))
+        v = _smooth(val[s:e], length[p] / (n_s[p] - 1), keep)
         cut = np.flatnonzero(v[1:] != v[:-1])
         if not len(cut):
             pieces.append(parts[p])
@@ -525,7 +536,7 @@ def _choose(hit: dict, ctx: Context, line: np.ndarray, rows: list[dict], road: b
     total = np.bincount(line, minlength=len(rows)).astype(float)
     some = np.zeros(len(rows), bool)
     for c in hit:
-        if fam[c] == own:
+        if fam[c] == own and c != "rd":
             some |= np.bincount(line[hit[c][0] >= 0], minlength=len(rows)) > 0.3 * np.maximum(total, 1)
     for c in hit:
         idx, dist = hit[c]
@@ -535,11 +546,26 @@ def _choose(hit: dict, ctx: Context, line: np.ndarray, rows: list[dict], road: b
         bad = some | (share < 0.7)
         kind = np.array([_foreign_ok(r, road) for r in rows])
         idx[(bad | ~kind)[line]] = -1
-    if "mv" in hit and "cl" in hit:
-        (i1, d1), (i2, d2) = hit["mv"], hit["cl"]
-        both = (i1 >= 0) & (i2 >= 0) & (np.abs(d1 - d2) > 5)
-        i2[both & (d1 < d2)] = -1
-        i1[both & (d2 < d1)] = -1
+    # closed-road list against the vehicle map or the plain road list: the record with the line's own number, else the one
+    # clearly nearer. A closed spur at a junction must not close the road it leaves.
+    refs = np.array([_num(r.get("ref")) for r in rows], dtype=object)[line]
+    for c in ("mv", "rd"):
+        if c in hit and "cl" in hit:
+            (i1, d1), (i2, d2) = hit[c], hit["cl"]
+            both = (i1 >= 0) & (i2 >= 0)
+            n1, n2 = (np.array([str(x["num"] or "").upper() for x in ctx.recs[k]] + ["-"], dtype=object)[i] for k, i in ((c, i1), ("cl", i2)))
+            own1, own2 = both & (n1 == refs) & (n2 != refs), both & (n2 == refs) & (n1 != refs)
+            even = both & ~own1 & ~own2
+            with np.errstate(invalid="ignore"):     # no record: distance inf
+                far = np.where(even, d2 - d1, 0.0)
+            i2[own1 | (far > 5)] = -1
+            i1[own2 | (far < -5)] = -1
+    if "rd" in hit:                      # the road list answers nothing: it counts only where no record that answers was found
+        better = np.zeros(len(line), bool)
+        for c in ("mv", "cl", "mt"):
+            if c in hit:
+                better |= hit[c][0] >= 0
+        hit["rd"][0][better | (not road)] = -1
     if road:     # highways, streets and drives: only records of the park and forest roads they are, never a neighbour's
         main = np.array([r["class"] in ROAD_KIND for r in rows])[line]
         for c in ("mt", "ft", "yt", "nt"):
@@ -572,7 +598,7 @@ def _match(rule: dict, row: dict, road: bool, ev: list[dict], areas: frozenset, 
     if "cls" in rule and row["class"] not in rule["cls"]:
         return False
     yr = next((e for e in ev if e["code"] == "yr"), None)
-    if "evidence" in rule and not any(e["code"] == rule["evidence"] for e in ev):
+    if "evidence" in rule and not any(e["code"] in np.atleast_1d(rule["evidence"]) for e in ev):
         return False
     if rule.get("admin") and not (yr and str(yr["facuse"]).startswith("Admin")):
         return False
@@ -618,16 +644,19 @@ class _Cell:
         score = [(-int(((c == self.a) & (c != SILENT)).sum()), i, s) for i, (s, c) in enumerate(self.said)]
         order = [s for n, _, s in sorted(score) if n < 0]
         main = order[0] if order else self.said[0][0]
+        lead = [c for s, c in self.said if s == main]
+        led = np.any([c == self.a for c in lead], axis=0) | (self.a == SILENT)      # days the main source answers as shown
         always_no = (self.a == NO).all()
-        other = []
+        decides, differs = [], []
         for s, c in self.said:
-            if s == main or s in other:
+            if s == main:
                 continue
-            differs = ((c == YES) & (self.a == NO)).any() if always_no else \
-                (c != SILENT).any() and len(set(c[c != SILENT])) > 1 and ((c != self.a) & (c != SILENT) & (c != ASK)).any()
-            asks = ((c == ASK) & (self.a == ASK)).any() and body     # the one who says "ask" on the days left open
-            if differs or asks:
-                other.append(s)
+            if (~led & (c == self.a)).any() and (body or (self.a == ASK).any()):    # the answer of these days is this one's
+                decides.append(s)
+            elif ((c == YES) & (self.a == NO)).any() if always_no else \
+                    len(set(c[c != SILENT])) > 1 and ((c != self.a) & (c != SILENT) & (c != ASK)).any():
+                differs.append(s)
+        other = list(dict.fromkeys(decides + differs))
         return body + "@" + main + "".join("!" + s for s in other[:2])
 
 
@@ -672,7 +701,8 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
             out[f"u_{u}"] = t
     if out.get("u_e2") == out.get("u_eb"):
         out.pop("u_e2", None)                     # one row on the card when the classes agree
-    official = any(e["code"] in EVIDENCE for e in ev)
+    listed = any(e["code"] in EVIDENCE and e["code"] != "rd" for e in ev)
+    official = listed or (any(e["code"] == "rd" for e in ev) and not big)
     unit = kinds.get("park") or (kinds.get("unit") if "USFS" in land or official else None) or kinds.get("tribe") \
         or (kinds.get("blm") if "BLM" in land else None)
     use_line = not road or cls == "track" or official or (not big and any(k in out for k in ("u_car", "u_bike"))) or \
@@ -691,8 +721,8 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
         park = "park" if kinds.get("park") else "fs" if official or "USFS" in land else None
         if park:
             out["u_park"] = park
-        if not motor and "USFS" in land and not official:
-            note.insert(0, "nomap")
+        if not motor and not listed and ("USFS" in land or official):
+            note.insert(0, "nomap" if ctx.has_map(kinds.get("unit")) else "nodata")
         elif not motor and "BLM" in land:
             note.insert(0, "blm")
         elif not motor and kinds.get("park"):

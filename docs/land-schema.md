@@ -37,6 +37,44 @@ ramps are therefore skipped here.
 
 Units: metres internally; `ele_ft` is display convenience (integer feet).
 
+## Land use: who may use a road or trail (decision 0065)
+
+`transportation` and `trails` carry the answers of `gisnav.land.landuse`. An absent attribute means "not known"; it never means yes or no.
+
+| Attribute | Meaning |
+| --- | --- |
+| `u_car` `u_ohv` `u_atv` `u_mc` | cars and trucks; side-by-sides and other off-highway vehicles over 50 in; ATVs; motorcycles |
+| `u_eb` `u_e2` | e-bikes; `u_e2` (class 2, with a throttle) only where it differs from `u_eb` (class 1) |
+| `u_foot` `u_horse` `u_bike` `u_dog` | on foot; horses and pack stock; bicycles; dogs |
+| `u_mot` | line colour, a calendar: `y` a car may drive, `l` only smaller vehicles may (or not known for cars), `n` closed to every class, `?` not known |
+| `u_park` | roadside parking rule: `fs` forest road, `park` park road |
+| `u_unit` | office: ranger district code, park code, reservation, `blm-<field office>` |
+| `u_note` | codes of extra lines, comma separated |
+
+**Value**: `<calendar>@<source>[!<source>...]`. Calendar: comma-separated `letter[MMDD-MMDD]`; the first part that covers the day counts, a part without
+dates is the rest of the year, both days are included, a range may run over New Year. Letters: `y` yes, `n` no, `l` yes on a leash, `?` not known.
+A day no part covers is not known. The first source gives most of the answer; sources after `!` were read too and decide some days or say
+something else. Example: `y0501-1130,n@mv!cl` = yes 1 May to 30 November, else no, by the vehicle map; the closed-road list differs.
+`u_mot` has a source only when that source has an end date.
+
+**Rules**
+- Blank ("", "Unknown", "N/A", "<NA>") says nothing. A named list of uses that leaves out horses, bicycles or motors means no in a national park, where
+  these need a designation (36 CFR 2.16, 4.10, 4.30). It never means no on foot.
+- Two sources: the stricter counts, day by day. A park's written rule replaces the park's data (`mode: wins` in the rule file).
+- OpenStreetMap may close a road or trail. It may not open one to motors on forest, BLM or park land.
+- Forest road: walkers, riders and bicycles are "yes" unless an order says no (36 CFR 261.54). Trails need the agency's own trail record.
+- Wilderness: no motors, no bicycles, from 25 m inside the boundary, so that a road on the edge is not caught.
+- A line is cut where its answer changes; pieces under 60 m join their neighbour, except inside a wilderness. A cut line's later parts have ids `...~2`.
+- Data joins: `config/land.yaml` (layers), `config/landuse.yaml` (written rules, sources with dates and end dates, offices, texts).
+
+The table of sources, offices, texts, parking rules and the list of all `u_mot` calendars is written to
+`data/work/<region>/land/landuse.json` and shipped as style metadata `gisnav:landuse` (docs/pack-format.md section 3). The viewer
+(`viewer/landuse.js`) works out the day; a source past its `end` turns its answers into "not known".
+
+`protected` has two more `access` values: `ST` state trust land (PAD-US says open; the state has its own rules) and `TR` tribal land. `state` is the
+PAD-US state. Reservations (`feat_class` `reservation`, source `bia-lar`) are in `protected` and, as an outline, in `boundaries` (`class` `reservation`).
+`foot`/`horse`/`bicycle`/`motor` of `trails` follow the `u_*` answers: 1 allowed on some day, 0 never, empty not known.
+
 ## Thinning and simplification
 
 - Each feature has a minimum zoom (`mz`). Points and lines: by class (e.g. motorway 5, primary 7, track 11, named

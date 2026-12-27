@@ -64,7 +64,9 @@ const QUIET = new Set(['m_covr', 'm_qual']);
 const SRC = { 'noaa-enc': 'NOAA ENC', 'usgs-3dep': 'USGS 3DEP', osm: 'OpenStreetMap', 'osm-seamarks': 'OpenStreetMap',
   'geofabrik-osm': 'OpenStreetMap', 'osm-aids': 'OpenStreetMap', 'nga-pub110': 'NGA List of Lights',
   'mgcp-dorian': 'MGCP, UK MOD', 'gebco-2026': 'GEBCO', 'ho-26b': 'US chart 26b (1882)', 'thomas-gbb-sdb': 'Thomas et al.',
-  'fwc-boating': 'FWC', 'usace-ncf': 'USACE', 'pad-us': 'PAD-US', padus: 'PAD-US', owner: "owner's" };
+  'fwc-boating': 'FWC', 'usace-ncf': 'USACE', 'pad-us': 'PAD-US', padus: 'PAD-US', owner: "owner's",
+  'usgs-padus': 'PAD-US', 'usfs-edw': 'Forest Service', 'nps-arcgis': 'Park Service', 'blm-recreation': 'BLM', 'bia-lar': 'Bureau of Indian Affairs',
+  'usgs-nhd': 'USGS NHD', 'recreation-gov-ridb': 'Recreation.gov' };
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const words = (s) => (s == null ? '' : String(s).replace(/_/g, ' '));
@@ -218,7 +220,7 @@ export function html(head, feats, esc, extra = {}, whole = {}, cards = {}) {
   if (carded.length) items.sort((a, b) => at(a) - at(b));     // stable: the others keep their order
   const li = items.map((it) => {
     const n = it.count > 1 ? ` <span class="n">×${it.count}</span>` : '';
-    const sum = extra[it.text] ? `<div class="sub" data-summary="padus">${esc(extra[it.text].map((r) => r[1]).join(' · '))}</div>` : '';
+    const sum = extra[it.text] ? `<div class="sub" data-summary="padus">${esc([...new Set(extra[it.text].map((r) => r[1]))].join(' · '))}</div>` : '';
     const keys = whole[it.text] || [];
     const show = keys.length ? `<div class="whole"><span>Show all of</span>${keys.map((k) =>
       `<button type="button" data-line="${esc(k)}">${esc(lineText(k))}</button>`).join('')}</div>` : '';

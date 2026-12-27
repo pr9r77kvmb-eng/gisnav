@@ -16,6 +16,8 @@ sources:        # code -> what the card prints. `data`: name and date come from 
   nt: {data: nps-arcgis/trails, name: "Park Service trail data"}
   yt: {data: nps-arcgis/yell_trails, name: "Yellowstone trail data"}
   yr: {data: nps-arcgis/yell_roads, name: "Yellowstone road data"}
+  sp: {name: "Shoshone vehicle map, printed 2025 edition, tables of seasonal and campground roads", date: 2025-03-12, url: "https://www.fs.usda.gov/r02/shoshone/maps-guides"}
+  fr: {name: "36 CFR 261.54 (forest road: a use other than motor vehicles is barred only by an order)", date: 2026-12-27, url: "https://www.ecfr.gov/current/title-36/chapter-II/part-261/subpart-B/section-261.54"}
   os: {data: osm, name: "OpenStreetMap"}
   wa: {name: "Wilderness Act, 16 USC 1133(c)", date: 1964-09-03, url: "https://www.law.cornell.edu/uscode/text/16/1133"}
   cf: {name: "36 CFR 2.16, 4.10, 4.30 (parks: only where designated)", date: 2026-12-27, url: "https://www.ecfr.gov/current/title-36/chapter-I"}
@@ -72,6 +74,7 @@ notes:          # u_note codes -> one line on the card; src: unit = the source n
   cgw: "Winter closures for wildlife in this forest were not checked."
   shw: "Winter closures for wildlife in this forest were not checked."
   nomap: {src: fp, text: "This road is not in the vehicle map data. A forest road that the printed vehicle map does not show is closed to motor vehicles."}
+  nodata: "The national vehicle map data holds nothing for this district. Its printed vehicle map does: ask the office or look at that map."
   blm: "BLM route data for this road is not in the map yet."
   park: "No park data for this road."
   ebike: {src: mv, text: "The vehicle map data for this forest leaves e-bikes blank."}
@@ -124,6 +127,24 @@ rules:
   - {unit: "011107", line: any, use: {bike: "n1015-0615", eb: "n1015-0615", e2: "n1015-0615"}, src: rb, names: ["^Windy Ridge", "^Dead Dog", "^Rendezvous Loop", "^Meadow Cut", "^Bison Boulevard", "^Kids?'?s? Hill", "^Volunteer Loop", "^Biathlon"]}
   - {unit: "041552", line: any, use: {car: n1101-0601, ohv: n1101-0601, atv: n1101-0601, mc: n1101-0601, bike: n1101-0601, eb: n1101-0601, e2: n1101-0601, foot: n1101-0601, horse: n1101-0601, dog: n1101-0601}, src: sw, names: ["^Sawtell Peak"]}
 
+  # --- Shoshone: the printed 2025 map closes these roads longer than the vehicle map data does (all 142 roads of its tables
+  # that the pack holds were compared, two transcriptions). Memorial Day and Labor Day move: the days between are "ask".
+  - {unit: &sho ["021401", "021402", "021404"], line: road, use: {car: "n0910-0630", ohv: "n0910-0630", atv: "n0910-0630", mc: "n0910-0630", eb: "n0910-0630", e2: "n0910-0630"}, src: sp,
+     nums: ["146", "146.1A", "146.1B", "148.1A", "148.1B", "148.1C", "148.1D"]}
+  - {unit: *sho, line: road, use: {car: "n0908-0524,?0525-0530,?0902-0907", ohv: "n0908-0524,?0525-0530,?0902-0907", atv: "n0908-0524,?0525-0530,?0902-0907", mc: "n0908-0524,?0525-0530,?0902-0907", eb: "n0908-0524,?0525-0530,?0902-0907", e2: "n0908-0524,?0525-0530,?0902-0907"}, src: sp,
+     nums: ["129", "426", "426.1A", "426.1B", "434", "434.1A", "434.1B", "466"]}
+  - {unit: *sho, line: road, use: {car: "n0916-0614", ohv: "n0916-0614", atv: "n0916-0614", mc: "n0916-0614", eb: "n0916-0614", e2: "n0916-0614"}, src: sp, nums: ["126", "126.1A", "126.1B"]}
+  - {unit: *sho, line: road, use: {car: "n1101-0524,?0525-0530", ohv: "n1101-0524,?0525-0530", atv: "n1101-0524,?0525-0530", mc: "n1101-0524,?0525-0530", eb: "n1101-0524,?0525-0530", e2: "n1101-0524,?0525-0530"}, src: sp, nums: ["169"]}
+  - {unit: *sho, line: road, use: {car: "n0908-0619,?0902-0907", ohv: "n0908-0619,?0902-0907", atv: "n0908-0619,?0902-0907", mc: "n0908-0619,?0902-0907", eb: "n0908-0619,?0902-0907", e2: "n0908-0619,?0902-0907"}, src: sp, nums: ["170"]}
+  - {unit: *sho, line: road, use: {car: "n0908-0531,?0902-0907", ohv: "n0908-0531,?0902-0907", atv: "n0908-0531,?0902-0907", mc: "n0908-0531,?0902-0907", eb: "n0908-0531,?0902-0907", e2: "n0908-0531,?0902-0907"}, src: sp, nums: ["419"]}
+  - {unit: *sho, line: road, use: {car: "n0910-0524,?0525-0530", ohv: "n0910-0524,?0525-0530", atv: "n0910-0524,?0525-0530", mc: "n0910-0524,?0525-0530", eb: "n0910-0524,?0525-0530", e2: "n0910-0524,?0525-0530"}, src: sp, nums: ["456", "456.1A", "456.1B"]}
+  - {unit: *sho, line: road, use: {car: "n1002-0514", ohv: "n1002-0514", atv: "n1002-0514", mc: "n1002-0514", eb: "n1002-0514", e2: "n1002-0514"}, src: sp, nums: ["438", "438.1A", "438.1B"]}
+  - {unit: *sho, line: road, use: {car: "n1016-0514", ohv: "n1016-0514", atv: "n1016-0514", mc: "n1016-0514", eb: "n1016-0514", e2: "n1016-0514"}, src: sp, nums: ["422", "422.1A", "422.1B"]}
+  - {unit: *sho, line: road, use: {car: "n1202-0520", ohv: "n1202-0520", atv: "n1202-0520", mc: "n1202-0520", eb: "n1202-0520", e2: "n1202-0520"}, src: sp, nums: ["135"]}
+  - {unit: *sho, line: road, use: {car: "n0101-0615", ohv: "n0101-0615", atv: "n0101-0615", mc: "n0101-0615", eb: "n0101-0615", e2: "n0101-0615"}, src: sp, nums: ["475.2A"]}
+
+  # --- forest roads: walkers, riders and bicycles are barred only by an order (the orders above and below, and the winter ones)
+  - {line: road, evidence: [mv, cl, rd], use: {foot: y, horse: y, bike: y}, src: fr}
   # --- forest: dogs, and winter closures whose lines we may not show yet (owner item 79)
   - {land: USFS, line: any, use: {dog: y}, src: fd}
   - {unit: "040304", line: any, use: {dog: "l1201-0430"}, src: jl, nums: ["4038", "4038E", "4041", "4041A", "4030", "4025", "4025B"]}
@@ -153,6 +174,8 @@ rules:
             "^Osprey Falls", "^Pelican (Valley|Creek) Nature", "^Purple Mountain", "Riverside", "^Seven Mile Hole", "^Sheepeater", "^Shoshone Geyser Basin",
             "^Storm Point", "Tower Falls?", "^Trout Lake", "^Union Falls Overlook", "^North Fork Trail", "^Upper Terrace", "^Washburn Hot Spring",
             "^West Thumb Overlook", "^Wraith Falls"]
+  - {unit: YELL, line: trail, use: {horse: n}, mode: wins, src: yc, names: ["."], box: [-111.0275, 44.2455, -111.0212, 44.2485]}     # Dunanda Falls spur, no name in the data
+  - {unit: YELL, line: trail, use: {horse: "?"}, src: yc, names: ["^Mount Washburn Spur"], note: part}     # closed at the Washburn Hot Springs
   - {unit: YELL, line: any, use: {foot: "n0401-0630", horse: "n0401-0630"}, src: yc, seasdesc: "Heart Lake BMA", note: bear}
   - {unit: YELL, line: any, use: {foot: "n0401-0703", horse: "n0401-0703"}, src: yc, seasdesc: "Pelican Valley BMA", note: pelican}
   - {unit: YELL, line: any, use: {foot: "n0310-0615", horse: "n0310-0630"}, src: yc, seasdesc: "Mary Mountain", note: mary}
@@ -191,6 +214,7 @@ rules:
   - {unit: GRTE, line: trail, mode: wins, use: {horse: "?"}, src: gc, names: ["^Jenny Lake Loop", "^Holly Lake Trail", "^Phelps Lake Loop"], note: part}
   - {unit: [GRTE, JODR], line: road, cls: [trunk, primary, secondary, tertiary, minor], use: {dog: l, bike: y, eb: y, e2: y}, src: gc}
   - {unit: [GRTE, JODR], line: road, cls: [trunk, primary, secondary, tertiary, minor, track], use: {ohv: n, atv: n, mc: n}, src: gc}
+  - {unit: [GRTE, JODR], line: road, cls: [tertiary, minor, track], use: {foot: y}, src: gc}     # closed roads: "Foot traffic is permitted unless specifically posted otherwise"
   - {unit: GRTE, line: road, use: {car: "n1101-0430,y", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430"}, src: gc, names: ["^Teton Park Road"], box: [-110.76, 43.6925, -110.58, 43.848]}
   - {unit: GRTE, line: road, use: {car: "n1101-0430,y", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430"}, src: gc, names: ["^Jenny Lake Loop", "^Signal Mountain Road"]}
   - {unit: GRTE, line: road, use: {car: "n1101-0430,y", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430"}, src: gc, names: ["Moose-Wilson Road"], box: [-110.80, 43.6072, -110.7665, 43.6403]}

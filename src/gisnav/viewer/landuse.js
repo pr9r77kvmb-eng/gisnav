@@ -135,6 +135,12 @@ export function card(sl, p, table, day) {
   }
   const motor = groups.map((g) => [groups.length === 1 ? 'Motor vehicles' : cap(g.names.join(', ')), g.v]);
   if (road) motor.forEach(([l, v]) => row(l, v));
+  // roadside parking: what the rule says, never a distance
+  const pk = table.parking || {}, kind = has(p.u_park) ? p.u_park : park ? 'park' : isHighway(p) ? 'hwy' : null;
+  if (road && kind && pk[kind]) {
+    const car = kind === 'hwy' || !has(p.u_car) && park ? 'y' : { y: 'y', n: 'n' }[st('u_car')] || 'u';
+    rows.push({ label: 'Parking at the roadside', text: pk[kind][car] || pk[kind].y, src: cite([pk[kind].src]) });
+  }
   const rest = REST.filter(([k]) => k !== 'u_e2' || has(p.u_e2));
   const same = has(p.u_eb) && p.u_eb === p.u_bike && !has(p.u_e2);
   for (const [k, label] of rest) {
@@ -165,12 +171,6 @@ export function card(sl, p, table, day) {
     const s = st('u_foot');
     if (s === 'n') box = { cls: 'no', text: `Closed today (${when}), on foot too.${change(p.u_foot, { y: 'Opens' })}` };
     else if (s === '?') box = { cls: 'unk', text: `Not known whether it is open on foot today (${when})` };
-  }
-  // roadside parking: what the rule says, never a distance
-  const pk = table.parking || {}, kind = has(p.u_park) ? p.u_park : park ? 'park' : isHighway(p) ? 'hwy' : null;
-  if (road && kind && pk[kind]) {
-    const car = kind === 'hwy' || !has(p.u_car) && park ? 'y' : { y: 'y', n: 'n' }[st('u_car')] || 'u';
-    rows.push({ label: 'Parking at the roadside', text: pk[kind][car] || pk[kind].y, src: cite([pk[kind].src]) });
   }
   const notes = (has(p.u_note) ? p.u_note.split(',') : []).map((k) => (table.notes || {})[k]).filter(Boolean);
   for (const n of notes) {

@@ -17,6 +17,7 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | nps-arcgis | trails, POIs, closures, boundaries | FeatureServer | public domain | n | bbox/where | small | small | V (gaps) |
 | blm-recreation | rec sites, NLCS | MapServer | public domain | n | bbox | none (0 features) | small | V |
 | usgs-padus | PAD-US 4.1 | MapServer, GDB zips | public domain | n | bbox | ~2.4k features (3.0) | 1540 features | P |
+| bia-lar | outlines of Indian reservations (BIA Land Area Representation) | FeatureServer | public domain | n | bbox | not asked | 1 reservation, 0.3 MB | V |
 | recreation-gov-ridb | facilities, campsites | CSV zip (bulk) | open data | bulk n, API y | none | part of 252 MB national | same | P |
 | usgs-nhd | NHDPlus HR | GDB zip | public domain | n | HUC4 file or REST | n/a | 1.17 GB (5 HUC4) | V |
 | naip | aerial imagery | GeoTIFF via STAC | public domain | n (anonymous token) | STAC bbox, range reads | sub-box only, ~400 MB/item | same | V |
