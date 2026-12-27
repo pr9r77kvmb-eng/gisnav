@@ -626,3 +626,44 @@ items:
   evidence:
   - docs/research/2026-12-26-bahamas-coral-heads.md sections 1, 5, 6; decision 0064
   card: null
+- id: 74
+  date: '2026-12-26'
+  text: Shall routes go round every marked coral head where there is room, at any depth? Today they do so only in
+    water that is shallow for your draft; Nassau - Highborne at 5 ft still goes over five marked heads in 4.3 to
+    6.4 m of water, and how high the heads reach is not known.
+  default: 'yes'
+  status: null
+  state: open
+  blocks:
+  - nothing; best settled before the next pack takes the marks
+  reversible: 'yes'
+  options:
+  - 'yes'
+  - no, only in shallow water as now
+  latest_attempt: 'pg-run #1140'
+  recommendation: Yes. In four routes tried it costs 20 to 220 m each, and none crosses a marked head any more.
+    It uses the rule we already have for unverified rocks.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-26-bahamas-coral-heads-2.md section 5; work/bahamas/coralheads-1140/tools/asrocks.py
+  card: null
+- id: 75
+  date: '2026-12-26'
+  text: Shall I draw the 14 big coral heads in the south part of north Exuma that the readers confirmed one by one,
+    the one at 24.440 N 76.948 W among them? That part gets no marks, because 42.5 % of its small marks were wrong.
+  default: no, the part stays without marks as the rule says
+  status: null
+  state: open
+  blocks:
+  - nothing
+  reversible: 'yes'
+  options:
+  - yes, draw the 14
+  - no, leave the part without marks
+  latest_attempt: 'pg-run #1140'
+  recommendation: Yes. They were read one by one and confirmed (14 of 15 there, 23 of 24 in all north Exuma). The
+    area failed on its small marks, not on these.
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-26-bahamas-coral-heads-2.md sections 1, 3 and 4
+  card: null

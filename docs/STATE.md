@@ -4,6 +4,8 @@ Updated 2026-12-26. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Coral heads (#1140): 5 areas pass, 54,047 marks as work files (coralheads-1140/out/marks-map.csv, note section 7 for the next pack); 0064 PROPOSED. Whole-batch depth check: IMPROVEMENT YES. (pg-run #1140, 2026-12-26)
+- Next pack: write sdb/manifest-part.json again and trace the bank connectors again. (pg-run #1140, 2026-12-26)
 - Coral heads from pictures: north Exuma FAILED its test (28 % false marks, limit 25; 95 % found). Nothing on map or routes; yellow warning stays; one more try queued (item 72). (pg-run #1121, 2026-12-26)
 - Decision 0064 PROPOSED; note 2026-12-26-bahamas-coral-heads.md; data work/bahamas/coralheads-1121. (pg-run #1121, 2026-12-26)
 - Newest Bahamas layer: data/work/bahamas/fixes-1120 (replaces newlayer-1111; decision 0063). Not packed. (pg-run #1120, 2026-12-26)
