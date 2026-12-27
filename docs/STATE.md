@@ -4,6 +4,7 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Imagery trial C done (#1167): free real pictures (CBERS-4A 2 m) fix about 3 % of the blurry banks (Acklins bight, Exuma bank, Grand Bahama shallows) and fail the pass line; entry `deliver/C/cbers-2020`, note `docs/research/2026-12-27-imagery-trial-C.md`. (pg-run #1167, 2026-12-27)
 - Imagery trial method A (#1162): AI upscaling shows 8.4 % of dark patches (composite 7.5 %), 64 false against 175, none made up; fails the "+10 points found" rules; generative models invent heads. Entry ready for #1165: docs/research/2026-12-27-imagery-trial-A.md (pg-run #1162, 2026-12-27)
 - Imagery trial B (#1163) done: stacking 63-151 Sentinel-2 passes shows 8.2 % of dark patches (9.2 % mixed with Planet) vs 7.5 % today; misses the +10-point line on open sites; sealed sites with #1165. Note: docs/research/2026-12-27-imagery-trial-B.md (pg-run #1163, 2026-12-27)
 - Imagery trial step 1 done (#1161): common test, scorer and pass line ready for #1162-1164; start at `data/work/bahamas/sr-trial/README.md`, note `docs/research/2026-12-27-imagery-trial-test.md`. (pg-run #1161, 2026-12-27)
