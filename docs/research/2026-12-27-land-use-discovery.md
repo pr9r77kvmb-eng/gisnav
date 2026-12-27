@@ -209,7 +209,8 @@ Counts are features touching each pack's box: GY / Canyon / Sierra / Salish / So
 | BLM routes (GTLF) | motor or foot routes | 109 / 24,541 / 495 / 0 / 0 roads | same | **Canyon Country and Sierra**; nothing for Wyoming |
 | Recreation sites, opportunities | fees, capacity, hours, some restrictions | 1,429 and 325 in GY | same | step 6 |
 | BLM oil and gas leases; rights of way | legal paper, few on the ground | 4,822 (57 in force); 2,008 | same | **leave out** |
-| Parcels: Montana 9,855 in the box with owners' names; Idaho points only; Wyoming state service refuses connections | private lines | | Montana forbids use as a mailing list | **leave out** |
+| Idaho Parks and Recreation routes (seen by the second search) | motor and non-motor routes across managers, Idaho only | 894 in GY | none stated | check in step 1 |
+| Parcels: Montana 9,855 in the box, with owners' names; Lincoln County, Wyoming 15,407; Fremont County, Idaho 2,343; elsewhere Idaho gives points only; Wyoming's state service refuses connections | private lines | patchy | Montana and Idaho forbid use as a mailing list; Lincoln County CC BY 4.0 | **leave out** |
 | Private access maps (onX and others) | parcels, access | | paid, closed | leave out |
 
 **Do the sources agree?**
@@ -258,10 +259,10 @@ short texts to lines we already ship; "under 0.5 MB" is an estimate. The land ti
 
 **Weak points of the plan.** (1) An order can change after the pack is built; the date on the card shows it but does not prevent it. (2) The rules file is written by hand: about 25 entries for Greater Yellowstone;
 an error there looks official, hence the second reader. (3) Forest and OpenStreetMap lines lie up to some tens of metres apart (see mock B); the answer is attached to the line we draw. (4) A hatch over 13 %
-of the map could disturb; it is a mock and can be made lighter or shown only when zoomed in. **What would change the choice:** if you want parcels with owners, only Montana's data would do, and a paid app is better.
+of the map could disturb; it is a mock and can be made lighter or shown only when zoomed in. **What would change the choice:** if you want parcels with owners, only Montana and a few counties would do, and a paid app is better.
 
 **Left out, and why**
-- Parcel lines and owners' names: Wyoming's service is out of reach, Idaho gives points only, and names add little and touch privacy.
+- Parcel lines and owners' names: coverage is patchy (Montana and single counties; Wyoming's state service is out of reach), and names add little and touch privacy.
 - Oil, gas and pipeline papers: 98.8 % of the lease records are not in force, and they do not close land to walkers.
 - Corners marked as crossings: a map line is not exact enough to stand on; only a sentence on the land card.
 - Fire stage of the day, washed-out roads: they need a connection.
@@ -271,10 +272,10 @@ of the map could disturb; it is a mock and can be made lighter or shown only whe
 
 | Question | Topic pass | Place pass | Both | Repeat rounds | Stopped because |
 |---|---|---|---|---|---|
-| Driving, trail uses, seasons (data) | @T1 | @P1 | @B1 | 0 | @S1 |
-| Land, leases, ways through (data) | @T2 | @P2 | @B2 | 0 | @S1 |
-| Winter closures, parking, fees (data) | @T3 | @P3 | @B3 | 0 | @S1 |
-| The rules (law) | tables A, B, C of the companion file | not done | not done | 0 | the primary text was read for nearly every rule; ten were checked again by a fresh reader (section 8) |
+| Driving, trail uses, seasons (data) | 9 sources | 21 | 8 | 0 | **not dry**: the blind search still brought new sources (the parks' own closures, Idaho's route map, county parcels), but none is needed to start steps 0 to 3; before step 4 a further round on closures is due |
+| Land, leases, ways through (data) | 22 | 37 | 14 | 0 | **not dry**: the blind search still brought new sources (the parks' own closures, Idaho's route map, county parcels), but none is needed to start steps 0 to 3; before step 4 a further round on closures is due |
+| Winter closures, parking, fees (data) | 7 | 21 | 3 | 0 | **not dry**: the blind search still brought new sources (the parks' own closures, Idaho's route map, county parcels), but none is needed to start steps 0 to 3; before step 4 a further round on closures is due |
+| The rules (law) | 207 table entries and 13 park and wildlife points (companion file A to C) | not done | not done | 0 | the primary text was read for nearly every rule; ten were checked again by a fresh reader (section 8) |
 
 ## 8. The second check
 A fresh reader, who had not seen these notes, tested ten statements of law and five data claims against the primary text. **None was wrong as a whole; fourteen needed tighter words**, and the text above
@@ -287,6 +288,7 @@ Yellowstone; empty e-bike fields mean "not stated". Its full report is part D of
   (empty pages for the Cody, Lander, Kemmerer, Rock Springs, Butte, Dillon and Billings plans); [BLM memo IM 2026-023](https://www.blm.gov/policy/im-2026-023) (bot check); National Elk Refuge rules page (404).
 - **Not read:** 2026 vehicle maps; the 2025 sheets for Jackson, Big Piney, Kemmerer and Caribou-Targhee; Shoshone and Custer Gallatin winter orders; the winter orders for Greys River
   and Kemmerer; county parking rules; Grand Teton's compendium; state land rules of California, Nevada and Florida.
+- **Named by the second search, not opened:** BLM Idaho route layer and travel areas, Idaho state land trails and leases, a university copy of Grand Teton's trails. Its list of 79 items: `data/work/greater-yellowstone/landuse-discovery/place-pass.jsonl`.
 - **Not done:** the size of the added texts in steps 1 and 2; any other language than English.
 
 **For you to open in a browser** (steps 1 and 3 need them): [Bridger-Teton maps](https://www.fs.usda.gov/r04/bridger-teton/maps-guides), [Caribou-Targhee maps](https://www.fs.usda.gov/r04/caribou-targhee/maps-guides),
@@ -294,6 +296,6 @@ Yellowstone; empty e-bike fields mean "not stated". Its full report is part D of
 
 ## For sources/
 - Paid off: Forest Service EDW services (vehicle map with dates per vehicle); permanent.fdlp.gov (printed vehicle maps, open); wyoleg.gov (statutes; some forest maps); the parks' "laws and policies" pages
-  (whole compendium as text); windriverfishandgame.com (yearly rules as PDF); ArcGIS Online item search for park and county layers.
+  (whole compendium as text); windriverfishandgame.com (yearly rules as PDF); ArcGIS Online item search for park and county layers; the organisation folders behind one known layer (Yellowstone and Grand Teton share one, with closures, roads and trailheads).
 - Closed to our client: www.fs.usda.gov, gis2.statelands.wyo.gov, eplanning.blm.gov documents, land.az.gov, leginfo.legislature.ca.gov.
 - Trap: PAD-US "OA, open access" is no rule: it also stands on state trust land and on a lake inside a reservation.
