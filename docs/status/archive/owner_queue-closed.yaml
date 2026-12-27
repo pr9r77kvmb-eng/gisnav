@@ -1044,7 +1044,7 @@ items:
     They are public, but marked ''unofficial reference purposes only'', with no licence stated. Use them in the
     free public pack?'
   default: Yes, with credit and 'unofficial' on the card.
-  status: 'dates and phone number only until the Teton Conservation District has answered, the parks own areas go in (owner 2026-12-27, box chat: Accept all recs)'
+  status: 'dates and phone number only, no letter to the district, the parks own areas go in (owner 2026-12-27, box chat: We wont reach out and use this method instead)'
   state: closed
   blocks:
   - Step 4 (winter closures)
