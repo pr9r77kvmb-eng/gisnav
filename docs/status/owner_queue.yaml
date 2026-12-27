@@ -589,3 +589,88 @@ items:
   evidence:
   - docs/research/2026-12-25-bahamas-tcarta.md section 5; picture 2-bimini.png
   card: null
+- id: 77
+  date: '2026-12-27'
+  text: 'Land use and access rules: how much shall be built? Small = repair + roads (3.5 h); recommended = repair,
+    roads, trails, land, winter closures (7.5 h), then the other packs (about 5 h); full = also ways through, grazing
+    leases and fees (9.5 h).'
+  default: 'Recommended: steps 0 to 4, Greater Yellowstone first, then Canyon Country, Sierra-Tahoe, Salish-Cascades,
+    South Florida.'
+  status: null
+  state: open
+  blocks:
+  - All land-use building
+  reversible: 'yes'
+  options:
+  - small
+  - recommended
+  - full
+  - repair only
+  latest_attempt: 'pg-run #1174'
+  recommendation: Recommended size; step 0 (repair) first in all five packs, because the released maps say wrong
+    things today.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-27-land-use-discovery.md, first page and section 6
+  card: null
+- id: 78
+  date: '2026-12-27'
+  text: 'White land on the map: may the card say ''Not recorded as public land. Treat as private: ask the owner
+    before you enter'', with a fine hatching?'
+  default: Yes.
+  status: null
+  state: open
+  blocks:
+  - Step 3 (land card)
+  reversible: 'yes'
+  options:
+  - yes, with hatching
+  - yes, card only
+  - 'no'
+  latest_attempt: 'pg-run #1174'
+  recommendation: Yes; of 25 random white points 20 were private and 5 lay in the reservation.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-27-land-use-discovery.md sections 2 and 5; mock C
+  card: null
+- id: 79
+  date: '2026-12-27'
+  text: 'Winter closure areas on forest land: the only ready-made outlines are the Teton Conservation District''s.
+    They are public, but marked ''unofficial reference purposes only'', with no licence stated. Use them in the
+    free public pack?'
+  default: Yes, with credit and 'unofficial' on the card.
+  status: null
+  state: open
+  blocks:
+  - Step 4 (winter closures)
+  reversible: 'yes'
+  options:
+  - use with credit
+  - dates and phone number only
+  - draw them again from the forest's order maps
+  latest_attempt: 'pg-run #1174'
+  recommendation: Yes; otherwise forest land shows only dates and the office's phone number. The two parks publish
+    their own areas.
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-27-land-use-discovery.md section 5; ArcGIS item 942a6e4b83ed4fdb9f272ade9e9203b2
+  card: null
+- id: 80
+  date: '2026-12-27'
+  text: 'Private parcels: show property lines or owners'' names?'
+  default: Neither; only 'public' or 'not recorded as public'.
+  status: null
+  state: open
+  blocks:
+  - Nothing
+  reversible: 'yes'
+  options:
+  - neither
+  - lines without names where free
+  - lines and names where free
+  latest_attempt: 'pg-run #1174'
+  recommendation: 'Neither: free data covers only Montana and single counties, and names touch privacy.'
+  confidence: high
+  evidence:
+  - docs/research/2026-12-27-land-use-discovery.md sections 5 and 6
+  card: null
