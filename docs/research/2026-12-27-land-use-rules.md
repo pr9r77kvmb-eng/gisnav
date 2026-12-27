@@ -21,7 +21,7 @@ Confidence: **P** = operative words read in the primary document; **S** = second
 to your vehicle, in its open season, you may park alongside it when it is safe, does not block the road and does not damage the ground, unless a sign, an
 order or state law forbids it. You may not drive off across the land to park. On a road the MVUM does not show, no motor vehicle at all, so no parking.
 
-**The distance is the weak point.** None of the five forests' sheets read here prints a distance for ordinary parking. The Forest Service's own manual
+**The distance is the weak point.** None of the four forests' sheets read here prints a distance for ordinary parking. The Forest Service's own manual
 (FSM 7716.1) says every road designation "must specify" either one vehicle length or up to 30 feet from the edge of the road surface. The sheets do not.
 So "one vehicle length / 30 ft" is agency policy (the manual states it lacks the force of law), not a rule printed on these maps.
 **The 300 ft figure is for reaching a dispersed CAMPSITE only**, never for ordinary parking.
@@ -35,8 +35,8 @@ Safe wording for a card: "Park right beside the road, clear of traffic, on groun
 | Bridger-Teton | Yes, "along designated routes ... when it is safe to do so and when not causing damage". No distance printed | Up to 300 ft from centerline where the map shows the dots, in the road's open season, **not** in marked-designated-site areas. **The 2025 Pinedale sheet no longer prints the 300 ft**: it refers to a "Dispersed Camping/Game Retrieval Table" that is on neither side of the sheet | Jackson + Blackrock **2023**; Pinedale **2024** front and **2025** both sides | P |
 | Caribou-Targhee | Same words, no distance | Up to 300 ft from centerline of designated roads (box on the sheet, no exceptions listed) | Teton Basin **2023**, Palisades **2021**, Ashton/Island Park **2021**. Newer editions exist (listed 2024 and 2026), not reached | P for those years |
 | Shoshone | Same words, no distance | Up to 300 ft from centerline on **all** roads on the map, same vehicles and season as the road, no resource damage, **except** listed roads (below) | North and South halves **2025**, both sides | P |
-| Custer Gallatin | Same words, no distance | Within 300 ft, **only** along routes carrying the dot symbol; elsewhere only marked designated sites | Gallatin/Madison **2025** both sides, Absaroka-Beartooth west **2025** | P |
-| Beaverhead-Deerlodge | Not needed, see "Does it reach the box" | - | South Gravelly 2017 fetched, not relied on | - |
+| Custer Gallatin | Same words, no distance | Within 300 ft, **only** along routes carrying the dot symbol; elsewhere only marked designated sites | Gallatin/Madison **2025** both sides, Absaroka-Beartooth west and east **2025** (the east side read for the 300 ft only) | P |
+| Beaverhead-Deerlodge | Probably does not reach the box: its nearest district (Madison) lies west of -111.30. **Not checked against a boundary file** | not extracted | South Gravelly 2017 fetched, not relied on | N |
 
 Shoshone North exceptions, as printed: all developed campground roads; 101 from Sulphur Creek confluence to the end; 119 inside the Clarks Fork Wild River
 boundary beyond 0.5 mile; entire routes 408.1B, 408.1C, 409, 410, 415, 415.1A, 421, 427, 433, 435.1D, 436, 438.1C, 438.3, 444, 451, 446, 446.1A, 457, 461,
@@ -100,7 +100,7 @@ BLM: the area's designation decides; the Pinedale distance was not found.
 | BLM, general | "The authorized officer shall designate all public lands as either open, limited, or closed to off-road vehicles." On limited areas a driver "shall conform to all terms and conditions of the applicable designation orders." | 43 CFR 8342.1, 8341.1(b) | [eCFR 8340](https://www.ecfr.gov/current/title-43/part-8340) | eCFR 2026-12-01 | BLM land | P |
 | BLM, damage | not "in a manner causing, or likely to cause significant, undue damage to or disturbance of the soil, wildlife, wildlife habitat ..." | 43 CFR 8341.1(f)(4) | same | same | | P |
 | BLM, stay | no camping "longer than the period of time permitted by the authorized officer"; property unattended at most 10 days | 43 CFR 8365.1-2 | [eCFR 8360](https://www.ecfr.gov/current/title-43/part-8360) | same | | P |
-| BLM, WY stay limit | 14 days in 28 consecutive days, then beyond a 5-mile radius | BLM High Desert District release | https://www.blm.gov/press-release/blm-offers-summer-camping-tips-visitors | about 10 years old | includes Pinedale | S |
+| BLM, WY stay limit | 14 days in 28 consecutive days, then beyond a 5-mile radius | BLM High Desert District release | https://www.blm.gov/press-release/blm-offers-summer-camping-tips-visitors | about 10 years old | High Desert District | S |
 | BLM Pinedale, distance off road | - | Pinedale RMP, signed 2008-11-26/27 | plan text not reached | - | **do not borrow** the Casper handout's 300 ft or BLM's general "150 feet" advice | N |
 | Teton, Sublette, Lincoln, Park, Fremont county road parking rules | - | - | - | - | county resolutions not found | N |
 | Town of Jackson (not the county) | overnight street parking barred about 1 Nov-15 Apr, 3-7 a.m. | press | jhnewsandguide.com, buckrail.com | older articles | town streets only | S |
@@ -129,6 +129,27 @@ BLM: the area's designation decides; the Pinedale distance was not found.
 | Food | 1 Mar-1 Dec, same storage rules as Bridger-Teton | Order 04-15-23-217, from 2023-06-14, no end date; Teton Basin, Ashton/Island Park, Dubois districts. **Not** Palisades | P |
 
 Captures: https://web.archive.org/web/20250926052739, https://web.archive.org/web/20250926071416, https://web.archive.org/web/20250926051610 of www.fs.usda.gov/r04/caribou-targhee/alerts/...
+
+#### Custer Gallatin
+
+| Rule | Words / dates | Source | Conf. |
+|---|---|---|---|
+| Vehicle camping | "only allowed within 300' of those routes designated for dispersed camping on the ... Motor Vehicle Use Maps published June 1, 2008 ... for camping, and no other reason"; "Camping with motor vehicles at any other location must be at designated sites only." | Order 08-11-00-02, from 2008-06-24, no end date, former Gallatin forest; https://web.archive.org/web/20250926030859/https://www.fs.usda.gov/r01/custergallatin/alerts/dispersed-camping-parking-order | P |
+| Hyalite Canyon | camping only at signed designated sites, fires only in the installed rings, within 1/2 mile of roads 62, 620, 6280 | Order 12-11-06-04, from 2012-07-16; https://web.archive.org/web/20250926025350/.../alerts/hyalite-area-occupancy-order | P |
+| Food | 1 Mar-1 Dec, same storage rules as Bridger-Teton; Beartooth, Bozeman, Gardiner, Hebgen Lake, Yellowstone districts | Order 01-11-00-23-02; https://web.archive.org/web/20250523052243/.../alerts/food-storage-order. A 2026 number, 01-11-00-26-02, turned up in a search excerpt; that number also appears on the Hyalite Porcupine travel order, so do not print it | P for 2025 |
+| Stay limit | 16 days, from GYCC-6 below; no separate forest order was read | GYCC-6 | P |
+| Hebgen-specific camping limits | - | - | N |
+
+#### Shoshone (order titles and dates read; order texts not reached)
+
+| Order | Title, dates | Conf. |
+|---|---|---|
+| SHO-98-001 | "Single Location Occupancy Limited to Sixteen (16) Days", from 1998-03-12, no end date | title P, text N |
+| SHO-23-002 | Food and attractant storage, "March 1 - December 1, Annually", 2023-06-05 to **2026-12-31: expires in four days, a successor is to be expected** | title P, text N |
+| SHO-24-002 | Hard-sided camping equipment required, Wapiti district, 2024-04-19 to 2027-12-31; exact area not read | title P, text N |
+| SHO-97-004 | No camping where signed closed, from 1997 | title P, text N |
+| SHO-12-003 | Occupancy and use restrictions, North Fork Highway US 14-16-20, from 2012; content not read, **may bear on roadside parking** | title P, text N |
+| SHO-10-005 | "Prohibited Activities on Roads, Trails, and Other Areas", from 2010; content not read, **may bear on parking** | title P, text N |
 
 #### All Greater Yellowstone forests
 Order GYCC-6 (2009-04-15, no end date, still posted 2026-04-09): max **16** consecutive days in a 5-mile radius, then 7 days away, "More restrictive stay limits may
@@ -160,6 +181,9 @@ gas or liquid stoves with a shut-off allowed (P). A fixed offline map cannot kno
 | Dogs, Jackson winter | 6 ft leash 1 Dec-1 May (6 am): Putt Putt 4038/4038E, Woods Canyon 4041/4041A, Crystal Butte 4030, Teton Pass parking areas, Game Creek trailhead and trails 4025 (1.2 mi) and 4025B | Order 04-03-334, 2024-12-19 to 2028-04-24; https://web.archive.org/web/20251128183249/.../alerts/dog-leash-order-jackson-ranger-district | P |
 | Dogs, groomed ski trails | no dogs on or within 200 yards: 1 Dec-15 Apr South Valley (Teton Basin); 15 Dec-15 Apr Kelly Canyon (Palisades) | Order 04-15-25-218, 2025-01-01 to 2030-01-01 | P |
 | Horses | weed-free feed; hitching distances | GYCC-6 above | P |
+| Bicycles, former Gallatin | year-round ban on listed trails (order 07-11-00-10); no wheels on ski trails 1 Dec-15 Apr (01-11-00-21-02); Rendezvous trails 15 Oct-15 Jun (01-11-07-13-02) | web captures of www.fs.usda.gov/r01/custergallatin/alerts/ | P |
+| Wilderness study area, Montana | Hyalite Porcupine Buffalo Horn: no motor vehicle **or bicycle** all year except on routes named open | Order 01-11-00-26-02, 2026-05-01 to 2027-05-01, renewed yearly | P |
+| Wilderness group size | people: 15 in Lee Metcalf, Absaroka-Beartooth, Bridger, Gros Ventre; 20 in Teton, Winegar Hole, Jedediah Smith, North Absaroka, Washakie, Fitzpatrick, Popo Agie. Stock: 15, 20, 25 or 30 by wilderness (25 in Bridger, Gros Ventre, Teton) | Order GYCC-7, 2009-04-16, no end date; https://web.archive.org/web/20250926053255/.../custergallatin/alerts/greater-yellowstone-area-wilderness-restrictions-order | P |
 | Walkers on motor roads | the MVUM "does not display nonmotorized uses"; it does not forbid walking, riding or cycling | MVUM | P |
 
 ---
@@ -194,8 +218,33 @@ The areas are drawn on exhibit maps (pictures). No open polygon was found in thi
 | Caribou-Targhee: Supervisor | 208-524-7500 (2023 order: 557-5900) | MVUM 2023 |
 | Teton Basin / Palisades | 208-354-2312 / 208-523-1412 | MVUM 2023 / 2021 |
 | Ashton-Island Park / Soda Springs / Montpelier | 208-652-7442 / 208-547-4356 / 208-847-0375 | forest page, 2025 |
-| Shoshone: Wind River, Washakie | see section 7 | |
+| Shoshone: Wind River (Dubois), Washakie (Lander) | phone not found: the 2025 sheet prints addresses only | MVUM 2025 |
 
+---
+### 7. Unsettled or local
+1. **Ordinary parking distance.** The manual requires one; no sheet read here prints one. Do not show "30 ft" or "one vehicle length" as law.
+2. **Bridger-Teton 300 ft in 2025.** The Pinedale 2025 sheet dropped the figure and points to a missing table. Whether the Jackson/Blackrock and other 2025 sheets did the same was not seen.
+3. **2026 sheets.** None read. Bridger-Teton listed 2025 editions, Caribou-Targhee is reported to have 2026 ones, and a Shoshone South 2026 sheet exists.
+4. Two Bridger-Teton camping orders overlap (04-03-313 and 04-03-24-204).
+5. Stay limits overlap: 14 in 30 (forest orders) and 16 days (GYCC-6). Show the stricter one.
+6. The Caribou-Targhee distance from a developed campground (fraction garbled in the page text).
+7. Whether the 72-hour rule (261.10(e)) is applied to a parked car.
+8. Food-order dates end 2026-12-31 on the Shoshone.
+
+### 8. Not reached or not looked at
+| Item | Why | Link for the owner |
+|---|---|---|
+| Live Forest Service pages, any order newer than the captures | site refuses automated clients | https://www.fs.usda.gov/r04/bridger-teton/alerts , .../r04/caribou-targhee/alerts , .../r02/shoshone/alerts , .../r01/custergallatin/alerts |
+| 2025/2026 MVUM: Jackson-Blackrock, Big Piney-Greys River, Kemmerer; Caribou-Targhee; Shoshone South 2026 | same | https://www.fs.usda.gov/r04/bridger-teton/maps-guides ; https://www.fs.usda.gov/sites/nfs/files/publication/2026_S_Half_MVUM_front_size_d_Washaskie_0.pdf |
+| MVUM Soda Springs and Montpelier districts | not fetched | https://www.fs.usda.gov/r04/caribou-targhee/maps-guides |
+| Shoshone order texts | pages link to a media host, not captured | https://www.fs.usda.gov/r02/shoshone/alerts |
+| BLM Pinedale RMP text (off-road distance, camping) | not found in open copies tried | https://eplanning.blm.gov/Project-Home/?id=d7a2958f-a7f2-f011-8407-001dd803d7d3 |
+| County parking and overnight rules, all five counties | two searches, 2026-12-27, no resolution text found | county clerks |
+| Weed-free feed orders (04-00-097; R2-2005-01; Montana 1997) | cited in GYCC-6, not opened; newer versions possible | - |
+| Continental Divide Trail bicycle rules; Palisades and other Wyoming study areas; Wyoming Range | not researched | - |
+| Big Piney, Kemmerer, Greys River winter closures (Hams Fork 04-03-302, Alpine and Forest Park 04-03-304, Star Valley Front 04-03-305, Fremont Lake 04-03-23-202) | titles known, texts not read | web.archive.org captures of 2026-04-09 |
+| Custer Gallatin and Shoshone winter wildlife closures; FSH 7709.55 on parking | not researched | - |
+| GPO catalogue, USDA guidance site | both refused automated access; the manual was read from an archive capture | - |
 
 ## B. BLM, private land and state trust land: access law
 

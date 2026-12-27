@@ -7,8 +7,8 @@ Date: 2026-12-27. Task #1174. Reader: the owner, to say what gets built. **Nothi
 
 **Can I park anywhere on the side of a forest access road in Wyoming? No, not anywhere, but usually yes right beside the road.** On a national forest
 road that the forest's vehicle map shows as open to your vehicle, in its open months, you may stop at the edge where it is safe, blocks nobody
-and damages nothing, unless a sign or an order says no. You may not drive off across the land to park. The Forest Service manual means one vehicle length,
-or up to 30 feet from the road; the printed maps give no figure. The "300 feet" people quote is only for reaching a **campsite**, and not everywhere: near Jackson many areas allow
+and damages nothing, unless a sign or an order says no. You may not drive off across the land to park. The Forest Service manual means one vehicle length
+or up to 30 feet from the road, but the printed maps give no figure. The "300 feet" people quote is only for reaching a **campsite**, and not everywhere: near Jackson many areas allow
 marked sites only, or no camping at all. State highway: whole vehicle off the pavement if you can. BLM: stay on existing roads; no distance is given.
 
 **What the map tells you today:** where roads, trails, trailheads and camp sites are, and who manages about 87 % of the land.
@@ -23,7 +23,7 @@ marked sites only, or no camping at all. State highway: whole vehicle off the pa
 **A rancher's lease on BLM land** covers the grazing, not the land. They may not lock you out or post it. Their own land next to it is theirs: in Wyoming you need permission even without a sign.
 
 ### The plan
-Pictures of steps 1 to 4: `/data/runner/reports/gisnav-landuse/mocks/all.png` (mock-ups, not the app).
+Pictures of steps 1 to 4 (drawn by hand over real screenshots, not the app): [mock-ups](../screenshots/landuse-mocks-2026-12-27.png), larger in `/data/runner/reports/gisnav-landuse/mocks/`.
 
 | Step | What you get on the ground | Map size | Work |
 |---|---|---|---|
@@ -36,8 +36,8 @@ Pictures of steps 1 to 4: `/data/runner/reports/gisnav-landuse/mocks/all.png` (m
 | 6 Grazing leases, fees | "Grazed, open to you, shut the gates"; trailhead and camp fees | 2.3 MB | 1 h |
 | Then the other packs | Canyon Country, Sierra-Tahoe, Salish-Cascades, South Florida | not measured | 1 to 1.5 h each |
 
-**Small** = steps 0 and 1 (3.5 h). **Recommended** = steps 0 to 4 (7.5 h), then the other packs. **Full** = steps 0 to 6 (9.5 h).
-Hours are Claude's box time with map rebuild and tests, set from today's Bahamas 0.1.28 task (about 1.5 h); not a promise.
+**Small** = steps 0 and 1 (3.5 h). **Recommended** = steps 0 to 4 (7.5 h), then the other packs (about 5 h more). **Full** = steps 0 to 6 (9.5 h).
+Hours are my own running time on the box with map rebuild and tests, scaled from today's Bahamas 0.1.28 task (about 1.5 h). Rough: the Salish rebuild was not timed.
 
 ### What you need to decide
 1. **How much?** Default: recommended (0 to 4), Greater Yellowstone first, then the other packs in the order above.
@@ -63,7 +63,7 @@ national forests 2024).
 | bicycle blank | 69 % | 62 % | 51 % | 67 % | 64 % |
 | motor blank | 93 % | 71 % | 76 % | 79 % | 92 % |
 | Camp places: number, with a fee answer, with a fire answer | 3,367 / 32 % / 9 % | 5,410 / 8 % / 1 % | 7,467 / 10 % / 6 % | 3,306 / 20 % / 1 % | 742 / 3 % / 0 % |
-| Land without a recorded manager, share of the area | 13.4 % | 31.8 % | 59.2 % | 27.6 % | not run |
+| Land without a recorded manager, share of the area | 13.4 % | 31.8 % | 59.2 % (with sea and Canada) | 27.6 % | 83.2 % (mostly sea) |
 
 No pack has a field for dogs, e-bikes, dates of a season, parking on the roadside, nights allowed, distance from water, food storage, leases, or winter
 closures. In Greater Yellowstone 5,272 km of the 8,441 km of tracks carry neither a vehicle-map class nor an access tag.
@@ -142,8 +142,8 @@ an order changed after the copy date would not be seen.
 | Bridger-Teton | Yes, on roads of the vehicle map, in season; no distance printed | Up to 300 ft where the map has dots (2023 and 2024 sheets); the 2025 Pinedale sheet points to a table it does not contain. Marked sites only at Shadow Mountain, Curtis Canyon, Flat Creek, Phillips Ridge, Mosquito Creek, Toppings Lake, Spread Creek, Pacific Creek and others | [Pinedale 2025](https://permanent.fdlp.gov/gpo51443/2025/BTF_PinedaleRDFrontMVUM.pdf), order 04-03-24-204 |
 | Caribou-Targhee | Same words | Up to 300 ft from the centre line | sheets of 2021 and 2023; newer ones not reached |
 | Shoshone | Same words | Up to 300 ft on all mapped roads, with a printed list of exceptions | sheets of 2025 |
-| Custer Gallatin | Same words | 300 ft, only along roads with the dot symbol | sheets of 2025 |
-| Beaverhead-Deerlodge | Does not matter here: the pack only touches its edge | | |
+| Custer Gallatin | Same words | 300 ft, only along roads with the dot symbol; elsewhere marked sites | sheets of 2025 |
+| Beaverhead-Deerlodge | None of its districts lies in the pack (district layer, section 5) | | |
 | Forest road **not** on the vehicle map | No motor vehicle, so no parking | No | [36 CFR 261.13](https://www.ecfr.gov/current/title-36/part-261) |
 | County or state road through a forest | State law, not the forest's map | | 36 CFR 261.13(i) |
 | State highway, Wyoming | Off the roadway when practicable, room to pass, visible from 200 ft each way; not at signs, driveways, bridges | | [W.S. 31-5-504, -505, -512](https://wyoleg.gov/statutes/compress/title31.pdf) |
@@ -156,18 +156,18 @@ The Forest Service manual (FSM 7716.1, 2022) asks each road to have a parking li
 
 | Question | Answer | Settled? |
 |---|---|---|
-| E-bikes on forest and BLM trails | They count as motor vehicles: only where motors may go, unless the office decided otherwise | yes |
+| E-bikes on forest and BLM trails | They count as motor vehicles: only where motors may go, or where the office has opened a trail to them | yes |
 | Bicycles, motors in wilderness | No (36 CFR 261.18) | yes |
 | Dogs | Forest: allowed; leash up to 6 ft in developed sites; Jackson winter-leash trails 1 Dec to 1 May. Yellowstone: within 100 ft of roads, never on a trail. Grand Teton: within 30 ft of roads, never on a trail | yes |
 | Horses in Yellowstone | Not before 1 July; 33 named trails and places closed; free day permit | yes, compendium of 17 Sep 2026 |
 | Camping, Bridger-Teton | 14 days in any 30 within 5 miles; Jackson district 5 days from 1 May to Labor Day; no-camping areas listed | yes, to 2029 and 2030 |
 | Distance from water and trails | No legal figure found in the forest orders for tents; stock 200 ft from lakes and 100 ft from streams. Shown as advice only | advice |
-| Food | Bear-safe 1 March to 1 December, to 15 January around Jackson | yes |
+| Food | Bridger-Teton: bear-safe 1 March to 1 December, to 15 January around Jackson. The Shoshone's order ends on 31 December 2026: a good example of why each entry needs an end date | yes |
 | Fire | Changes by the week; the map can only say whom to call | local |
 | Winter closures | Bridger-Teton area C: no entry 1 December to 1 May, 6 am. Caribou-Targhee: from 15 December or Thanksgiving to 15 April. BLM Pinedale winter range: no motors 1 January to 30 April | yes; BLM is renewed each year |
 | BLM grazing lease or permit | No right to exclude, post, charge or lock; "signs, barrier or locked gates" are named as offences (43 CFR 4140.1(b)(7)). New rule in force 20 January 2027 keeps this | yes |
 | Oil, gas, mining claim, pipeline | Only the surface they need; fenced working sites stay shut | yes |
-| Neighbour of BLM land | May fence, post and gate their own land and close a private road; may not post public land or block a public road (43 USC 1061, 1063) | yes. **Which** old road is public is often a court question |
+| Neighbour of BLM land | May fence, post and gate their own land and close a private road; may not post public land or block a public road (43 USC 1061, 1063; Wyoming W.S. 24-1-133, 35-10-401) | yes. **Which** old road is public is often a court question |
 | Corner crossing | Wyoming, Utah, Colorado, New Mexico: lawful on foot between two federal parcels without touching private land (10th Circuit, 18 March 2025; the Supreme Court declined on 20 October 2025). Montana: the state agency says unlawful, a lawsuit is open. Idaho, Nevada, Washington, Arizona, California: not settled | partly |
 | Wyoming state land | Day use where a legal way in exists; vehicles on established roads; no camping, no fire | yes |
 | Montana state land | Licence needed; open roads; 2 days of camping on leased land within 200 ft of the way in, 16 on unleased | yes, new numbering 2025 |
@@ -263,3 +263,24 @@ of the map could disturb; it is a mock and can be made lighter or shown only whe
 
 | Question | Topic pass | Place pass | Both | Repeat rounds | Stopped because |
 |---|---|---|---|---|---|
+| Driving, trail uses, seasons (data) | @T1 | @P1 | @B1 | 0 | @S1 |
+| Land, leases, ways through (data) | @T2 | @P2 | @B2 | 0 | @S1 |
+| Winter closures, parking, fees (data) | @T3 | @P3 | @B3 | 0 | @S1 |
+| The rules (law) | tables A, B, C of the companion file | not done | not done | 0 | the primary text was read for nearly every rule; ten were checked again by a fresh reader (section 8) |
+
+## Not searched
+- **Did not let our client in:** [Forest Service site](https://www.fs.usda.gov) (403; read as Internet Archive copies); [Wyoming state lands map service](https://gis2.statelands.wyo.gov)
+  (connection reset); [Park Service parking and road layers](https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets) (error 502, several tries on 2026-12-27); BLM's plan site
+  (empty pages for the Cody, Lander, Kemmerer, Rock Springs, Butte, Dillon and Billings plans); [BLM memo IM 2026-023](https://www.blm.gov/policy/im-2026-023) (bot check); National Elk Refuge rules page (404).
+- **Not read:** 2026 vehicle maps; the 2025 sheets for Jackson, Big Piney, Kemmerer and Caribou-Targhee; Shoshone and Custer Gallatin winter orders; the winter orders for Greys River
+  and Kemmerer; county parking rules; Grand Teton's compendium; state land rules of California, Nevada and Florida.
+- **Not done:** the size of the added texts in steps 1 and 2; any other language than English.
+
+**For you to open in a browser** (steps 1 and 3 need them): [Bridger-Teton maps](https://www.fs.usda.gov/r04/bridger-teton/maps-guides), [Caribou-Targhee maps](https://www.fs.usda.gov/r04/caribou-targhee/maps-guides),
+[Bridger-Teton orders](https://www.fs.usda.gov/r04/bridger-teton/alerts), [Shoshone orders](https://www.fs.usda.gov/r02/shoshone/alerts), [Custer Gallatin orders](https://www.fs.usda.gov/r01/custergallatin/alerts).
+
+## For sources/
+- Paid off: Forest Service EDW services (vehicle map with dates per vehicle); permanent.fdlp.gov (printed vehicle maps, open); wyoleg.gov (statutes; some forest maps); the parks' "laws and policies" pages
+  (whole compendium as text); windriverfishandgame.com (yearly rules as PDF); ArcGIS Online item search for park and county layers.
+- Closed to our client: www.fs.usda.gov, gis2.statelands.wyo.gov, eplanning.blm.gov documents, land.az.gov, leginfo.legislature.ca.gov.
+- Trap: PAD-US "OA, open access" is no rule: it also stands on state trust land and on a lake inside a reservation.
