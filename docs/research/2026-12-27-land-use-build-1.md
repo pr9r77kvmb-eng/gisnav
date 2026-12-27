@@ -35,7 +35,7 @@ say whose rules hold. The repair is in the code for all five packs; the other fo
 Pictures at iPhone size: `/data/runner/reports/gisnav-landuse/build-1/` ([how they were made](../../scripts/oneoff/landuse_b1_shots.py)).
 
 **A fresh checker then tried to break the map** and found faults my own tests had missed. All of these are repaired in this build: pieces of US and state highways shown closed (up to 14 km)
-because a closed side road touches them; about 1.5 km of closed spurs shown open under the number of the road they leave; 126 km of Grand Teton roads shown closed where the park only
+because a closed side road touches them; 16 closed spurs (1.8 km) shown open under the number of the road they leave; 126 km of Grand Teton roads shown closed where the park only
 bans ATVs; "Motorcycles: no" on roads where one with plates is as legal as a car. See "The second check".
 
 ## The places of the discovery note, tapped again
@@ -60,12 +60,12 @@ Same input files, old and new code; Greater Yellowstone from the finished build 
 | | Greater Yellowstone | South Florida | Canyon Country | Sierra-Tahoe | Salish-Cascades |
 |---|---|---|---|---|---|
 | Trails in all, km | 17,606 | 5,051 | 12,599 | 16,948 | 28,971 |
-| Motors yes | 807 → 997 | 340 → 6 | 832 → 1,252 | 1,464 → 1,607 | 3,651 → 514 |
-| Motors no | 469 → 13,620 | 86 → 589 | 2,854 → 3,509 | 2,139 → 8,003 | 3,424 → 9,473 |
+| Motors yes | 807 → 997 | 340 → 6 | 832 → 1,252 | 1,464 → 1,605 | 3,651 → 514 |
+| Motors no | 469 → 13,620 | 86 → 589 | 2,854 → 3,509 | 2,139 → 8,020 | 3,424 → 9,473 |
 | **Motors yes inside wilderness** | 0 → 0 | 0 → 0 | 0 → 0 | **68 → 0** | **1,457 → 0** |
-| Horses yes | 9,751 → 11,751 | 307 → 92 | 2,222 → 2,158 | 6,493 → 6,296 | 7,577 → 5,127 |
-| Horses no | 2,060 → 636 | 1,093 → 974 | 2,392 → 2,432 | 1,264 → 1,238 | 4,725 → 5,195 |
-| Bicycles yes | 1,137 → 5,731 | 937 → 574 | 2,189 → 2,141 | 2,503 → 2,263 | 7,043 → 4,778 |
+| Horses yes | 9,751 → 11,751 | 307 → 92 | 2,222 → 2,158 | 6,493 → 6,271 | 7,577 → 5,127 |
+| Horses no | 2,060 → 636 | 1,093 → 974 | 2,392 → 2,432 | 1,264 → 1,231 | 4,725 → 5,195 |
+| Bicycles yes | 1,137 → 5,731 | 937 → 574 | 2,189 → 2,141 | 2,503 → 2,261 | 7,043 → 4,778 |
 | State areas called open to the public | 678 → 0 | 2 → 0 | 1,411 → 0 | 392 → 0 | 0 → 0 |
 | Raw "&lt;NA&gt;" words in the data | 8,783 → 0 | 0 → 0 | 9,956 → 0 | 16,893 → 0 | 5,385 → 0 |
 

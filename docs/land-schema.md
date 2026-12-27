@@ -43,7 +43,7 @@ Units: metres internally; `ele_ft` is display convenience (integer feet).
 
 | Attribute | Meaning |
 | --- | --- |
-| `u_car` `u_ohv` `u_atv` `u_mc` | cars and trucks; side-by-sides and other off-highway vehicles over 50 in; ATVs; motorcycles |
+| `u_car` `u_ohv` `u_atv` `u_mc` | cars and trucks; side-by-sides and other off-highway vehicles over 50 in; ATVs; motorcycles (on a road for street-legal vehicles only: one with plates, `u_note` "plates") |
 | `u_eb` `u_e2` | e-bikes; `u_e2` (class 2, with a throttle) only where it differs from `u_eb` (class 1) |
 | `u_foot` `u_horse` `u_bike` `u_dog` | on foot; horses and pack stock; bicycles; dogs |
 | `u_mot` | line colour, a calendar: `y` a car may drive, `l` only smaller vehicles may (or not known for cars), `n` closed to every class, `?` not known |
