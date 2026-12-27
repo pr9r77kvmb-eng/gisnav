@@ -66,3 +66,4 @@
 | 0063 | [Bahamas depth fixes after the whole-batch check: NOAA's lidar soundings in the fit, a blank rim, patches closed (amends 0032, 0058)](0063-bahamas-depth-fixes-after-the-whole-batch-check.md) | ACCEPTED (owner, 2026-12-26) | 2026-12-26 |
 | 0064 | [Coral heads found in pictures: marked where the method passed its test, hard bottom for the router](0064-coral-heads-from-pictures.md) | ACCEPTED in part (owner, 2026-12-26: items 67, 73, 74, 75) | 2026-12-26 |
 | 0065 | [Who may use a road or trail today: answers with dates in the tiles, worked out on the phone](0065-who-may-use-a-road-or-trail-today.md) | PROPOSED | 2026-12-27 |
+| 0068 | [Real CBERS-4A pictures as a small layer of their own over three banks](0068-cbers-4a-pictures-as-a-small-layer.md) | PROPOSED | 2026-12-27 |

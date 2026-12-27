@@ -20,8 +20,8 @@ from rasterio.transform import from_origin                                      
 RAW = Path(os.environ.get("GISNAV_DATA", "/data/gisnav/data")) / "raw" / "inpe-cbers4a"
 ROWS = 2048
 # scene, band, FILED latitudes to read (south, north). The 2020 strip is filed about 21 km too far south.
-LAT = {"20250313_250_085": (22.05, 22.75), "20250308_251_085": (22.05, 22.75), "20201119_255_080": (26.21, 26.70),
-       "20251105_253_083": (23.21, 24.28), "20201119_255_079": (26.50, 27.20), "20250313_250_084": (22.44, 22.80)}
+LAT = {"20250313_250_085": (22.05, 22.75), "20250308_251_085": (22.05, 22.75), "20250313_250_084": (22.44, 22.80),
+       "20201119_255_080": (26.21, 26.70), "20201119_255_079": (26.50, 27.20), "20251105_253_083": (23.21, 24.28)}
 JOBS = [(s, "BAND4") for s in LAT] + [(s, "BAND0") for s in LAT]
 
 
@@ -52,6 +52,7 @@ def one(scene, band, log):
             tmp.rename(f)
             got += m
             log(f"  {f.name} {m:.0f} MB, {got / max(time.time() - t0, 1):.2f} MB/s")
+    (d / "done").touch()
 
 
 if __name__ == "__main__":

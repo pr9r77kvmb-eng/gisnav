@@ -31,7 +31,7 @@ def lonlat(bx, by, px, py):
 def draw(name):
     a = NAMES[name]
     rng = np.random.default_rng(SEED + list(NAMES).index(name))
-    jobs = [(a, x, y, True, C.key()) for x, y in C.blocks(a)]
+    jobs = [(a, x, y, True, C.key(a)) for x, y in C.blocks(a)]
     cells, no = [], []
     with ProcessPoolExecutor(3) as ex:
         for (_, x, y, _, _), (_, st, al) in zip(jobs, ex.map(C._job, jobs)):

@@ -588,8 +588,8 @@ def _job(a):
     return blobs, st, al
 
 
-def key() -> str:
-    g = json.dumps({s: v["model"] for s, v in sorted(_geometry().items())})
+def key(area) -> str:
+    g = json.dumps({s: v["model"] for s, v in sorted(_geometry().items()) if SCENES[s]["area"] == area})
     t = Path(__file__).read_text(encoding="utf-8").split("# " + "-" * 64 + " build")[0]
     return hashlib.sha256((g + t).encode()).hexdigest()[:12]
 
@@ -619,7 +619,7 @@ def build(plan, log=print, workers=3, out=None) -> dict:
     import shapely
     t0 = time.time()
     out = out or paths.pack(REGION) / "tiles" / f"{LAYER}.pmtiles"
-    jobs = [(a, x, y, o, key()) for a, o in plan.items() for x, y in blocks(a)]
+    jobs = [(a, x, y, o, key(a)) for a, o in plan.items() for x, y in blocks(a)]
     blobs, rows = {}, []
     with cf.ProcessPoolExecutor(workers) as ex:
         for i, (b, st, _) in enumerate(ex.map(_job, jobs)):
