@@ -13,7 +13,6 @@ Dedupe rules (recorded in docs/land-schema.md):
 from __future__ import annotations
 
 import difflib
-import math
 import re
 from pathlib import Path
 
@@ -456,11 +455,16 @@ def write_full(layers: dict[str, gpd.GeoDataFrame], path) -> None:
             _write(g, path, lyr)
 
 
+def text(v) -> str | None:
+    """Attribute value as text; every kind of empty (None, NaN, pandas NA) stays empty, never the words "<NA>"."""
+    return None if _empty(v) else str(v)
+
+
 def _write(g, path, lyr):
     g = g.copy()
     for c in g.columns:
         if c != "geometry" and g[c].dtype == object:
-            g[c] = g[c].map(lambda v: None if v is None or (isinstance(v, float) and math.isnan(v)) else str(v))
+            g[c] = g[c].map(text)
     g.to_file(path, layer=lyr, driver="GPKG", promote_to_multi=KIND[lyr] != "point")
 
 

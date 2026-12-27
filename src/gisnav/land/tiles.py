@@ -16,7 +16,7 @@ from pathlib import Path
 import geopandas as gpd
 
 from .common import SOURCE_LAYERS, cfg
-from .merge import KIND, _write
+from .merge import KIND, _write, text
 
 
 def write_tile_input(layers: dict[str, gpd.GeoDataFrame], path: Path, minzoom: int, maxzoom: int) -> dict:
@@ -53,10 +53,9 @@ def presimplify(g: gpd.GeoDataFrame, tol_m: float) -> gpd.GeoDataFrame:
 
 def _write_named(g, path, name, lyr):
     g = g.copy()
-    import math
     for c in g.columns:
         if c != "geometry" and g[c].dtype == object:
-            g[c] = g[c].map(lambda v: None if v is None or (isinstance(v, float) and math.isnan(v)) else str(v))
+            g[c] = g[c].map(text)
     g.to_file(path, layer=name, driver="GPKG", promote_to_multi=KIND[lyr] != "point")
 
 

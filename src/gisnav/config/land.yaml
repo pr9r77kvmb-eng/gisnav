@@ -26,16 +26,40 @@ agency:
       trails:
         url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/0
         out_fields: [trail_cn, bmp, trail_no, trail_name, trail_type, trail_class, trail_surface, allowed_terra_use,
-                     hiker_pedestrian_managed, pack_saddle_managed, bicycle_managed, motorcycle_managed,
-                     atv_managed, fourwd_managed, national_trail_designation]
+                     national_trail_designation, terra_motorized,
+                     # one season per use: managed, accepted, accepted or discouraged, discouraged, restricted
+                     hiker_pedestrian_managed, hiker_pedestrian_accpt, hiker_pedestrian_accpt_disc, hiker_pedestrian_disc,
+                     hiker_pedestrian_restricted, pack_saddle_managed, pack_saddle_accpt, pack_saddle_accpt_disc,
+                     pack_saddle_disc, pack_saddle_restricted, bicycle_managed, bicycle_accpt, bicycle_accpt_disc,
+                     bicycle_disc, bicycle_restricted, motorcycle_managed, motorcycle_accpt, motorcycle_accpt_disc,
+                     motorcycle_disc, motorcycle_restricted, atv_managed, atv_accpt, atv_accpt_disc, atv_disc,
+                     atv_restricted, fourwd_managed, fourwd_accpt, fourwd_accpt_disc, fourwd_disc, fourwd_restricted,
+                     e_bike_class1_managed, e_bike_class1_accpt, e_bike_class1_disc, e_bike_class1_restricted,
+                     e_bike_class2_managed, e_bike_class2_accpt, e_bike_class2_disc, e_bike_class2_restricted]
         where: "trail_type = 'TERRA'"
       roads:
         url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0
         out_fields: [rte_cn, bmp, id, name, oper_maint_level, surface_type, route_status, openforuseto, jurisdiction]
       mvum_roads:
         url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1
-        out_fields: [rte_cn, id, name, symbol, mvum_symbol_name, seasonal, highclearancevehicle, passengervehicle,
-                     atv, motorcycle, operationalmaintlevel, surfacetype]
+        out_fields: &mvum [rte_cn, id, name, bmp, symbol, mvum_symbol_name, seasonal, districtname, forestname,
+                     passengervehicle, passengervehicle_datesopen, highclearancevehicle, highclearancevehicle_datesopen,
+                     fourwd_gt50inches, fourwd_gt50_datesopen, other_ohv_gt50inches, other_ohv_gt50_datesopen, atv,
+                     atv_datesopen, motorcycle, motorcycle_datesopen, otherwheeled_ohv, otherwheeled_ohv_datesopen,
+                     e_bike_class1, e_bike_class1_dur, e_bike_class2, e_bike_class2_dur, e_bike_class3, e_bike_class3_dur]
+      mvum_trails:
+        url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/2
+        out_fields: *mvum
+      mvum_trails_nogeom:          # vehicle map trails the service holds without a shape: found by the trail's own key
+        url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/2
+        out_fields: *mvum
+        no_geometry_for: {layer: trails, from_field: trail_cn, field: rte_cn}
+      roads_closed:                # kept for forest work, closed to every motor vehicle (maintenance level 1)
+        url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1
+        out_fields: [rte_cn, bmp, id, name, oper_maint_level, route_status]
+      districts:
+        url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RangerDistricts_03/MapServer/0
+        out_fields: [districtorgcode, forestname, districtname]
       recsites:
         url: https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecInfraRecreationSites_02/MapServer/0
         out_fields: [site_cn, site_id, site_name, public_site_name, site_type, development_scale, fee_charged,
@@ -68,6 +92,22 @@ agency:
         out_fields: [FEATUREID, POINAME, SITENAME, SITEABBR, SITETYPE, MAXPEOPLE, MAXSTOCK, FIRESOK, RECGOVID]
         where: "SITETYPE IS NOT NULL"
         regions: [greater-yellowstone]
+      yell_trails:                 # use by use (foot, stock, bicycle) and bear-area dates; the national layer has one list
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YELL_TRAILS/FeatureServer/0
+        out_fields: [GEOMETRYID, TRLNAME, TRLALTNAME, TRLSTATUS, SEASONAL, SEASDESC, USEFOOT, USESTOCK, USEBIKE, USEROAD, UNITCODE]
+        regions: [greater-yellowstone]
+      yell_roads:
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YELL_ROADS/FeatureServer/0
+        out_fields: [GEOMETRYID, RDNAME, RDALTNAME, RDSTATUS, RDCLASS, SEASONAL, SEASDESC, FACUSE, UNITCODE]
+        regions: [greater-yellowstone]
+  bia-lar:
+    name: BIA American Indian and Alaska Native land area representation (reservation outlines)
+    licence: US public domain (Bureau of Indian Affairs); not a legal boundary, says the bureau
+    home: https://biamaps.geoplatform.gov/
+    layers:
+      reservations:
+        url: https://biamaps.geoplatform.gov/server/rest/services/DivLTR/BIA_AIAN_National_LAR/MapServer/0
+        out_fields: [LARID, LARNAME, CLASSIFICATION]
   blm-recreation:
     name: BLM national recreation and NLCS map services
     licence: US public domain (Bureau of Land Management)
@@ -90,7 +130,7 @@ agency:
       areas:
         url: https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0
         out_fields: [OBJECTID, FeatClass, Own_Type, Own_Name, Mang_Type, Mang_Name, Des_Tp, Unit_Nm, Pub_Access,
-                     GAP_Sts, Src_Date, Source_PAID]
+                     GAP_Sts, Src_Date, Source_PAID, State_Nm]
         where: "FeatClass IN ('Fee','Easement','Designation')"
 
 # Recreation.gov RIDB: keyless national bulk CSV export (the REST API needs a key; not used). Downloaded once

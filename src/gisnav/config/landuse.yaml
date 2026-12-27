@@ -1,0 +1,202 @@
+# Written rules for roads and trails (decision 0065, docs/land-schema.md "Land use"). Own words; the order or section is
+# named. The shapes and the dated data come from land.yaml; this file holds what only a document says.
+#
+# Answer calendar: comma-separated `letter[MMDD-MMDD]`, the first part that covers the day counts; a part without dates is
+# the rest of the year. y yes, n no, l yes on a leash, ? not known: ask. A day no part covers: this rule says nothing.
+# Dates include both days. A range may run over New Year (1101-0430).
+#
+# Rules run in order. mode "add" (default): the stricter of rule and data counts, day by day. mode "wins": the written
+# rule replaces the data on every day it speaks (a park's written rule beats the park's data).
+
+sources:        # code -> what the card prints. `data`: name and date come from that agency layer. end: last valid day.
+  mv: {data: usfs-edw/mvum_roads, name: "Forest Service vehicle map data"}
+  mt: {data: usfs-edw/mvum_trails, name: "Forest Service vehicle map data, trails"}
+  cl: {data: usfs-edw/roads_closed, name: "Forest Service list of roads closed to motor vehicles"}
+  ft: {data: usfs-edw/trails, name: "Forest Service trail data"}
+  nt: {data: nps-arcgis/trails, name: "Park Service trail data"}
+  yt: {data: nps-arcgis/yell_trails, name: "Yellowstone trail data"}
+  yr: {data: nps-arcgis/yell_roads, name: "Yellowstone road data"}
+  os: {data: osm, name: "OpenStreetMap"}
+  wa: {name: "Wilderness Act, 16 USC 1133(c)", date: 1964-09-03, url: "https://www.law.cornell.edu/uscode/text/16/1133"}
+  cf: {name: "36 CFR 2.16, 4.10, 4.30 (parks: only where designated)", date: 2026-12-27, url: "https://www.ecfr.gov/current/title-36/chapter-I"}
+  fd: {name: "36 CFR 261.16(j) (forest: leash in developed sites)", date: 2026-12-27, url: "https://www.ecfr.gov/current/title-36/chapter-II/part-261"}
+  fp: {name: "36 CFR 212.51, 261.13 and the text of the vehicle map", date: 2026-12-27, url: "https://www.ecfr.gov/current/title-36/chapter-II/part-212"}
+  yc: {name: "Yellowstone Superintendent's Compendium", date: 2026-09-17, url: "https://www.nps.gov/yell/learn/management/lawsandpolicies.htm"}
+  yp: {name: "Yellowstone Park Roads page (2027 dates are the park's plan)", date: 2026-12-15, end: 2027-12-31, url: "https://www.nps.gov/yell/planyourvisit/parkroads.htm"}
+  yd: {name: "Yellowstone pets page", date: 2026-12-27, url: "https://www.nps.gov/yell/planyourvisit/pets.htm"}
+  gc: {name: "Grand Teton Superintendent's Compendium", date: 2026-06-23, url: "https://www.nps.gov/grte/learn/management/compendium.htm"}
+  jl: {name: "Forest Service order 04-03-334 (Jackson dog leash)", date: 2024-12-19, end: 2028-04-24, url: "https://web.archive.org/web/20251128183249/https://www.fs.usda.gov/r04/bridger-teton/alerts/dog-leash-order-jackson-ranger-district"}
+  jw: {name: "Forest Service order 04-03-24-205 (winter closures)", date: 2024-12-02, end: 2029-05-01, url: "https://web.archive.org/web/20260211155417/https://www.fs.usda.gov/r04/bridger-teton/alerts/winter-travel-restrictions-jackson-blackrock-big-piney-pinedale-ranger"}
+  gw: {name: "Forest Service orders 04-03-304 and 04-03-305 (winter closures; titles known, text not read)", date: 2026-04-09, url: "https://www.fs.usda.gov/r04/bridger-teton/alerts"}
+  tw: {name: "Forest Service order 04-15-23-215c (winter closures)", date: 2023-03-30, url: "https://www.fs.usda.gov/r04/caribou-targhee/alerts"}
+  pw: {name: "Forest Service order 04-15-23-215d (winter closures)", date: 2023-03-30, url: "https://www.fs.usda.gov/r04/caribou-targhee/alerts"}
+  hy: {name: "Forest Service order 01-11-00-26-02 (Hyalite Porcupine Buffalo Horn)", date: 2026-05-01, end: 2027-05-01, url: "https://www.fs.usda.gov/r01/custergallatin/alerts"}
+  cb: {name: "Forest Service order 07-11-00-10 (trails closed to bicycles, Gallatin)", date: 2007-07-29, url: "https://www.fs.usda.gov/r01/custergallatin/alerts/bicycle-use-restriction-order-07-11-00-10"}
+  cs: {name: "Forest Service order 07-11-00-12 (trails closed to stock, Gallatin)", date: 2007-09-11, url: "https://www.fs.usda.gov/r01/custergallatin/alerts/livestock-use-restriction-order"}
+  rb: {name: "Forest Service order 01-11-07-13-02 (Rendezvous ski trails)", date: 2013-02-06, url: "https://www.fs.usda.gov/r01/custergallatin/alerts/rendezvous-bicycle-closure-order"}
+  sw: {name: "Forest Service order 04-15-23-211 (Sawtell Peak Road)", date: 2023-03-30, url: "https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-211-sawtell-peak-road-closure"}
+  bp: {name: "BLM Pinedale plan, 2008 (study area closed to motor vehicles)", date: 2008-11-26, url: "https://wayback.archive-it.org/org-593/20190130021808/https://eplanning.blm.gov/epl-front-office/projects/lup/63200/78618/89696/05Record_of_Decision_and_Approved_Pinedale_RMP.pdf"}
+  ph: {name: "Office pages of the Forest Service, the Park Service and the BLM", date: 2026-12-27}
+  hw: {name: "Wyoming Statutes 31-5-505, Idaho Code 49-659, Montana Code 61-8-353", date: 2026-12-27}
+
+# Whom to ask. Key: USFS district code or park code; forests without their own number fall back on the forest's.
+units:
+  "blm-Pinedale Field Office": {phone: 307-367-5300}
+  "blm-Kemmerer Field Office": {phone: 307-828-4500}
+  "blm-Lander Field Office": {phone: 307-332-8400}
+  "011103": {phone: 406-848-7375, note: [cgw]}
+  "011104": {phone: 406-222-1892, note: [cgw]}
+  "011106": {phone: 406-522-2520, note: [cgw]}
+  "011107": {phone: 406-823-6961, note: [cgw]}
+  "011182": {phone: 406-446-2103, note: [cgw]}
+  "021401": {phone: 307-527-6921, note: [shw]}
+  "021402": {phone: 307-527-6921, note: [shw]}
+  "021403": {phone: 307-332-5460, note: [shw]}
+  "021404": {phone: 307-527-6921, note: [shw]}
+  "021405": {phone: 307-455-2466, note: [shw]}
+  "040302": {phone: 307-276-3375, note: [wpart], src: jw}
+  "040303": {phone: 307-886-5300, note: [wpart], src: gw}
+  "040304": {phone: 307-739-5400, note: [wpart], src: jw}
+  "040306": {phone: 307-543-2386, note: [wpart], src: jw}
+  "040307": {phone: 307-367-4326, note: [wpart], src: jw}
+  "041552": {phone: 208-557-5900, office: "Caribou-Targhee National Forest headquarters"}
+  "041554": {phone: 208-523-1412, note: [wpart], src: pw}
+  "041555": {phone: 208-557-5900, office: "Caribou-Targhee National Forest headquarters"}
+  "041556": {phone: 208-354-2312, note: [wpart], src: tw}
+  YELL: {phone: 307-344-7381, office: Yellowstone National Park, extra: "recorded road report 307-344-2117"}
+  GRTE: {phone: 307-739-3399, office: Grand Teton National Park}
+  JODR: {phone: 307-739-3399, office: "Grand Teton National Park, which runs the Rockefeller Parkway"}
+
+notes:          # u_note codes -> one line on the card; src: unit = the source named at the district above
+  wpart: {src: unit, text: "In winter parts of this district are closed to everyone, on foot too, to protect animals. This map does not show which parts yet: ask first."}
+  cgw: "Winter closures for wildlife in this forest were not checked."
+  shw: "Winter closures for wildlife in this forest were not checked."
+  nomap: {src: fp, text: "This road is not in the vehicle map data. A forest road that the printed vehicle map does not show is closed to motor vehicles."}
+  blm: "BLM route data for this road is not in the map yet."
+  park: "No park data for this road."
+  ebike: {src: mv, text: "The vehicle map data for this forest leaves e-bikes blank."}
+  ohvonly: {src: mv, text: "The vehicle map names this road for off-highway vehicles. It does not say whether a licensed car or truck may drive it."}
+  foot: {src: mv, text: "The vehicle map speaks of motor vehicles only."}
+  posted: {src: gc, text: "Closed when signs are up, in spring and in fall. The park gives no fixed dates."}
+  part: "Horses are not allowed on part of this trail."
+  pelican: {src: yc, text: "Open for the day only, 9 am to 7 pm, from 4 July to 10 November."}
+  mary: {src: yc, text: "No through walk from the Canyon trailhead: to Mary Lake and back only."}
+  weekday: {src: hy, text: "From 16 July to 4 September the order allows motorcycles and bicycles on some weekdays only."}
+  bear: {src: yc, text: "Closed in spring for bears."}
+  winterroad: {src: yp, text: "In winter this road is for over-snow travel; opening dates for 2027 are the park's plan."}
+
+# Roadside parking (u_park). y: while the road is open to cars, n: while it is closed, u: when that is not known. No
+# distance is given on purpose: the national rule names one car length, single forests set others (note of #1174, 4).
+parking:
+  fs: {y: "Right beside the road, clear of traffic and without damage to the ground. Not out across the land.",
+       n: "No. The road is closed to cars today.", u: "Not known while it is not known whether the road is open.", src: fp}
+  park: {y: "Only in parking areas and marked pull-outs, never off the road.", n: "No. The road is closed to cars today.",
+         u: "Only in parking areas and marked pull-outs, never off the road.", src: cf}
+  hwy: {y: "Public highway: off the travelled part wherever possible, seen from 200 ft both ways (Wyoming, Idaho) or 500 ft (Montana). Not where a sign forbids it.", src: hw}
+
+states: {hwy: [greater-yellowstone]}     # regions whose highways get the state-law line
+
+rules:
+  # --- wilderness study areas
+  - {area: "Scab Creek Wilderness Study Area", line: any, use: {car: n, ohv: n, atv: n, mc: n}, src: bp}
+  - {area: "^Hyalite-Porcupine-Buffalo Horn Wilderness Study Area", line: any, use: {car: n, ohv: n, atv: n}, src: hy}
+  - {area: "^Hyalite-Porcupine-Buffalo Horn Wilderness Study Area", line: any, src: hy, use: {bike: n, eb: n, e2: n, mc: n},
+     not_nums: ["139", "135", "183", "423", "422", "424", "417", "46", "466", "194", "66", "185", "199", "34", "1", "434", "427", "160"]}
+  - {area: "^Hyalite-Porcupine-Buffalo Horn Wilderness Study Area", line: any, src: hy, use: {bike: y},
+     nums: ["139", "183", "423", "422", "424", "417", "46", "466", "194", "66", "185", "199"]}
+  - {area: "^Hyalite-Porcupine-Buffalo Horn Wilderness Study Area", line: any, src: hy, use: {bike: "?"}, nums: ["135", "160"]}   # 2 miles of 135 only
+  - {area: "^Hyalite-Porcupine-Buffalo Horn Wilderness Study Area", line: any, src: hy, use: {bike: "n0401-0615,y"}, nums: ["34", "1"]}
+  - {area: "^Hyalite-Porcupine-Buffalo Horn Wilderness Study Area", line: any, src: hy, use: {mc: "y0716-0904,n"},
+     nums: ["1", "199", "34", "160", "66", "194", "185"]}
+  - {area: "^Hyalite-Porcupine-Buffalo Horn Wilderness Study Area", line: any, src: hy, use: {mc: "?0716-0904,n", bike: "?0716-0904,y"},
+     nums: ["434", "427"], note: weekday}
+  - {area: "^Hyalite-Porcupine-Buffalo Horn Wilderness Study Area", line: any, src: hy, use: {mc: n},
+     nums: ["139", "135", "183", "423", "422", "424", "417", "46", "466"]}
+
+  # --- forest orders for single trails (only those with trails inside a pack's box)
+  - {unit: "011103", line: any, use: {bike: n, eb: n, e2: n}, src: cb, nums: ["134", "60", "313", "242", "113", "573", "31", "553", "564", "565", "569", "616"]}
+  - {unit: "011107", line: any, use: {bike: n, eb: n, e2: n}, src: cb, nums: ["8", "4", "17", "200", "158", "11", "191", "151"], names: ["^Fir Ridge"]}
+  - {unit: ["011106", "011107"], line: any, use: {bike: "n0401-0615", eb: "n0401-0615", e2: "n0401-0615"}, src: cb, nums: ["34", "1", "39"]}
+  - {unit: ["011106", "011107"], line: any, use: {horse: "n0401-0615"}, src: cs, nums: ["34", "1", "39"]}
+  - {unit: "011103", line: any, use: {horse: n}, src: cs, nums: ["574"]}
+  - {unit: "011103", line: any, use: {horse: "?"}, src: cs, nums: ["31"], note: part}
+  - {unit: "011107", line: any, use: {horse: n}, src: cs, names: ["^Windy Ridge", "^Dead Dog", "^Rendezvous Loop", "^Meadow Cut", "^Bison Boulevard", "^Kids?'?s? Hill", "^Volunteer Loop", "^Biathlon"]}
+  - {unit: "011107", line: any, use: {bike: "n1015-0615", eb: "n1015-0615", e2: "n1015-0615"}, src: rb, names: ["^Windy Ridge", "^Dead Dog", "^Rendezvous Loop", "^Meadow Cut", "^Bison Boulevard", "^Kids?'?s? Hill", "^Volunteer Loop", "^Biathlon"]}
+  - {unit: "041552", line: any, use: {car: n1101-0601, ohv: n1101-0601, atv: n1101-0601, mc: n1101-0601, bike: n1101-0601, eb: n1101-0601, e2: n1101-0601, foot: n1101-0601, horse: n1101-0601, dog: n1101-0601}, src: sw, names: ["^Sawtell Peak"]}
+
+  # --- forest: dogs, and winter closures whose lines we may not show yet (owner item 79)
+  - {land: USFS, line: any, use: {dog: y}, src: fd}
+  - {unit: "040304", line: any, use: {dog: "l1201-0430"}, src: jl, nums: ["4038", "4038E", "4041", "4041A", "4030", "4025", "4025B"]}
+  - {unit: ["040302", "040304", "040306", "040307"], land: USFS, line: any, use: {foot: "?1201-0430", horse: "?1201-0430", bike: "?1201-0430", dog: "?1201-0430"}, src: jw}
+  - {unit: "040303", land: USFS, line: any, use: {foot: "?1201-0430", horse: "?1201-0430", bike: "?1201-0430", dog: "?1201-0430"}, src: gw}
+  - {unit: "041556", land: USFS, line: any, use: {foot: "?1120-0415", horse: "?1120-0415", bike: "?1120-0415", dog: "?1120-0415"}, src: tw}
+  - {unit: "041554", land: USFS, line: any, use: {foot: "?1215-0415", horse: "?1215-0415", bike: "?1215-0415", dog: "?1215-0415"}, src: pw}
+
+  # --- Yellowstone trails
+  - {unit: YELL, line: trail, use: {car: n, ohv: n, atv: n, mc: n}, src: cf}
+  - {unit: YELL, line: trail, mode: wins, use: {bike: n, eb: n, e2: n}, src: yc}
+  - {unit: YELL, line: trail, mode: wins, use: {bike: "?", eb: "?", e2: "?"}, src: yc,      # only part of these lines is on the park's list
+     names: ["^Fairy Falls Trail", "^Howard Eaton Trail: Old Faithful-Lone Star", "^UGB-", "^Upper Geyser Basin Trail", "^Sentinel Meadows",
+             "Riverside Ski", "^Natural Bridge Trail", "^Mount Washburn South", "^Upper Terrace", "^Old Gardiner Road", "^Bunsen Peak Trail", "^Osprey Falls"]}
+  - {unit: YELL, line: trail, mode: wins, use: {bike: y, eb: y, e2: "?"}, src: yc, names: ["^Chittenden Road-Mount Washburn"]}
+  - {unit: YELL, line: trail, use: {dog: n}, src: yd}
+  - {unit: YELL, line: trail, use: {horse: "n0101-0630"}, src: yc}
+  - id: yell-stock                   # compendium, 36 CFR 2.16: closed to stock all year, by the document's own names
+    unit: YELL
+    line: any
+    use: {horse: n}
+    mode: wins
+    src: yc
+    names: ["boardwalk", "^Artists?'? Paint ?pots?", "Point Sublime", "^Artist Point", "^Avalanche Peak", "^Beaver Ponds?", "^Bunsen Peak",
+            "^Clear Lake", "^Duck Lake", "^Dunanda Falls", "^Elephant Back", "^Fairy Falls", "^Ferris (Fork|Creek)", "^Firehole Swim",
+            "^Harlequin Lake", "^Lava Creek", "^Lost Lake Trail", "^Monument Geyser", "Natural Bridge", "^(North|South) Rim|^Canyon Rim|^Uncle Tom",
+            "^Osprey Falls", "^Pelican (Valley|Creek) Nature", "^Purple Mountain", "Riverside", "^Seven Mile Hole", "^Sheepeater", "^Shoshone Geyser Basin",
+            "^Storm Point", "Tower Falls?", "^Trout Lake", "^Union Falls Overlook", "^North Fork Trail", "^Upper Terrace", "^Washburn Hot Spring",
+            "^West Thumb Overlook", "^Wraith Falls"]
+  - {unit: YELL, line: any, use: {foot: "n0401-0630", horse: "n0401-0630"}, src: yc, seasdesc: "Heart Lake BMA", note: bear}
+  - {unit: YELL, line: any, use: {foot: "n0401-0703", horse: "n0401-0703"}, src: yc, seasdesc: "Pelican Valley BMA", note: pelican}
+  - {unit: YELL, line: any, use: {foot: "n0310-0615", horse: "n0310-0630"}, src: yc, seasdesc: "Mary Mountain", note: mary}
+  - {unit: YELL, line: any, use: {foot: "n0310-0630", horse: "n0310-0630"}, src: yc, seasdesc: "Gneiss Creek BMA", note: bear}
+  - {unit: YELL, line: any, use: {foot: "n0430-0714", horse: "n0430-0714"}, src: yc, seasdesc: "Riddle/Solution BMA", note: bear}
+  - {unit: YELL, line: any, use: {foot: "?0515-0714", horse: "?0515-0714"}, src: yc, seasdesc: "Lake Spawn BMA", note: bear}
+  - {unit: YELL, line: trail, use: {foot: "n0310-0522,?0523-0528", horse: "n0310-0630"}, src: yt, seasdesc: "Firehole BMA", note: bear}
+
+  # --- Yellowstone roads. Cars: the road page's dates; spring plowing dates are open until the road opens
+  - {unit: YELL, line: road, evidence: yr, use: {ohv: n, atv: n, mc: n}, src: cf}
+  - {unit: YELL, line: road, admin: true, use: {car: n, bike: n, eb: n, e2: n, dog: n}, src: yc}
+  - {unit: YELL, line: road, admin: true, use: {foot: y}, src: yc}
+  - {unit: YELL, line: road, admin: true, mode: wins, use: {bike: y, eb: y, e2: "?"}, src: yc,
+     names: ["Golden Gate", "^Kingman Pass", "^Mammoth Service", "^Bunsen Peak", "Swan Lake", "Obsidian Creek", "^Lone Star", "^Fountain Freight",
+             "^Fire Road", "^Natural Bridge", "Fish Hatchery", "^Chittenden Service"]}
+  - {unit: YELL, line: road, public: true, use: {dog: l}, src: yd}
+  - {unit: YELL, line: road, public: true, closure: false, use: {car: y, bike: y, eb: y, e2: "?"}, src: yp}
+  - {unit: YELL, line: road, public: true, closure: true, use: {car: "n1101-0414,?0415-0531,y", bike: "?1101-1214,n1215-0315,?0316-0531,y",
+     eb: "?1101-1214,n1215-0315,?0316-0531,y", e2: "?"}, src: yp, note: winterroad}
+  - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0415,y"}, names: ["^West Entrance Road", "^Norris-Canyon Road"]}
+  - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0506,y"}, names: ["^East Entrance Road"]}
+  - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0513,y"}, names: ["^South Entrance Road"]}
+  - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0415,y"}, names: ["^Grand Loop"], box: [-110.90, 44.458, -110.60, 44.985]}
+  - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0506,y"}, names: ["^Grand Loop"], box: [-110.56, 44.535, -110.30, 44.735]}
+  - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0513,y"}, names: ["^Grand Loop"], box: [-110.95, 44.35, -110.30, 44.458]}
+  - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0513,y"}, names: ["^Grand Loop"], box: [-110.60, 44.458, -110.30, 44.535]}
+  - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0527,y0528-1011,?1012-1031"}, names: ["^Grand Loop"], box: [-110.60, 44.735, -110.38, 44.893]}
+  - {unit: YELL, line: road, public: true, closure: true, mode: wins, src: yp, use: {car: "n1101-0414,?0415-0513,y"}, names: ["^Grand Loop"], box: [-110.60, 44.893, -110.38, 44.918]}
+
+  # --- Grand Teton and the parkway
+  - {unit: [GRTE, JODR], line: trail, use: {car: n, ohv: n, atv: n, mc: n}, src: cf}
+  - {unit: [GRTE, JODR], line: trail, mode: wins, use: {bike: n, eb: n, e2: n, dog: n}, src: gc}
+  - {unit: [GRTE, JODR], line: trail, mode: wins, use: {bike: y, eb: y, e2: y, horse: n, dog: n}, src: gc, names: ["pathways?$|^GTNP Pathway|Multi.?Use Pathway"], or_sub: cycleway}
+  - {unit: GRTE, line: trail, mode: wins, use: {horse: n}, src: gc, names: ["^Rende[zv]", "^Surprise", "Amphitheater Lake|Ampitheater", "^Hidden Falls",
+     "^S(outh)? Jenny Lake", "^String Lake Trail", "^String Lake Walk", "^Woodland Trail", "^Boulder Ridge", "^Aspen Ridge", "^Lake Creek Trail"]}
+  - {unit: GRTE, line: trail, mode: wins, use: {horse: "?"}, src: gc, names: ["^Jenny Lake Loop", "^Holly Lake Trail", "^Phelps Lake Loop"], note: part}
+  - {unit: [GRTE, JODR], line: road, cls: [trunk, primary, secondary, tertiary, minor], use: {dog: l, bike: y, eb: y, e2: y}, src: gc}
+  - {unit: [GRTE, JODR], line: road, cls: [trunk, primary, secondary, tertiary, minor, track], use: {ohv: n, atv: n, mc: n}, src: gc}
+  - {unit: GRTE, line: road, use: {car: "n1101-0430,y", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430"}, src: gc, names: ["^Teton Park Road"], box: [-110.76, 43.6925, -110.58, 43.848]}
+  - {unit: GRTE, line: road, use: {car: "n1101-0430,y", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430"}, src: gc, names: ["^Jenny Lake Loop", "^Signal Mountain Road"]}
+  - {unit: GRTE, line: road, use: {car: "n1101-0430,y", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430"}, src: gc, names: ["Moose-Wilson Road"], box: [-110.80, 43.6072, -110.7665, 43.6403]}
+  - {unit: GRTE, line: road, use: {car: "?1101-0430,y"}, src: gc, names: ["^Antelope Flats Road"], box: [-110.640, 43.650, -110.60, 43.68], note: posted}
+  - {unit: GRTE, line: road, use: {car: "?", bike: "?", eb: "?", e2: "?", ohv: n, atv: n, mc: n}, src: gc, names: ["^RKO", "^Bar ?BC", "^Mormon Row", "^East Boundary"], note: posted}
+  - {unit: GRTE, line: road, mode: wins, use: {car: n, ohv: n, atv: n, mc: n, bike: n, eb: n, e2: n, dog: n, foot: y}, src: gc, names: ["^River Road"]}
+  - {unit: GRTE, line: road, mode: wins, use: {car: n, ohv: n, atv: n, mc: n, bike: n, eb: n, e2: n, dog: n, foot: y}, src: gc, names: ["^Triangle X R"], box: [-110.62, 43.75, -110.558, 43.78]}
+  - {unit: JODR, line: road, use: {car: "n0315-0531,y0601-0930,?"}, src: gc, names: ["^Grassy Lake Road"]}
+  - {unit: JODR, line: road, use: {car: "n1116-0414,?0415-0513,y", bike: "?1116-0513", eb: "?1116-0513", e2: "?1116-0513"}, src: gc, names: ["."], cls: [trunk, primary], box: [-110.75, 44.105, -110.60, 44.135]}

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .. import paths
 from ..pipeline import Ctx, Step
-from . import agency, merge, osm, tiles
+from . import agency, landuse, merge, osm, tiles
 from .common import LAYER_ID, SOURCE_LAYERS, cfg
 
 MASK_LAYER = "land_clip"
@@ -78,6 +78,9 @@ def _merge(ctx: Ctx) -> None:
     rows = agency.normalise(metas)
     mask = load_mask(ctx.region.id) if clip_to_mask(ctx.region) else None
     layers, st = merge.merge(w / "osm.gpkg", rows, ctx.bbox, mask, ctx.log)
+    use = landuse.Context(metas, layers.get("protected"), ctx.region.id)
+    table = landuse.apply(layers, use, ctx.log) if use.any else {}
+    (w / "landuse.json").write_text(json.dumps(table, indent=1, ensure_ascii=False), encoding="utf-8")
     merge.write_full(layers, w / "land-full.gpkg")
     feat = out_dir(ctx) / "features" / "land.gpkg"
     feat.parent.mkdir(parents=True, exist_ok=True)

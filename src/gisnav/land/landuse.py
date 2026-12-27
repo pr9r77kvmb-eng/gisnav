@@ -1,0 +1,760 @@
+"""Who may use a road or trail, by use and by date (decision 0065, docs/land-schema.md "Land use").
+
+Input: the merged road and trail lines, the agency layers (vehicle map, closed roads, forest and park trails, park roads,
+districts, wilderness) and the written rules of config/landuse.yaml. Output: the `u_*` attributes on the lines and a small
+table (sources with dates and end dates, offices, texts) for the viewer.
+
+Three answers: yes, no, not known. A blank in a source says nothing, so it never becomes yes or no. Where two sources differ
+the stricter counts and both are named; a park's written rule beats the park's data. "Today" is not worked out here: every
+answer keeps its dates and the phone compares them with the day.
+
+One answer is a calendar and its sources, "y0501-1130,n@mv!cl": yes from 1 May to 30 November, else no, by source mv; source
+cl says something else. A day no part covers is not known. Lines are cut where the answer changes and nowhere else.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+import shapely
+import shapely.ops
+import yaml
+
+from .. import paths
+from . import agency
+from .common import USE_ATTRS
+
+M_CRS = 5070
+RULES_PATH = paths.REPO / "src" / "gisnav" / "config" / "landuse.yaml"
+
+# order = strictness: the smaller counts. ASK is a source that says "not known here"; SILENT is no word at all.
+NO, ASK, LEASH, YES, SILENT = 0, 1, 2, 3, 9
+LETTER = {"n": NO, "?": ASK, "l": LEASH, "y": YES}
+WORD = {NO: "n", ASK: "?", SILENT: "?", LEASH: "l", YES: "y"}
+DAYS = [(dt.date(2028, 1, 1) + dt.timedelta(d)).strftime("%m%d") for d in range(366)]   # a leap year: 29 Feb exists
+DAY_NO = {d: i for i, d in enumerate(DAYS)}
+USES = ["car", "ohv", "atv", "mc", "eb", "e2", "foot", "horse", "bike", "dog"]
+MOTOR = ["car", "ohv", "atv", "mc"]
+STEP_M, NEAR_M, FAR_M, MIN_RUN_M = 12.0, 20.0, 45.0, 60.0
+INSIDE_M = 25.0      # wilderness: this far inside the line of the area, so a road on the edge is not caught
+
+
+@lru_cache(maxsize=1)
+def rules() -> dict:
+    return yaml.safe_load(RULES_PATH.read_text(encoding="utf-8"))
+
+
+# ------------------------------------------------------------------------------------------------ calendars
+def day_range(a: str, b: str) -> np.ndarray:
+    """Day numbers from MMDD to MMDD, both included; over New Year when the end comes first."""
+    i, j = DAY_NO[a], DAY_NO[b]
+    return np.arange(i, j + 1) if i <= j else np.r_[np.arange(i, 366), np.arange(0, j + 1)]
+
+
+@lru_cache(maxsize=4096)
+def parse(cal: str) -> np.ndarray:
+    """Calendar text -> 366 answers. The first part that covers a day counts."""
+    out = np.full(366, SILENT, np.int8)
+    free = np.ones(366, bool)
+    for part in str(cal).split(","):
+        m = re.fullmatch(r"([yn?l])(?:(\d{4})-(\d{4}))?", part.strip())
+        if not m:
+            raise ValueError(f"land-use calendar part {part!r} in {cal!r}")
+        d = np.zeros(366, bool)
+        d[day_range(m[2], m[3]) if m[2] else slice(None)] = True
+        out[d & free] = LETTER[m[1]]
+        free &= ~d
+    out.setflags(write=False)
+    return out
+
+
+def render(a: np.ndarray) -> str:
+    """366 answers -> the shortest calendar text; '' when nothing is known on any day."""
+    return _render(np.asarray(a, np.int8).tobytes())
+
+
+@lru_cache(maxsize=16384)
+def _render(b: bytes) -> str:
+    v = np.array([WORD[x] for x in b])
+    if (v == "?").all():
+        return ""
+    vals, n = np.unique(v, return_counts=True)
+    base = "?" if "?" in vals else vals[np.argmax(n)]      # not known is what is left out
+    cut = np.flatnonzero(np.r_[True, v[1:] != v[:-1]])
+    runs = [[v[s], s, e - 1] for s, e in zip(cut, np.r_[cut[1:], 366])]
+    if len(runs) > 1 and runs[0][0] == runs[-1][0]:       # one season over New Year
+        runs[0][1] = runs.pop()[1]
+    parts = [f"{x}{DAYS[s]}-{DAYS[e]}" for x, s, e in runs if x != base] if len(vals) > 1 else []
+    return ",".join(parts + ([] if base == "?" else [str(base)]))
+
+
+def seasons(text, letter: str = "y") -> list[str]:
+    """Agency season text "05/01-11/30" or "01/01-03/31,07/16-12/31" -> calendar parts. Nothing readable: []."""
+    if agency.is_blank(text):
+        return []
+    out = []
+    for a, b, c, d in re.findall(r"(\d{1,2})/(\d{1,2})\s*-\s*(\d{1,2})/(\d{1,2})", str(text)):
+        s, e = f"{int(a):02d}{int(b):02d}", f"{int(c):02d}{int(d):02d}"
+        if s in DAY_NO and e in DAY_NO:
+            out.append(letter if (s, e) == ("0101", "1231") else f"{letter}{s}-{e}")
+    return out
+
+
+def stricter(*arrs: np.ndarray) -> np.ndarray:
+    return np.minimum.reduce(arrs)
+
+
+# ------------------------------------------------------------------------------------------------- evidence
+MV_FIELDS = {   # use -> (class field, dates field) of the vehicle map layers
+    "car": [("passengervehicle", "passengervehicle_datesopen"), ("highclearancevehicle", "highclearancevehicle_datesopen")],
+    "ohv": [("fourwd_gt50inches", "fourwd_gt50_datesopen"), ("other_ohv_gt50inches", "other_ohv_gt50_datesopen")],
+    "atv": [("atv", "atv_datesopen"), ("otherwheeled_ohv", "otherwheeled_ohv_datesopen")],
+    "mc": [("motorcycle", "motorcycle_datesopen")],
+    "eb": [("e_bike_class1", "e_bike_class1_dur")], "e2": [("e_bike_class2", "e_bike_class2_dur")]}
+
+
+def mvum_answers(row: dict) -> dict[str, str]:
+    """One vehicle map record. The map is the law's list of what is open: a motor class it leaves blank is not open, and
+    outside the printed dates the road is closed. E-bikes are blank for whole forests, so their blank says nothing."""
+    out = {}
+    for use, fields in MV_FIELDS.items():
+        parts = [p for _, dates in fields for p in seasons(row.get(dates))]
+        for flag, dates in fields:
+            if not parts and str(row.get(flag) or "").strip().lower() == "open" and agency.is_blank(row.get(dates)):
+                parts = ["?"]                        # open, but the dates are missing
+        if parts:
+            cal = render(np.maximum.reduce([np.where(parse(p) == SILENT, NO, parse(p)) for p in parts]))
+            out[use] = cal or "?"
+        elif use not in ("eb", "e2"):
+            out[use] = "n"
+    if all(out.get(u) == "n" for u in MOTOR):         # a record without one open class is a data gap, not a closure
+        return {u: "?" for u in MOTOR}
+    if out["car"] == "n" and out["ohv"] != "n":       # "Special vehicle designation: all non-highway legal vehicles"
+        out["car"] = ",".join("?" + p[1:] for p in out["ohv"].split(",") if p[0] == "y") + ("" if out["ohv"] == "y" else ",n")
+    return out
+
+
+FT_FIELDS = {"foot": ["hiker_pedestrian"], "horse": ["pack_saddle"], "bike": ["bicycle"], "mc": ["motorcycle"],
+             "atv": ["atv"], "ohv": ["fourwd"], "eb": ["e_bike_class1"], "e2": ["e_bike_class2"]}
+
+
+def forest_trail_answers(row: dict) -> dict[str, str]:
+    """One forest trail record: managed, accepted and discouraged seasons are allowed, the restricted season is not."""
+    out = {}
+    for use, names in FT_FIELDS.items():
+        no = [p for n in names for p in seasons(row.get(f"{n}_restricted"), "n")]
+        yes = [p for n in names for k in ("managed", "accpt", "accpt_disc", "disc") for p in seasons(row.get(f"{n}_{k}"))]
+        a = np.full(366, SILENT, np.int8)
+        for p in yes:
+            a = np.where(parse(p) == YES, YES, a)
+        for p in no:
+            a = np.where(parse(p) == NO, NO, a)
+        if (a != SILENT).any():
+            out[use] = render(a)
+    if str(row.get("terra_motorized") or "").strip().upper() == "N":
+        for u in ("ohv", "atv", "mc", "eb", "e2"):   # not a motor trail, on any day. The Forest Service counts e-bikes as motors
+            out[u] = f"{out[u]},n" if u in out and not out[u].endswith("n") else out.get(u, "n")
+    if any(out.get(u) for u in ("ohv", "atv", "mc", "foot", "horse", "bike")):
+        out["car"] = "n" if out.get("ohv", "n") == "n" else "?"
+    return out
+
+
+def _yn(v) -> str | None:
+    t = "" if agency.is_blank(v) else str(v).strip().lower()
+    return {"yes": "y", "no": "n"}.get(t)
+
+
+def yell_trail_answers(row: dict) -> dict[str, str]:
+    d = {"foot": _yn(row.get("USEFOOT")), "horse": _yn(row.get("USESTOCK")), "bike": _yn(row.get("USEBIKE"))}
+    return {k: v for k, v in d.items() if v}
+
+
+def nps_trail_answers(row: dict) -> dict[str, str]:
+    d = agency.nps_uses(row.get("TRLUSE"))
+    return {u: ("y" if d[k] else "n") for u, k in (("foot", "foot"), ("horse", "horse"), ("bike", "bicycle"))
+            if d[k] is not None}
+
+
+def yell_road_answers(row: dict) -> dict[str, str]:
+    return {u: "n" for u in MOTOR} if str(row.get("RDSTATUS") or "").lower().startswith("temporarily closed") else {}
+
+
+# code -> (agency layer, answers, number field, name fields, family). Families: "road" and "trail" evidence.
+EVIDENCE = {
+    "mv": ("usfs-edw/mvum_roads", mvum_answers, "id", ["name"], "road"),
+    "cl": ("usfs-edw/roads_closed", lambda r: {u: "n" for u in [*MOTOR, "eb", "e2"]}, "id", ["name"], "road"),
+    "yr": ("nps-arcgis/yell_roads", yell_road_answers, None, ["RDNAME", "RDALTNAME"], "road"),
+    "mt": ("usfs-edw/mvum_trails", mvum_answers, "id", ["name"], "trail"),
+    "ft": ("usfs-edw/trails", forest_trail_answers, "trail_no", ["trail_name"], "trail"),
+    "yt": ("nps-arcgis/yell_trails", yell_trail_answers, None, ["TRLNAME", "TRLALTNAME"], "trail"),
+    "nt": ("nps-arcgis/trails", nps_trail_answers, None, ["MAPLABEL", "TRLNAME"], "trail"),
+}
+
+
+def _clean(v) -> str | None:
+    return None if agency.is_blank(v) else re.sub(r"\s+", " ", str(v)).strip()
+
+
+def osm_answers(r: dict, federal: bool) -> dict[str, str]:
+    """OpenStreetMap tags. A no counts always. A yes counts except for motors on forest, BLM and park land, where only the
+    agency's own list opens a road."""
+    out = {}
+    word = {"yes": "y", "designated": "y", "permissive": "y", "official": "y", "no": "n", "private": "n", "leashed": "l"}
+    acc = word.get(str(r.get("access") or ""))
+    for use, tag in (("foot", "osm_foot"), ("horse", "osm_horse"), ("bike", "osm_bicycle"), ("dog", "osm_dog"),
+                     ("mc", "osm_mc"), ("atv", "osm_atv"), ("car", "osm_motor")):
+        v = r.get(tag)
+        v = word.get(str(v)) if not agency.is_blank(v) else None
+        if v is None and acc == "n":
+            v = "n"
+        if v == "y" and federal and use in MOTOR:
+            v = None
+        if v:
+            out[use] = v
+    if out.get("car") == "n":                 # motor_vehicle=no covers every motor class not named by itself
+        for u in ("ohv", "atv", "mc"):
+            out.setdefault(u, "n")
+    c = conditional(r.get("osm_cond"))
+    if c:
+        for u in MOTOR:
+            if out.get(u) != "n":
+                out[u] = c
+    return out
+
+
+MONTH = {m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
+
+
+def conditional(text) -> str | None:
+    """OSM "no @ (Dec 15-May 01)" -> "n1215-0501". Only the plain date form; anything else says nothing."""
+    m = re.fullmatch(r"\s*(no|private)\s*@\s*\(?\s*([A-Za-z]{3})\s*(\d{1,2})?\s*-\s*([A-Za-z]{3})\s*(\d{1,2})?\s*\)?\s*", str(text or ""))
+    if not m or m[2].lower() not in MONTH or m[4].lower() not in MONTH:
+        return None
+    a, b = MONTH[m[2].lower()], MONTH[m[4].lower()]
+    last = {2: 29, 4: 30, 6: 30, 9: 30, 11: 30}.get(b, 31)
+    return f"n{a:02d}{int(m[3] or 1):02d}-{b:02d}{int(m[5] or last):02d}"
+
+
+# -------------------------------------------------------------------------------------------- context (per region)
+class Context:
+    """Everything the rules look at, in metres, with one search tree per layer."""
+
+    def __init__(self, metas: dict[str, dict], protected: gpd.GeoDataFrame | None, region_id: str, box=None):
+        self.region, self.metas = region_id, metas
+        self.recs: dict[str, list[dict]] = {}
+        self.tree: dict[str, shapely.STRtree] = {}      # over short pieces of the lines; `of`: piece -> record
+        self.of: dict[str, np.ndarray] = {}
+        nogeom = {}
+        if (m := metas.get("usfs-edw/mvum_trails_nogeom")) and m["count"]:
+            for f in json.loads(Path(m["path"]).read_text(encoding="utf-8"))["features"]:
+                if (f.get("geometry") or {}).get("coordinates"):
+                    continue
+                p = {k.lower(): v for k, v in f["properties"].items()}
+                nogeom[str(p.get("rte_cn"))] = p
+        for code, (key, fn, num, names, _) in EVIDENCE.items():
+            m = metas.get(key)
+            if not m or not m["count"]:
+                continue
+            g = agency._read(m)
+            if g.empty:
+                continue
+            if code == "nt" and "nps-arcgis/yell_trails" in metas and "UNITCODE" in g:
+                g = g[g["UNITCODE"] != "YELL"]       # the park's own layer has the uses in single fields
+            rows = g.drop(columns="geometry").to_dict("records")
+            rec = []
+            for r in rows:
+                rec.append({"code": code, "ans": fn(r), "num": _clean(r.get(num)) if num else None,
+                            "names": [n for n in (_clean(r.get(c)) for c in names) if n],
+                            "season": _clean(r.get("SEASDESC")), "facuse": _clean(r.get("FACUSE")),
+                            "ref": str(r.get("rte_cn") or r.get("trail_cn") or "")})
+                if code == "ft" and (v := nogeom.get(rec[-1]["ref"])):   # in the vehicle map list, but without a shape there
+                    rec[-1]["also"] = ("mt", mvum_answers(v))
+            self.recs[code] = rec
+            pieces, of = _short(g.to_crs(M_CRS).geometry.values)
+            self.tree[code], self.of[code] = shapely.STRtree(pieces), of
+        self.areas: list[tuple[str, str]] = []       # (kind, key) per polygon
+        polys = []
+
+        def add(kind, key, geoms):
+            for q in geoms:
+                if q is not None and not q.is_empty:
+                    polys.append(q)
+                    self.areas.append((kind, key))
+        for key in ("usfs-edw/wilderness", "nps-arcgis/wilderness", "blm-recreation/wilderness"):
+            if (m := metas.get(key)) and m["count"]:
+                add("wild", key, shapely.buffer(agency._read(m).to_crs(M_CRS).geometry.values, -INSIDE_M))
+        self.units: dict[str, dict] = {}
+        if (m := metas.get("usfs-edw/districts")) and m["count"]:
+            g = agency._read(m).to_crs(M_CRS)
+            for r, q in zip(g.drop(columns="geometry").to_dict("records"), g.geometry.values):
+                code = str(r["districtorgcode"])
+                self.units[code] = {"name": r["districtname"], "forest": r["forestname"]}
+                add("unit", code, [q])
+        if (m := metas.get("nps-arcgis/boundary")) and m["count"]:
+            g = agency._read(m).to_crs(M_CRS)
+            for c, n, q in zip(g["UNIT_CODE"], g["UNIT_NAME"], g.geometry.values):
+                self.units[str(c)] = {"name": n}
+                add("park", str(c), [q])
+        if (m := metas.get("bia-lar/reservations")) and m["count"]:
+            g = agency._read(m).to_crs(M_CRS)
+            for c, n, q in zip(g["LARID"], g["LARNAME"], g.geometry.values):
+                self.units[str(c)] = {"name": f"{n} Reservation"}
+                add("tribe", str(c), [q])
+        if protected is not None and len(protected):
+            p = protected.to_crs(M_CRS)
+            fc = p["feat_class"].astype(str)
+            fee = (fc == "fee") & p["manager"].isin(["USFS", "BLM", "NPS"])
+            for man, name, q in zip(p.loc[fee, "manager"], p.loc[fee, "name"], p.loc[fee].geometry.values):
+                add("land", man, [q])
+                if man == "BLM" and _clean(name) and "field office" in str(name).lower():
+                    self.units.setdefault("blm-" + _clean(name), {"name": _clean(name), "forest": "Bureau of Land Management"})
+                    add("blm", "blm-" + _clean(name), [q])
+            pats = {r["area"] for r in rules()["rules"] if r.get("area")}
+            for pat in sorted(pats):
+                hit = (fc == "designation") & p["name"].astype(str).str.contains(pat, regex=True)
+                add("area", pat, p.loc[hit].geometry.values)
+        parts = [(q2, a) for q, a in zip(polys, self.areas) for q2 in _pieces(q)]
+        self.area_geoms = np.array([q for q, _ in parts], dtype=object)
+        self.area_keys = [a for _, a in parts]
+        shapely.prepare(self.area_geoms)
+        self.area_tree = shapely.STRtree(self.area_geoms) if len(parts) else None
+
+    @property
+    def any(self) -> bool:
+        return bool(self.recs) or self.area_tree is not None
+
+
+def _short(lines, k: int = 16) -> tuple[np.ndarray, np.ndarray]:
+    """Lines cut into pieces of at most k vertices (nearest-line search is slow on long lines), and each piece's line."""
+    out, of = [], []
+    parts, own = shapely.get_parts(lines, return_index=True)
+    for q, o in zip(parts, own):
+        xy = shapely.get_coordinates(q)
+        for i in range(0, max(1, len(xy) - 1), k - 1):
+            seg = xy[i:i + k]
+            if len(seg) > 1:
+                out.append(shapely.linestrings(seg))
+                of.append(o)
+    return np.array(out, dtype=object), np.array(of, int)
+
+
+def _pieces(q, cell: float = 8000.0):
+    """Big polygons in grid pieces: point-in-polygon tests stay fast."""
+    q = shapely.make_valid(q)
+    for p in shapely.get_parts(q):
+        if p.geom_type != "Polygon" or p.is_empty:
+            continue
+        if shapely.get_num_coordinates(p) < 500:
+            yield p
+            continue
+        x0, y0, x1, y1 = p.bounds
+        for x in np.arange(x0, x1, cell):
+            for y in np.arange(y0, y1, cell):
+                for r in shapely.get_parts(shapely.clip_by_rect(p, x, y, x + cell, y + cell)):
+                    if r.geom_type == "Polygon" and not r.is_empty:
+                        yield r
+
+
+# ------------------------------------------------------------------------------------------------ matching
+def _hits(ctx: Context, code: str, pts, owner) -> tuple[np.ndarray, np.ndarray]:
+    """Nearest record of one source per sample point: within NEAR_M, or up to FAR_M when the same route already covers
+    part of the line nearer by (the two drawings of one road drift apart)."""
+    n = len(pts)
+    idx, dist = np.full(n, -1), np.full(n, np.inf)
+    if code not in ctx.tree or not n:
+        return idx, dist
+    tree, recs, of = ctx.tree[code], ctx.recs[code], ctx.of[code]
+    (a, b), d = tree.query_nearest(pts, max_distance=NEAR_M, all_matches=False, return_distance=True)
+    b = of[b]
+    idx[a], dist[a] = b, d
+    refs = np.array([r["ref"] or "|".join(r["names"]) for r in recs], dtype=object)
+    have = pd.DataFrame({"o": owner[a], "r": refs[b]}).drop_duplicates()
+    known = set(zip(have.o, have.r))
+    miss = np.flatnonzero((idx < 0) & np.isin(owner, have.o.unique()))
+    if len(miss):
+        (a, b), d = tree.query_nearest(pts[miss], max_distance=FAR_M, all_matches=False, return_distance=True)
+        b = of[b]
+        ok = np.array([(owner[miss[i]], refs[j]) in known and bool(refs[j]) for i, j in zip(a, b)], bool)
+        a, b, d = a[ok], b[ok], d[ok]
+        idx[miss[a]], dist[miss[a]] = b, d
+    return idx, dist
+
+
+def _smooth(keys: np.ndarray, step: float) -> np.ndarray:
+    """Runs shorter than MIN_RUN_M take the longer neighbour's value (crossings, junctions)."""
+    k = keys.copy()
+    while True:
+        cut = np.flatnonzero(np.r_[True, k[1:] != k[:-1]])
+        size = np.diff(np.r_[cut, len(k)])
+        if len(cut) < 2 or size.min() * step >= MIN_RUN_M:
+            return k
+        i = int(np.argmin(size))
+        left, right = size[i - 1] if i else -1, size[i + 1] if i + 1 < len(cut) else -1
+        k[cut[i]:cut[i] + size[i]] = k[cut[i] - 1] if left >= right else k[cut[i] + size[i]]
+
+
+ROAD_KIND = {"motorway", "trunk", "primary", "secondary", "tertiary"}
+
+
+def apply(layers: dict[str, gpd.GeoDataFrame], ctx: Context, log=print) -> dict:
+    """Put the u_* answers on the roads and trails of `layers` (in place), cutting lines where the answer changes.
+    Returns {cals, sources, units, notes}: what the viewer's table needs."""
+    used = {"cals": set(), "src": set(), "units": set(), "notes": set(), "park": set()}
+    for lyr in ("trails", "transportation"):
+        g = layers.get(lyr)
+        if g is None or g.empty:
+            continue
+        layers[lyr] = _apply_layer(g, lyr == "transportation", ctx, used)
+        n = layers[lyr].get("u_unit", pd.Series(dtype=object)).notna().sum()
+        log(f"  land use, {lyr}: {len(g)} lines -> {len(layers[lyr])}, {n} with an office")
+    return table(ctx, used)
+
+
+def _apply_layer(g: gpd.GeoDataFrame, road: bool, ctx: Context, used: dict) -> gpd.GeoDataFrame:
+    g = g.reset_index(drop=True)
+    rail = (g["class"] == "rail").values
+    gm = g.to_crs(M_CRS).geometry.values
+    # single lines only: a multi-part line is taken part by part and put together again at the end
+    parts, owner = shapely.get_parts(gm, return_index=True)
+    ok = ~rail[owner]
+    parts, owner = parts[ok], owner[ok]
+    length = shapely.length(parts)
+    n_s = np.maximum(2, np.ceil(length / STEP_M).astype(int) + 1)
+    pid = np.repeat(np.arange(len(parts)), n_s)
+    first = np.r_[0, np.cumsum(n_s)[:-1]]
+    frac = (np.arange(len(pid)) - first[pid]) / (n_s[pid] - 1)
+    pts = shapely.line_interpolate_point(parts[pid], frac, normalized=True)
+    line = owner[pid]
+    hit = {c: _hits(ctx, c, pts, line) for c in EVIDENCE if c in ctx.tree}
+    rows = g.drop(columns="geometry").to_dict("records")
+    _choose(hit, ctx, line, rows, road)
+    # areas and rule boxes per point
+    area_sets: list[frozenset] = [frozenset()] * len(pts)
+    if ctx.area_tree is not None:
+        a, b = ctx.area_tree.query(pts, predicate="within")
+        if len(a):
+            o = np.argsort(a, kind="stable")
+            a, b = a[o], b[o]
+            for s, e in zip(*_runs(a)):
+                area_sets[a[s]] = frozenset(ctx.area_keys[j] for j in b[s:e])
+    boxes = sorted({tuple(r["box"]) for r in rules()["rules"] if r.get("box")})
+    ll = gpd.GeoSeries(pts, crs=M_CRS).to_crs(4326)
+    x, y = ll.x.values, ll.y.values
+    in_box = [(x >= w) & (x <= e) & (y >= s) & (y <= n) for w, s, e, n in boxes]
+    seen: dict[tuple, int] = {}
+    keys = np.empty(len(pts), int)
+    codes = [c for c in hit]
+    cols = [hit[c][0] for c in codes]
+    for i in range(len(pts)):
+        k = (line[i], tuple(int(c[i]) for c in cols), area_sets[i], tuple(j for j, m in enumerate(in_box) if m[i]))
+        keys[i] = seen.setdefault(k, len(seen))
+    states = list(seen)
+    ans_id: dict[tuple, int] = {}
+    answers: list[dict] = []
+    of_state = np.empty(len(states), int)
+    for i, (ln, recs, areas, bx) in enumerate(states):
+        ev = [ctx.recs[c][j] for c, j in zip(codes, recs) if j >= 0]
+        a = answer(rows[ln], road, ev, areas, {boxes[j] for j in bx}, ctx)
+        of_state[i] = ans_id.setdefault(tuple(sorted(a.items())), len(ans_id))
+        if of_state[i] == len(answers):
+            answers.append(a)
+    val = of_state[keys]
+    pieces, meta = [], []
+    for p in range(len(parts)):
+        s, e = first[p], first[p] + n_s[p]
+        v = _smooth(val[s:e], length[p] / (n_s[p] - 1))
+        cut = np.flatnonzero(v[1:] != v[:-1])
+        if not len(cut):
+            pieces.append(parts[p])
+            meta.append((owner[p], int(v[0])))
+            continue
+        at = np.r_[0.0, (frac[s + cut] + frac[s + cut + 1]) / 2, 1.0]
+        for i in range(len(at) - 1):
+            pieces.append(shapely.ops.substring(parts[p], at[i], at[i + 1], normalized=True))
+            meta.append((owner[p], int(v[0] if i == 0 else v[cut[i - 1] + 1])))
+    df = pd.DataFrame(meta, columns=["line", "ans"])
+    df["geometry"] = pieces
+    out = []
+    for (ln, a), grp in df.groupby(["line", "ans"], sort=True):
+        q = list(grp["geometry"])
+        geom = q[0] if len(q) == 1 else shapely.line_merge(shapely.multilinestrings(q))
+        out.append((ln, a, geom))
+    res = g.iloc[[o[0] for o in out]].copy().reset_index(drop=True)
+    new = gpd.GeoSeries([o[2] for o in out], crs=M_CRS).to_crs(4326).values
+    whole = pd.Series([o[0] for o in out]).duplicated(keep=False).values
+    res["geometry"] = np.where(whole, new, g.geometry.values[[o[0] for o in out]])   # an uncut line keeps its vertices
+    nth = pd.Series([o[0] for o in out]).groupby([o[0] for o in out]).cumcount().values
+    res["id"] = [f"{i}~{n + 1}" if n else i for i, n in zip(res["id"], nth)]
+    for c in USE_ATTRS:
+        res[c] = [answers[o[1]].get(c) for o in out]
+    for c, u in (("foot", "u_foot"), ("horse", "u_horse"), ("bicycle", "u_bike"), ("motor", None)):
+        if road:
+            break
+        res[c] = [_flag([answers[o[1]].get(k) for k in ([u] if u else [f"u_{m}" for m in MOTOR])]) for o in out]
+        res[c] = res[c].astype("Int64")
+    for o in out:
+        a = answers[o[1]]
+        used["cals"].add(a.get("u_mot"))
+        used["units"].add(a.get("u_unit"))
+        used["park"].add(a.get("u_park"))
+        used["notes"].update((a.get("u_note") or "").split(","))
+        for v in a.values():
+            used["src"].update(re.split(r"[@!]", v)[1:])
+    if rail.any():
+        res = pd.concat([res, g[rail]], ignore_index=True)
+    return gpd.GeoDataFrame(res, geometry="geometry", crs=4326)
+
+
+def _runs(a: np.ndarray):
+    s = np.flatnonzero(np.r_[True, a[1:] != a[:-1]])
+    return s, np.r_[s[1:], len(a)]
+
+
+def _choose(hit: dict, ctx: Context, line: np.ndarray, rows: list[dict], road: bool) -> None:
+    """Which hits belong to this kind of line. A road takes road records; a trail takes trail records. Only when the own
+    kind says nothing along the line may the other kind answer, and then only when it runs along 70 % of it (a forest road
+    drawn as a track, a trail drawn as a road). Of two road records side by side the nearer one counts."""
+    fam = {c: EVIDENCE[c][4] for c in hit}
+    own = "road" if road else "trail"
+    total = np.bincount(line, minlength=len(rows)).astype(float)
+    some = np.zeros(len(rows), bool)
+    for c in hit:
+        if fam[c] == own:
+            some |= np.bincount(line[hit[c][0] >= 0], minlength=len(rows)) > 0.3 * np.maximum(total, 1)
+    for c in hit:
+        idx, dist = hit[c]
+        if fam[c] == own:
+            continue
+        share = np.bincount(line[idx >= 0], minlength=len(rows)) / np.maximum(total, 1)
+        bad = some | (share < 0.7)
+        kind = np.array([_foreign_ok(r, road) for r in rows])
+        idx[(bad | ~kind)[line]] = -1
+    if "mv" in hit and "cl" in hit:
+        (i1, d1), (i2, d2) = hit["mv"], hit["cl"]
+        both = (i1 >= 0) & (i2 >= 0) & (np.abs(d1 - d2) > 5)
+        i2[both & (d1 < d2)] = -1
+        i1[both & (d2 < d1)] = -1
+    if road:     # highways, streets and drives: only records of the park and forest roads they are, never a neighbour's
+        main = np.array([r["class"] in ROAD_KIND for r in rows])[line]
+        for c in ("mt", "ft", "yt", "nt"):
+            if c in hit:
+                hit[c][0][main] = -1
+
+
+def _foreign_ok(r: dict, road: bool) -> bool:
+    if road:
+        return r["class"] in ("track", "minor", "service")
+    return r.get("subclass") not in ("footway", "cycleway", "steps")
+
+
+# ------------------------------------------------------------------------------------------------ the answer
+def _match(rule: dict, row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, ctx: Context) -> bool:
+    on = rule.get("line", "any")
+    if on != "any" and (on == "road") != road:
+        return False
+    kinds = {k: v for k, v in areas if k in ("unit", "park")}
+    if "unit" in rule:
+        want = rule["unit"] if isinstance(rule["unit"], list) else [rule["unit"]]
+        if kinds.get("unit") not in want and kinds.get("park") not in want:
+            return False
+    if "land" in rule and ("land", rule["land"]) not in areas:
+        return False
+    if "area" in rule and ("area", rule["area"]) not in areas:
+        return False
+    if "box" in rule and tuple(rule["box"]) not in boxes:
+        return False
+    if "cls" in rule and row["class"] not in rule["cls"]:
+        return False
+    yr = next((e for e in ev if e["code"] == "yr"), None)
+    if "evidence" in rule and not any(e["code"] == rule["evidence"] for e in ev):
+        return False
+    if rule.get("admin") and not (yr and str(yr["facuse"]).startswith("Admin")):
+        return False
+    if rule.get("public") and not (yr and str(yr["facuse"]).startswith("Public")):
+        return False
+    if "closure" in rule and bool(yr and yr["season"]) != rule["closure"]:
+        return False
+    if "seasdesc" in rule and not any((e["season"] or "").startswith(rule["seasdesc"]) for e in ev):
+        return False
+    if "names" in rule or "nums" in rule or "or_sub" in rule:
+        nums = {str(n).upper() for e in ev for n in [e["num"]] if n} | {_num(row.get("ref"))}
+        names = [n for e in ev for n in e["names"]] + ([row["name"]] if isinstance(row.get("name"), str) else [])
+        ok = bool(nums & {str(n).upper() for n in rule.get("nums", [])})
+        ok = ok or any(re.search(p, n, re.I) for p in rule.get("names", []) for n in names)
+        ok = ok or (rule.get("or_sub") and row.get("subclass") == rule["or_sub"])
+        if not ok:
+            return False
+    if "not_nums" in rule and {str(e["num"]).upper() for e in ev if e["num"]} & {str(n).upper() for n in rule["not_nums"]}:
+        return False
+    return True
+
+
+def _num(ref) -> str:
+    return re.sub(r"^(FS|FR|NF|TR)\s*", "", str(ref).upper()) if isinstance(ref, str) else ""
+
+
+class _Cell:
+    """The answer of one use while rules are added: the calendar and which source said what."""
+
+    def __init__(self):
+        self.a = np.full(366, SILENT, np.int8)
+        self.said: list[tuple[str, np.ndarray]] = []
+
+    def add(self, src: str, cal: str, wins: bool = False):
+        c = parse(cal)
+        self.said.append((src, c))
+        self.a = np.where((c != SILENT) & wins, c, stricter(self.a, c))
+
+    def text(self) -> str:
+        body = render(self.a)
+        if not body and not (self.a == ASK).any():
+            return ""
+        score = [(-int(((c == self.a) & (c != SILENT)).sum()), i, s) for i, (s, c) in enumerate(self.said)]
+        order = [s for n, _, s in sorted(score) if n < 0]
+        main = order[0] if order else self.said[0][0]
+        always_no = (self.a == NO).all()
+        other = []
+        for s, c in self.said:
+            if s == main or s in other:
+                continue
+            differs = ((c == YES) & (self.a == NO)).any() if always_no else \
+                (c != SILENT).any() and len(set(c[c != SILENT])) > 1 and ((c != self.a) & (c != SILENT) & (c != ASK)).any()
+            asks = ((c == ASK) & (self.a == ASK)).any() and body     # the one who says "ask" on the days left open
+            if differs or asks:
+                other.append(s)
+        return body + "@" + main + "".join("!" + s for s in other[:2])
+
+
+def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, ctx: Context) -> dict[str, str]:
+    """All answers for one stretch of one line: {u_car: "y0501-1130,n@mv", ..., u_unit, u_park, u_mot, u_note}."""
+    cls = row["class"]
+    kinds: dict[str, str] = {}
+    for k, v in sorted(areas, reverse=True):
+        kinds[k] = v
+    land = {v for k, v in areas if k == "land"}
+    federal = bool(land)
+    cell = {u: _Cell() for u in USES}
+    for e in ev:
+        for u, cal in e["ans"].items():
+            cell[u].add(e["code"], cal)
+        if "also" in e:
+            code, extra = e["also"]
+            for u, cal in extra.items():
+                cell[u].add(code, cal)
+    osm = str(row.get("src", "")).startswith("geofabrik")
+    big = road and cls in ROAD_KIND
+    town = road and cls in ("service", "minor") and not ev
+    if osm and not big:
+        for u, cal in osm_answers(row, federal).items():
+            if not (town and u in MOTOR and cal != "n"):
+                cell[u].add("os", cal)
+    note = []
+    for r in rules()["rules"]:
+        if (big or town) and r.get("land"):
+            continue
+        if _match(r, row, road, ev, areas, boxes, ctx):
+            for u, cal in r["use"].items():
+                cell[u].add(r["src"], str(cal), r.get("mode") == "wins")
+            if r.get("note"):
+                note.append(r["note"])
+    if "wild" in kinds and not big:
+        for u in [*MOTOR, "eb", "e2", "bike"]:
+            cell[u].add("wa", "n")
+    out = {}
+    for u, c in cell.items():
+        if c.said and (t := c.text()):
+            out[f"u_{u}"] = t
+    if out.get("u_e2") == out.get("u_eb"):
+        out.pop("u_e2", None)                     # one row on the card when the classes agree
+    official = any(e["code"] in EVIDENCE for e in ev)
+    unit = kinds.get("park") or (kinds.get("unit") if "USFS" in land or official else None) or kinds.get("tribe") \
+        or (kinds.get("blm") if "BLM" in land else None)
+    use_line = not road or cls == "track" or official or (not big and any(k in out for k in ("u_car", "u_bike"))) or \
+        (big and "u_car" in out)
+    if not use_line:
+        if town and out.get("u_car", "").startswith("n"):
+            out = {"u_car": out["u_car"]}         # a private drive: the access tag says the rest
+        else:
+            out = {k: v for k, v in out.items() if big and unit and k in ("u_dog", "u_bike", "u_eb", "u_e2")}
+    if unit and (out or road and cls == "track" or not road):
+        out["u_unit"] = unit
+        note += (rules()["units"].get(unit) or {}).get("note", [])
+    motor = _motor(cell)
+    if road and (cls == "track" or official or (big and "u_car" in out) or (cls == "minor" and "u_car" in out)):
+        out["u_mot"] = motor or "?"
+        park = "park" if kinds.get("park") else "fs" if official or "USFS" in land else None
+        if park:
+            out["u_park"] = park
+        if not motor and "USFS" in land and not official:
+            note.insert(0, "nomap")
+        elif not motor and "BLM" in land:
+            note.insert(0, "blm")
+        elif not motor and kinds.get("park"):
+            note.insert(0, "park")
+        if any(e["code"] in ("mv", "mt") for e in ev):
+            if "u_eb" not in out:
+                note.append("ebike")
+            if out.get("u_ohv", "").startswith("y") and "u_car" not in out:
+                note.append("ohvonly")
+    elif not road and re.search("[yl]", motor.split("@")[0]):
+        out["u_mot"] = motor
+    if note and out:
+        out["u_note"] = ",".join(dict.fromkeys(note))
+    return out
+
+
+def _motor(cell: dict) -> str:
+    """Line colour, a calendar: y a car may drive, l only smaller vehicles may (or the car is not known), n closed to every
+    class, ? not known. '' = never known. "@xx" names a source with an end date: after it the line is not known."""
+    a = np.array([cell[u].a for u in MOTOR])
+    car = a[MOTOR.index("car")]
+    any_yes = (a == YES).any(axis=0)
+    ask = (a == ASK).any(axis=0) | (a == SILENT).all(axis=0)
+    v = np.where(car == YES, YES, np.where(any_yes, LEASH, np.where(ask, ASK, NO)))
+    cal = render(v.astype(np.int8))
+    ends = {c for c, s in rules()["sources"].items() if s.get("end")}
+    dated = sorted({s for u in MOTOR for s, c in cell[u].said if s in ends and ((c == cell[u].a) & (c != SILENT)).any()})
+    return cal + ("@" + "!".join(dated) if cal and dated else "")
+
+
+def _flag(texts: list[str | None]):
+    """1 allowed on some day, 0 never allowed, None not known: the short foot/horse/bicycle/motor columns."""
+    cal = [t.split("@")[0] for t in texts if t]
+    if any(re.search(r"[yl]", c) for c in cal):
+        return 1
+    if cal and all(c == "n" for c in cal) and len(cal) == len(texts):
+        return 0
+    return None
+
+
+# ------------------------------------------------------------------------------------------- table for the viewer
+def table(ctx: Context, used: dict) -> dict:
+    r = rules()
+    src = {}
+    for u in used["units"]:                                    # the office lines and the notes name their source too
+        used["src"].update(c for c in ("ph", (r["units"].get(u) or {}).get("src")) if c and u in r["units"])
+    notes = {k: v if isinstance(v, dict) else {"text": v} for k, v in r["notes"].items() if k in used["notes"]}
+    used["src"].update(v["src"] for v in notes.values() if v.get("src") and v["src"] != "unit")
+    park = {k: v for k, v in r["parking"].items() if k in used["park"] or k == "hwy" and ctx.region in r["states"]["hwy"]}
+    want = set(used["src"]) | {p["src"] for p in park.values()}
+    for c, s in r["sources"].items():
+        if c not in want:
+            continue
+        m = ctx.metas.get(s.get("data", ""), {})
+        date = s.get("date") or m.get("data_last_edit") or m.get("retrieved")
+        if s.get("data") == "osm":
+            from . import osm
+            date = osm.edition_date(ctx.region)
+        src[c] = {k: str(v) for k, v in (("name", s["name"]), ("date", date), ("end", s.get("end")), ("url", s.get("url"))) if v}
+    units = {}
+    for u in sorted(x for x in used["units"] if x):
+        units[u] = {**ctx.units.get(u, {}), **{k: v for k, v in (r["units"].get(u) or {}).items() if k != "note"}}
+    return {"sources": src, "units": units, "notes": notes,
+            "parking": park, "cals": sorted(c for c in used["cals"] if c)}
+

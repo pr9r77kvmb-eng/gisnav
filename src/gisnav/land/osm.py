@@ -154,6 +154,15 @@ def _yes(v) -> int | None:
     return 1 if v in ("yes", "designated", "permissive", "official") else 0 if v in ("no", "private") else None
 
 
+def _who(t) -> dict:
+    """Raw OSM access tags of a way, for the land-use answers (landuse.py). They stay out of the tiles."""
+    g = t.get
+    return {"osm_foot": g("foot"), "osm_horse": g("horse"), "osm_bicycle": g("bicycle") or g("vehicle"),
+            "osm_dog": g("dog"), "osm_motor": g("motor_vehicle") or g("motorcar") or g("vehicle"),
+            "osm_atv": g("atv") or g("ohv"), "osm_mc": g("motorcycle"), "osm_ebike": g("electric_bicycle"),
+            "osm_cond": g("motor_vehicle:conditional") or g("access:conditional") or g("vehicle:conditional")}
+
+
 class _Collector:
     def __init__(self, src: str, src_date: str):
         self.src, self.src_date = src, src_date
@@ -268,7 +277,7 @@ def parse(pbf: Path, out_gpkg: Path, bbox: list[float], region_id: str | None = 
                                 bridge=1 if t.get("bridge") not in (None, "no") else None,
                                 tunnel=1 if t.get("tunnel") not in (None, "no") else None,
                                 layer=to_int(t.get("layer")), seasonal=t.get("seasonal"),
-                                motor_vehicle=t.get("motor_vehicle"), smoothness=t.get("smoothness"))
+                                motor_vehicle=t.get("motor_vehicle"), smoothness=t.get("smoothness"), **_who(t))
                     elif hw in TRAILS:
                         if t.get("footway") in ("sidewalk", "crossing", "access_aisle", "traffic_island") \
                                 or t.get("indoor") == "yes":
@@ -284,7 +293,8 @@ def parse(pbf: Path, out_gpkg: Path, bbox: list[float], region_id: str | None = 
                                 mtb_scale=t.get("mtb:scale"), foot=_yes(t.get("foot")),
                                 horse=_yes(t.get("horse")), bicycle=_yes(t.get("bicycle")),
                                 motor=_yes(t.get("motor_vehicle") or t.get("motorcycle")),
-                                trail_visibility=t.get("trail_visibility"), operator=t.get("operator"))
+                                trail_visibility=t.get("trail_visibility"), operator=t.get("operator"),
+                                **_who(t))
                 elif t.get("railway") in ("rail", "narrow_gauge", "light_rail") and \
                         t.get("service") not in ("yard", "siding", "spur", "crossover"):
                     geom = shapely.from_wkb(wkb.create_linestring(o))

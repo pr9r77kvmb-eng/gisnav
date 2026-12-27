@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -61,7 +62,10 @@ def query_layer(source: str, name: str, spec: dict, bbox: list[float], tag: str,
     out = paths.raw(source) / tag / f"{name}.geojson"
     meta_p = out.with_suffix(".meta.json")
     if out.exists() and meta_p.exists():
-        return out
+        if not missing_fields(out, meta_p, spec["out_fields"]):
+            return out
+        for f in (out, meta_p):   # the config asks for more fields than the cached copy holds: fetch again, keep it
+            f.replace(f.with_name(f.name + ".prev"))
     out.parent.mkdir(parents=True, exist_ok=True)
     url = spec["url"]
     info = _layer_info(url)
@@ -69,9 +73,12 @@ def query_layer(source: str, name: str, spec: dict, bbox: list[float], tag: str,
     geo = {"geometry": ",".join(str(x) for x in bbox), "geometryType": "esriGeometryEnvelope", "inSR": 4326,
            "spatialRel": "esriSpatialRelIntersects"}
     where = spec.get("where", "1=1")
-    ids, nbytes = _post(url + "/query", {"where": where, **geo, "returnIdsOnly": "true", "f": "json"}, source,
-                        region)
-    oids = sorted(ids.get("objectIds") or [])
+    if spec.get("no_geometry_for"):   # records the service holds without a shape: found by key, not by place
+        oids, nbytes = _ids_by_key(url, spec["no_geometry_for"], out.parent, source, region)
+    else:
+        ids, nbytes = _post(url + "/query", {"where": where, **geo, "returnIdsOnly": "true", "f": "json"}, source,
+                            region)
+        oids = sorted(ids.get("objectIds") or [])
     chunk = min(int(info.get("maxRecordCount") or 1000), 500)
     feats = []
     fields = ",".join(dict.fromkeys([oid_field, *spec["out_fields"]]))
@@ -86,12 +93,39 @@ def query_layer(source: str, name: str, spec: dict, bbox: list[float], tag: str,
     edit = (info.get("editingInfo") or {}).get("dataLastEditDate") or (info.get("editingInfo") or {}).get(
         "lastEditDate")
     meta = {"url": url, "where": where, "bbox": bbox, "count": len(feats), "bytes": nbytes,
+            "out_fields": list(spec["out_fields"]),
             "retrieved": dt.date.today().isoformat(),
             "data_last_edit": dt.datetime.fromtimestamp(edit / 1000, dt.timezone.utc).date().isoformat()
             if edit else None,
             "copyright": info.get("copyrightText")}
     meta_p.write_text(json.dumps(meta, indent=1), encoding="utf-8")
     return out
+
+
+def missing_fields(out: Path, meta_p: Path, wanted: list[str]) -> list[str]:
+    """Wanted fields that neither the cached query (meta out_fields) nor its records have. An empty layer has none."""
+    asked = json.loads(meta_p.read_text(encoding="utf-8")).get("out_fields")
+    if asked is not None:
+        return [f for f in wanted if f not in asked]
+    feats = json.loads(out.read_text(encoding="utf-8"))["features"]
+    if not feats:
+        return []
+    have = {k.lower() for f in feats[:50] for k in f["properties"]}
+    return [f for f in wanted if f.lower() not in have]
+
+
+def _ids_by_key(url: str, spec: dict, folder: Path, source: str, region: str) -> tuple[list[int], int]:
+    """Object ids of the records whose `field` is one of the `from_field` values of the cached layer `layer`."""
+    rows = json.loads((folder / f"{spec['layer']}.geojson").read_text(encoding="utf-8"))["features"]
+    keys = sorted({str(r["properties"][spec["from_field"]]) for r in rows if r["properties"].get(spec["from_field"])})
+    oids, nbytes = [], 0
+    for i in range(0, len(keys), 200):
+        part = ",".join("'" + k.replace("'", "") + "'" for k in keys[i:i + 200])
+        d, n = _post(url + "/query", {"where": f"{spec['field']} IN ({part})", "returnIdsOnly": "true", "f": "json"},
+                     source, region)
+        nbytes += n
+        oids += d.get("objectIds") or []
+    return sorted(set(oids)), nbytes
 
 
 def fetch_all(region_id: str, bbox: list[float], full_bbox: list[float]) -> dict[str, dict]:
@@ -169,8 +203,57 @@ def _frame(g: gpd.GeoDataFrame, src: str, src_date: str, ids, cls, sub, name, mz
     return gpd.GeoDataFrame(df, geometry=g.geometry.values, crs=4326)
 
 
+BLANK = {"", "n/a", "na", "null", "none", "nan", "<na>", "unknown", "no data"}
+
+
+def is_blank(v) -> bool:
+    """A source value that says nothing: empty, "N/A", "Unknown", "Null". It never reads as yes or no (#1174)."""
+    return v is None or v is pd.NA or (isinstance(v, float) and pd.isna(v)) or str(v).strip().lower() in BLANK
+
+
 def _s(series):
-    return series.where(series.notna(), None).map(lambda v: None if v in ("", " ", "N/A", "Null") else v)
+    return series.astype(object).map(lambda v: None if is_blank(v) else v)
+
+
+def usfs_use(row, use: str):
+    """Forest trail record -> 1 / 0 / None for one use. The EDW `<use>_managed`, `_accpt`, `_disc` and `_accpt_disc`
+    fields hold the season a use is managed, accepted or discouraged (all three are allowed); `_restricted` holds the
+    season it is prohibited. "N/A" and empty say nothing."""
+    if any(not is_blank(row.get(f"{use}_{k}")) for k in ("managed", "accpt", "accpt_disc", "disc")):
+        return 1
+    return 0 if not is_blank(row.get(f"{use}_restricted")) else None
+
+
+NPS_USE = {"foot": r"hik|pedestrian|\bfoot\b|walk", "horse": r"saddle|\bhorse|\bstock\b|equest",
+           "bicycle": r"bicycl|\bbik(e|ing)", "motor": r"(?<!non-)(?<!non )motori[sz]ed(?! watercraft)|\bvehicle"}
+
+
+def nps_uses(trluse) -> dict:
+    """NPS TRLUSE list -> {foot, horse, bicycle, motor}: 1 named, 0 not named, None when the list says nothing about
+    land uses ("Unknown", "Public", watercraft). Not named reads as no because in a park horses, bicycles and motor
+    vehicles may go only where the park has designated them (36 CFR 2.16, 4.30, 4.10). Foot is never read as no."""
+    t = "" if is_blank(trluse) else str(trluse).lower()
+    named = {k: bool(re.search(rx, t)) for k, rx in NPS_USE.items()}
+    if not any(named.values()):
+        return {k: None for k in named}
+    return {k: 1 if v else (None if k == "foot" else 0) for k, v in named.items()}
+
+
+STATE_TRUST = {"SLB", "SDOL"}   # PAD-US managers: state land board, state department of land (trust land)
+
+
+def padus_access(manager, mang_type, access):
+    """PAD-US Pub_Access with two values of our own: ST state trust land, TR tribal land. PAD-US calls both "open",
+    but trust land has the state's own limits (Wyoming: day use, no camp, no fire) and tribal land the tribe's."""
+    if manager == "TRIB" or mang_type == "TRIB":
+        return "TR"
+    if manager in STATE_TRUST and access == "OA":
+        return "ST"
+    return access
+
+
+def _use_col(values, index) -> pd.Series:
+    return pd.Series(list(values), index=index, dtype="Int64")
 
 
 USFS_POI = {"TRAILHEAD": ("trailhead", 11), "DAY USE AREA": ("picnic", 13), "PICNIC SITE": ("picnic", 13),
@@ -231,22 +314,16 @@ def normalise(metas: dict[str, dict]) -> dict[str, list[gpd.GeoDataFrame]]:
 
     if (k := m("usfs-edw/trails")) and k["count"]:
         g, d = _read(k), _date(k)
-        # EDW *_managed fields hold the managed season ("05/01-10/31"), not Y/N. A season = managed for that use
-        # (1); empty = not managed, which is not a prohibition, so it stays unknown (empty), never 0.
-        def yes(c):
-            if c not in g:
-                return None
-            v = g[c].astype("string").str.strip()
-            return pd.Series(np.where(v.notna() & (v != ""), 1, pd.NA), index=g.index, dtype="Int64")
-        motor = None
-        if "motorcycle_managed" in g:
-            mm = [s for s in (yes("motorcycle_managed"), yes("atv_managed")) if s is not None]
-            motor = pd.concat(mm, axis=1).max(axis=1).astype("Int64")
+        recs = g.drop(columns="geometry").to_dict("records")
+
+        def use(u):
+            return _use_col((usfs_use(r, u) for r in recs), g.index)
+        motor = pd.concat([use("motorcycle"), use("atv")], axis=1).max(axis=1).astype("Int64")
         out["trails"].append(_frame(
             g, "usfs-edw", d, "usfs-edw-trl-" + g["trail_cn"].astype(str) + "-" + _bmp(g), "trail",
             "path", _s(g["trail_name"]), 10, ref=_s(g["trail_no"]), surface=_s(g["trail_surface"]),
-            trail_class=_s(g["trail_class"]), foot=yes("hiker_pedestrian_managed"), horse=yes("pack_saddle_managed"),
-            bicycle=yes("bicycle_managed"), motor=motor, national_trail=_s(g["national_trail_designation"]),
+            trail_class=_s(g["trail_class"]), foot=use("hiker_pedestrian"), horse=use("pack_saddle"),
+            bicycle=use("bicycle"), motor=motor, national_trail=_s(g["national_trail_designation"]),
             agency_id="usfs-edw-trl-" + g["trail_cn"].astype(str)))
     if (k := m("usfs-edw/roads")) and k["count"]:
         g, d = _read(k), _date(k)
@@ -299,8 +376,7 @@ def normalise(metas: dict[str, dict]) -> dict[str, list[gpd.GeoDataFrame]]:
             g, "nps-arcgis", d, "nps-arcgis-trl-" + _nps_id(g), "trail",
             "path", _s(g["MAPLABEL"]).fillna(_s(g["TRLNAME"])), 10, surface=_s(g["TRLSURFACE"]).str.lower(),
             trail_class=_s(g["TRLCLASS"]), uses=_s(g["TRLUSE"]), seasonal=_s(g["SEASONAL"]),
-            horse=g["TRLUSE"].fillna("").str.contains("Horse").astype("Int64"),
-            bicycle=g["TRLUSE"].fillna("").str.contains("Bicycle").astype("Int64"),
+            **{u: _use_col((nps_uses(v)[u] for v in g["TRLUSE"]), g.index) for u in NPS_USE},
             unit_code=_s(g["UNITCODE"]), agency_id="nps-arcgis-trl-" + _nps_id(g)))
     if (k := m("nps-arcgis/pois")) and k["count"]:
         g, d = _read(k), _date(k)
@@ -369,6 +445,13 @@ def normalise(metas: dict[str, dict]) -> dict[str, list[gpd.GeoDataFrame]]:
             g, d = _read(k), _date(k)
             out["boundaries"].append(_frame(g, "blm-recreation", d, f"blm-recreation-{cls}-" + g["NLCS_ID"].astype(str), cls, cls,
                                             _s(g["NLCS_NAME"]), 6, agency="BLM", unit_code=None, admin_level=None))
+    if (k := m("bia-lar/reservations")) and k["count"]:
+        g, d = _read(k), _date(k)
+        ids, name = "bia-lar-" + g["LARID"].astype(str), _s(g["LARNAME"]).map(lambda v: f"{v} Reservation" if v else v)
+        out["boundaries"].append(_frame(g, "bia-lar", d, ids, "reservation", "reservation", name, 5, agency="BIA",
+                                        unit_code=_s(g["LARID"]), admin_level=None))
+        out["protected"].append(_frame(g, "bia-lar", d, ids, "trib", "reservation", name, -1, manager="TRIB",
+                                       mang_type="TRIB", access="TR", feat_class="reservation"))
     if (k := m("usgs-padus/areas")) and k["count"]:
         g, d = _read(k), _date(k)
         sd = pd.to_datetime(g["Src_Date"], errors="coerce", unit="ms" if g["Src_Date"].dtype.kind in "if" else None)
@@ -376,7 +459,9 @@ def normalise(metas: dict[str, dict]) -> dict[str, list[gpd.GeoDataFrame]]:
             g, "usgs-padus", sd.dt.strftime("%Y-%m-%d").fillna(d).where(sd.notna(), d),
             "usgs-padus-" + g["OBJECTID"].astype(str), _s(g["Mang_Type"]).str.lower(), _s(g["Des_Tp"]).str.lower(),
             _s(g["Unit_Nm"]), -1, owner=_s(g["Own_Name"]), own_type=_s(g["Own_Type"]), manager=_s(g["Mang_Name"]),
-            mang_type=_s(g["Mang_Type"]), designation=_s(g["Des_Tp"]), access=_s(g["Pub_Access"]),
+            mang_type=_s(g["Mang_Type"]), designation=_s(g["Des_Tp"]), access=[padus_access(*v) for v in zip(g["Mang_Name"], g["Mang_Type"],
+                                                                              g["Pub_Access"])],
+            state=_s(g["State_Nm"]) if "State_Nm" in g else None,
             gap_status=_s(g["GAP_Sts"]), feat_class=_s(g["FeatClass"]).str.lower(), padus_src_id=_s(g["Source_PAID"])))
     if (k := m("recreation-gov-ridb/facilities")) and k["count"]:
         g, d = _read(k), _date(k)

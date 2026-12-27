@@ -21,18 +21,22 @@ DERIVED_LAYERS = {"protected_label"}
 # it is used by the tiler and not shipped as a tile attribute.
 COMMON = ["id", "src", "src_date", "class", "subclass", "name"]
 
+# Who may use a road or trail, by use and date (landuse.py, docs/land-schema.md "Land use")
+USE_ATTRS = ["u_car", "u_ohv", "u_atv", "u_mc", "u_eb", "u_e2", "u_foot", "u_horse", "u_bike", "u_dog", "u_park",
+             "u_unit", "u_mot", "u_note"]
+
 # Attributes kept in the tiles (style + tap-to-inspect). Everything else stays in land-full.gpkg only.
 TILE_ATTRS = {
     "transportation": COMMON + ["ref", "surface", "access", "tracktype", "fourwd", "bridge", "tunnel", "layer",
-                                "maint_level", "mvum", "seasonal", "agency_id"],
+                                "maint_level", "mvum", "seasonal", "motor_vehicle", "agency_id"] + USE_ATTRS,
     "trails": COMMON + ["ref", "surface", "access", "sac_scale", "difficulty", "mtb_scale", "foot", "horse",
-                        "bicycle", "motor", "trail_class", "trail_visibility", "agency_id"],
+                        "bicycle", "motor", "trail_class", "trail_visibility", "agency_id"] + USE_ATTRS,
     "poi": COMMON + ["ele_m", "ele_ft", "access", "fee", "operator", "url", "agency_id"],
     "campsites": COMMON + ["fee", "reservable", "recgov_id", "capacity", "max_people", "max_stock", "travel",
                            "fires", "toilets", "drinking_water", "operator", "season", "url", "site_code",
                            "agency_id"],
     "protected": COMMON + ["owner", "own_type", "manager", "mang_type", "designation", "access", "gap_status",
-                           "feat_class"],
+                           "feat_class", "state"],
     "boundaries": COMMON + ["agency", "unit_code", "admin_level"],
     "landcover": COMMON,
     "places": COMMON + ["population", "rank"],
