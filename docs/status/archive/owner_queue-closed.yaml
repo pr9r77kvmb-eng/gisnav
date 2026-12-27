@@ -994,3 +994,115 @@ items:
   - docs/research/2026-12-27-credits-folded.md
   - pictures in /data/runner/reports/gisnav-credits/
   card: null
+- id: 77
+  date: '2026-12-27'
+  text: 'Land use and access rules: how much shall be built? Small = repair + roads (3.5 h); recommended = repair,
+    roads, trails, land, winter closures (7.5 h), then the other packs (about 5 h); full = also ways through, grazing
+    leases and fees (9.5 h).'
+  default: 'Recommended: steps 0 to 4, Greater Yellowstone first, then Canyon Country, Sierra-Tahoe, Salish-Cascades,
+    South Florida.'
+  status: 'yes, steps 0 to 4, Greater Yellowstone first, then the other packs (owner 2026-12-27, box chat: Accept all recs), #1175 and the two builds after it'
+  state: closed
+  blocks:
+  - All land-use building
+  reversible: 'yes'
+  options:
+  - small
+  - recommended
+  - full
+  - repair only
+  latest_attempt: 'pg-run #1174'
+  recommendation: Recommended size; step 0 (repair) first in all five packs, because the released maps say wrong
+    things today.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-27-land-use-discovery.md, first page and section 6
+  card: null
+- id: 78
+  date: '2026-12-27'
+  text: 'White land on the map: may the card say ''Not recorded as public land. Treat as private: ask the owner
+    before you enter'', with a fine hatching?'
+  default: Yes.
+  status: 'yes, with hatching (owner 2026-12-27, box chat: Accept all recs)'
+  state: closed
+  blocks:
+  - Step 3 (land card)
+  reversible: 'yes'
+  options:
+  - yes, with hatching
+  - yes, card only
+  - 'no'
+  latest_attempt: 'pg-run #1174'
+  recommendation: Yes; of 25 random white points 20 were private and 5 lay in the reservation.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-27-land-use-discovery.md sections 2 and 5; mock C
+  card: null
+- id: 79
+  date: '2026-12-27'
+  text: 'Winter closure areas on forest land: the only ready-made outlines are the Teton Conservation District''s.
+    They are public, but marked ''unofficial reference purposes only'', with no licence stated. Use them in the
+    free public pack?'
+  default: Yes, with credit and 'unofficial' on the card.
+  status: 'dates and phone number only until the Teton Conservation District has answered, the parks own areas go in (owner 2026-12-27, box chat: Accept all recs)'
+  state: closed
+  blocks:
+  - Step 4 (winter closures)
+  reversible: 'yes'
+  options:
+  - use with credit
+  - dates and phone number only
+  - draw them again from the forest's order maps
+  latest_attempt: 'pg-run #1174'
+  recommendation: Yes; otherwise forest land shows only dates and the office's phone number. The two parks publish
+    their own areas.
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-27-land-use-discovery.md section 5; ArcGIS item 942a6e4b83ed4fdb9f272ade9e9203b2
+  card: null
+- id: 80
+  date: '2026-12-27'
+  text: 'Private parcels: show property lines or owners'' names?'
+  default: Neither; only 'public' or 'not recorded as public'.
+  status: 'neither lines nor names (owner 2026-12-27, box chat: Accept all recs)'
+  state: closed
+  blocks:
+  - Nothing
+  reversible: 'yes'
+  options:
+  - neither
+  - lines without names where free
+  - lines and names where free
+  latest_attempt: 'pg-run #1174'
+  recommendation: 'Neither: free data covers only Montana and single counties, and names touch privacy.'
+  confidence: high
+  evidence:
+  - docs/research/2026-12-27-land-use-discovery.md sections 5 and 6
+  card: null
+- id: 81
+  date: '2026-12-27'
+  text: 'Blurry zooms: may we add real, sharper satellite pictures (CBERS-4A, 2 m, free licence) for Acklins bight,
+    the shallows by Grand Bahama and the Exuma bank, and leave the rest of the Bahamas as it is? AI and stacking
+    did not bring out the small coral heads. Please look at the four pictures first, 1-acklins.jpg above all.'
+  default: Nothing is built; the map stays as it is until you have seen the pictures.
+  status: 'option 1, real pictures in the three areas, shown to the owner before any release (owner 2026-12-27, box chat: Accept all recs)'
+  state: closed
+  blocks:
+  - The CBERS picture layer in a coming Bahamas pack; nothing else waits.
+  reversible: 'yes'
+  options:
+  - '1: Add the real pictures in the three areas, Acklins first (about 11 GB download on the box, 4 hours, about
+    0.1 GB more in the pack).'
+  - '2: Leave the map as it is.'
+  - '3: Also build the computed mix of A and B for the whole country (215 GB download, over the 100 GB limit, about
+    33 machine hours, non-commercial layer; the gain is hard to see on the phone).'
+  - '4: First look through the 87 unseen OrbView-3 previews with your USGS login; each clear scene gives 1 m pictures.'
+  latest_attempt: 'pg-run #1168'
+  recommendation: Option 1. It is the only method that shows clearly more real heads (19 % against 8 % today where
+    a clear picture exists). It covers about 3 % of the blurry banks. An area with one date only is built only if
+    a check of 40 spots finds at most 2 with false heads.
+  confidence: High that computing alone does not fix it; medium for the real pictures (proof from Acklins and two
+    places by Grand Bahama).
+  evidence:
+  - docs/research/2026-12-27-imagery-trial-review.md; pictures in /data/runner/reports/gisnav-sr/review/
+  card: null
