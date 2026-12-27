@@ -1,6 +1,6 @@
 """Map credits folded behind the "i" button at phone size (owner, 2026-12-27; docs/research/2026-12-27-credits-folded.md):
 folded at the start, after a pack change and after a layer switch; one tap opens them with every source line, the next
-closes them; the credits that must stay in view stand in one short line. No network."""
+closes them; OSM and UK MOD stand in one short line for five seconds, then fade. No network."""
 import copy
 import hashlib
 import json
@@ -93,7 +93,12 @@ def test_credits_folded_until_tapped(server, browser, size):
     # every moment counts, not only the settled map: note if the full credits are ever open before a tap
     ctx.add_init_script("""window.__opened = 0; new MutationObserver(() => { const e = document.querySelector(
         '.maplibregl-ctrl-attrib-inner'); if (e && e.textContent && e.getClientRects().length) window.__opened++; })
-        .observe(document, { subtree: true, childList: true, attributes: true });""")
+        .observe(document, { subtree: true, childList: true, attributes: true });
+        // when the short line came and went
+        window.__line = []; let on = false; new MutationObserver(() => {
+            const has = !!document.body && document.body.classList.contains('has-credits');
+            if (has !== on) { on = has; window.__line.push([has, performance.now()]); } })
+        .observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });""")
     page = ctx.new_page()
     errors = watch_console(page)
     page.goto(server.url + "/?sw=0&pack=sea")
@@ -101,20 +106,31 @@ def test_credits_folded_until_tapped(server, browser, size):
     text_ready(page, "TCarta")
     assert is_folded(page) and tap_target(page)
     short = page.locator("#credits")
-    assert short.inner_text() == f"{OSM} · {MOD}"
+    assert short.text_content() == f"{OSM} · {MOD}"
     # one line, inside the screen, clear of the scale bars, the rose and the button
-    r = page.evaluate("""() => { const q = document.createRange(); q.selectNodeContents(document.querySelector('#credits'));
-        const b = q.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom,
+    r = page.evaluate("""() => { const c = document.body.classList, was = c.contains('has-credits'); c.add('has-credits');
+        const q = document.createRange(); q.selectNodeContents(document.querySelector('#credits'));
+        const b = q.getBoundingClientRect(); const out = { left: b.left, right: b.right, top: b.top, bottom: b.bottom,
         n: q.getClientRects().length, above: Math.max(...[...document.querySelectorAll(
-        '.maplibregl-ctrl-scale, .maplibregl-ctrl-attrib, #compass')].map((e) => e.getBoundingClientRect().bottom)) }; }""")
+        '.maplibregl-ctrl-scale, .maplibregl-ctrl-attrib, #compass')].map((e) => e.getBoundingClientRect().bottom)) };
+        if (!was) c.remove('has-credits'); return out; }""")
     assert r["n"] == 1 and r["left"] >= 0 and r["right"] <= w and r["bottom"] <= h and r["above"] <= r["top"] + 2, r
+
+    # the line fades by itself, not before five seconds, and gives its strip back to the map
+    page.wait_for_function("() => !document.body.classList.contains('has-credits')", timeout=20000)
+    page.wait_for_timeout(800)
+    assert short.is_hidden()
+    seen = page.evaluate("window.__line")
+    assert seen[0][0] is True and seen[1][0] is False and seen[1][1] - seen[0][1] >= 5000, seen
+    low = page.evaluate("innerHeight - document.querySelector('.maplibregl-ctrl-bottom-left').getBoundingClientRect().bottom")
+    assert low < 2, low
 
     # a layer switched on: its credit joins the list, which stays folded
     page.evaluate("window.gisnav.map.setLayoutProperty('switched', 'visibility', 'visible')")
     text_ready(page, SWITCHED)
     page.wait_for_timeout(300)
     assert is_folded(page)
-    assert page.evaluate("window.__opened") == 0
+    assert page.evaluate("window.__opened") == 0 and short.is_hidden()
 
     page.tap(BUTTON)
     assert page.locator(INNER).is_visible()
@@ -131,7 +147,9 @@ def test_credits_folded_until_tapped(server, browser, size):
     page.evaluate("window.gisnav.loadPack('server', 'land', true)")
     text_ready(page, "3DEP")
     wait_ready(page)
-    assert is_folded(page) and short.inner_text() == OSM
+    assert is_folded(page) and short.text_content() == OSM
+    assert page.evaluate("window.__line.filter(([on]) => on).length") == 2      # shown again for the new pack
+    page.wait_for_function("() => !document.body.classList.contains('has-credits')", timeout=20000)
     page.tap(BUTTON)
     text = page.locator(INNER).inner_text()
     assert all(line in text for line in LAND) and "TCarta" not in text

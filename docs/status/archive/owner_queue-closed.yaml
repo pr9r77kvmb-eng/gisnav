@@ -973,3 +973,24 @@ items:
   evidence:
   - docs/research/2026-12-26-bahamas-fixes.md sections 5.3, 5.4 and 11
   card: null
+- id: 76
+  date: '2026-12-27'
+  text: A small credit line now always stays at the bottom edge of the map (OpenStreetMap; in the Bahamas also UK
+    MOD). OpenStreetMap would allow its part to fade after five seconds; the UK terms are unclear. Keep the line
+    all the time?
+  default: The line stays all the time
+  status: 'both parts fade after five seconds (owner 2026-12-27, box chat: Fade open street maps and uk part too)'
+  state: closed
+  blocks:
+  - nothing
+  reversible: 'yes'
+  options:
+  - Keep the line all the time
+  - Fade the OpenStreetMap part after five seconds, keep the UK MOD part
+  latest_attempt: 'pg-run #1159'
+  recommendation: Keep it. It is 16 px high and meets both sources without a timer.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-27-credits-folded.md
+  - pictures in /data/runner/reports/gisnav-credits/
+  card: null

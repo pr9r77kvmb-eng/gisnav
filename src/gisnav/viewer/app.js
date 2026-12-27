@@ -98,7 +98,8 @@ map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 120 }),
 // Credits (owner, 2026-12-27): folded behind the "i" button at the start; one tap opens them, the next closes them.
 // MapLibre opens a compact control by itself when it first turns it compact, so the class is set here, before a pack loads.
 // Sources whose terms want the credit in view (or say too little to tell) also stand in one short line at the bottom
-// edge while they are on the map: docs/research/2026-12-27-credits-folded.md. The full line stays behind the button.
+// edge for five seconds after a pack is drawn, or when a layer brings one, then fade (owner, 2026-12-27: "Fade open
+// street maps and uk part too"): docs/research/2026-12-27-credits-folded.md. The full line stays behind the button.
 const SHOWN_CREDITS = [
   [/OpenStreetMap/, '© OpenStreetMap (ODbL)'],
   [/UK MOD Crown copyright 2015/, '© UK MOD Crown copyright 2015'],
@@ -110,14 +111,25 @@ function foldCredits() {
   creditsEl.classList.remove('maplibregl-compact-show');
   creditsEl.removeAttribute('open');
 }
+const CREDITS_MS = 5000;
+const creditsSeen = new Set();                   // short credits this pack has shown already
+let creditsTimer = 0;
 function drawShownCredits() {
   const all = creditsEl.classList.contains('maplibregl-attrib-empty') ? ''
     : creditsEl.querySelector('.maplibregl-ctrl-attrib-inner').textContent;
-  const line = SHOWN_CREDITS.filter(([re]) => re.test(all)).map(([, text]) => text).join(' · ');
-  if ($('credits').textContent === line) return;
-  $('credits').textContent = line;
-  document.body.classList.toggle('has-credits', !!line);
+  const now = SHOWN_CREDITS.filter(([re]) => re.test(all)).map(([, text]) => text);
+  const line = now.join(' · ');
+  if ($('credits').textContent !== line) $('credits').textContent = line;
+  if (now.every((text) => creditsSeen.has(text))) return;
+  now.forEach((text) => creditsSeen.add(text));
+  clearTimeout(creditsTimer);
+  document.body.classList.add('has-credits');
   barHeight();                                   // the bottom row of controls stands above the line
+  map.once('idle', () => {                       // the five seconds count from the drawn map, not from the download
+    clearTimeout(creditsTimer);
+    creditsTimer = setTimeout(() => { document.body.classList.remove('has-credits'); barHeight(); }, CREDITS_MS);
+  });
+  map.triggerRepaint();
 }
 new MutationObserver(drawShownCredits).observe(creditsEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 window.gisnav = { map, state, store, packio, tracks, highlight, search, plan, tides, review, loadStyle: () => loadStyle(),
@@ -307,6 +319,8 @@ async function loadPack(where, id, fit) {
   state.inferred = pref('inferred:' + id) === 'true';
   await loadStyle();
   if (stale()) return;
+  creditsSeen.clear();                           // a pack change shows the short line again
+  drawShownCredits();
   if (fit) {
     const [w, s, e, n] = state.manifest.region.bbox;
     const side = !$('panel').hidden && window.innerWidth > 600 ? $('panel').offsetWidth + 20 : 20;
