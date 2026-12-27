@@ -7,8 +7,8 @@ Date: 2026-12-27. Task #1174. Reader: the owner, to say what gets built. **Nothi
 
 **Can I park anywhere on the side of a forest access road in Wyoming? No, not anywhere, but usually yes right beside the road.** On a national forest
 road that the forest's vehicle map shows as open to your vehicle, in its open months, you may stop at the edge where it is safe, blocks nobody
-and damages nothing, unless a sign or an order says no. You may not drive off across the land to park. The Forest Service manual means one vehicle length
-or up to 30 feet from the road, but the printed maps give no figure. The "300 feet" people quote is only for reaching a **campsite**, and not everywhere: near Jackson many areas allow
+and damages nothing, unless a sign or an order says no. You may not drive off across the land to park. The Forest Service's own manual tells each forest to choose
+one vehicle length or up to 30 feet; the printed maps do not say which, so it is no right. The "300 feet" people quote is only for reaching a **campsite**, and not everywhere: near Jackson many areas allow
 marked sites only, or no camping at all. State highway: whole vehicle off the pavement if you can. BLM: stay on existing roads; no distance is given.
 
 **What the map tells you today:** where roads, trails, trailheads and camp sites are, and who manages about 87 % of the land.
@@ -17,7 +17,7 @@ marked sites only, or no camping at all. State highway: whole vehicle off the pa
 - Closed looks open. Shadow Mountain Road is closed to cars today (open 1 May to 30 November); the map does not say so. Another 347 km of tracks closed to motors look open (3,271 km over all five packs).
 - Horses are shown as forbidden on about 1,400 km of park trails where the parks' records allow them.
 - In Salish-Cascades 3,100 km of trails are marked open to motors because "N/A" was read as yes; nearly half lie in wilderness.
-- State land says "Open to the public"; Wyoming allows day use only there: no camping, no fire. One lake on the Wind River Reservation says the same; the tribes require a permit.
+- State land says "Open to the public"; Wyoming allows day use only there: no camping, no fire. One lake on the Wind River Reservation says the same; the tribes require their fishing permit and a stamp, even to hike.
 - White land has no explanation. It is mostly private, and also the reservation. A missing answer is never shown as "not known".
 
 **A rancher's lease on BLM land** covers the grazing, not the land. They may not lock you out or post it. Their own land next to it is theirs: in Wyoming you need permission even without a sign.
@@ -28,10 +28,10 @@ Pictures of steps 1 to 4 (drawn by hand over real screenshots, not the app): [mo
 | Step | What you get on the ground | Map size | Work |
 |---|---|---|---|
 | **0 Repair** (all five packs) | The wrong answers above are gone; a missing answer reads "not known" | none | 2 h |
-| **1 Roads** | Tap a forest road: open or closed **today**, for which vehicle, which months, how to park | under 0.5 MB | 1.5 h |
+| **1 Roads** | Tap a forest road: open or closed **today**, for which vehicle, which months, how to park. Also names another 661 km of tracks as closed to motors | under 0.5 MB | 1.5 h |
 | **2 Trails** | Foot, horse, bicycle, e-bike, motor, dog: yes, no or not known, with months | with step 1 | 1.5 h |
 | **3 Land** | Tap any land: whose it is, may I enter, camp, how many days, fire and food rules; white land says "not recorded as public: treat as private" | about 1 MB | 1.5 h |
-| **4 Winter closures** | Areas closed to people today, with the opening date | under 2 MB | 1 h |
+| **4 Winter closures** | Areas closed to people today, with the opening date; the parks' bear and bird closures in summer | under 2 MB | 1 h |
 | 5 Ways through | Public easements and walk-in areas across private land | 0.4 MB | 1 h |
 | 6 Grazing leases, fees | "Grazed, open to you, shut the gates"; trailhead and camp fees | 2.3 MB | 1 h |
 | Then the other packs | Canyon Country, Sierra-Tahoe, Salish-Cascades, South Florida | not measured | 1 to 1.5 h each |
@@ -42,8 +42,8 @@ Hours are my own running time on the box with map rebuild and tests, scaled from
 ### What you need to decide
 1. **How much?** Default: recommended (0 to 4), Greater Yellowstone first, then the other packs in the order above.
 2. **White land: "treat as private"?** Default: yes. It errs on the safe side; the exact words on the card are "Not recorded as public land".
-3. **Winter closure areas come from the Teton Conservation District**, which says "unofficial reference only" and states no licence. Default: use them, with
-   credit and "unofficial" on the card. Otherwise the map gives only dates and the office's phone number.
+3. **Winter closure areas on forest land come from the Teton Conservation District**, which says "unofficial reference only" and states no licence. Default: use them, with
+   credit and "unofficial" on the card. Otherwise forest land shows only dates and the office's phone number; the two parks publish their own areas.
 4. **Private parcels and owners' names?** Default: neither. Only "public" or "not recorded as public".
 
 ## 1. What the packs hold today
@@ -75,7 +75,7 @@ closures. In Greater Yellowstone 5,272 km of the 8,441 km of tracks carry neithe
 | Forest vehicle map, roads | opening dates per kind of vehicle, e-bike classes, district name; only one class per road is kept | 1,710 road pieces; 37 of 1,558 roads have more than one class |
 | Forest vehicle map, trails | the whole layer | 181 trail pieces |
 | Forest trails | allowed uses, date ranges per use (managed, accepted, discouraged, restricted), e-bikes | allowed uses filled on 1,861 of 1,865 trail records |
-| Park Service trails | "Pack and Saddle": the code looks for the word "Horse", which occurs in no record of any pack | 182 records |
+| Park Service trails | "Pack and Saddle": the code looks for the word "Horse", which occurs in no record of any pack, so every park trail reads "no horses"; "Unknown" too | 182 records, all Grand Teton. Our 2,013 Yellowstone records carry no word on horses: they need the park's own layer (section 5) |
 | OpenStreetMap | `motor_vehicle` on roads, `dog`, `atv`, dated restrictions, foot, horse and bicycle on tracks | `motor_vehicle` on 355 tracks; `dog` on 229 paths |
 | BLM routes | not fetched: routes managed for motors, limited, or for foot | 23 km of roads, all in Idaho; none in Wyoming |
 
@@ -83,7 +83,7 @@ closures. In Greater Yellowstone 5,272 km of the 8,441 km of tracks carry neithe
 
 | Error | Where | Size |
 |---|---|---|
-| Horses shown as **not allowed** where the park allows them | park trails, all packs | Greater Yellowstone: 1,190 km in Yellowstone against the park's own layer, 313 km in Grand Teton and nearby against its Park Service record. Trails linked to a park record and marked "no horses": Canyon 1,589 km, Salish 1,867, Sierra 924, South Florida 1,060 |
+| Horses shown as **not allowed** where the park allows them | park trails, all packs | Greater Yellowstone: 1,190 km in Yellowstone against the park's own layer (up to 74 km of it closed by the written rules), 313 km in Grand Teton and nearby against its Park Service record. Trails linked to a park record and marked "no horses": Canyon 1,589 km, Salish 1,867, Sierra 924, South Florida 1,060 |
 | "N/A" read as **allowed**, also for motors | forest trails in Salish-Cascades and Sierra-Tahoe | motors "allowed" on 3,102 km in Salish, 1,442 km of it inside wilderness; 353 km in Sierra, 68 km inside wilderness, 31 km of that on the Pacific Crest Trail |
 | Road closed to motors, drawn as open | OpenStreetMap roads tagged only `motor_vehicle=no/private` | 268 tracks, 347 km in Greater Yellowstone; 968 km in Canyon Country, 1,244 in Salish, 647 in Sierra, 65 in South Florida (`landuse_motor_dropped_2026_12_27.py`) |
 | "Open to the public" on tribal land | Bull Lake, Wind River Reservation | 1 area; the rest of the reservation is not drawn at all |
@@ -142,15 +142,15 @@ an order changed after the copy date would not be seen.
 | Bridger-Teton | Yes, on roads of the vehicle map, in season; no distance printed | Up to 300 ft where the map has dots (2023 and 2024 sheets); the 2025 Pinedale sheet points to a table it does not contain. Marked sites only at Shadow Mountain, Curtis Canyon, Flat Creek, Phillips Ridge, Mosquito Creek, Toppings Lake, Spread Creek, Pacific Creek and others | [Pinedale 2025](https://permanent.fdlp.gov/gpo51443/2025/BTF_PinedaleRDFrontMVUM.pdf), order 04-03-24-204 |
 | Caribou-Targhee | Same words | Up to 300 ft from the centre line | sheets of 2021 and 2023; newer ones not reached |
 | Shoshone | Same words | Up to 300 ft on all mapped roads, with a printed list of exceptions | sheets of 2025 |
-| Custer Gallatin | Same words | 300 ft, only along roads with the dot symbol; elsewhere marked sites | sheets of 2025 |
+| Custer Gallatin | Same words | Only along roads with the dot symbol, at the distance in the sheet's table: 300 ft on most, **one vehicle length** on road 2421 and its spurs (upper Rock Creek); elsewhere marked sites | sheets of 2025 |
 | Beaverhead-Deerlodge | None of its districts lies in the pack (district layer, section 5) | | |
 | Forest road **not** on the vehicle map | No motor vehicle, so no parking | No | [36 CFR 261.13](https://www.ecfr.gov/current/title-36/part-261) |
 | County or state road through a forest | State law, not the forest's map | | 36 CFR 261.13(i) |
-| State highway, Wyoming | Off the roadway when practicable, room to pass, visible from 200 ft each way; not at signs, driveways, bridges | | [W.S. 31-5-504, -505, -512](https://wyoleg.gov/statutes/compress/title31.pdf) |
-| BLM road, Pinedale | Stay on existing roads and trails; the plan gives no distance. Careful reading: the road's edge, a pull-out or a used site | No distance; 14 days | [plan of 2008](https://wayback.archive-it.org/org-593/20190130021808/https://eplanning.blm.gov/epl-front-office/projects/lup/63200/78618/89696/05Record_of_Decision_and_Approved_Pinedale_RMP.pdf) |
+| State highway, Wyoming | Outside business and residence districts: off the roadway when practicable, room to pass, visible from 200 ft each way; not at signs, driveways, bridges | | [W.S. 31-5-504, -505, -512](https://wyoleg.gov/statutes/compress/title31.pdf) |
+| BLM road, Pinedale | Stay on existing roads and trails (in Boulder Lake, Upper Green River, Scab Creek and other areas only on designated ones; some study areas closed); the plan gives no distance. Careful reading: the road's edge, a pull-out or a used site | No distance; 14 days | [plan of 2008](https://wayback.archive-it.org/org-593/20190130021808/https://eplanning.blm.gov/epl-front-office/projects/lup/63200/78618/89696/05Record_of_Decision_and_Approved_Pinedale_RMP.pdf) |
 | Yellowstone, Grand Teton | Parking areas and pull-outs; never off the road | Campgrounds and permits only | [36 CFR 4.10](https://www.law.cornell.edu/cfr/text/36/4.10) |
 
-The Forest Service manual (FSM 7716.1, 2022) asks each road to have a parking limit of one vehicle length or up to 30 feet from the road surface. It is policy, not law.
+The Forest Service manual (FSM 7716.1, 2022) tells each forest to set either one vehicle length or a distance up to 30 feet from the road surface. It is policy, not law, and the sheets do not say which was chosen: the card must not promise 30 feet.
 
 **The other questions**
 
@@ -159,22 +159,25 @@ The Forest Service manual (FSM 7716.1, 2022) asks each road to have a parking li
 | E-bikes on forest and BLM trails | They count as motor vehicles: only where motors may go, or where the office has opened a trail to them | yes |
 | Bicycles, motors in wilderness | No (36 CFR 261.18) | yes |
 | Dogs | Forest: allowed; leash up to 6 ft in developed sites; Jackson winter-leash trails 1 Dec to 1 May. Yellowstone: within 100 ft of roads, never on a trail. Grand Teton: within 30 ft of roads, never on a trail | yes |
-| Horses in Yellowstone | Not before 1 July; 33 named trails and places closed; free day permit | yes, compendium of 17 Sep 2026 |
+| Horses in Yellowstone | Not before 1 July unless a trailhead sign says so; 33 named trails and places closed; free day permit | yes, compendium of 17 Sep 2026 |
 | Camping, Bridger-Teton | 14 days in any 30 within 5 miles; Jackson district 5 days from 1 May to Labor Day; no-camping areas listed | yes, to 2029 and 2030 |
 | Distance from water and trails | No legal figure found in the forest orders for tents; stock 200 ft from lakes and 100 ft from streams. Shown as advice only | advice |
 | Food | Bridger-Teton: bear-safe 1 March to 1 December, to 15 January around Jackson. The Shoshone's order ends on 31 December 2026: a good example of why each entry needs an end date | yes |
 | Fire | Changes by the week; the map can only say whom to call | local |
-| Winter closures | Bridger-Teton area C: no entry 1 December to 1 May, 6 am. Caribou-Targhee: from 15 December or Thanksgiving to 15 April. BLM Pinedale winter range: no motors 1 January to 30 April | yes; BLM is renewed each year |
-| BLM grazing lease or permit | No right to exclude, post, charge or lock; "signs, barrier or locked gates" are named as offences (43 CFR 4140.1(b)(7)). New rule in force 20 January 2027 keeps this | yes |
+| Winter closures | Bridger-Teton area C: no entry 1 December to 1 May, 6 am, except on marked routes. Caribou-Targhee: from 15 December or Thanksgiving to 15 April. BLM Pinedale winter range: no motors 1 January to 30 April | yes; BLM is renewed each year |
+| BLM grazing lease or permit | Gives "no right, title, or interest" in the land (43 CFR 4130.2(c)); stopping people with "signs, barrier or locked gates" is an offence (4140.1(b)(7)). So: no right to shut you out (our reading of the texts together). The new rule in force 20 January 2027 keeps both. BLM itself may close land | yes |
 | Oil, gas, mining claim, pipeline | Only the surface they need; fenced working sites stay shut | yes |
 | Neighbour of BLM land | May fence, post and gate their own land and close a private road; may not post public land or block a public road (43 USC 1061, 1063; Wyoming W.S. 24-1-133, 35-10-401) | yes. **Which** old road is public is often a court question |
-| Corner crossing | Wyoming, Utah, Colorado, New Mexico: lawful on foot between two federal parcels without touching private land (10th Circuit, 18 March 2025; the Supreme Court declined on 20 October 2025). Montana: the state agency says unlawful, a lawsuit is open. Idaho, Nevada, Washington, Arizona, California: not settled | partly |
-| Wyoming state land | Day use where a legal way in exists; vehicles on established roads; no camping, no fire | yes |
+| Corner crossing | Wyoming, Utah, Colorado, New Mexico: federal law protects stepping on foot between two federal parcels, without touching private land, **where the land cannot be reached otherwise** (10th Circuit, 18 March 2025; the Supreme Court declined on 20 October 2025). Corners with state land were not decided. Montana: the state agency says unlawful, a lawsuit is open. Idaho, Nevada, Washington, Arizona, California: not settled | partly |
+| Wyoming state land | Day use where a legal way in exists, unless the Board has closed the tract; vehicles on established roads; no camping, no fire outside the Board's own camping areas | yes |
 | Montana state land | Licence needed; open roads; 2 days of camping on leased land within 200 ft of the way in, 16 on unleased | yes, new numbering 2025 |
 | Idaho state land | Walk; drive designated roads; 14 days in 28 | rule and policy differ |
-| Private land without a sign | Wyoming: still trespass if you know. Hunting and fishing always need permission. Montana: open to walkers unless posted or told, orange paint counts. Idaho: fenced, cultivated or posted land is closed, orange paint counts. **Purple paint** means nothing in the statutes read for the three states | yes |
-| Wind River Reservation | Tribal permit plus a $20 stamp even to hike, open areas only; many roads closed; trespass fines $250 to $1,000 | yes, 2026 regulations |
+| Private land without a sign | Wyoming: still trespass if you know. Hunting and fishing always need permission. Montana: no crime for walkers unless posted or told; orange paint counts, and one roadside sign can post land for miles. Idaho: cultivated, fenced or posted land and land by a house is closed; a fence next to public land must itself be posted; orange paint counts. **Purple paint** means nothing in the statutes read for the three states | yes |
+| Wind River Reservation | Tribal fishing permit ($35 to 40 a day) plus a $20 stamp, even to hike, open areas only; many roads closed; trespass fines $250 to $1,000 | yes, 2026 regulations |
 | State wildlife areas, Wyoming | Drive marked or established roads; camp only where a sign allows, 14 days; walk-in areas are for the named hunting only | yes, areas have own signs |
+
+**Rules about to change.** Forest Service travel rule: rewrite announced 24 August 2026 (91 FR 54686); existing maps stay valid until revised. BLM off-road rule: proposal dated 28 December 2026
+(91 FR 86109), comments to 26 February 2027. BLM grazing rule: new text on 20 January 2027. Montana state land: renumbered in November 2025.
 
 **Not settled, so the card must say "not known, ask":** a parking distance on BLM land in Wyoming; whether an old road across private land is public; corner crossing
 outside the 10th Circuit; county parking rules (not found for Teton, Sublette, Lincoln, Park, Fremont); road dates in the Gallatin districts (below). The card then gives the
@@ -187,16 +190,19 @@ Counts are features touching each pack's box: GY / Canyon / Sierra / Salish / So
 | Data | What it adds | Counts | Licence | Verdict |
 |---|---|---|---|---|
 | Forest Service vehicle map, roads (EDW_MVUM_02) | dates per vehicle and e-bike class, district | 1,710 / 4,754 / 9,684 / 1,662 / 0 | US public domain | **use** (steps 0, 1) |
-| the same, trails | motor trails with dates | 181 / 1,044 / 1,628 / 54 / 0 | same | **use** |
+| the same, trails | motor trails with dates | 181 / 1,044 / 1,628 / 54 / 0 | same | **use**; 498 more dated records of the Gallatin districts have no line on the map |
+| Forest roads **closed** to motors (EDW_RoadBasic_01, layer 1) | a clear "no" | 1,056 / 6,615 / 3,090 / 3,435 / 0 | same | **use** (step 1): answers 457 blank tracks, 661 km, in GY, also in the Hebgen Lake district (117 pieces) |
 | Forest Service trails (EDW_TrailNFSPublish_01) | uses with dates; e-bikes on 67 % of km | 2,011 / 1,878 / 4,308 / 1,734 / 0 | same | **use** (step 2) |
 | Yellowstone trails (YELL_TRAILS, edited 2026-10-29) | foot, stock, bicycle per trail | 1,737 | US public domain | **use, with the written rule on top** (below) |
+| Yellowstone's roads, trailheads, bear areas, bird and other closures | winter closure flag on 1,743 of 2,010 road pieces; dated closures | 138 trailheads, 17 bear areas, 16 bird areas, 26 others | same | **use** (steps 1, 4); check dates against the compendium |
+| Grand Teton's wildlife closures (edited 2026-12-18), sheep zones, parking | dated closures | 7, 22, 35 (parking of 2019) | same | **use** (step 4) |
 | Park Service national trails (on disk since 2026-11-28) | use text | all packs | same | **use**, read correctly |
 | Ranger districts and offices | whom to ask | 19 districts, 16 offices | same | **use**; phone numbers from the printed maps |
 | PAD-US 4.1 (in the packs) | manager | in all packs | same | keep; wording and reservation to fix |
 | Reservations (BIA) | outline | 1 / 10 / 19 / 22 / 3 | same | **use** (step 3) |
 | Montana trust land; Idaho state ownership | newer than PAD-US | 12; 45 | Montana: use at own risk; Idaho: none stated | use Montana; Idaho only to check |
-| Winter travel zones, Teton Conservation District (edited 2026-11-20) | 178 zones, dates, who may enter | GY only, complete for Teton County access | none stated; "unofficial reference purposes only" | **owner decision 3** |
-| Wyoming Game and Fish areas | wildlife areas 24, access areas 56, walk-in 9, hunter areas 18 | GY only | "as is"; asks to fetch from them directly | use (steps 3, 5) |
+| Winter travel zones, Teton Conservation District (edited 2026-11-20) | 178 zones in the box, 39 without dates, 28 marked open | GY only, incomplete outside Teton County | none stated; "unofficial reference purposes only" | **owner decision 3** |
+| Wyoming Game and Fish areas | wildlife areas 24, access areas 56, walk-in 9, hunter areas 18, access lines 65, access roads 57 | GY only | "as is"; asks to fetch from them directly | use (steps 3, 5) |
 | Forest easements (MAPLand) | recorded public ways | 228 / 189 / 96 / 988 / 0 | US public domain | use (step 5) |
 | BLM easements | same | 20 / 22 / 11 / 0 / 0 | same | use (step 5) |
 | Grazing allotments, BLM and forest | who grazes where | 510 / 826 / 395 / 28 / 0 | same | step 6 |
@@ -216,7 +222,9 @@ Counts are features touching each pack's box: GY / Canyon / Sierra / Salish / So
 | Yellowstone's trail data against its written rules | of 146 km the rules close to stock, the data says "yes" on 74 km (Bunsen Peak, Fairy Falls, Lava Creek ...). **The written rule must win** (`landuse_yell_rule_2026_12_27.py`) |
 | PAD-US manager against BLM's own ownership layer, 125 random points | same for 25 of 25 forest, 24 of 25 park, 24 of 25 state, 21 of 25 BLM; of 25 blank points 20 are private and 5 reservation |
 
-**A hole in the national data:** the vehicle-map layer holds **nothing** for the Hebgen Lake, Gardiner and Bozeman districts (about 375 km of forest roads north and west of Yellowstone).
+**Blank is not "no".** E-bike fields are empty on every Shoshone and Custer road, BLM's route layer has nothing for this part of Wyoming: both must read "not known".
+
+**A hole in the national data:** the vehicle-map layer holds **no road** for the Hebgen Lake, Gardiner and Bozeman districts (about 375 km of forest roads north and west of Yellowstone).
 Their printed 2025 maps exist. Until those are read in, the card there says "not known, ask Hebgen Lake Ranger District".
 
 **Licence for a free public pack.** Federal data may be passed on freely. Wyoming and Montana offer theirs openly "as is"; a credit line suffices. Two sources state no licence: the
@@ -228,11 +236,11 @@ an order past its end date turns into "not known, ask"; "today" is worked out on
 
 | Step | Data | On the phone | How it is tested | Kept up to date |
 |---|---|---|---|---|
-| 0 Repair | none new: Park Service "Pack and Saddle"; "N/A" to blank; keep `motor_vehicle`; state land wording; reservation outline; wilderness on the card inside its area | No raw `<NA>`; "Access: State Trust Land, day use" in place of "Open to the public" | Unit test per error with the real record; km counts before and after in all five packs: no motor "yes" inside wilderness | with the normal pack build |
-| 1 Roads | vehicle map roads and trails, districts | Mock A. Thin green or dashed red line on forest roads, switchable, only from zoom 11; tap card with today's state | 20 printed roads per forest read by two readers and compared; four fixed dates (27 Dec, 15 May, 1 Jul, 15 Oct); screenshots at iPhone size | Forest Service data at each build; printed sheets every spring |
+| 0 Repair | none new: Park Service "Pack and Saddle" (mends Grand Teton and the other packs' parks; Yellowstone becomes "not known" until step 2); "Unknown" and "N/A" to blank; keep `motor_vehicle`; state land wording; reservation outline; wilderness on the card inside its area | No raw `<NA>`; "Access: State Trust Land, day use" in place of "Open to the public" | Unit test per error with the real record; km counts before and after in all five packs: no motor "yes" inside wilderness | with the normal pack build |
+| 1 Roads | vehicle map roads and trails, roads closed to motors, districts | Mock A. Thin green or dashed red line on forest roads, switchable, only from zoom 11; tap card with today's state | 20 printed roads per forest read by two readers and compared; four fixed dates (27 Dec, 15 May, 1 Jul, 15 Oct); screenshots at iPhone size | Forest Service data at each build; printed sheets every spring |
 | 2 Trails | forest trails, Yellowstone and Grand Teton trails, closed-to-stock list | Mock B. Table of uses; no new colours at first | 20 trails against the forest's and parks' pages; every named Yellowstone closure reads "no" | parks' compendium once a year |
 | 3 Land | a small rules file (one entry per forest, park, state, reservation: camping, days, fire, food, dogs, whom to call, order number, end date), district outlines | Mock C. Fine hatching on land not recorded as public; card says who, may I enter, how to camp | Every entry has a link and an end date (test fails without); a second reader checks each against its order; the five places of section 2 tapped again | A check in December and May lists every order that ends or has a new version |
-| 4 Winter | winter zones (decision 3), BLM dates | Mock D. Violet areas, shown only in the closed months; card with the opening date | Every Bridger-Teton zone against the order's own map; the day before, first, last and day after of the season | November, when the zones are reissued |
+| 4 Winter | winter zones (decision 3), the two parks' closures, BLM dates | Mock D. Violet areas, shown only in the closed months; card with the opening date | Every Bridger-Teton zone against the order's own map; the day before, first, last and day after of the season | November, when the zones are reissued |
 | 5 Ways through | easements, walk-in and access areas | Dashed line "public way across private land" | 10 easements against the forest's right-of-way layer | yearly |
 | 6 Leases, fees | grazing allotments, recreation sites | One line on the land card; fee on the parking card | counts; ten sites against their pages | yearly |
 
@@ -267,6 +275,11 @@ of the map could disturb; it is a mock and can be made lighter or shown only whe
 | Land, leases, ways through (data) | @T2 | @P2 | @B2 | 0 | @S1 |
 | Winter closures, parking, fees (data) | @T3 | @P3 | @B3 | 0 | @S1 |
 | The rules (law) | tables A, B, C of the companion file | not done | not done | 0 | the primary text was read for nearly every rule; ten were checked again by a fresh reader (section 8) |
+
+## 8. The second check
+A fresh reader, who had not seen these notes, tested ten statements of law and five data claims against the primary text. **None was wrong as a whole; fourteen needed tighter words**, and the text above
+carries the corrections. The ones that changed the plan: the corner-crossing ruling rests on there being no other way in; the dot symbol is not always 300 feet; repairing the word "Horse" does not mend
+Yellowstone; empty e-bike fields mean "not stated". Its full report is part D of the companion file. Montana's and Idaho's position on corners rests on agency statements and press, not on a court.
 
 ## Not searched
 - **Did not let our client in:** [Forest Service site](https://www.fs.usda.gov) (403; read as Internet Archive copies); [Wyoming state lands map service](https://gis2.statelands.wyo.gov)

@@ -1,7 +1,7 @@
 # Land-use rules with their exact words (Greater Yellowstone first)
 
 Companion of `2026-12-27-land-use-discovery.md` (#1174). Reader: whoever writes the rules file of step 3, and whoever checks it. Read 2026-12-27.
-Paths `dl/...` are under `data/work/greater-yellowstone/landuse-discovery/` (not in git).
+Paths `dl/...` are under `data/work/greater-yellowstone/landuse-discovery/` (not in git). **Part D is a second, independent check: where it differs from A to C, part D is right.**
 
 ## A. Forest and public roads: driving, parking, camping, riding (Greater Yellowstone)
 
@@ -482,42 +482,221 @@ No law read here forbids being on open federal land merely because it is surroun
 | Arizona State Land recreation page | 403 | https://land.az.gov/permits/recreational-permits |
 | Not attempted | tribal land, parks, refuges, Game and Fish areas (done elsewhere); Florida, Nevada and California state land rules | |
 
-## Law C: parks, refuge, state wildlife areas, reservation (read by the main session, 2026-12-27; files in dl/lawC)
+## C. Parks, refuge, state wildlife areas, reservation
 
-C1 Yellowstone, pets. Only in developed areas, within 100 ft of roads, parking areas and campgrounds; leash up to 6 ft; not on
+- **C1** Yellowstone, pets. Only in developed areas, within 100 ft of roads, parking areas and campgrounds; leash up to 6 ft; not on
  boardwalks, hiking trails, in the backcountry or thermal areas, not even carried. https://www.nps.gov/yell/planyourvisit/pets.htm
-C2 Yellowstone, bicycles and e-bikes (class 1 and 3 named). Public roads, parking areas and designated routes; never backcountry trails,
+- **C2** Yellowstone, bicycles and e-bikes (class 1 and 3 named). Public roads, parking areas and designated routes; never backcountry trails,
  boardwalks, over-snow routes. https://www.nps.gov/yell/planyourvisit/bicycling.htm ; the list of bicycle trails is in the compendium.
-C3 Yellowstone, horses and pack animals. Allowed on designated trails and off-trail EXCEPT 33 named trails and places; all travel with
+- **C3** Yellowstone, horses and pack animals. Allowed on designated trails and off-trail EXCEPT 33 named trails and places; all travel with
  stock prohibited before 1 July unless a trailhead sign says otherwise; free day-ride permit, backcountry permit overnight.
  Superintendent's Compendium of 17 Sep 2026 (36 CFR 2.16), https://www.nps.gov/yell/learn/management/lawsandpolicies.htm ;
  https://www.nps.gov/yell/planyourvisit/horseride.htm
-C4 Yellowstone, night. A permit or reservation is needed to stay overnight anywhere in the park; the listed campgrounds are the only
+- **C4** Yellowstone, night. A permit or reservation is needed to stay overnight anywhere in the park; the listed campgrounds are the only
  front-country places. Food in a closed vehicle, hard-sided unit or bear box, whole park. Same compendium (36 CFR 2.10).
-C5 Yellowstone, driving. Off-road prohibited: 36 CFR 4.10(a) "except on park roads, in parking areas and on routes and areas designated".
+- **C5** Yellowstone, driving. Off-road prohibited: 36 CFR 4.10(a) "except on park roads, in parking areas and on routes and areas designated".
  Service roads: closed to vehicles, pets and bicycles; foot allowed unless posted. Same compendium.
-C6 Grand Teton, pets. A pet may go where a car may go; within 30 ft of a road; not on trails, pathway, backcountry.
+- **C6** Grand Teton, pets. A pet may go where a car may go; within 30 ft of a road; not on trails, pathway, backcountry.
  https://www.nps.gov/grte/planyourvisit/pets.htm
-C7 Grand Teton, bicycles. Paved and unpaved roads and the pathway only; no trail, no backcountry.
+- **C7** Grand Teton, bicycles. Paved and unpaved roads and the pathway only; no trail, no backcountry.
  https://www.nps.gov/grte/planyourvisit/bike.htm . Teton Park Road closed to cars Taggart Lake to Signal Mountain 1 Nov to 1 May.
-C8 Grand Teton, stock. "limited to established trails and stock camps". https://www.nps.gov/grte/planyourvisit/back.htm .
+- **C8** Grand Teton, stock. "limited to established trails and stock camps". https://www.nps.gov/grte/planyourvisit/back.htm .
  No list of trails closed to stock was found on the park's site in this pass; the park's compendium was not found.
-C9 National Elk Refuge. Open sunrise to sunset; "There is no night parking or camping on the Refuge" (https://www.fws.gov/refuge/national-elk).
+- **C9** National Elk Refuge. Open sunrise to sunset; "There is no night parking or camping on the Refuge" (https://www.fws.gov/refuge/national-elk).
  A search summary gives: main road closed beyond the winter end 1 Dec to 30 Apr, off-road and off-path travel barred, dogs leashed on the road; the
  rules page itself returned 404 to our client. Confidence: good for night parking, medium for the rest.
-C10 Wyoming wildlife habitat management areas, public access areas, walk-in areas (Game and Fish Commission regulation chapter 23,
+- **C10** Wyoming wildlife habitat management areas, public access areas, walk-in areas (Game and Fish Commission regulation chapter 23,
  dated 7 Sep 2016). Driving only on designated or established roads. Camping only where a sign or publication says so, at most 14 days in a row, then 72 h away.
  Walk-in and hunter-management areas: hunting or fishing only, for the named species and dates; no horses, fires or other uses unless
  the landowner approved. Area rules on signs may differ.
  https://wgfd.wyo.gov/sites/default/files/attachments/24576_REGULATIONS-CH-23.pdf (a newer edition was not looked for beyond the site search)
-C11 Wind River Reservation (2026 regulations of the Shoshone and Arapaho Tribal Fish and Game). A non-member needs a tribal permit plus
+- **C11** Wind River Reservation (2026 regulations of the Shoshone and Arapaho Tribal Fish and Game). A non-member needs a tribal fishing permit ($35 to 40 a day) plus
  a $20 recreation stamp to fish, camp, hike, boat or picnic, and only in the open areas; "trespass for any purpose on Tribal lands" without
  authorisation is illegal ($250, $500, $1000). Motor vehicles and bicycles prohibited in the roadless area; non-members' horses only with a
  licensed tribal outfitter; many roads are not open to public travel. Office #1 Wood Avenue, Fort Washakie.
  https://www.windriverfishandgame.com/wp-content/uploads/2026/07/F16881-Fishing-Regulations-Singles-2026.pdf
-C12 Dogs in the parks of the other packs (each park's pets page, read 2026-12-27): no trails or backcountry in Arches, Canyonlands,
+- **C12** Dogs in the parks of the other packs (each park's pets page, read 2026-12-27): no trails or backcountry in Arches, Canyonlands,
  Mount Rainier, Sequoia and Kings Canyon, Big Cypress; none but named trails in Zion, Capitol Reef, Olympic, Yosemite; North
  Cascades and Mount Rainier allow the Pacific Crest Trail on a leash.
-C13 Yellowstone data against rule: of 146 km the compendium's names match in YELL_TRAILS, the layer says stock "Yes" on 74 km (Bunsen Peak,
+- **C13** Yellowstone data against rule: of 146 km the compendium's names match in YELL_TRAILS, the layer says stock "Yes" on 74 km (Bunsen Peak,
  Fairy Falls, Lava Creek, Clear Lake, Elephant Back, Purple Mountain, Osprey Falls, Natural Bridge ...). scripts/oneoff/landuse_yell_rule_2026_12_27.py
 
+## D. Second check of fifteen statements, by a fresh reader
+
+Checker had not read the claims' notes. "Local" = primary document already in `dl/lawA|lawB|lawC`, read again here.
+Service counts were queried today in the box W -111.30, S 42.70, E -109.20, N 45.20.
+"Holds with correction" = the core is right but the wording as given would mislead or be incomplete.
+
+### Verdicts, most serious first
+
+| No. | Verdict | What to change |
+|---|---|---|
+| D3 | Holds with correction (two parts wrong for this region) | Yellowstone's records in our download carry no stock value at all; "N/A" does not occur in this region |
+| L2 | Holds with correction | The dot symbol is not always 300 ft: South Beartooth roads are "one vehicle length" |
+| L7 | Holds with correction | The court's reasoning rests on no other access; Wyoming law still calls it a civil trespass; federal land only |
+| D1 | Holds with correction | Roads: right. Trails: the three districts do have dated records, without shapes, in layer 2. E-bike fields empty for Shoshone and Custer |
+| L5 | Holds with correction | Several areas are "designated roads and trails" or closed; OHV rule proposed 2026-12-28 |
+| L10 | Holds with correction | (a) more designated-site areas and no-camping zones, (b) designated routes excepted, (c) signs may set another date, (d) permit is a fishing permit |
+| L9 | Holds with correction | Idaho: fence next to public land must itself be posted; Montana: roadside rule |
+| L1 | Holds with correction | The manual makes the designation choose one of two distances; exceptions; rule being rewritten |
+| L3 | Holds with correction | Exemption is for the road itself; full list has nine items; rewrite announced |
+| L8 | Holds with correction | "Unless otherwise closed by the Board"; Board camping areas excepted; no damage |
+| D4 | Holds with correction | 178 is the count in the box; 191 in total; 39 without dates; now titled 2026 |
+| D2 | Holds with correction | Dates are not on every trail; "managed" fields are not permissions |
+| L6 | Holds with correction | New rule's words: "barriers"; the no-right sentence is 4130.2(c) |
+| L4 | Holds with correction | "Outside a business or residence district", not "outside towns"; passing width also needed |
+| D5 | Holds | One Idaho-coded road touches the border line; layer 6 has 38 "not assessed" trails |
+
+None is wrong as a whole. None could not be checked. Limits are at the end.
+
+### Changes in the law that the plan should carry (not in the statements)
+
+1. Forest Service travel rule. Notice of intent, 91 FR 54686, 2026-08-24, to revise 36 CFR 212 and parts of 261 ("access rule"),
+   after E.O. 14408 (91 FR 33577) rescinded E.O. 11644 and 11989. Words: "Existing motor vehicle use designations and maps would
+   remain in effect until revised under the amended regulations."
+   https://www.federalregister.gov/d/2026-17211 . No proposed rule text found. Touches L1, L2, L3.
+2. BLM off-highway vehicle rule. Proposed rule, 91 FR 86109, dated 2026-12-28, 43 CFR 8340, comments to 2027-02-26.
+   Proposal only; the Pinedale plan limits stand. https://www.federalregister.gov/d/2026-26242 . Touches L5.
+3. A 2026 Shoshone sheet (South Half) is listed under a 2026 file name; fs.usda.gov answers 403, so it was not read. Each sheet holds only
+   "until superceded by next year's MVUM" (sic). The 2025 Shoshone and Custer Gallatin readings may be out of date.
+
+### Law
+
+**L1. Holds with correction.**
+- Map (Shoshone 2025, Jackson, Pinedale 2024/2025, same words): "Motor vehicle designations include parking along designated routes and at
+  facilities associated with designated routes when it is safe to do so and when not causing damage to National Forest System resources."
+- FSM 7716.1, amendment 7700-2022-2, effective 2022-03-31: "Road designations must specify either that they include parking within one
+  vehicle length, or within a specified distance of up to 30 feet, from the edge of the road surface."
+  Each page: "Guidance documents lack the force and effect of law". Local `lawA/cfr/fsm7710_2022.pdf`.
+- No distance found on the Shoshone, Jackson and Pinedale sheets (text search; the raster sheets by eye).
+- Corrected: "Parking beside a road shown as open is allowed when safe and without damage, unless State law, a traffic sign or an order
+  forbids it. The Wyoming sheets print no distance. The manual tells the forest to set either one vehicle length or a distance up to 30 ft
+  from the road edge; it is policy, and which one applies here is not published on the sheets." Do not show 30 ft as a right.
+
+**L2. Holds with correction.**
+- Shoshone 2025, both halves: "up to 300 feet from the centerline of the road, allowing the same vehicles the road allows and the same season
+  as the road is open ... This applies to all roads on this map with the exception of those listed below." The south sheet lists only
+  "All FS Developed Campground Roads"; the north sheet lists many routes, some for part of their length.
+- Custer Gallatin 2025, Gallatin-side sheets: "limited cross-country motor vehicle use is allowed within 300 feet of that route, solely for
+  the purpose of dispersed camping."
+- Custer Gallatin 2025, South Beartooth sheet: "within a specified distance", with a table: most routes 300 ft; 2071, 20713, 20713A-C, 207110
+  "300 feet ... and 100 feet from West Fork Rock Creek live stream"; 2421, 24211-24218, 242110-242119 and spurs
+  "One vehicle length off designated route". These roads carry the dots. In the box (south of 45.20 N).
+- Bridger-Teton, Jackson and Pinedale 2024: "up to 300 feet from the centerline of the road for the period of allowed use ... except in areas
+  where there are Marked Designated Dispersed Sites."
+- Pinedale 2025: "Refer to the Dispersed Camping/Game Retrieval Table for specifics." No such table on the front or back (both looked at whole).
+- Caribou-Targhee (Teton Basin, Palisades, Ashton) also prints 300 ft from the centreline; the statement leaves it out.
+- Corrected: add "from the centreline, same vehicles and season as the road"; "Custer Gallatin: only dotted routes, at the distance in the
+  sheet's table (300 ft, or one vehicle length on the upper Rock Creek roads)"; "Bridger-Teton: not where marked sites exist".
+
+**L3. Holds with correction.**
+- 36 CFR 261.13: after designation and publication "it is prohibited to possess or operate a motor vehicle on National Forest System lands
+  ... other than in accordance with those designations"; exempt (i): "Use of a road or trail that is authorized by a legally documented
+  right-of-way held by a State, county, or other local public road authority." https://www.ecfr.gov/current/title-36/section-261.13
+- Corrected: the exemption covers use of that road or trail, not driving off it. Others exempt include written authorisations, over-snow
+  vehicles and emergency use. Applies only once the unit's map is published.
+
+**L4. Holds with correction.**
+- W.S. 31-5-505(a): "Outside a business or residence district no person shall stop, park or leave standing any vehicle ... upon the roadway when
+  it is practicable to stop, park or so leave the vehicle off the roadway". Local `lawA/cfr/t31.txt`.
+- Corrected: "outside a business or residence district"; also "an unobstructed width of the highway opposite" must stay free; the 200 ft clear
+  view applies "in every event". Disabled vehicles exempt (b).
+
+**L5. Holds with correction.**
+- Approved Pinedale plan p. 2-36: "Motorized vehicle use, except for over-the-snow equipment, is limited to existing roads and trails unless
+  otherwise specified." "No open OHV use areas are designated." "A 14-day campsite occupancy limit applies throughout the planning area."
+- No parking or road-to-camp distance found by text search of the plan.
+- Corrected: add "closed to motors: Lake Mountain and Scab Creek WSAs, Rock Creek ACEC, East Fork unit and others; designated roads only in
+  Boulder Lake, Upper Green River, Scab Creek and CCC Ponds areas, Trapper's Point and others; seasonal closures". The 14 days count within a
+  5-mile radius. One recreation area's text also says "Camping is prohibited unless authorized in the RAMP" (which area: not settled here).
+- Later plan amendments were not checked.
+
+**L6. Holds with correction.**
+- 43 CFR 4140.1(b)(7), today: "Interfering with lawful uses or users including obstructing free transit through or over public lands by force,
+  threat, intimidation, signs, barrier or locked gates". Final rule: same, "signs, barriers, or locked gates".
+- 4130.2(c), today and kept: "Grazing permits or leases convey no right, title, or interest held by the United States in any lands or
+  resources." 91 FR 84382, "effective on January 20, 2027". https://www.federalregister.gov/d/2026-25904
+- 43 USC 1063: no person "shall prevent or obstruct free passage or transit over or through the public lands".
+- Corrected: say that "gives no right to exclude the public" is our reading of 4130.2(c), 4140.1(b)(7) and 43 USC 1061/1063 together; no
+  single text says it. It does not open land the BLM itself has closed.
+
+**L7. Holds with correction.**
+- Iron Bar v. Cape, No. 23-8043, 2025-03-18: "the Tenth Circuit has interpreted the UIA to allow corner-crossing if access to public lands is
+  otherwise restricted." And: "We conclude that Wyoming would deem the Hunters' corner-crossing an actionable civil trespass."
+  The court noted "No foot access to the landlocked federal sections ... is available absent corner-crossing" and leaves open "who might be
+  liable during a corner-crossing incident".
+- Docket 25-64: "Oct 20 2025 Petition DENIED."
+- Montana FWP still says unlawful (press, to May 2026); suit filed 2026-05-14; no ruling found. Idaho Fish and Game, March 2025: "not a
+  settled legal issue in Idaho". Wyoming HB 19 (2026), which would have written it into state law, failed in the Senate 2026-03-02.
+- Corrected: "In the six Tenth Circuit states, federal law protects stepping on foot from one federal parcel to another at a shared corner,
+  without touching private land or doing damage, where the land cannot otherwise be reached. State land corners were not decided."
+
+**L8. Holds with correction.** Board rules ch. 13, secs. 2, 4, 5, 7, 8.
+- "The Board hereby extends to the public the privilege of using legally accessible state lands for casual recreational day uses, unless
+  otherwise closed by direction of the Board". Vehicles "shall be confined to established roads". No overnight camping and no open fire
+  "except in camping areas established by the Board". https://www.law.cornell.edu/regulations/wyoming
+- Corrected: add the closure and Board camping-area exceptions; hunting and fishing do not extend to cultivated cropland; "legally accessible"
+  includes access over adjacent public land open to use; "fire" includes charcoal grills. Day use is a privilege, not a right.
+
+**L9. Holds with correction.**
+- Wyoming 6-3-303(a): enters "knowing he is not authorized to do so, or after being notified to depart or to not trespass". Holds.
+- Montana 45-6-201(1) (MCA 2025): privilege is extended "by the failure of the landowner or other authorized person to post notice denying
+  entry onto private land." Paint: at least 50 square inches, fluorescent orange. Add: a single sign where a road enters can post the land
+  along it for the miles stated ((3)(a)); privilege can be withdrawn by word of mouth. Civil liability: not checked.
+- Idaho 18-7008(2)(a) (as amended 2026): also land "reasonably associated with a residence or place of business"; and where fenced land adjoins
+  public land, "the fence line adjacent to public land is posted with conspicuous 'no trespassing' signs or bright orange or fluorescent
+  paint". So a bare fence next to public land is not enough by itself. It is a "reason to know" test.
+
+**L10. Holds with correction.**
+- (a) Order 04-03-24-204, to 2029-07-10: "Camping in Described Area A for more than five days within a 30-day period from May 1st to Labor Day".
+  Developed campgrounds and the Gros Ventre Wilderness are excepted. Designated sites only (area D) at Shadow Mountain AND Flat Creek, Curtis
+  Canyon, Phillips Ridge, Mosquito Creek, and in Blackrock at Toppings Lake, Spread Creek, Pacific Creek, Colter Dump. Areas B and C ban camping
+  (B May 1 to Labor Day, C always). Showing only Shadow Mountain would mislead. Forest-wide limit of 14 days applies as well.
+- (b) Order 04-03-24-205: "Going into or being upon Described Area C from December 1st to May 1st, 6AM, annually, except on the routes
+  designated by signs on the ground and on Exhibit 1." Add the route exception.
+- (c) Compendium, "Last update: September 17, 2026": "All travel by horse and pack animal is prohibited before July 1, unless designated
+  otherwise by signs at trailheads." Pets: closed on trails, boardwalks and caves and elsewhere except "within 100 feet of an established road or
+  parking area"; one old railroad bed at Gardiner is open. The park's stock web page says only "Overnight stock use is not permitted
+  before July 1"; use the compendium.
+- (d) Wind River 2026: "Fishing permits will be issued to the general public to fish, camp, hike, boat and picnic in (open or designated)
+  areas". The permit is a FISHING permit ($35-$40 a day, $95 / $135 a year); the $20 stamp is "in addition to the fishing permit cost".
+  Trespass "1st offense $250, 2nd offense $500, 3rd offense $1000". Holds with "$20 stamp on top of the permit".
+
+### Data
+
+**D1. Holds with correction.** 1,710 road segments in the box. Zero roads for Hebgen Lake, Gardiner or Bozeman, in the box and in the
+whole layer. BUT layer 2 (trails) of the same service has 1,718 Custer Gallatin records with no geometry, 498 of them in the three
+districts (Bozeman 377, Hebgen 101, Gardiner 20) with dates per vehicle and e-bike class. A box query cannot find them. 36 join by
+`rte_cn` = `trail_cn` to forest trails in the box. E-bike fields are filled for Bridger-Teton (744 of 745) and Caribou-Targhee (380 of
+380) but for none of 513 Shoshone and none of 71 Custer roads: an empty value there is "not stated", not "not allowed".
+The roads of the three districts still have to come from the printed sheets (197 in the box in the basic road layer).
+
+**D2. Holds with correction.** Land trails 1,865, filled 1,861; the four empty ones: Game Creek (2), Dude Creek, Southbound. Stock "managed"
+dates are empty on 255 land trails; hiker dates on 717; e-bike "managed" is empty on all, so use `_accpt` and `_restricted`. 39 trails have a
+motor code (4/5) in `allowed_terra_use` but no motorcycle or ATV "managed" value, so our code misses them.
+
+**D3. Holds with correction.**
+- `agency.py` line 302 looks for "Horse". No park record in any region's raw download contains it. Right: horse is 0 for every park trail.
+- Greater Yellowstone raw file: 182 of 2,358 trails say "Pack and Saddle", ALL in Grand Teton. The 2,013 Yellowstone records say only
+  "Hiker/Pedestrian" (1,939), with bicycle, ski or unknown for the rest. So correcting the search word mends Grand Teton only.
+  Yellowstone needs YELL_TRAILS: 1,033 of 1,737 records there say "Pack and Saddle".
+- "Unknown" (3) also becomes 0, that is "not allowed", and should be empty.
+- "N/A" as "yes" for motors: right in the code (`yes()` tests only for non-empty, line 240). But the Greater Yellowstone raw file has no "N/A":
+  all 206 motor=1 trails have dates. The fault shows in Sierra-Tahoe: 206 of 1,006 motor=1 trails rest on "N/A" alone.
+  (Both regions giving 206 is a coincidence: separate files and tests.)
+- "PackOrSaddle" was not seen in any file read here.
+
+**D4. Holds with correction.** 191 zones in all, 178 in the box. 39 have DATES "N/A", 28 are "Open", so not all are closures. The item is now
+titled "InteragencyTravelZones_2026" (last edit 2026-11). Terms: "end users should not treat these data as authoritative. Data for unofficial
+reference purposes only." and "Zones and routes extending outside of Teton County, WY are incomplete." No licence grant. Add the last limit.
+
+**D5. Holds.** Layers 0 and 1: 95 and 14 roads in the box, all ADMIN_ST = ID. East of -111.04 one Idaho-coded road touches the line. Not a gap of the
+whole state: 1,085 and 590 Wyoming roads nationally. Layer 6 "Trails Not Assessed for Public" has 38 records in the Wyoming part.
+Absence here is missing data, never "closed".
+
+### Not checked or out of reach
+- fs.usda.gov answered 403 to a plain client; the host was dropped. Not read: any 2026 vehicle map. The archive copies of the map pages also gave 403.
+- L7 Montana and Idaho rest on press reports, not on an agency page or a court file.
+- L8 was read in the Cornell copy, not the Secretary of State's.
+- 43 USC 1061 and 1063 were read in the Cornell copy.
+- D1/D2 say what the service holds, not that a road is open on the ground.
