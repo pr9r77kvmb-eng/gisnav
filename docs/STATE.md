@@ -1,41 +1,26 @@
 # State (overwritten, never appended; history is in git)
 
-Updated 2026-12-26. Reader: the owner and the next session. Current state only, at most 8 KB
+Updated 2026-12-27. Reader: the owner and the next session. Current state only, at most 8 KB
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
-- Coral heads (#1140): 5 areas pass, 54,047 marks as work files (coralheads-1140/out/marks-map.csv, note section 7 for the next pack); 0064 PROPOSED. Whole-batch depth check: IMPROVEMENT YES. (pg-run #1140, 2026-12-26)
-- Next pack: write sdb/manifest-part.json again and trace the bank connectors again. (pg-run #1140, 2026-12-26)
-- Coral heads from pictures: north Exuma FAILED its test (28 % false marks, limit 25; 95 % found). Nothing on map or routes; yellow warning stays; one more try queued (item 72). (pg-run #1121, 2026-12-26)
-- Decision 0064 PROPOSED; note 2026-12-26-bahamas-coral-heads.md; data work/bahamas/coralheads-1121. (pg-run #1121, 2026-12-26)
-- Newest Bahamas layer: data/work/bahamas/fixes-1120 (replaces newlayer-1111; decision 0063). Not packed. (pg-run #1120, 2026-12-26)
-- IMPROVEMENT NO only until the owner decides on the laser pass west of Andros (item 70); no patch open elsewhere. (pg-run #1120, 2026-12-26)
-- 17QNG refitted to laser + NOAA lidar soundings, 1 km rim/shoal strip blank; 17QPG and 17RPH stay blank. (pg-run #1120, 2026-12-26)
-- Build steps for 0.1.27: 2026-12-25-bahamas-batch-second-opinion.md s. 7; note 2026-12-26-bahamas-fixes.md. (pg-run #1120, 2026-12-26)
-- TCarta wording settled (item 62): approved sentence in source entry, layer description, map footer. (pg-run #1131, 2026-12-26)
-- Marine routing disclaimer in the route panel (water only) and Symbols page; the one exception to 0013. (pg-run #1131, 2026-12-26)
-- Before the Bahamas pack: write sdb/manifest-part.json again with code that includes #1131. (pg-run #1131, 2026-12-26)
-- Depth warnings on: north Exuma, west of Cay Sal (0061). Thomas warning failed its test, off. (pg-run #1085, 2026-12-26)
-- Note and build steps: 2026-12-25-bahamas-batch-second-opinion.md, sections 1, 5, 7. (pg-run #1085, 2026-12-26)
-- Old-chart check done (#1084), no depth changed; verdicts: data/work/bahamas/oldcharts-1084/out/certainty-verdicts.geojson. (pg-run #1084, 2026-12-26)
-- 17QPG, 17RPH, 17RPL stay blank. South Eleuthera and Cat Island not checkable with old charts. (pg-run #1084, 2026-12-26)
-- Bahamas new depth layer built and checked, not packed (#1111, decision 0059 ACCEPTED): TCarta + Thomas as inputs, 17RPJ drawn at 20 m. (pg-run #1111, 2026-12-26)
-- Depth corrections are a tracked list: curated/bahamas-depth-corrections.geojson, applied by every `sdb grid`. (pg-run #1111, 2026-12-26)
-- New list rules.sdb.hold_tiles keeps 17QPG blank although its own score passes (0058 items 8-10). (pg-run #1100, 2026-12-25)
-- Whole-line highlight for trails, roads and tracks (search and tap) is published alone (GitHub head 0a15f7f, 2026-12-25), not checked on the iPhone (#1107, decision 0062 ACCEPTED); all else on main since 12-07 push 2 is not. Pictures: /data/runner/reports/gisnav-highlight/. (pg-run #1107, 2026-12-25)
-- Pack format 0.2.3; a new land archive needs `python -m gisnav.search --lines <region>` until packs carry the rows. (pg-run #1107, 2026-12-25)
-- test_e2e all-water case fails on main too (inland tiny-osm.part.gpkg missing); the hourly tide test ran over 25 min. (pg-run #1107, 2026-12-25)
-- Bahamas steps 6 and 2 built, not packed (#1082, decision 0058): 17RQL drawn (2,348 km2), 18RVN drawn and routed (730 km2), other tiles identical. (pg-run #1082, 2026-12-25)
-- Boat check is standing: `python -m gisnav.sdb boat`. (pg-run #1082, 2026-12-25)
-- Next Bahamas assemble copies them in from data/work/bahamas. Note: docs/research/2026-12-25-bahamas-batch-tide-lights-rocks.md. (pg-run #1081, 2026-12-25)
-- Miami - Florida Bay timing test sits at its 3 s limit while CFD runs, on main too. (pg-run #1081, 2026-12-25)
+- Bahamas 0.1.27 released, pushed and live (fcac583, 2026-12-27); not checked on the iPhone. Note, checks and what to test:
+  docs/research/2026-12-27-bahamas-0127-release.md. 0.1.26's tree: data/work/bahamas/packs-prev/bahamas-0.1.26.
+- Trap: in a fresh worktree `waterroute.depth_source` takes the older depth file without a word (file dates); no guard yet. (#1153)
+- Coral heads (0064): marks in five areas and 14 big heads in north Exuma, 1 ft more water over them. They cost nothing on
+  the owner's own lines and in charted channels (0050; owner 2026-12-27: no change).
+- 17QPG (rules.sdb.hold_tiles), 17RPH and 17RPL stay blank; the rim west of Cay Sal is blank (item 71). South Eleuthera and
+  Cat Island cannot be checked with old charts.
+- Depth warnings on: north Exuma, west of Cay Sal (0061). Depth corrections: curated/bahamas-depth-corrections.geojson, applied
+  by every `sdb grid`. Boat check: `python -m gisnav.sdb boat`.
+- Next pack: write sdb/manifest-part.json again and trace the bank connectors again.
+- Whole-line highlight of trails, roads and tracks is live, not checked on the iPhone (0062). Pack format 0.2.3; a new land
+  archive needs `python -m gisnav.search --lines <region>` until packs carry the rows.
+- test_e2e all-water case fails on main too (inland tiny-osm.part.gpkg missing); the hourly tide test takes 14 to 25 min;
+  the Miami - Florida Bay timing test sits at its 3 s limit while CFD runs.
 - The step that installs packs on the box needs checking: 0.1.26 once went in with 4 of its 17 data files (restored). (pg-run #349, 2026-12-07)
-- Packs: the viewer's packs.json (src/gisnav/viewer/packs.json) offers Bahamas 0.1.26, canyon-country 0.1.10,
+- Packs: the viewer's packs.json (src/gisnav/viewer/packs.json) offers Bahamas 0.1.27, canyon-country 0.1.10,
   greater-yellowstone 0.1.14, salish-cascades 0.1.9, sierra-tahoe 0.1.6, south-florida 0.1.26, release data-2026.12.
-  Bahamas 0.1.26 (owner's South Bight lines own-andros-south-bight-*, 6 lines, no depth; built on the laptop during
-  the box RAM swap) is in packs/_dist/bahamas-0.1.26 (1,547,018,240 B, sha256 b5039580...94803a). Driggs Hill ->
-  open water west: 35 of 46 km on the owner lines, red about 0.4 km more than 0.1.25 (no depth, item 43); Bimini,
-  Chub Cay and Morgan's Bluff cases identical to 0.1.25. 0.1.25's tree: data/work/bahamas/packs-prev/bahamas-0.1.25.
 - channelnet and reef build on Windows too (no fork start method needed).
 - Salish: overlays switch under "Inferred features"; coastal imagery waits for the batch 2 push 2 rebuild (item 45).
 - Bahamas router: decision 0055 (ACCEPTED for routing by the owner, 2026-12-07). The router always uses the kept traced

@@ -895,3 +895,62 @@ items:
   evidence:
   - decision 0034 items 2 and 3; docs/research/2026-12-26-bahamas-coral-heads.md section 8
   card: null
+- id: 72
+  date: '2026-12-26'
+  text: 'Try the coral heads once more in north Exuma, keeping only the surer marks and adding a rule for big heads, with the same limits, new marks and new readers? The first try had 28 % wrong marks, the limit is 25 %. If it passes, the rest of the chart follows.'
+  default: Yes, one more try; nothing goes on the map without a pass
+  status: 'done: second try passed in five areas (#1140)'
+  state: closed
+  blocks:
+  - Coral heads on the map and routes around them, whole chart
+  reversible: 'yes'
+  options:
+  - Yes, one more try with the same limits
+  - No, keep only the yellow warning
+  latest_attempt: 'pg-run #1121'
+  recommendation: Yes; the surer marks alone had 15 % wrong, but that line was chosen after the result and needs a fresh test
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-26-bahamas-coral-heads.md sections 1, 5, 6; decision 0064
+  card: null
+- id: 74
+  date: '2026-12-26'
+  text: Shall routes go round every marked coral head where there is room, at any depth? Today they do so only in
+    water that is shallow for your draft; Nassau - Highborne at 5 ft still goes over five marked heads in 4.3 to
+    6.4 m of water, and how high the heads reach is not known.
+  default: 'yes'
+  status: 'no, 1 ft more water over marked heads instead (owner 2026-12-26, box chat: No just increase the clearance a bit, 1ft?), built in 0.1.27 (#1153)'
+  state: closed
+  blocks:
+  - nothing; best settled before the next pack takes the marks
+  reversible: 'yes'
+  options:
+  - 'yes'
+  - no, only in shallow water as now
+  latest_attempt: 'pg-run #1140'
+  recommendation: Yes. In four routes tried it costs 20 to 220 m each, and none crosses a marked head any more.
+    It uses the rule we already have for unverified rocks.
+  confidence: high
+  evidence:
+  - docs/research/2026-12-26-bahamas-coral-heads-2.md section 5; work/bahamas/coralheads-1140/tools/asrocks.py
+  card: null
+- id: 75
+  date: '2026-12-26'
+  text: Shall I draw the 14 big coral heads in the south part of north Exuma that the readers confirmed one by one,
+    the one at 24.440 N 76.948 W among them? That part gets no marks, because 42.5 % of its small marks were wrong.
+  default: no, the part stays without marks as the rule says
+  status: 'yes (owner 2026-12-26), 14 big heads drawn in 0.1.27 (#1153)'
+  state: closed
+  blocks:
+  - nothing
+  reversible: 'yes'
+  options:
+  - yes, draw the 14
+  - no, leave the part without marks
+  latest_attempt: 'pg-run #1140'
+  recommendation: Yes. They were read one by one and confirmed (14 of 15 there, 23 of 24 in all north Exuma). The
+    area failed on its small marks, not on these.
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-26-bahamas-coral-heads-2.md sections 1, 3 and 4
+  card: null
