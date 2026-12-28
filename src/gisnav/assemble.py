@@ -143,6 +143,7 @@ def assemble(region: Region) -> dict:
     rocks = maprocks.ship(region.id, pack) if depth else None    # unverified rocks for the router (0057)
     from . import depthwarn
     warn = depthwarn.ship(region.id, pack) if depth else None    # where our depths are contradicted (0061)
+    prefer = channels.prefer_entry(region.id) if depth else None   # which of two owner lines a route takes (0069)
     from . import tides
     tide = tides.ship(region.id, pack)                 # tide table for tracks (0027 item 4): routing/tides.json
     if tide and tide.get("bank"):                      # inner-bank tide (0057): its maps are a source of their own
@@ -164,6 +165,7 @@ def assemble(region: Region) -> dict:
         "styles": [{"id": p, "file": f"styles/{p}.json", "palette": p} for p in PALETTES],
     }
     routing_entry = {k: v for k, v in (("depth", depth), ("tides", tide), ("connectors", conn), ("rocks", rocks), ("warnings", warn),
+                                       ("prefer", prefer),
                                        ("channelnet", cnet and cnet["overlay"])) if v}
     if routing_entry:
         base["routing"] = routing_entry

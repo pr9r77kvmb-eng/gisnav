@@ -35,7 +35,7 @@ DRVAL2", which closes every slider) counts as no figure, so the 250 m readings r
 candidate back there; the 3 x 3 sounding cap, the hazard cap and DRVAL2 still do (published figures win).
 Plane 1 of a filled cell carries the source of its depth instead of the band's CATZOC: CONF_SDB (7), CONF_SDB_LOOSE (9,
 0051: the estimate less 2 ft outside the model's routable mask, flagged under the need + 1.5 ft) or CONF_OWNER (8).
-The viewer marks routes over 4-7 amber (C, D, U, satellite inside a band) and reads 8 as the owner's.
+The viewer marks routes over 4-7 amber (C, D, U, satellite inside a band) and reads 8 as the owner's; 11 (deepwater.bridge) is amber too.
 
 Owner depths over satellite-only water (task owner-depth-over-satellite, decisions 0049 / 0050; owner 2026-12-03, east
 Andros: "There is a channel and navigable water for a motor boat draught 3-4 feet ... inside the reef line"): along an
@@ -60,6 +60,7 @@ from pathlib import Path
 import numpy as np
 
 from . import paths
+from .deepwater import CONF_BRIDGE, CONF_GEBCO   # 10 GEBCO deep water, 11 a bridged gap (decision 0051)
 
 WIDE_M = 3.0            # a band at least this wide ...
 WIDE_TOP_M = 3.0        # ... whose shoal limit is shallower than this (slider depths 1-10 ft fall inside it)
@@ -71,7 +72,8 @@ OWNER_BUF_M = 15.0      # an owner channel line counts this far either side (tra
 SPECK_RUN = 24
 CONF_SDB, CONF_OWNER, CONF_SDB_LOOSE = 7, 8, 9
 CONF_NAMES = {1: "A1", 2: "A2", 3: "B", 4: "C", 5: "D", 6: "U", CONF_SDB: "satellite inside a chart band",
-              CONF_OWNER: "owner", CONF_SDB_LOOSE: "satellite estimate outside the routable mask (less 2 ft, flagged)"}
+              CONF_OWNER: "owner", CONF_SDB_LOOSE: "satellite estimate outside the routable mask (less 2 ft, flagged)",
+              CONF_GEBCO: "GEBCO deep water", CONF_BRIDGE: "bridged, inferred (depth copied from the bank end)"}
 BAD_FLOOR = 1           # 0051: a wide band whose shoal limit codes 1 (charted 0 ft) is no figure: readings rule off
 OBS = paths.REPO / "curated" / "bahamas-owner-observations.geojson"
 OUT = paths.REPO / "out" / "depth-confidence"

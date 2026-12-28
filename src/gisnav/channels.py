@@ -274,6 +274,26 @@ def owner_rows(bbox, owner: dict | None = None) -> tuple[list[dict], str | None]
     return rows, (max(dates) if dates else None)
 
 
+def prefer_entry(region_id: str, path: Path | None = None, owner: dict | None = None) -> dict | None:
+    """Manifest entry routing.prefer (decision 0069): the owner's preferred lines, from curated/<region>-route-
+    preferences.json ({"preferences": [{"line", "over", "owner"}]}, ids of the owner's lines): between the ends of
+    `line` a route takes it and not `over`; a trip between the ends of `over` keeps `over`. None without the file."""
+    from . import channel_review as CR
+    path = path or paths.REPO / "curated" / f"{region_id}-route-preferences.json"
+    if not path.exists():
+        return None
+    owner = owner if owner is not None else CR.load_owner()
+    line = {f["id"]: [[round(x, 6), round(y, 6)] for x, y, *_ in f["geometry"]["coordinates"]] for f in owner["features"]
+            if f.get("geometry") and f["geometry"]["type"] == "LineString"}
+    out = []
+    for p in json.loads(path.read_text(encoding="utf-8"))["preferences"]:
+        if p["line"] not in line or p["over"] not in line:
+            raise ValueError(f"{path.name}: {p['line']} or {p['over']} is not among the owner's lines")
+        over = line[p["over"]]
+        out.append({"id": p["line"], "coords": line[p["line"]], "unless": [over[0], over[-1]]})
+    return {"lines": out} if out else None
+
+
 def passage_rows(bbox, path: Path = PASSAGES) -> list[dict]:
     """The offshore passages (curated/passages.geojson) that touch bbox, whole (both packs draw the full crossing)."""
     import shapely

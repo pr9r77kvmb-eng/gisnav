@@ -69,3 +69,4 @@
 | 0066 | [Whose land, may I enter, what is closed for wildlife today: one rules file, areas without gaps, closures by date](0066-whose-land-and-what-is-closed-for-wildlife-today.md) | PROPOSED | 2026-12-27 |
 | 0067 | [Land rules of the other USA packs: one rules file per region, and the BLM's own list opens its roads](0067-land-rules-of-the-other-packs.md) | PROPOSED | 2026-12-28 |
 | 0068 | [Real CBERS-4A pictures as a small layer of their own](0068-cbers-4a-pictures-as-a-small-layer.md) | PROPOSED | 2026-12-27 |
+| 0069 | [Where two owner lines join the same places, the route takes the one the owner prefers (amends 0047)](0069-preferred-owner-line.md) | PROPOSED | 2026-12-28 |

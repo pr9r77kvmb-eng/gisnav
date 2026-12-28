@@ -54,13 +54,17 @@ const WORLDS = {
   loose_edge: [box(0, 0, 700, 400, (x, y) => [x >= 300 && x <= 340 ? 17 : 60, x >= 300 && x <= 340 ? 9 : 3]), [100, 200], [600, 200], 4],
   // GEBCO deep water (code 10) in the middle, CATZOC B elsewhere
   gebco: [box(0, 0, 700, 400, (x, y) => [251, x >= 300 && x <= 340 ? 10 : 3]), [100, 200], [600, 200], 4],
+  // a bridged gap (code 11): 32 ft, and 5.2 ft (under the need + 1.5 ft)
+  bridge: [box(0, 0, 700, 400, (x, y) => [x >= 300 && x <= 340 ? 97 : 251, x >= 300 && x <= 340 ? 11 : 3]), [100, 200], [600, 200], 4],
+  bridge_thin: [box(0, 0, 700, 400, (x, y) => [x >= 300 && x <= 340 ? 16 : 251, x >= 300 && x <= 340 ? 11 : 3]), [100, 200], [600, 200], 4],
 };
 window.leg = async (name) => {
   const [fine, a, b, d] = WORLDS[name];
   const r = await WR.routeLeg(makeDepth(fine), ll(...a), ll(...b), d, { flag: false });
   return { found: !!r.coords, shallow_km: r.shallow_km, shallow_inf_km: r.shallow_inf_km, shoalest: r.shoalest,
            shoalest_code: r.shoalest_code, thin_km: r.thin_km, thin7_km: r.thin7_km, loose_km: r.loose_km,
-           zoc_km: r.zoc_km, gebco_km: r.gebco_km, inf_km: r.inf_km };
+           zoc_km: r.zoc_km, gebco_km: r.gebco_km, inf_km: r.inf_km, bridge_km: r.bridge_km,
+           bridge_thin_km: r.bridge_thin_km };
 };
 window.ready = true;
 </script></body></html>"""
@@ -99,7 +103,7 @@ def _ev(page, js, arg=None):
 def test_unknown_source_code_is_never_chart(page):
     """Finding 7: a plane-1 code this viewer does not know (a newer pack) reads as inferred, low, 'update the app', and
     the route draws its orange inferred edge there; the known codes keep their meaning."""
-    for code in (11, 12, 42, 200):
+    for code in (12, 42, 200):
         d = _ev(page, "(c) => window.DI.describe(37, c, null)", code)
         assert d["inferred"] is True and d["confidence"] == "low", (code, d)
         assert "chart" not in d["source"] and "update the app" in d["source"], d
@@ -108,6 +112,38 @@ def test_unknown_source_code_is_never_chart(page):
     for code in (1, 2, 3, 4, 5, 6, 8, 10):
         assert _ev(page, "(c) => window.WR.inferredCode(c)", code) is False, code
     assert _ev(page, "() => window.DI.describe(37, 3, null)")["source"] == "chart, survey zone B"
+
+
+def test_bridged_water_is_inferred_never_the_owners(page):
+    """Owner item 30 (2026-12-28, 0051 amendment): the gap bridged along a known line holds a depth copied from the bank
+    end. Tap card, route marking, route panel, legend and Symbols page say bridged, inferred, not measured; it carries
+    the warnings of inferred water (amber edge, yellow near the slider, low confidence) and is never read as the
+    owner's observation."""
+    from gisnav import deepwater as DW, depthconf as D
+    assert DW.CONF_BRIDGE == 11 != D.CONF_OWNER and D.CONF_NAMES[11].startswith("bridged, inferred")
+    assert _ev(page, "() => [window.DI.CONF_BRIDGE, window.WR.CONF_BRIDGE, window.DI.KNOWN_MAX, window.WR.KNOWN_MAX]") == [11] * 4
+    for v, depth in ((97, "31 ft"), (251, "more than 82 ft (25 m)")):
+        d = _ev(page, "(v) => window.DI.describe(v, 11, null)", v)
+        assert d["depth"] == depth and d["confidence"] == "low" and d["inferred"] is True, d
+        assert d["source"].startswith("bridged, inferred") and "Not measured" in d["source"] and "owner" not in d["source"]
+    assert _ev(page, "() => window.DI.describe(37, 8, null)")["source"] == "owner's observation"     # the owner's own stay
+    assert _ev(page, "() => [window.WR.inferredCode(11), window.WR.zocLow(11), window.WR.zocLow(8)]") == [True, True, False]
+    r = _ev(page, "() => window.leg('bridge')")
+    assert r["found"] and r["bridge_km"] > 0.3 and r["zoc_km"] == pytest.approx(r["bridge_km"]) and r["inf_km"] == 0
+    assert r["thin_km"] == 0 and r["shoalest_code"] == 11
+    r = _ev(page, "() => window.leg('bridge_thin')")
+    assert r["found"] and r["thin_km"] == pytest.approx(r["bridge_thin_km"]) and r["bridge_thin_km"] > 0.3 and r["loose_km"] == 0
+    t = _text(page, zoc_m=1500, bridge_m=1500, shoalest_code=11, shoalest_ft=31)
+    assert t["head"].endswith("shallowest 31 ft (bridged)") and t["notes"] == []
+    assert "Amber: 0.81 nm (1.50 km) bridged, inferred: the depth is copied from the bank end, not measured." in t["details"], t
+    assert "survey zone" not in _all(t) and "owner" not in _all(t).lower()
+    t = _text(page, zoc_m=1500, bridge_m=1500, bridge_thin_m=900, thin_m=900)
+    assert "Bridged, not measured (yellow): 0.49 nm (0.90 km) under 5.5 ft" in t["notes"], t
+    t = _text(page, shallow_m=800, shallow_inf_m=800, bridge_m=800)
+    assert any("(inferred)" in n and "satellite" not in n for n in t["notes"]), t
+    assert any("bridged" in x[1] for x in _ev(page, "() => window.PL.legend(true, true)"))
+    page_json = (VIEWER / "glossary.json").read_text(encoding="utf-8")
+    assert "bridged gap (inferred: the depth is copied from the bank end, not measured)" in page_json
 
 
 def test_not_water_cell_names_its_source(page):

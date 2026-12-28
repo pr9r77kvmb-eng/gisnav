@@ -126,3 +126,14 @@ The text above is unchanged.
   casing and the tap text. Why: verify #331 finding 3, 93-100 % of the yellow on the Andros legs was code 9 at least
   twice the slider.
 - Viewer only; no pack rebuild. Tests: test_waterrouting_js.py, test_viewer_nav.py, test_waterroute_reef_js.py.
+
+## Amendment (owner item 30, 2026-12-28): a bridged gap is labelled "bridged, inferred"
+- Owner, 2026-12-28, "Yes to all" to "extend and relabel the channel lines". The bridged cells (2026-12-05 amendment) said
+  "owner's observation, high confidence", although their depth is copied from the bank end: the owner vouched for the line, not for a depth.
+- `deepwater.bridge` writes plane-1 code 11 (`CONF_BRIDGE`) in them, not 8. Which cells open and their values do not change.
+- They carry the marks of inferred water. Tap card: "bridged, inferred ... Not measured", low confidence, in orange. Route: amber edge;
+  yellow under the slider + 1.5 ft, with the flag cost of loose satellite water; a line of their own in the route details; "bridged" in the headline. Symbols page and route legend name them.
+- Code 8 stays for depths the owner gave (0049, 0050).
+- Takes effect with the next Bahamas build. A viewer older than this reads code 11 as "source unknown to this app version", inferred, low confidence.
+- Proven on a scratch copy of pack 0.1.29: 6 runs, 1,566 cells, all now 11, no depth value changed.
+- Tests: test_deepwater_bridge.py, test_viewer_nav.py (test_bridged_water_is_inferred_never_the_owners).

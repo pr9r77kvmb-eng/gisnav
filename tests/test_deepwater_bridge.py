@@ -65,7 +65,7 @@ def test_bridge_opens_only_the_corridor_between_bank_and_deep(tmp_path):
     want = np.zeros_like(ch)
     want[GAP0:GAP1, CORR[0]:CORR[-1] + 1] = True
     assert (ch == want).all()                                    # the whole corridor of the gap, no other cell
-    assert (d1[ch] == BANK).all() and (z1[ch] == D.CONF_OWNER).all()     # the shoaler end's value, the owner's code
+    assert (d1[ch] == BANK).all() and (z1[ch] == DW.CONF_BRIDGE).all()     # the shoaler end's value, "bridged, inferred"
     assert changed == {(TX, TY)}
     assert st["bridge_runs"] == 1 and st["bridge_cells"] == int(want.sum()) and st["bridge_blocked"] == []
     cell_m = W.WORLD / 2 ** W.Z_FINE / W.TILE * np.cos(np.radians(_ll(120, COL)[1]))

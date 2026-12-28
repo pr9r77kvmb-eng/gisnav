@@ -1,0 +1,10 @@
+{
+ "description": "Which of two owner lines a water route takes between the same two places (decision 0069). line, over: ids in bahamas-channels-owner.geojson. A trip between the ends of 'over' keeps 'over'.",
+ "preferences": [
+  {
+   "line": "own-bimini-andros-crossing",
+   "over": "own-bimini-morgans-bluff",
+   "owner": "2026-12-28, owner item 33: \"Yes to all\" to \"route along your Bimini to Andros crossing\""
+  }
+ ]
+}

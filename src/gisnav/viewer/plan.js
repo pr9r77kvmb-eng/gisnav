@@ -94,6 +94,9 @@ function depthRaster() {
   // depth warnings (0061): water where another source contradicts our depths; a failed read routes without them
   const dw = ctx.manifest().routing.warnings;
   if (dw) P.depth.warnings(ctx.packText(dw.file).then((t) => (t ? JSON.parse(t) : null)));
+  // preferred lines (0069): which of two owner lines a route takes between the same two places
+  const pf = ctx.manifest().routing.prefer;
+  if (pf) P.depth.prefer(pf.lines);
   return P.depth;
 }
 
@@ -128,7 +131,7 @@ async function waterLeg(a, b, gen) {
   const km = (k) => (r[k] || 0) * 1000;
   return { coords, dist_m: dist, up_m: 0, down_m: 0, edges: [], water: true, pieces, shallow_m: r.shallow_km * 1000,
            shallow_inf_m: km('shallow_inf_km'), shoalest_ft: vToFt(r.shoalest), shoalest_code: r.shoalest_code ?? null,
-           shoalest_at: r.shoalest_at ?? null, zoc: r.zoc || [], zoc_m: km('zoc_km'), gebco_m: km('gebco_km'), inf: r.inf || [],
+           shoalest_at: r.shoalest_at ?? null, zoc: r.zoc || [], zoc_m: km('zoc_km'), gebco_m: km('gebco_km'), bridge_m: km('bridge_km'), bridge_thin_m: km('bridge_thin_km'), inf: r.inf || [],
            inf_m: km('inf_km'), net_m: km('net_km'), fallback: !!r.stats.fallback, ms: Math.round(r.stats.total_ms),
            rocks_near: r.rocks_near || 0, warn: r.warn || [], hard_m: km('hard_km'), hard_max_ft: r.hard_max_dm ? vToFt(r.hard_max_dm) : null,
            thin: r.thin || [], thin_m: km('thin_km'), thin7_m: km('thin7_km'), loose_m: km('loose_km') };
@@ -260,13 +263,13 @@ export function clear() {
 // the router's memory ceiling (decision 0053); no_route holds them all.
 export function totals(legs = P.legs) {
   const t = { dist_m: 0, up_m: 0, down_m: 0, off_m: 0, shallow_m: 0, shallow_inf_m: 0, shoalest_ft: Infinity,
-              shoalest_code: null, shoalest_at: null, zoc_m: 0, gebco_m: 0, inf_m: 0, net_m: 0, thin_m: 0, thin7_m: 0, loose_m: 0, hard_m: 0, rocks_near: 0,
+              shoalest_code: null, shoalest_at: null, zoc_m: 0, gebco_m: 0, bridge_m: 0, bridge_thin_m: 0, inf_m: 0, net_m: 0, thin_m: 0, thin7_m: 0, loose_m: 0, hard_m: 0, rocks_near: 0,
               hard_max_ft: 0, warn: [], no_route: [], limit: [], mem: [] };
   legs.forEach((l, i) => {
     if (l.noRoute) { t.no_route.push(i + 1); if (l.mem) t.mem.push(i + 1); else if (l.limit) t.limit.push(i + 1); return; }
     t.dist_m += l.dist_m; t.up_m += l.up_m || 0; t.down_m += l.down_m || 0; if (l.offTrail) t.off_m += l.dist_m;
     if (!l.water) return;
-    for (const k of ['shallow_m', 'shallow_inf_m', 'zoc_m', 'gebco_m', 'inf_m', 'net_m', 'thin_m', 'thin7_m', 'loose_m', 'hard_m', 'rocks_near']) {
+    for (const k of ['shallow_m', 'shallow_inf_m', 'zoc_m', 'gebco_m', 'bridge_m', 'bridge_thin_m', 'inf_m', 'net_m', 'thin_m', 'thin7_m', 'loose_m', 'hard_m', 'rocks_near']) {
       t[k] += l[k] || 0;
     }
     for (const w of l.warn || []) {                  // depth warnings (0061), summed by kind
@@ -500,7 +503,7 @@ export function legend(water, bottom) {
           ['off', 'to the nearest deep-enough water'],
           ['none', 'no passage, or none found'],
           ['thin', 'under 1.5 ft to spare, outside the checked range, or where another source contradicts our depths'],
-          ['zoc', 'poorly surveyed'],
+          ['zoc', 'poorly surveyed, or bridged: no depth measured'],
           [null, 'Andros: routes stay inside the reef where the slider allows, and off drying banks.'],
           ...(bottom ? [[null, 'Coral and rock avoided, sand preferred; the depth rule is unchanged.']] : [])];
 }
@@ -512,6 +515,7 @@ export function sourceWord(code) {
   if (code === WR.CONF_SDB) return 'routed depth (satellite less 1 ft)';
   if (code === WR.CONF_SDB_LOOSE) return 'routed depth (satellite less 2 ft)';
   if (code === WR.CONF_GEBCO) return 'by the GEBCO grid';
+  if (code === WR.CONF_BRIDGE) return 'bridged, inferred (copied from the bank end, not measured)';
   if (code === 8) return "by the owner's depth";
   if (code != null && code >= 0 && code <= 6) return 'charted';
   return 'source unknown to this app version';
@@ -520,6 +524,7 @@ export function sourceWord(code) {
 export function sourceShort(code) {
   if (code === WR.CONF_SDB || code === WR.CONF_SDB_LOOSE) return 'satellite';
   if (code === WR.CONF_GEBCO) return 'GEBCO';
+  if (code === WR.CONF_BRIDGE) return 'bridged';
   if (code === 8) return "owner's";
   if (code != null && code >= 0 && code <= 6) return 'charted';
   return 'unknown source';
@@ -562,11 +567,13 @@ export function waterText(t, n, dft) {
   if (t.shallow_m > 0) {
     const inf = t.shallow_inf_m || 0;
     // finding 5: red over satellite depths says so, never "charted"
-    const on = inf >= 0.99 * t.shallow_m ? ' (satellite)' : inf > 0 ? `, ${nm(inf)} of it satellite` : '';
+    const word = t.bridge_m > 1 ? 'inferred' : 'satellite';           // a bridged gap may be part of it
+    const on = inf >= 0.99 * t.shallow_m ? ` (${word})` : inf > 0 ? `, ${nm(inf)} of it ${word}` : '';
     notes.push(`Too shallow (red): ${nm(t.shallow_m)} under ${dft} ft${on}`);
   }
   if (t.thin7_m > 0) notes.push(`Thin water (yellow): ${nm(t.thin7_m)} under 1.5 ft below keel`);
   if (t.loose_m > 0) notes.push(`Outside checked range (yellow): ${nm(t.loose_m)} under ${dft + 1.5} ft`);
+  if (t.bridge_thin_m > 0) notes.push(`Bridged, not measured (yellow): ${nm(t.bridge_thin_m)} under ${dft + 1.5} ft`);
   for (const w of t.warn || []) notes.push(`${w.note} (yellow): ${nm(w.m)}`);       // 0061
   if (t.rocks_near) notes.push(`Unverified rock${t.rocks_near > 1 ? 's' : ''} within 160 ft: ${t.rocks_near}`);
   const hard = t.hard_m >= M_PER_NM / 100;
@@ -575,9 +582,10 @@ export function waterText(t, n, dft) {
   if (Number.isFinite(t.shoalest_ft)) {
     details.push(`Shallowest ${t.shoalest_ft > 82 ? '> 82' : t.shoalest_ft} ft: ${sourceWord(t.shoalest_code)}.`);
   }
-  const zocOnly = t.zoc_m - (t.gebco_m || 0);
+  const zocOnly = t.zoc_m - (t.gebco_m || 0) - (t.bridge_m || 0);
   if (zocOnly > 1) details.push(`Amber: ${nm(zocOnly)} over survey zone C, D or U.`);
   if ((t.gebco_m || 0) > 1) details.push(`Amber: ${nm(t.gebco_m)} over the GEBCO global grid (not a survey).`);
+  if ((t.bridge_m || 0) > 1) details.push(`Amber: ${nm(t.bridge_m)} bridged, inferred: the depth is copied from the bank end, not measured.`);
   if (t.inf_m > 0) details.push(`Satellite depths: ${nm(t.inf_m)}${t.net_m > 0 ? `, ${nm(t.net_m)} of it on channels traced from the imagery` : ''}.`);
   if (hard) details.push('Coral and rock: Allen Coral Atlas, and coral heads found in Sentinel-2 pictures where marked.');
   return { head, notes, details };

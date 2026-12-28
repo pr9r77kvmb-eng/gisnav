@@ -269,7 +269,11 @@ def test_owner_bimini_andros_town_routes_along_the_owner_lines():
 #     two owner lines).
 #   what-if, also without the Morgan's Bluff line in plane 4: 34.7 km within 62 m of the crossing, the case's
 #     criteria pass; 0.017 km red, the column at 25.4095 N.
-# Which line wins between these ends is the owner's call (docs/STATE.md); the column is task #308.
+# Which line wins: the owner, 2026-12-28 (item 33): "route along your Bimini to Andros crossing". Since then the router takes
+# the crossing between its ends (decision 0069: manifest routing.prefer, waterrouting.js preferLines; on a pack built before
+# it the case runs with the entry the next build writes, routebench.prefer_for), but a Bimini - Morgan's Bluff trip keeps
+# that line. Pack 0.1.29, 3 and 4 ft, both ways: 34.7-34.8 km within 63 m of the crossing, no red (before: 33.5 km along the
+# Morgan's Bluff line).
 AC_GPX = paths.REPO / "tests" / "fixtures" / "owner-route-bimini-andros-crossing-20261207.gpx"
 AC_ID = "own-bimini-andros-crossing"
 AC_KM_MAX = 36.6           # 1.05 x the line's 34.8 km
@@ -349,12 +353,26 @@ def test_owner_bimini_andros_crossing_routes_along_an_owner_line(dft, way):
 
 @pytest.mark.pack
 @built
-@pytest.mark.xfail(strict=True, reason="owner decision pending: with both owner lines in the channel plane the router "
-                   "takes the shorter Bimini - Morgan's Bluff line (what-if, 2026-12-06); passes once the owner's "
-                   "crossing wins there")
 def test_owner_bimini_andros_crossing_follows_the_crossing():
     """The route between the crossing's ends follows the owner's crossing (the case's criteria against it)."""
     from gisnav import routebench as RB
     line = _ac_line()
     r = RB.run_legs([(line[0], line[-1])], DFT, RASTER, {})[0]
     assert r["found"] and check(r["coords"], line) == []
+
+
+@pytest.mark.pack
+@built
+@pytest.mark.parametrize("dft", [3, 4])
+def test_owner_andros_town_bimini_takes_the_crossing(dft):
+    """Andros Town -> Bimini passes both ends of the crossing: it follows it too, both ways (0069; before, this way ran
+    3.2 km south of it on the Morgan's Bluff line), without red."""
+    import numpy as np
+    from gisnav import routebench as RB
+    line = _utm(_ac_line())
+    for leg in (BA_LEG[::-1], BA_LEG):
+        r = RB.run_legs([leg], dft, RASTER, {})[0]
+        assert r["found"], r["reason"]
+        assert r["km"] <= BA_KM_MAX and r["shallow_km"] <= AC_RED_KM_MAX
+        route = _utm(r["coords"])
+        assert max(route.distance(line.interpolate(t)) for t in np.linspace(0, line.length, 100)) <= MAX_OFFSET_M

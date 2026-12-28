@@ -276,7 +276,7 @@ sections:
       - {label: "Route leg with under 1.5 ft below the keel by the satellite estimate, or with under 1.5 ft over your draft by
            the routed depth of an estimate outside the model's checked range", line: {color: "#ffd600", width: 3, dash: [1, 1]}}
       - {label: "Route leg over inferred (satellite) depth (orange edge)", line: {color: "#9a3d00", width: 5, dash: [1.5, 1]}}
-      - {label: "Route leg through a poorly surveyed zone, or over the GEBCO global grid (amber edge)",
+      - {label: "Route leg through a poorly surveyed zone, over the GEBCO global grid, or over a bridged gap (inferred: the depth is copied from the bank end, not measured) (amber edge)",
          line: {color: "#ff8f00", width: 5, dash: [1.5, 1]}}
       - {label: "Route leg off the water or trail network (drawn straight)", line: {color: "#6a1b9a", width: 2, dash: [2, 2]}}
       - {label: "Route leg with no passage (straight, left out of the distance)", line: {color: "#d50000", width: 3, dash: [2, 2]}}

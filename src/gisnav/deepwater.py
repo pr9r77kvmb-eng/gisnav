@@ -25,7 +25,8 @@ route could reach it (router verification 2026-12-05, finding 3). bridge():
     depth contour, a sounding in the cell or its 8 neighbours, a hazard in the cell or its 8 neighbours, the pack's
     OSM land mask, the owner's own shoal / drying / coral / caution warnings). A cell with a value never changes;
   - value: the shoaler of the two ends (the routed end; the other is DEEP) and the line's own depth where it states
-    one; plane 1 = depthconf.CONF_OWNER, as every cell that holds a depth on the owner's word;
+    one; plane 1 = CONF_BRIDGE, "bridged, inferred" (owner, 2026-12-28, item 30; until then CONF_OWNER, "owner's
+    observation, high confidence"): the owner vouched for the line, nobody measured this depth;
   - all or nothing: the router steps 8-connected without cutting corners, so the opened cells must join the two ends
     4-connected inside the corridor. Where a hazard, land or a warning cuts the corridor the run opens no cell and is
     listed in the build report (bridge_blocked).
@@ -43,13 +44,14 @@ from . import paths
 DEEP_M = 30.0            # GEBCO depth at and around the cell
 CLEAR_M = 500.0          # from GEBCO water shallower than DEEP_M, land, and any routing cell with a value
 CONF_GEBCO = 10          # plane-1 code: GEBCO deep water (amber in the viewer)
+CONF_BRIDGE = 11         # plane-1 code: a bridged gap, depth copied from its shoaler end (inferred, amber in the viewer)
 GEBCO = paths.DATA / "raw" / "gebco" / "gebco_2026_bahamas_elev.tif"
 from .pipelines import regions_with as _regions_with
 REGIONS = _regions_with("deep_water")     # regions.yaml pipelines (decision 0056); was {"bahamas"}
 BRIDGE_NOTE = ("along the owner's channel lines and passages, the no-data cells of the line's corridor between routed "
                "water and GEBCO deep water take the shoaler end's value (and no more than the line's own depth), "
-               "plane-1 code 8; never land, a published figure or a cell beside a charted hazard "
-               "(decision 0051, amendment 2026-12-05)")
+               f"plane-1 code {CONF_BRIDGE} (bridged, inferred: not measured); never land, a published figure or a cell beside a charted hazard "
+               "(decision 0051, amendments 2026-12-05 and 2026-12-28)")
 
 
 class GebcoDeep:
@@ -218,7 +220,7 @@ def bridge(tiles: dict, changed: set, lines, inp: dict, log=print) -> dict:
     import geopandas as gpd
     from shapely.ops import substring
     from . import waterroute as W
-    from .depthconf import CONF_OWNER, OWNER_BUF_M, _unpack, owner_tile
+    from .depthconf import OWNER_BUF_M, _unpack, owner_tile
     st = {"bridge_lines": 0 if lines is None else int(len(lines)), "bridge_runs": 0, "bridge_cells": 0,
           "bridge_tiles": 0, "bridges": [], "bridge_blocked": []}
     if lines is None or not len(lines):
@@ -297,7 +299,7 @@ def bridge(tiles: dict, changed: set, lines, inp: dict, log=print) -> dict:
             dep, zoc, rest = _unpack(bl)
         a = np.array(cells)
         assert (dep[a[:, 0], a[:, 1]] == W.NODATA).all()          # a cell with a value never changes
-        dep[a[:, 0], a[:, 1]], zoc[a[:, 0], a[:, 1]] = a[:, 2], CONF_OWNER
+        dep[a[:, 0], a[:, 1]], zoc[a[:, 0], a[:, 1]] = a[:, 2], CONF_BRIDGE
         tiles[(W.Z_FINE, x, y)] = gzip.compress(dep.tobytes() + zoc.tobytes() + rest, compresslevel=9, mtime=0)
         changed.add((x, y))
     st["bridge_cells"], st["bridge_tiles"] = len(writes), len(by_tile)

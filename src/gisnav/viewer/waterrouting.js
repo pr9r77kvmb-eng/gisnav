@@ -73,20 +73,26 @@
 // contradicts our satellite depths. An open cell there whose depth is inferred is treated as a thin-margin cell (+ cost.f,
 // not twice; yellow dashes, on a traced piece too) and warn gives [{note, km}] per kind for the route panel. No depth
 // changes and nothing opens or closes. A pack without the file, or opt.warnings === false, routes exactly as before.
+// Preferred lines (decision 0069; packs with the manifest entry routing.prefer): where two owner lines join the same
+// two places and the owner said which one to take. A route found by any search that passes within SNAP_M of both ends
+// of the line takes the line between them (preferLines): one more fine search over the same open cells and costs in
+// the line's own corridor. It is used only if it adds no red and at most PREFER.max of the length of the stretch it
+// replaces. A leg between the two ends of the other line (`unless`) keeps the other line. opt.prefer === false: off.
 
 export const ZF = 14, ZC = 11, T = 256, NODATA = 255, F = 1 << (ZF - ZC);
 export const need = (dft) => Math.ceil(Math.round(dft * 3.048 * 1e6) / 1e6);
 // 0050: satellite cells (plane-1 code CONF_SDB) hold estimate - SAT_OPEN_FT; flagged while estimate - SAT_FLAG_FT < d
 export const CONF_SDB_LOOSE = 9;
 export const CONF_SDB = 7, SAT_OPEN_FT = 1.0, SAT_FLAG_FT = 1.5, FLAG_FT = SAT_FLAG_FT - SAT_OPEN_FT;
-// Route marking by plane-1 code: CATZOC C (4), D (5), U (6) and GEBCO deep water (10, decision 0051) draw the amber
+// Route marking by plane-1 code: CATZOC C (4), D (5), U (6), GEBCO deep water (10, decision 0051) and bridged gaps (11,
+// 0051 amendment 2026-12-28: a depth copied from the bank end, inferred, low confidence) draw the amber
 // casing (0027 item 3); satellite estimates (7, 9) the orange inferred casing (0049 question B); 8 (owner) neither.
-export const ZOC_LOW = 4, ZOC_AMBER_MAX = 6, CONF_GEBCO = 10;
-export const zocLow = (z) => (z >= ZOC_LOW && z <= ZOC_AMBER_MAX) || z === CONF_GEBCO;
-// A code above 10 is one this viewer version does not know (a newer pack): treated as inferred, never as charted
+export const ZOC_LOW = 4, ZOC_AMBER_MAX = 6, CONF_GEBCO = 10, CONF_BRIDGE = 11;
+export const zocLow = (z) => (z >= ZOC_LOW && z <= ZOC_AMBER_MAX) || z === CONF_GEBCO || z === CONF_BRIDGE;
+// A code above 11 is one this viewer version does not know (a newer pack): treated as inferred, never as charted
 // (critique 2026-12-05 finding 7).
-export const KNOWN_MAX = CONF_GEBCO;
-export const inferredCode = (z) => z === CONF_SDB || z === CONF_SDB_LOOSE || z > KNOWN_MAX;
+export const KNOWN_MAX = CONF_BRIDGE;
+export const inferredCode = (z) => z === CONF_SDB || z === CONF_SDB_LOOSE || z === CONF_BRIDGE || z > KNOWN_MAX;
 export const flagMax = (dft) => (dft + FLAG_FT) * 3.048;     // an open code-7 cell with v < flagMax(d) is flagged
 // owner item 42 (2026-12-07): an open code-9 cell with v (routed depth, estimate - 2 ft) < looseFlagMax(d) is flagged
 export const LOOSE_FLAG_FT = 1.5;
@@ -112,7 +118,7 @@ export const CH_FAR = 255;                         // channel plane value of a t
 // while it runs, however many it needs; the cache is trimmed back to `cap` when the last running leg ends.
 export const DEPTH_CAP = 150;
 export class Depth {
-  constructor(getTile, cap = DEPTH_CAP) { this.rl = this.rm = this.rkp = this.rt = this.wl = this.wkp = this.wt = null; this.wk = -1; this.rk = -1; this.get = getTile; this.cget = null; this.pilot = true; this.ck = -1; this.ct = null; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
+  constructor(getTile, cap = DEPTH_CAP) { this.pl = []; this.rl = this.rm = this.rkp = this.rt = this.wl = this.wkp = this.wt = null; this.wk = -1; this.rk = -1; this.get = getTile; this.cget = null; this.pilot = true; this.ck = -1; this.ct = null; this.cap = cap; this.pins = 0; this.c = new Map(); this.lk = -1; this.lt = null; this.bk = -1; this.bt = null; this.hk = -1; this.ht = null; this.zk = -1; this.zt = null; this.bytes = 0; this.tmax = 5 * T * T; }
   key(z, x, y) { return `${z}/${x}/${y}`; }
   // Connector tiles (decision 0054, the pack's routing/connectors.pmtiles, gisnav.connectors): z11, one plane, the
   // least depth (dm) of the connector paths through each coarse cell, 0 = none. Held in the same cache under zoom 'c'
@@ -155,6 +161,8 @@ export class Depth {
     this.wl = d && d.kinds && d.kinds.length && d.z <= ZF ? { s: ZF - d.z, kinds: d.kinds, m: new Map() } : null;
     this.wk = -1; this.wt = null;
   }
+  // Preferred lines (0069): the manifest's list [{id, coords: [[lon, lat], ...], unless: [[lon, lat], [lon, lat]] | null}].
+  prefer(list) { this.pl = (list || []).filter((l) => l && l.coords && l.coords.length > 1); }
   // kinds (bits) of the warning at fine cell (gx, gy), 0 without one
   warn(gx, gy) {
     const w = this.wl; if (!w) return 0;
@@ -817,6 +825,10 @@ export const COST = { a: 0.25, band: 10, b: 1, r: 4, ...HARD, ...CHANNEL, ...FLA
 // Unverified rocks (0057): near = the source's stated position error; k = the rubble term of 0044 (HARD.hr), a fifth of a
 // charted hazard's or shoal's weight; about half of the look's rocks show nothing on the imagery.
 export const ROCK = { near: 25, fade: 50, k: 4 };
+// preferred lines (0069): widen = the corridor, coarse cells each side of the line; max = the longest detour, x the
+// stretch replaced; on = m from the line where the route counts as on it (the drawn line is pulled apart from the
+// rest from there on); unless_m = how near the leg's ends lie to the ends of the other line for that trip to keep it
+export const PREFER = { widen: 3, max: 1.1, on: 60, unless_m: 2000 };
 export const REPAIRS = 4, REPAIRS_SHALLOW = 4, WIDEN_STEPS = [3, 9, 27];
 // Expansion caps: fine search per corridor (0039); coarse search (decision 0047): COARSE_EXP on legs up to COARSE_KM
 // straight-line km (Miami - Florida Bay needs about 600 k); beyond, in proportion to the leg's length, at most
@@ -1188,6 +1200,83 @@ async function findPath(depth, fa, fb, m, opt, st) {
   return r.path;
 }
 
+// Distance (cells) from cell p to the polyline L (cells)
+export function lineDist(L, p) {
+  let b = Infinity;
+  for (let i = 1; i < L.length; i++) {
+    const ax = L[i - 1][0], ay = L[i - 1][1], dx = L[i][0] - ax, dy = L[i][1] - ay, q = dx * dx + dy * dy;
+    const t = q ? Math.min(1, Math.max(0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / q)) : 0;
+    b = Math.min(b, Math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy));
+  }
+  return b;
+}
+const stepKm = (path, i, j) => { let n = 0; for (let k = i + 1; k <= j; k++) n += path[k][0] !== path[k - 1][0] && path[k][1] !== path[k - 1][1] ? SQ2 : 1; return n; };
+
+// Preferred lines (0069) on a found path. Returns the path, or a new one whose stretch between the ends of a line runs
+// in the line's corridor; the new path then has .held = [[i, j, inside], ...]: its cells i..j are pulled apart from
+// the rest, over cells where inside(x, y) only, so that smoothing cannot take the route back to the other line.
+async function preferLines(depth, path, m, opt, st, legLL, nd) {
+  const O = { ...PREFER, ...(opt.preferOpt ?? {}) };
+  let out = path;
+  for (const l of depth.pl) {
+    const t0 = performance.now(), info = { id: l.id }, say = (used) => { info.used = used; info.ms = Math.round(performance.now() - t0); (st.prefer ??= []).push(info); };
+    const nearLL = (p, q, r) => hav(p, q) <= r;
+    if (l.unless) {
+      const [u, v] = l.unless, [a, b] = legLL, r = l.unless_m ?? O.unless_m;
+      if ((nearLL(a, u, r) && nearLL(b, v, r)) || (nearLL(a, v, r) && nearLL(b, u, r))) { say('unless'); continue; }
+    }
+    let L = l.coords.map(([x, y]) => globalCell(x, y, ZF));
+    const cell = cellM(l.coords[0][1]), lim = SNAP_M / cell;
+    // the path cells nearest to the two ends of the line
+    const at = (c) => { let k = -1, bd = lim; for (let i = 0; i < out.length; i++) { const d = Math.hypot(out[i][0] - c[0], out[i][1] - c[1]); if (d <= bd) { bd = d; k = i; } } return k; };
+    let i = at(L[0]), j = at(L[L.length - 1]);
+    if (i < 0 || j < 0 || i === j) continue;                         // the route does not pass both ends
+    if (i > j) { [i, j] = [j, i]; L = L.slice().reverse(); }
+    if ((out.held ?? []).some(([a, b]) => i < b && j > a)) continue;   // the stretch of an earlier line
+    let far = 0;
+    for (let k = i; k <= j && far <= lim; k += 4) far = Math.max(far, lineDist(L, out[k]));
+    if (far <= lim) { say('on it'); continue; }
+    // the line's coarse cells, with the way to it from the route at both ends
+    const cp = new Map(), G = [out[i], ...L, out[j]];
+    for (let k = 1; k < G.length; k++) walk((x, y) => { cp.set((x >> 3) * 4194304 + (y >> 3), [x >> 3, y >> 3]); return true; }, G[k - 1], G[k]);
+    const cells = [...cp.values()], mem = opt.mem ?? null;
+    let r = null, grid = null;
+    try {
+      if (mem) { mem.release(); mem.cor = mem.pt = mem.flood = mem.band = 0; mem.check(5 * boxCells(cells, O.widen)); }
+      grid = corridorGrid(cells, O.widen);
+      if (mem) mem.cor = 4 * grid.cw * grid.ch;
+      await loadMem(depth, ZF, gridTiles(grid, m.costF ? 1 : 0), opt);
+      if (m.zoned) await loadMem(depth, 'c', tilesOf(cells), opt);
+      r = await astarAsync(opt, m.openF, corridorSpace(grid, mem ? mem.cells : Infinity), out[i], out[j], opt.maxExp ?? FINE_EXP, m.costF, null);
+      if (r.mem) throw memErr();
+    } catch (e) {
+      if (!e || e.name !== 'MemLimit') throw e;
+      // tiles of earlier legs held: the leg once more from an empty cache (routeLeg), so it routes as it would cold
+      if (opt.warm && depth.pins === 1) throw e;
+      if (mem) { mem.release(); mem.cor = mem.pt = 0; }
+      say('mem'); continue;
+    }
+    info.exp = r.exp;
+    if (!r.path) { say('closed'); continue; }
+    const red = (p, a, b) => { let n = 0; for (let k = a; k <= b; k++) if (depth.v(ZF, p[k][0], p[k][1]) < nd) n++; return n; };
+    const was = stepKm(out, i, j), now = stepKm(r.path, 0, r.path.length - 1);
+    info.was_km = was * cell / 1000; info.km = now * cell / 1000;
+    if (now > O.max * was) { say('longer'); continue; }
+    if (red(r.path, 0, r.path.length - 1) > red(out, i, j)) { say('red'); continue; }
+    // held from where the route reaches the line to where it leaves it
+    const on = O.on / cell, n = r.path.length;
+    let a = 0, b = n - 1;
+    while (a < n - 1 && lineDist(L, r.path[a]) > on) a++;
+    while (b > a && lineDist(L, r.path[b]) > on) b--;
+    if (a >= b) { a = 0; b = n - 1; }
+    const inside = (x, y) => { const X = (x >> 3) - grid.mx, Y = (y >> 3) - grid.my; return X >= 0 && Y >= 0 && X < grid.cw && Y < grid.ch && grid.cid[Y * grid.cw + X] !== -1; };
+    const d = n - 1 - (j - i), next = out.slice(0, i).concat(r.path, out.slice(j + 1));
+    next.held = (out.held ?? []).map(([p, q, f]) => (p >= j ? [p + d, q + d, f] : [p, q, f])).concat([[i + a, i + b, inside]]).sort((p, q) => p[0] - q[0]);
+    out = next; say('taken');
+  }
+  return out;
+}
+
 // Split a cell path into pieces by step: a step is deep when its segment crosses only cells >= need (clear(), so a
 // diagonal past a shallow corner cell counts as shallow), else shallow. Each run of steps is pulled with its own open
 // test (deep, or any charted water), so a deep piece never touches water below need. Pieces share their end cells.
@@ -1329,6 +1418,11 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   if (opt.legacy) opt = { ...LEGACY, ...opt };
   if (depth.rkp) await depth.rkp;
   if (depth.wkp) await depth.wkp;
+  // every search: the path, then the owner's preferred lines on it (0069)
+  const find = async (fs, ft, m, o, si) => {
+    const p = await findPath(depth, fs, ft, m, o, si);
+    return p && depth.pl.length && !o.legacy && o.prefer !== false ? preferLines(depth, p, m, o, si, [a, b], need(dft)) : p;
+  };
   const nd = need(dft), K = opt.k ?? K_SHALLOW, cm = opt.cost === undefined ? COST : opt.cost;
   if (opt.coarseMaxExp === undefined) {
     const km = lineKm([a, b]);
@@ -1371,13 +1465,14 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   const CE = Math.min(2 * CR, CH_RANGE), CEC = Math.min(2 * CRC, CH_RANGE / F);
   const chF = C ? (x, y) => 1 + C * chw(depth.ch(ZF, x, y), CR, CE) : () => 1;
   const chC = C ? (x, y) => 1 + C * chw(depth.ch(ZC, x, y), CRC, CEC) : () => 1;
-  // thin margin on satellite depths (0050): open, code 7, estimate - 1.5 ft < d; code 9 (item 42): routed < d + 1.5 ft
+  // thin margin on satellite depths (0050): open, code 7, estimate - 1.5 ft < d; code 9 (item 42) and a bridged gap (11):
+  // routed < d + 1.5 ft
   const fMax = flagMax(dft), f9Max = looseFlagMax(dft), FP = cm && opt.flag !== false ? (cm.f ?? 0) : 0;
   const flagged = (x, y) => {
     const v = vF(x, y);
     if (v === NODATA || v < nd) return false;
     const z = depth.zoc(x, y);
-    return (z === CONF_SDB_LOOSE && v < f9Max) || (z === CONF_SDB && v < fMax);
+    return ((z === CONF_SDB_LOOSE || z === CONF_BRIDGE) && v < f9Max) || (z === CONF_SDB && v < fMax);
   };
   // depth warnings (0061): the kinds (bits) at an open cell whose depth is inferred; its cost is the thin margin's
   const WN = !!depth.wl && opt.warnings !== false;
@@ -1423,7 +1518,14 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
   // openF: the cells a straightened line may cross (deep mode; the inside search's cells for its route)
   const done = (path, shallowMode, openF = deepF) => {
     const t4 = performance.now(), pc = opt.pull === 'plain' ? null : costF;
-    const ps = shallowMode ? pieces(path, deepF, waterF, pc) : [{ shallow: false, cells: stringPull(openF, path, pc) }];
+    // held stretches (preferred lines, 0069) are pulled on their own, inside the line's corridor
+    const cut = []; let from = 0;
+    for (const [i, j, f] of path.held ?? []) { if (i > from) cut.push([from, i, null]); cut.push([i, j, f]); from = j; }
+    if (!cut.length || from < path.length - 1) cut.push([from, path.length - 1, null]);
+    const ps = cut.flatMap(([i, j, f]) => {
+      const part = cut.length > 1 ? path.slice(i, j + 1) : path, both = (g) => (f ? (x, y) => f(x, y) && g(x, y) : g);
+      return shallowMode ? pieces(part, both(deepF), both(waterF), pc) : [{ shallow: false, cells: stringPull(both(openF), part, pc) }];
+    });
     st.pull_ms = performance.now() - t4; st.cells = path.length;
     const toLL = ([x, y]) => cellLonLat(x + 0.5, y + 0.5, ZF);
     const out = ps.map((p) => ({ shallow: p.shallow, coords: p.cells.map(toLL) }));
@@ -1434,29 +1536,31 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     // flagged stretches by cause (critique finding 10): code 7 with under 1.5 ft below the keel by the estimate
     // (thin7), code 9 with a routed depth under the need + 1.5 ft (loose: outside the model's checked range; item 42);
     // drawn alike (yellow dashes)
-    const z7 = (x, y) => depth.zoc(x, y) === CONF_SDB;
+    const z7 = (x, y) => depth.zoc(x, y) === CONF_SDB, brg = (x, y) => depth.zoc(x, y) === CONF_BRIDGE;
     // on a traced piece open at the slider (0055 amendment): high confidence, not marked thin or loose
     const onNet = depth.cget ? (x, y) => depth.net(x >> 3, y >> 3) >= nd : () => false;
     const th7 = thinRuns(ps, (x, y) => flagged(x, y) && z7(x, y) && !onNet(x, y)),
-          th9 = thinRuns(ps, (x, y) => flagged(x, y) && !z7(x, y) && !onNet(x, y));
+          th9 = thinRuns(ps, (x, y) => flagged(x, y) && !z7(x, y) && !brg(x, y) && !onNet(x, y)),
+          thB = thinRuns(ps, (x, y) => flagged(x, y) && brg(x, y));       // a bridged gap: no traced piece vouches for it
     // warned water (0061): the yellow dashes where they are not drawn already, and the km of each kind
-    const wr = WN ? thinRuns(ps, (x, y) => warned(x, y) && !(flagged(x, y) && !onNet(x, y))) : { segs: [], km: 0 };
+    const wr = WN ? thinRuns(ps, (x, y) => warned(x, y) && !(flagged(x, y) && (brg(x, y) || !onNet(x, y)))) : { segs: [], km: 0 };
     const warn = !WN ? [] : depth.wl.kinds.map(({ id, note }, b) => ({ id, note, km: thinRuns(ps, (x, y) => warned(x, y) >> b & 1).km })).filter((w) => w.km > 0);
     const netR = thinRuns(ps, onNet, true), outR = thinRuns(ps, (x, y) => (depth.zn(x >> 3, y >> 3) & ZONE_OUT) !== 0, true);
     const bankR = thinRuns(ps, (x, y) => (depth.zn(x >> 3, y >> 3) & ZONE_BANK) !== 0, true);
     const edgeR = zoned ? thinRuns(ps, (x, y) => (zbF(x, y) & EDGE) !== 0 && !nearEnd(x, y), true) : { km: 0 };
     // survey quality (0027 item 3: CATZOC C, D, U and GEBCO, amber) and inferred depths (0049/0050: codes 7, 9,
-    // orange), per run of cells the drawn line crosses; GEBCO (code 10) also on its own for the route note
+    // orange), per run of cells the drawn line crosses; GEBCO (code 10) also on its own for the route note, and
+    // bridged gaps (11: amber, inferred) on their own and not among the satellite depths
     const isInf = (x, y) => inferredCode(depth.zoc(x, y));
-    const zr = thinRuns(ps, (x, y) => zocLow(depth.zoc(x, y)), true), ir = thinRuns(ps, isInf, true);
-    const gr = thinRuns(ps, (x, y) => depth.zoc(x, y) === CONF_GEBCO, true);
-    // the red stretches over inferred (satellite) depths: their source is not the chart (critique finding 5)
+    const zr = thinRuns(ps, (x, y) => zocLow(depth.zoc(x, y)), true), ir = thinRuns(ps, (x, y) => isInf(x, y) && !brg(x, y), true);
+    const gr = thinRuns(ps, (x, y) => depth.zoc(x, y) === CONF_GEBCO, true), br = thinRuns(ps, brg, true);
+    // the red stretches over inferred (satellite, bridged) depths: their source is not the chart (critique finding 5)
     const sir = thinRuns(ps.filter((p) => p.shallow), (x, y) => vF(x, y) < nd && isInf(x, y), true);
     const [sh, sx, sy] = shoalestCell(ps, vF);
     return { coords, pieces: out, shallow_km, shallow_inf_km: sir.km, hard_km: hardKm(ps, hardAt), hard_max_dm: nd + hFade - 1,
-             thin: th7.segs.concat(th9.segs, wr.segs), warn, thin_km: th7.km + th9.km, thin7_km: th7.km, loose_km: th9.km,
+             thin: th7.segs.concat(th9.segs, thB.segs, wr.segs), warn, thin_km: th7.km + th9.km + thB.km, bridge_thin_km: thB.km, thin7_km: th7.km, loose_km: th9.km,
              shoalest: sh, shoalest_code: sx == null ? null : depth.zoc(sx, sy), shoalest_at: sx == null ? null : toLL([sx, sy]),
-             zoc: zr.segs, zoc_km: zr.km, gebco_km: gr.km, inf: ir.segs, inf_km: ir.km, net_km: netR.km,
+             zoc: zr.segs, zoc_km: zr.km, gebco_km: gr.km, bridge_km: br.km, inf: ir.segs, inf_km: ir.km, net_km: netR.km,
              rocks_near: RK ? rocksNear(depth.rl, out) : 0, out_km: outR.km, bank_km: bankR.km, edge_km: edgeR.km, raw: path, stats: st };
   };
   // A: water at least d all the way
@@ -1474,7 +1578,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
       if (opt.mem) { opt.mem.release(); opt.mem.cor = opt.mem.pt = opt.mem.flood = opt.mem.clear = opt.mem.band = 0; }
       const si = {};
       let p = null;
-      try { p = await findPath(depth, fa, fb, m, opt, si); }
+      try { p = await find(fa, fb, m, opt, si); }
       catch (e) { if (!e || e.name !== 'MemLimit') throw e; si.mem = true; }
       info.exp += (si.coarse_exp ?? 0) + (si.fine_exp ?? 0);
       if (si.mem) info.mem = true;
@@ -1509,7 +1613,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     return ri;
   };
   if (fa && fb) {
-    const p = await findPath(depth, fa, fb, modeA(), opt, st);
+    const p = await find(fa, fb, modeA(), opt, st);
     if (p) return inside(done(p, false));
     // zones make long legs that must run outside dearer to search (x 3 over most of the way): a zoned search that ran
     // out without proving anything is run once more without them, as before zones (pg-run #332: Staniel Cay ->
@@ -1520,7 +1624,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
       const okv = (v) => v !== NODATA && v >= nd, mc = model0(okv), si = {};
       costF = mc.costF;
       let p2 = null;
-      try { p2 = await findPath(depth, fa, fb, { openC: deepC, openF: deepF, okv, floodFirst: true, nd, ...mc }, opt, si); }
+      try { p2 = await find(fa, fb, { openC: deepC, openF: deepF, okv, floodFirst: true, nd, ...mc }, opt, si); }
       catch (e) { if (!e || e.name !== 'MemLimit') throw e; }
       for (const k of Object.keys(st)) delete st[k];
       Object.assign(st, first, { unzoned: { found: !!p2, ms: Math.round(performance.now() - t), exp: (si.coarse_exp ?? 0) + (si.fine_exp ?? 0) } });
@@ -1542,7 +1646,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     st.conn = 'tried'; st.proof = undefined;
     if (opt.mem) opt.mem.release();               // the open search's arrays (up to 84 MB on a long leg) go first
     try {
-      const p = await findPath(depth, fa, fb, modeA(), { ...opt, bandOnly: 'conn', flood: false, widenSteps: [(opt.widenSteps ?? WIDEN_STEPS)[0]] }, st);
+      const p = await find(fa, fb, modeA(), { ...opt, bandOnly: 'conn', flood: false, widenSteps: [(opt.widenSteps ?? WIDEN_STEPS)[0]] }, st);
       if (p) { const r = done(p, false); st.conn = 'found'; st.conn_ms = performance.now() - tc; return r; }
     } catch (e) {
       if (!e || e.name !== 'MemLimit') throw e;
@@ -1569,7 +1673,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     return { openC: waterC, openF: waterF, okv: (v) => v !== NODATA && v >= 1, ...mc }; };
   const optB = { ...opt, repairs: opt.repairsShallow ?? (opt.legacy ? 0 : REPAIRS_SHALLOW), maxExp: opt.maxExpShallow ?? opt.maxExp };
   if (sa && sb) {
-    const p = await findPath(depth, sa, sb, modeB(), optB, st);
+    const p = await find(sa, sb, modeB(), optB, st);
     if (p) {
       const r = done(p, true);
       // depth first (pg-run #332): a zoned route with red is checked against the route without zones, and the one
@@ -1578,7 +1682,7 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
       const t = performance.now(), first = { ...st }, si = {};
       if (opt.mem) { opt.mem.release(); opt.mem.cor = opt.mem.pt = opt.mem.flood = opt.mem.clear = opt.mem.band = 0; }
       let p2 = null;
-      try { p2 = await findPath(depth, sa, sb, modeB(false), optB, si); }
+      try { p2 = await find(sa, sb, modeB(false), optB, si); }
       catch (e) { if (!e || e.name !== 'MemLimit') throw e; }
       const r2 = p2 ? done(p2, true) : null;
       const info = { found: !!p2, shallow_km: r2 ? r2.shallow_km : null, ms: Math.round(performance.now() - t) };
@@ -1601,12 +1705,12 @@ async function routeLegPinned(depth, a, b, dft, opt, st, t0) {
     const tb = performance.now();
     if (limA && fa && fb) {
       st.proof = undefined;
-      const p = await findPath(depth, fa, fb, modeA(), { ...opt, ...one }, st);
+      const p = await find(fa, fb, modeA(), { ...opt, ...one }, st);
       st.band_ms = performance.now() - tb;
       if (p) { st.fallback = false; return done(p, false); }
     }
     st.proof = undefined;
-    const p = await findPath(depth, sa, sb, modeB(), { ...optB, ...one }, st);
+    const p = await find(sa, sb, modeB(), { ...optB, ...one }, st);
     st.band_ms = performance.now() - tb;
     if (p) { st.fallback = true; return done(p, true); }
     if (st.proof) { reason = 'no passage through charted water'; limit = false; }

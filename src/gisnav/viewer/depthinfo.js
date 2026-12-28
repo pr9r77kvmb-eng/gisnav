@@ -3,13 +3,14 @@
 // drval2_ft), and says it in words: depth, source, confidence (high / medium / low).
 //   plane 1: 1-6 CATZOC of the charted value (A1, A2 high; B medium; C, D, U low); 7 satellite-derived depth inside a
 //   wide chart band or where no chart covers (0049; since 0050 the estimate less 1 ft); 8 the owner's own depth
-//   (high, local knowledge). Rasters merged before 0049 carry 4 or 5 on satellite depths and no chart band.
+//   (high, local knowledge); 11 a bridged gap along a known line (0051 amendment 2026-12-28: low, inferred; packs
+//   built before it carry 8 there). Rasters merged before 0049 carry 4 or 5 on satellite depths and no chart band.
 // Owner direction (2026-12-03): the readout names the source; an inferred value (a satellite-derived depth, codes 7,
 // or 4 / 5 where no chart band lies under the tap) reads in orange (INFERRED_COLOR, the inferred-feature orange of the
 // style), a published or owner-measured value in the usual ink. The Data quality colours are retired.
 
-export const CONF_SDB = 7, CONF_OWNER = 8, CONF_SDB_LOOSE = 9, CONF_GEBCO = 10;
-export const KNOWN_MAX = CONF_GEBCO;               // a higher code comes from a newer pack: never read as chart (finding 7)
+export const CONF_SDB = 7, CONF_OWNER = 8, CONF_SDB_LOOSE = 9, CONF_GEBCO = 10, CONF_BRIDGE = 11;
+export const KNOWN_MAX = CONF_BRIDGE;              // a higher code comes from a newer pack: never read as chart (finding 7)
 export const BAND_ZOOM = 12;                       // marine tiles carry the finest depth band from here (config/marine.yaml)
 export const WIDE_BAND_M = 3, WIDE_TOP_M = 3;       // as gisnav.depthconf: DRVAL2 - DRVAL1 >= 3 m and 0 <= DRVAL1 < 3 m
 export const INFERRED_COLOR = '#9a3d00';            // gisnav.sdb.style.INK day
@@ -59,6 +60,10 @@ export function isWide(band) {
   return band.m1 >= 0 && band.m1 < WIDE_TOP_M && band.m2 - band.m1 >= WIDE_BAND_M - 1e-9;
 }
 
+// A gap without any depth between a bank and deep water, opened along a line the owner vouched for (gisnav.deepwater
+// bridge): the line is known, the depth is not.
+const BRIDGED = 'bridged, inferred: no depth is known here; this one is copied from the shallower end of the gap, along a known line. Not measured';
+
 // Source of a not-water cell (v 0) by its code (critique finding 20): the zero is not always the chart's.
 function blockedSource(code) {
   if (code === CONF_SDB || code === CONF_SDB_LOOSE) {
@@ -66,6 +71,7 @@ function blockedSource(code) {
   }
   if (code === CONF_OWNER) return { source: "owner's observation", confidence: 'high', inferred: false };
   if (code === CONF_GEBCO) return { source: 'inferred: GEBCO 2026 global grid', confidence: 'low', inferred: true };
+  if (code === CONF_BRIDGE) return { source: BRIDGED, confidence: 'low', inferred: true };
   if (code > KNOWN_MAX) return unknownSource(code);
   return { source: code >= 1 && code <= 6 ? `chart, survey zone ${ZOC[code]}` : 'chart', confidence: 'high', inferred: false };
 }
@@ -104,6 +110,7 @@ export function describe(v, code, band, opt = {}) {
     return { depth: d, source: 'inferred: GEBCO 2026 global grid (open water between the banks, about 450 m cells); not surveyed for navigation',
              confidence: 'low', inferred: true };
   }
+  if (code === CONF_BRIDGE) return { depth: d, source: BRIDGED, confidence: 'low', inferred: true };
   if (code === CONF_SDB_LOOSE) {
     // 0051: the satellite estimate where the model's routing check could not vouch for the pixel; the router counts
     // it 2 ft shallower and flags a stretch over it where that routed depth is under the slider + 1.5 ft (owner

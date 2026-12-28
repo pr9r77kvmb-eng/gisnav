@@ -148,6 +148,14 @@
             "file": {"const": "routing/depth-warnings.json"},
             "format": {"const": "gisnav-depth-warnings-v1"},
             "kinds": {"type": "array", "items": {"enum": ["heads", "shoals", "second"]}}}},
+        "prefer": {"type": "object", "description": "preferred owner lines: between the ends of a line a route takes it, but not on a trip between the two `unless` points (the ends of the other line), decision 0069",
+          "required": ["lines"], "additionalProperties": false,
+          "properties": {
+            "lines": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["id", "coords", "unless"], "additionalProperties": false,
+              "properties": {
+                "id": {"type": "string"},
+                "coords": {"type": "array", "minItems": 2, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}},
+                "unless": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}}}}}}},
         "channelnet": {"type": "object", "description": "channels traced from imagery: the viewer's overlay (decision 0055, pilot)",
           "required": ["file", "format", "pilot"],
           "properties": {

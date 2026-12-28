@@ -29,7 +29,7 @@ async function arch(name) {
   await p.getHeader();
   return async (z, x, y) => { const r = await p.getZxy(z, x, y); return r ? new Uint8Array(r.data) : null; };
 }
-window.runLegs = async (legs, d, opt, conn, pilot, shared, rocks, warnings) => {
+window.runLegs = async (legs, d, opt, conn, pilot, shared, rocks, warnings, prefer) => {
   const out = [];
   let depth = null;
   for (const [a, b] of legs) {
@@ -39,6 +39,7 @@ window.runLegs = async (legs, d, opt, conn, pilot, shared, rocks, warnings) => {
     }
     if (rocks && depth.rocks && !depth.rl) await depth.rocks(rocks);   // unverified rocks (0057), as plan.js does
     if (warnings && depth.warnings && !depth.wl) await depth.warnings(warnings);   // depth warnings (0061), as plan.js does
+    if (prefer && depth.prefer) depth.prefer(prefer.lines);            // preferred lines (0069), as plan.js does
     if (pilot === false) depth.pilot = false;                          // bench only: plane 0 alone (0055)
     const r = await WR.routeLeg(depth, a, b, d, opt);
     const shoal = r.shoalest ?? 255;                                   // under the drawn line, not the search path
@@ -73,22 +74,40 @@ def connectors_for(depth: Path) -> Path | None:
     return None
 
 
+def prefer_for(depth: Path) -> dict | None:
+    """The preferred lines (decision 0069) the app would load with this raster: the manifest entry routing.prefer of
+    its pack or, for a pack of paths.PACKS built before the entry existed, the one its next assemble writes."""
+    depth = Path(depth)
+    man = depth.parent.parent / "manifest.json"
+    if depth.parent.name != "routing" or not man.exists():
+        return None
+    m = json.loads(man.read_text(encoding="utf-8"))
+    if "prefer" in m.get("routing", {}):
+        return m["routing"]["prefer"]
+    if man.resolve().parent.parent != paths.PACKS.resolve():
+        return None
+    from . import channels
+    return channels.prefer_entry(man.resolve().parent.name)
+
+
 def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: str = "chromium",
              module: bytes | None = None, connectors="auto", pilot: bool = True, shared: bool = False,
-             rocks="auto", warnings="auto") -> list[dict]:
+             rocks="auto", warnings="auto", prefer="auto") -> list[dict]:
     """module: another waterrouting.js to run instead of the checkout's (e.g. `git show <rev>:...`), for comparisons.
     connectors: "auto" (as the app: module docstring), a Path, or None. Each result carries "connectors": the file
     loaded or None. pilot: False reads plane 0 of the connectors only (bench comparisons; the app has had no switch
     since the 0055 amendment 2026-12-07 and always reads the traced pieces). shared: the legs route on one cache, in
     order, as the app's plan does (plan.js depthRaster(): verify #331 finding 1, a route can depend on what earlier legs
     loaded); False: a cold cache per leg. rocks: the unverified rocks (decision 0057): "auto" the map-rocks.json beside the
-    raster, if any, as the app; a Path; None for none. warnings: the same for depth-warnings.json (decision 0061)."""
+    raster, if any, as the app; a Path; None for none. warnings: the same for depth-warnings.json (decision 0061).
+    prefer: the preferred lines (decision 0069): "auto" as prefer_for; an entry {"lines": [...]}; None for none."""
     from playwright.sync_api import sync_playwright
     conn = connectors_for(depth) if connectors == "auto" else (Path(connectors) if connectors else None)
     rk = Path(depth).with_name("map-rocks.json") if rocks == "auto" else (Path(rocks) if rocks else None)
     rk = json.loads(rk.read_text(encoding="utf-8"))["rocks"] if rk is not None and rk.exists() else None
     wn = Path(depth).with_name("depth-warnings.json") if warnings == "auto" else (Path(warnings) if warnings else None)
     wn = json.loads(wn.read_text(encoding="utf-8")) if wn is not None and wn.exists() else None
+    pf = prefer_for(depth) if prefer == "auto" else prefer
     files = {"index.html": PAGE.encode(), "waterrouting.js": VIEWER / "waterrouting.js",
              "pmtiles.js": VIEWER / "vendor" / "pmtiles" / "pmtiles.js", "depth.pmtiles": Path(depth)}
     if conn is not None:
@@ -112,9 +131,9 @@ def run_legs(legs, dft: float, depth: Path, opt: dict | None = None, browser: st
         page.route(ORIGIN + "**", handler)
         page.goto(ORIGIN + "index.html")
         page.wait_for_function("window.ready === true", timeout=30000)
-        res = page.evaluate("([l, d, o, c, p, s, r, w]) => window.runLegs(l, d, o, c, p, s, r, w)",
+        res = page.evaluate("([l, d, o, c, p, s, r, w, f]) => window.runLegs(l, d, o, c, p, s, r, w, f)",
                             [[[list(a), list(b)] for a, b in legs], dft, opt or {}, conn is not None, bool(pilot),
-                             bool(shared), rk, wn])
+                             bool(shared), rk, wn, pf])
         br.close()
     if errs:
         raise RuntimeError("; ".join(errs))

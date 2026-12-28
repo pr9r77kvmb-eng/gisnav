@@ -98,6 +98,11 @@ closure (waterrouting.js ROCK). A pack without it routes as before.
 cells of each z12 tile. The router gives an open cell there whose depth is inferred the thin-margin cost and the yellow dashes, and
 the route panel shows `note` with the distance; no depth changes and nothing closes. A pack without it routes as before.
 
+Manifest `routing.prefer` (decision 0069, `gisnav.channels.prefer_entry`; optional, no file): `{lines: [{id, coords, unless: [start,
+end]}]}`. A water route that passes within 520 m of both ends of a line follows the line between them, over water open at the
+slider and with no more red than before; a trip between the two `unless` points (within 2 km) is left alone. A reader that
+does not know the key routes as before.
+
 Paths in the manifest and styles are relative to the pack root, forward slashes only.
 
 ## 2. Layers (PMTiles archives)
