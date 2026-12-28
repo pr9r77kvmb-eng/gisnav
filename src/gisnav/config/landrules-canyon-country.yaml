@@ -103,7 +103,7 @@ sources:
   uok: {name: "Office page of Kaibab National Forest", date: 2026-07-17, end: "none stated", url: "https://web.archive.org/web/20260717223318/https://www.fs.usda.gov/r03/kaibab/offices"}
   ukc: {name: "Forest Service order 03-07-26-01 (length of stay)", date: 2026-05-06, end: 2028-05-06, url: "https://web.archive.org/web/20260808161817/https://www.fs.usda.gov/r03/kaibab/alerts/14-day-camping-limit-consecutive-30-day-period"}
   ukd: {name: "Forest Service order 03-07-01-23-02 (no camping or fire near campgrounds)", date: 2023-09-01, end: 2033-08-31, url: "https://web.archive.org/web/20260409174142/https://www.fs.usda.gov/r03/kaibab/alerts/campingcampfire-closure-within-proximity-developed-sites"}
-  ukf: {name: "Forest Service order 03-07-03-26-03 (White Sage and Dragon Bravo fires)", date: 2026-04-17, end: 2026-12-31, url: "https://web.archive.org/web/20260418031335/https://www.fs.usda.gov/r03/kaibab/alerts/effective-april-17-2026-updated-white-sage-dragon-bravo-fires-temporary-area"}
+  ukf: {name: "Forest Service order 03-07-03-26-07 (White Sage and Dragon Bravo fires), order map data", date: 2026-12-01, end: 2027-04-30, url: "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/r03_ForestOrder/FeatureServer/1"}
   ukw: {name: "Forest notice: Highway 67 closed for the winter of 2025 to 2026", date: 2025-11-19, end: 2026-05-15, url: "https://web.archive.org/web/20251121061814/https://www.fs.usda.gov/r03/kaibab/alerts/state-route-67-closes-december-8-jacob-lake-north-kaibab-ranger-district"}
   ukm: {name: "Map page of Kaibab National Forest", date: 2026-09-18, end: "none stated", url: "https://web.archive.org/web/20260918004552/https://www.fs.usda.gov/r03/kaibab/maps-guides"}
   ukg: {name: "Forest page on the Kanab Creek Wilderness", date: 2026-04-06, end: "none stated", url: "https://web.archive.org/web/20260708170358/https://www.fs.usda.gov/r03/kaibab/recreation/kanab-creek-wilderness"}
@@ -538,7 +538,7 @@ overlays:
     cuts: [USFS]
     title: Wilderness
     rows:
-      enter: {a: "?", t: "Ask first. A forest page of March 2026 calls it closed after the Dragon Bravo Fire; the order of 17 April 2026, which replaced the older ones, no longer names it.", s: [uks, ukf]}
+      enter: {a: "?", t: "Ask first. A forest page of March 2026 calls it closed after the Dragon Bravo Fire; the order of 1 December 2026 closes only a strip along House Rock Road at its edge.", s: [uks, ukf]}
       motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
       group: {a: "?", t: "No limit on the size of a group and no permit were found. Ask the office.", s: [uks, ulk]}
 
@@ -991,7 +991,7 @@ entries:
   kaibab-north:
     like: kaibab
     rows:
-      enter: {a: "y", t: "Public land: you may enter on foot. The wide closures after the Dragon Bravo and White Sage fires are over.", s: [fe, ukf], more: "Until 31 December 2026 three wood stores stay closed: the gravel pits Orderville and on road 765M, and the snowmobile field west of road 270."}
+      enter: {a: "y", t: "Public land: you may enter on foot. The wide closures after the Dragon Bravo and White Sage fires are over, but parts of the forest roads 8910 (House Rock), 632A, 631 and 220 and two small places are closed to everyone until 30 April 2027. They are drawn in violet.", s: [fe, ukf], more: "The two places lie beside the roads 765M and 1050."}
       wild: {a: "?", t: "No order was found that closes land here for wildlife, in the list of August 2026, looked up on 28 December 2026. The North Rim beyond the park gate is closed to cars since 30 November 2026 and is expected to open on 15 May 2027.", s: [ulk, unz]}
       camp: {a: "y", t: "Without a permit, but not within half a mile of the campgrounds DeMotte, Indian Hollow and Jacob Lake or the cabins Big Springs and Jumpup. Not within a quarter mile of a water hole that animals depend on.", s: [ukd, uaw]}
       fire: {a: "?", t: "Allowed when no fire order is in force: ask. Never within half a mile of a campground or rental cabin, except in its metal rings.", s: [ff, ukd]}
@@ -1277,6 +1277,19 @@ entries:
       enter: {a: "?", t: "No written rule for visitors was found. Do not enter without the tribe's permission: ask first.", s: unf}
 
 closures:
+  fs-dragon-bravo:
+    title: "Forest roads closed after the fires"
+    why: "White Sage and Dragon Bravo fires of 2025, Kaibab National Forest"
+    who: all
+    once: true
+    cal: "n1201-0430@ukf"
+    now: "No entry"
+    too: "on foot too"
+    t: "Closed to everyone from 1 December 2026 to 30 April 2027 for the dangers after the fires: parts of the forest roads 8910 (House Rock), 632A, 631 and 220 with the strip beside them, and two small places by the roads 765M and 1050."
+    note: "The outline and the dates are the Forest Service's data; the text of the order could not be read. Ask before you go."
+    s: ukf
+    unit: "030703"
+    outline: [{layer: "usfs-fire-closures/r03_areas", where: {ordernum: "^03-07-03-26-07$"}}]
   gc-kaibab:
     title: "North Kaibab Trail"
     why: "Flood of 29 August 2026, Grand Canyon"

@@ -27,7 +27,7 @@ import shapely.ops
 import yaml
 
 from .. import paths
-from . import agency, printed
+from . import agency, landrules, printed
 from .common import HIGHWAY, USE_ATTRS
 
 M_CRS = 5070
@@ -46,7 +46,7 @@ MAX_TURN = 45.0      # degrees between a line and a record that speaks for it: a
 INSIDE_M = 25.0      # wilderness: this far inside the line of the area, so a road on the edge is not caught (test points: STEP_M)
 
 
-PLACE = {"unit", "area", "box", "names", "nums", "admin", "public", "closure"}     # a rule with one of these is about a place
+PLACE = {"unit", "area", "box", "names", "nums", "admin", "public", "closure", "within"}     # a rule with one of these is about a place
 
 
 @lru_cache(maxsize=8)
@@ -266,6 +266,7 @@ def _blm_season(text: str) -> str | None:
 
 
 BLM_CODES = {"bl", "bt"}
+FOREST = {"mv", "mt", "rd", "cl", "ft", "pr", "pt", "ps"}       # records of the Forest Service's own roads and trails
 # code -> (agency layer or layers, answers, number field, name fields, family). Families: "road" and "trail" evidence.
 EVIDENCE = {
     "mv": ("usfs-edw/mvum_roads", mvum_answers, "id", ["name"], "road"),
@@ -416,6 +417,11 @@ class Context:
             for pat, inset in sorted(pats.items()):        # inset: a road that is the border of the area is not in it
                 hit = (fc.isin(["designation", "fee"]) if pat in fees else fc == "designation") & p["name"].astype(str).str.contains(pat, regex=True)
                 add("area", pat, shapely.buffer(p.loc[hit].geometry.values, STEP_M / 2 - INSIDE_M) if inset else p.loc[hit].geometry.values)
+        # the outline of a closure order (config/landrules-<region>.yaml `closures`): what lies in it is closed, listed by name or not
+        shut = {r["within"]: r.get("inset", False) for r in self.rules["rules"] if r.get("within")}
+        for k, inset in sorted(shut.items()):
+            q = landrules.outline(k, metas, landrules.rules(self.region))
+            add("closed", k, [shapely.buffer(q, STEP_M / 2 - INSIDE_M) if inset else q])
         parts = [(q2, a) for q, a in zip(polys, self.areas) for q2 in _pieces(q)]
         self.area_geoms = np.array([q for q, _ in parts], dtype=object)
         self.area_keys = [a for _, a in parts]
@@ -766,6 +772,8 @@ def _match(rule: dict, row: dict, road: bool, ev: list[dict], areas: frozenset, 
         return False
     if "box" in rule and tuple(rule["box"]) not in boxes:
         return False
+    if "within" in rule and not (("closed", rule["within"]) in areas and (("land", "USFS") in areas or any(e["code"] in FOREST for e in ev))):
+        return False                     # the order holds on the forest's land and on its own roads and trails, not on private land between
     if "cls" in rule and row["class"] not in rule["cls"]:
         return False
     yr = next((e for e in ev if e["code"] == "yr"), None)

@@ -207,8 +207,9 @@ sources:
   uoz: {name: "Forest Service order 257 (roads for snowmobiles only, when posted)", date: 1994-03-31, end: "none stated", url: "https://web.archive.org/web/20260408084150/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/winter-motorized-use-restriction-roads-forestwide-or-multi-district"}
   uo2: {name: "Forest Service order 06-17-1991-212 (trails closed to motors, stock or bicycles)", date: 1991-09-05, end: "none stated", url: "https://web.archive.org/web/20260408084229/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/motorized-stock-bicycle-and-seasonal-trail-closures-forestwide-or"}
   uo3: {name: "Forest Service map of the Devils Gulch and Mission Ridge trails", date: 2026-04-09, end: "none stated", url: "https://web.archive.org/web/20260409205304/https://www.fs.usda.gov/sites/nfs/files/r06/okanogan-wenatchee/publication/Devils%20Gulch%20Mission%20Ridge%20area%20trails%20map%20portal%20brochure.pdf"}
-  ulg: {name: "Forest Service order 06-17-07-2026-48 (Little Giant Fire), dates from the closure map data", date: 2026-11-01, end: 2027-04-30, url: "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/R06_FireClosureOrders_PublicView/FeatureServer/2"}
+  ulg: {name: "Forest Service order 06-17-07-2026-48 (Little Giant Fire), closure map data", date: 2026-11-01, end: 2027-04-30, url: "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/R06_FireClosureOrders_PublicView/FeatureServer/2"}
   utq: {name: "Forest Service order 06-17-03-2026-47 (Three Queens Fire)", date: 2026-10-28, end: 2027-04-30, url: "https://inciweb.wildfire.gov/incident-publication/waowf-three-queens/three-queens-fire-closure-11-01-2026"}
+  utm: {name: "Forest Service map of order 06-17-03-2026-47, Exhibit A", date: 2026-10-26, end: 2027-04-30, url: "https://inciweb-prod-media-bucket.s3.us-gov-west-1.amazonaws.com/s3fs-public/2026-10/ThreeQueensFireClosure-MAP.pdf?VersionId=0hDBxZrayrJA8xr8QKN4GupEd1lxxgFb"}
   usi: {name: "Forest Service order 06-17-02-2026-35 (Sisi Fire, trails)", date: 2026-08-22, end: 2026-12-31, url: "https://web.archive.org/web/20260905194820/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/sisi-fire-trails-closure"}
   urr: {name: "Forest Service order 06-17-05-26-04 (Railroad Creek and Preston Creek roads)", date: 2026-01-28, end: 2027-12-31, url: "https://web.archive.org/web/20260407233437/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/railroad-and-preston-creek-road-closures-chelan-and-entiat-ranger"}
   ugs: {name: "Forest Service order 06-17-03-2026-12 (Gold Creek, 1 April to 30 November)", date: 2026-06-23, end: 2028-06-22, url: "https://web.archive.org/web/20260822122543/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/gold-creek-restoration-project-area-closure-cle-elum-ranger-district"}
@@ -1522,7 +1523,7 @@ entries:
   olympic-hoodsport:
     like: olympic
     rows:
-      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone until 30 April 2027: Road 2451 from mile 0.7 and Copper Creek Trail. The area at High Steel Bridge was closed until 4 November 2026; no new order was found: ask.", s: [fe, uyb, uyh], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone until 30 April 2027, drawn in violet: Road 2451 from mile 0.7 and Copper Creek Trail. The area at High Steel Bridge was closed until 4 November 2026; no new order was found: ask.", s: [fe, uyb, uyh], more: "You must arrive by a public way, or cross private land with its owner's permission."}
       wild:
         - {d: "1001-0430", a: "y", t: "On foot and by ordinary bicycle you may go behind the wildlife gates. Cars, motorcycles and e-bikes may not, until 30 April: roads 2353, 2354, 2361 (South Fork Skokomish) and 2294 (Wynoochee) from 1 October, 2270 from 2 November 2026. Road 2451 is closed to everyone from mile 0.7 until 30 April 2027.", s: [uyg, uyb]}
         - {a: "?", t: "No order was found that closes land here to people on foot, also not for mountain goats at Mount Ellinor, looked up on 28 December 2026. The wildlife gates shut roads to motors from 1 October to 30 April.", s: [uyl, uye, uyg]}
@@ -1545,23 +1546,23 @@ entries:
   okawen-chelan:
     like: okawen
     rows:
-      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone: the Lucerne dock and Railroad Creek Road until 31 December 2027; the area of the Little Giant Fire until 30 April 2027; Agnes Gorge and other trails near Stehekin until 31 December 2026. This map does not draw these areas: ask.", s: [fe, urr, ulg, usi], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone: the Lucerne dock and Railroad Creek Road until 31 December 2027; the area of the Little Giant Fire until 30 April 2027, drawn in violet; Agnes Gorge and other trails near Stehekin until 31 December 2026. The first and the last have no outline here: ask.", s: [fe, urr, ulg, usi], more: "You must arrive by a public way, or cross private land with its owner's permission."}
       camp: {a: "y", t: "Without a permit, but never at Echo Ridge. Not where a sign closes a place. Older orders limit camping at South Shore Road and Antilon Lake: ask.", s: [fe, uox, uol]}
       fire: {a: "?", t: "Never at Echo Ridge, also no stove with a flame. Elsewhere only when no fire order is in force. This map cannot know the order of the day: ask.", s: [uox, ff]}
   okawen-entiat:
     like: okawen
     rows:
-      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone: the area of the Little Giant Fire until 30 April 2027, and Road 5501 (Preston Creek) until 31 December 2027. This map does not draw the area: ask.", s: [fe, ulg, urr], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone: the area of the Little Giant Fire until 30 April 2027, drawn in violet, and Road 5501 (Preston Creek) until 31 December 2027.", s: [fe, ulg, urr], more: "You must arrive by a public way, or cross private land with its owner's permission."}
   okawen-wenatchee:
     like: okawen
     rows:
-      enter: {a: "y", t: "Public land: you may enter on foot. The area of the Little Giant Fire (Chiwawa valley) is closed to everyone until 30 April 2027. This map does not draw it: ask.", s: [fe, ulg], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      enter: {a: "y", t: "Public land: you may enter on foot. The area of the Little Giant Fire (Chiwawa valley) is closed to everyone until 30 April 2027. It is drawn in violet.", s: [fe, ulg], more: "You must arrive by a public way, or cross private land with its owner's permission."}
       camp: {a: "y", t: "Without a permit. Between Icicle Road and Icicle Creek only in campgrounds, from Snow Lakes trailhead to Rock Island Campground. Not where a sign closes a place.", s: [fe, uoi]}
       dog: {t: "No general leash rule on trails. On a leash in campgrounds, picnic areas and at trailheads. No dogs on cross-country ski trails, and none in the Enchantments nor at Colchuck, Stuart, Eightmile and Caroline lakes.", s: [fd, uol, uoe]}
   okawen-cleelum:
     like: okawen
     rows:
-      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone: Gold Creek valley at Snoqualmie Pass, and until 30 April 2027 the area of the Three Queens Fire from Kachess and Cooper lakes north to the Pacific Crest Trail. This map does not draw the fire closure: ask.", s: [fe, ugw, ugs, utq], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone: Gold Creek valley at Snoqualmie Pass, and until 30 April 2027 the area of the Three Queens Fire from Kachess and Cooper lakes north to the Pacific Crest Trail, drawn in violet.", s: [fe, ugw, ugs, utq], more: "You must arrive by a public way, or cross private land with its owner's permission."}
       wild: {a: "?", t: "Land beside Interstate 90 at Snoqualmie Pass is closed for wildlife since 25 November 2026 (order 06-17-03-2026-03). Its text and last day could not be read. This map does not draw it: ask the office.", s: uol}
       camp: {a: "y", t: "Without a permit. Not at Speelyi Beach, and not between Road 4930 and Box Canyon Creek. Not where a sign closes a place. No order on camping in the Teanaway part of the forest was found.", s: [fe, uob, uol]}
       motor: {a: "?", t: "No vehicle use map of this forest was found; its papers say roads are open unless an order or a sign closes them. Closed in winter: many roads, some from 1 October to 30 April. Never on the lake bed of Keechelus. Table Mountain is shut from 15 October to 15 June.", s: [uot, uor, uov, uoz, uod, uol]}
@@ -1585,3 +1586,43 @@ entries:
       food: {a: "?", t: "No order on storing food was found in the forest's list of April 2026. Ask the office.", s: upl}
   gipi-cowlitz:
     like: gipi
+
+closures:      # fire closures of the Forest Service on forest land, with its own outlines (0067, 5). once: gone after the last day of the order
+  fs-little-giant:
+    title: "Little Giant Fire closure"
+    why: "Little Giant Fire of 2026, Okanogan-Wenatchee National Forest"
+    who: all
+    once: true
+    cal: "n1101-0430@ulg"
+    now: "No entry"
+    too: "on foot too"
+    t: "The forest land with its roads and trails is closed to everyone from 1 November 2026 to 30 April 2027."
+    note: "The order is for forest land: private land inside keeps its owner's rules. The Forest Service can shorten or lengthen it: ask before you go. Entiat and Chelan side: 509-682-4900."
+    s: ulg
+    unit: "061707"
+    outline: [{layer: "usfs-fire-closures/r06_areas", where: {ClosureOrderNumber: "^06-17-07-2026-48$"}}]
+  fs-three-queens:
+    title: "Three Queens Fire closure"
+    why: "Three Queens Fire of 2026, Okanogan-Wenatchee National Forest"
+    who: all
+    once: true
+    cal: "n1101-0430@utq"
+    now: "No entry"
+    too: "on foot too"
+    t: "The forest land with its roads and trails is closed to everyone from 1 November 2026 to 30 April 2027. Open along its edge: Road 4930, Rachel Lake Trail and, from the east, Cooper Pass Road (4600) to the pass."
+    note: "Outline read off the map of the order, about 20 m exact. At the south end of Cooper Lake the text of the order closes a little more than its map: ask. Private land inside keeps its owner's rules."
+    s: [utq, utm]
+    unit: "061703"
+    outline: [{drawn: "three-queens-47"}]
+  fs-copper-creek:
+    title: "Road 2451 and Copper Creek Trail"
+    why: "Bear Gulch Fire of 2025, Olympic National Forest"
+    who: all
+    once: true
+    cal: "n0708-0430@uyb"
+    now: "No entry"
+    too: "on foot too"
+    t: "Closed to everyone from 8 July 2026 to 30 April 2027: Road 2451 from mile 0.7 with its side roads 017, 020 and 100, Copper Creek Trail, and 200 feet of land on either side."
+    s: uyb
+    unit: "060901"
+    outline: [{layer: "usfs-fire-closures/r06_areas", where: {ClosureOrderNumber: "^06-09-26-10$"}}]

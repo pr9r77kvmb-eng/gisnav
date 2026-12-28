@@ -1,6 +1,6 @@
 """Whose land, may I enter, may I camp; and what is closed for wildlife today (decision 0066, docs/land-schema.md "Land rules").
 
-Input: `protected` (PAD-US, reservations), ranger districts, wilderness, closure outlines of the parks, and the written rules of
+Input: `protected` (PAD-US, reservations), ranger districts, wilderness, closure outlines of the parks and of fire closures on forest land, and the written rules of
 config/landrules.yaml. Output: two polygon source-layers and the table for the viewer's card.
 
 `land_units` covers the region's box without overlaps: every place has one entry of the rules file (`k`), an office (`unit`), and
@@ -359,7 +359,8 @@ def _single(df: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
 # ------------------------------------------------------------------------------------------------ closures
 def _outline(o: dict, metas: dict, protected: gpd.GeoDataFrame | None, r: dict) -> tuple[str, str | None, list]:
     """(source, date, polygons in M_CRS) of one `outline`: records of an agency layer, areas of the record of public land by name, or
-    the corners a written rule gives, or a shape of landrules_outlines.geojson (`drawn`) where no office publishes one."""
+    the corners a written rule gives, or a shape of landrules_outlines.geojson (`drawn`) read off an office's
+    own map or text where it publishes no data."""
     if "ring" in o:
         ring = gpd.GeoSeries([shapely.Polygon(o["ring"])], crs=o["crs"]).to_crs(M_CRS)
         return o["src"], str(r["sources"][o["date"]]["date"]), list(ring)
@@ -380,6 +381,16 @@ def _outline(o: dict, metas: dict, protected: gpd.GeoDataFrame | None, r: dict) 
         hit &= g[f].astype(str).str.contains(want, regex=True).values
     m = metas[o["layer"]]
     return o["layer"].split("/")[0], m.get("data_last_edit") or m.get("retrieved"), list(g.geometry.values[hit])
+
+
+def outline(k: str, metas: dict, r: dict):
+    """One closure of the rules file as one shape in M_CRS. The data of the whole region must hold it: an order the service no longer
+    lists is an error of the build, not an open road."""
+    out = r["closures"][k]["outline"]
+    q = [shapely.make_valid(g) for o in out for g in _outline(o, metas, None, r)[2]]
+    if not q and any(metas.get(o.get("layer"), {}).get("bbox") == regions.get(r["regions"][0]).box.bbox for o in out):
+        raise ValueError(f"closure {k}: its outline is not in the data")
+    return _polys(shapely.union_all(q, grid_size=GRID_M), 0)
 
 
 def closures(metas: dict, bbox: list[float], r: dict, protected: gpd.GeoDataFrame | None = None) -> gpd.GeoDataFrame:

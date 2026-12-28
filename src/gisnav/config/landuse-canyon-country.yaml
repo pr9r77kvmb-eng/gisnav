@@ -52,6 +52,7 @@ sources:
   ufk: {name: "Forest Service order 0408-20-02 (Kents Lake Road)", date: 2020-06-18, end: "none stated", url: "https://web.archive.org/web/20250618173609/https://www.fs.usda.gov/r04/fishlake/alerts/beaver-rd-development-roads-order-0408-20-02-kents-lake-road-137"}
   ufm: {name: "Forest Service order 0408-25-11 (Monrovian Park)", date: 2025-09-12, end: 2030-09-30, url: "https://web.archive.org/web/20260803102539/https://www.fs.usda.gov/r04/fishlake/alerts/monrovian-park-closure-order"}
   ukw: {name: "Forest notice: Highway 67 closed for the winter of 2025 to 2026", date: 2025-11-19, end: 2026-05-15, url: "https://web.archive.org/web/20251121061814/https://www.fs.usda.gov/r03/kaibab/alerts/state-route-67-closes-december-8-jacob-lake-north-kaibab-ranger-district"}
+  ukf: {name: "Forest Service order 03-07-03-26-07 (White Sage and Dragon Bravo fires), order map data", date: 2026-12-01, end: 2027-04-30, url: "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/r03_ForestOrder/FeatureServer/1"}
   uhu: {name: "Utah highway department, roads closed in winter", date: 2026-12-28, end: "none stated", url: "https://connect.udot.utah.gov/current-conditions/seasonal-roads/"}
   uhc: {name: "Cedar Breaks news release: Highway 148 closed for the winter", date: 2026-11-17, end: "none stated", url: "https://www.nps.gov/cebr/learn/news/seasonal-state-route-148-closure-provides-winter-recreation-access-at-cedar-breaks.htm"}
   uhb: {name: "Utah highway department: Highway 153 in Beaver Canyon closed after floods", date: 2026-07-21, end: "none stated", url: "https://connect.udot.utah.gov/2026/07/21/sr-153-through-beaver-canyon-closed-indefinitely-after-flooding-washes-out-road/"}
@@ -200,6 +201,7 @@ notes:
   thava: {src: unq, text: "Havasupai land: only with a reservation made before you come. No day hiking, no pets, no horses of your own."}
   thual: {src: unl, text: "Hualapai land: only with a permit of the tribe, bought before you come."}
   tkaibab: {src: unk, text: "Kaibab Paiute land: off the county roads only with a permit or a guide of the tribe."}
+  u_kfire: {src: ukf, text: "Closed to everyone until 30 April 2027 after the White Sage and Dragon Bravo fires."}
   task: "Land of a tribe: no written rule for visitors to this place was found. Do not go without the tribe's permission."
   bcalf: {src: bgc, text: "The leash rule is written for Calf Creek campground, where the trail starts. For the trail itself no rule was found."}
 
@@ -394,3 +396,5 @@ rules:
   - {unit: LAR0237, line: road, cls: [track], src: unu, note: task, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}}
   - {unit: [LAR0244, LAR0263, LAR0265, LAR0365], line: trail, src: uni, note: task, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}}
   - {unit: [LAR0244, LAR0263, LAR0265, LAR0365], line: road, cls: [track], src: uni, note: task, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}}
+  # inside the outline of a fire closure every forest road and trail is closed, listed by name or not (landrules file, `closures`)
+  - {within: fs-dragon-bravo, line: any, use: {foot: n1201-0430, horse: n1201-0430, bike: n1201-0430, eb: n1201-0430, e2: n1201-0430, dog: n1201-0430, car: n1201-0430, ohv: n1201-0430, atv: n1201-0430, mc: n1201-0430}, src: ukf, note: u_kfire}

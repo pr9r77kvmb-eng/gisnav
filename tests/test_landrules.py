@@ -112,6 +112,10 @@ def test_winter_zones_of_the_conservation_district_are_nowhere():
         assert not re.search(r"(\bpending|awaiting|not yet|which parts yet|once the district)", text, re.I), f
 
 
+FIRE_CLOSURES = {"fs-little-giant": "06-17-07-2026-48", "fs-three-queens": "06-17-03-2026-47", "fs-copper-creek": "06-09-26-10",
+                 "fs-dragon-bravo": "03-07-03-26-07"}
+
+
 @each
 def test_forest_land_shows_the_winter_dates_and_the_phone_without_outlines(reg):
     R = ALL[reg]
@@ -122,7 +126,48 @@ def test_forest_land_shows_the_winter_dates_and_the_phone_without_outlines(reg):
         assert re.fullmatch(r"\d{3}-\d{3}-\d{4}", R["units"][code]["phone"]), code
     fs = {c for c, s in R["sources"].items() if "Forest Service" in s["name"] or "CFR 261" in s["name"]}
     for c, k in R["closures"].items():
-        assert not fs & set(parts(k["s"])), f"{c}: an outline from a forest order"
+        if fs & set(parts(k["s"])):         # owner, 2026-12-28: the Forest Service's own outlines, of its fire closures only
+            assert c in FIRE_CLOSURES and re.search(r"\b[Ff]ires?\b", k["why"]) and k["once"] is True, f"{c}: an outline from a forest order"
+            assert k["who"] == "all" and k["unit"] in R["units"]
+            assert all("drawn" in o or o["layer"].startswith("usfs-fire-closures/") for o in k["outline"])
+
+
+@pytest.mark.parametrize("k", FIRE_CLOSURES)
+def test_a_fire_closure_is_the_order_in_force_and_ends_with_it(k):
+    """The outline is picked by the number of the order; the order, the calendar and the line rules share one last day."""
+    reg = next(r for r in OWN if k in ALL[r].get("closures", {}))
+    c, src = ALL[reg]["closures"][k], ALL[reg]["sources"]
+    cal, code = c["cal"].split("@")
+    assert src[code]["end"] == dt.date(2027, 4, 30) and cal.endswith("-0430") and FIRE_CLOSURES[k] in src[code]["name"]
+    for o in c["outline"]:
+        assert "drawn" in o or re.fullmatch("|".join(o["where"].values()), FIRE_CLOSURES[k])
+    r = landuse.rules(reg)
+    line = [x for x in r["rules"] if x.get("within") == k]
+    assert len(line) == 1 and set(line[0]["use"].values()) == {cal} and set(line[0]["use"]) >= {"foot", "horse", "bike", "car", "ohv", "mc"}
+    assert r["sources"][line[0]["src"]]["end"] == src[code]["end"]
+
+
+def test_the_outline_of_a_closure_must_be_in_the_data_of_the_whole_region(tmp_path):
+    """An order the service no longer lists stops the build: without the check its roads would read "yes" again."""
+    r, f = ALL["salish-cascades"], tmp_path / "q.geojson"
+    box = landrules.regions.get("salish-cascades").box.bbox
+
+    def outline(number, bbox):
+        gpd.GeoDataFrame({"ClosureOrderNumber": [number]}, geometry=[shapely.box(-120.9, 47.9, -120.8, 48.0)], crs=4326).to_file(f)
+        return landrules.outline("fs-little-giant", {"usfs-fire-closures/r06_areas": {"path": str(f), "count": 1, "bbox": bbox, "retrieved": "2026-12-28"}}, r)
+
+    assert outline("06-17-07-2026-48", box).area > 1e6
+    assert outline("06-17-07-2026-46", [0, 0, 1, 1]).is_empty        # a small sample of the region: nothing to say
+    with pytest.raises(ValueError, match="fs-little-giant"):
+        outline("06-17-07-2026-46", box)
+
+
+def test_the_outline_read_off_the_three_queens_map():
+    """Order -47 has a map but no data: 37,801 acres from Kachess Lake to the crest."""
+    g = landrules.outline("fs-three-queens", {}, ALL["salish-cascades"])
+    assert g.area / 4046.856 == pytest.approx(37801, abs=60)
+    pts = gpd.GeoSeries(gpd.points_from_xy([-121.24, -121.0, -121.24], [47.44, 47.44, 47.25]), crs=4326).to_crs(landrules.M_CRS)
+    assert [bool(g.contains(p)) for p in pts] == [True, False, False]
 
 
 def words(md):
@@ -249,6 +294,7 @@ const day = (s) => L.today('?today=' + s);
 window.unit = (p, t, s, near) => R.unitCard(p, t, day(s), near);
 window.closure = (k, t, s) => R.closureCard({ k }, t, day(s));
 window.drawn = (t, s) => R.today(t, day(s));
+window.shut = (c, t, s) => R.closed(c, t, day(s));
 window.inside = (card, sl, ks, t, s) => R.inside(card, sl, ks.map((k) => ({ k })), t, day(s));
 window.ready = true;
 </script></body></html>"""
@@ -330,6 +376,14 @@ def test_an_order_past_its_end_answers_nothing(page):
     c = _unit(page, "2029-12-27", k="bt-jackson", unit="040304")
     assert c["box"]["cls"] == "unk" and "04-03-24-205 (winter closures) ended on 1 May 2029" in c["box"]["text"]
     assert "307-739-5400" in _rows(c)["Ask"]["text"]
+
+
+def test_a_fire_closure_goes_after_the_last_day_of_its_order(page):
+    """`once`: from 1 May 2027 there is no outline and no "no". An order that comes back each winter turns into "ask" instead."""
+    f = lambda c, d: page.evaluate("([c, d]) => window.shut(c, {sources: {x: {end: '2027-04-30'}}}, d)", [c, d])      # noqa: E731
+    fire, winter = {"cal": "n1101-0430@x", "once": True}, {"cal": "n1101-0430@x"}
+    assert [f(fire, d) for d in ("2026-12-28", "2027-04-30", "2027-05-01", "2027-11-01", "2028-01-10")] == ["n", "n", "", "", ""]
+    assert [f(winter, d) for d in ("2027-04-30", "2027-05-01", "2027-11-01")] == ["n", "", "?"]
 
 
 def test_forest_land_in_winter_and_in_summer(page):

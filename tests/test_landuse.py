@@ -490,6 +490,23 @@ def test_the_rules_of_a_region_name_sources_notes_and_days_that_exist(reg):
         assert not re.search(r"\b(30|300) f", str(p)), k       # the owner's brief: no such promise for the roadside
 
 
+def test_everything_inside_a_fire_closure_is_closed_but_private_land_is_not():
+    """Roads the order's list did not match by number read "yes" in Salish-Cascades 0.1.12: the outline decides now."""
+    area, sc = [("closed", "fs-little-giant"), ("unit", "061707")], "salish-cascades"
+    a = _ans({}, True, [], [*area, ("land", "USFS")], reg=sc)
+    assert a["u_car"].startswith("n1101-0430@ulg") and a["u_foot"].startswith("n1101-0430@ulg") and "u_lgall" in a["u_note"]
+    b = _ans({}, True, [_ev("mv", landuse.mvum_answers(SHADOW))], area, reg=sc)            # a forest road through land of someone else
+    assert all(b[u].startswith("n1101-0430") and "ulg" in b[u].split("@")[1] for u in ("u_foot", "u_car"))
+    assert "ulg" not in str(_ans({}, True, [], [*area, ("land", "PRIV")], reg=sc))
+    assert "ulg" not in str(_ans({}, True, [], [("unit", "061707"), ("land", "USFS")], reg=sc))
+
+
+def test_a_road_on_the_edge_of_a_fire_closure_is_not_in_it():
+    """Road 4930 and Rachel Lake Trail bound the Three Queens closure and stay open; the corridors 60 m wide are taken whole."""
+    r = {x["within"]: x.get("inset") for g in OWN for x in landuse.rules(g)["rules"] if "within" in x}
+    assert r == {"fs-little-giant": True, "fs-three-queens": True, "fs-copper-creek": None, "fs-dragon-bravo": None}
+
+
 # ------------------------------------------------------------------------------------------------ Canyon Country
 CC = "canyon-country"
 

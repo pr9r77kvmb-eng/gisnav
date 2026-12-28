@@ -17,7 +17,9 @@ export const partOf = (parts, day) => asList(parts).find((p) => !p.d || asList(p
 export function closed(c, table, day) {
   const s = split(c.cal).parts.find((p) => !p.a || covers(`${p.a}-${p.b}`, mmdd(day)));
   if (!s || s.s === 'y') return '';
-  return s.s === '?' || expired(split(c.cal).src, table, day).length ? '?' : 'n';
+  const old = expired(split(c.cal).src, table, day).length;
+  if (old && c.once) return '';        // an order for one season (a fire): after its last day it is gone, not "ask again next winter"
+  return s.s === '?' || old ? '?' : 'n';
 }
 
 // The closures to draw today: everyone kept out, or some (or an order past its end).
