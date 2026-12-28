@@ -17,6 +17,8 @@ sources:        # code -> what the card prints. `data`: name and date come from 
   yt: {data: nps-arcgis/yell_trails, name: "Yellowstone trail data"}
   yr: {data: nps-arcgis/yell_roads, name: "Yellowstone road data"}
   sp: {name: "Shoshone vehicle map, printed 2025 edition, tables of seasonal and campground roads", date: 2025-03-12, url: "https://www.fs.usda.gov/r02/shoshone/maps-guides"}
+  gp: {name: "Custer Gallatin vehicle map, Gallatin, Madison and Henrys Lake ranges, printed 2025 edition, route tables", date: 2025-04-01, url: "https://www.fs.usda.gov/r01/custergallatin/maps-guides"}
+  ap: {name: "Custer Gallatin vehicle map, Absaroka-Beartooth, printed 2025 edition, route tables (a newer edition may be out)", date: 2025-04-01, url: "https://www.fs.usda.gov/r01/custergallatin/maps-guides"}
   fr: {name: "36 CFR 261.54 (forest road: a use other than motor vehicles is barred only by an order)", date: 2026-12-27, url: "https://www.ecfr.gov/current/title-36/chapter-II/part-261/subpart-B/section-261.54"}
   os: {data: osm, name: "OpenStreetMap"}
   wa: {name: "Wilderness Act, 16 USC 1133(c)", date: 1964-09-03, url: "https://www.law.cornell.edu/uscode/text/16/1133"}
@@ -43,6 +45,22 @@ sources:        # code -> what the card prints. `data`: name and date come from 
   bp: {name: "BLM Pinedale plan, 2008 (study area closed to motor vehicles)", date: 2008-11-26, url: "https://wayback.archive-it.org/org-593/20190130021808/https://eplanning.blm.gov/epl-front-office/projects/lup/63200/78618/89696/05Record_of_Decision_and_Approved_Pinedale_RMP.pdf"}
   ph: {name: "Office pages of the Forest Service, the Park Service and the BLM", date: 2026-12-27}
   hw: {name: "Wyoming Statutes 31-5-505, Idaho Code 49-659, Montana Code 61-8-353", date: 2026-12-27}
+
+# Printed vehicle maps read in (src/gisnav/land/printed.py), for districts the national vehicle map data leaves out. Road numbers
+# repeat between forests: a table speaks only for its own districts. ebikes: the sheet has the box that opens every motor road
+# and motor trail to e-bikes of classes 1 to 3.
+printed:
+  - file: mvum_printed/custer-gallatin-2025.tsv
+    districts: ["011103", "011104", "011106", "011107"]        # Gardiner, Yellowstone (Livingston), Bozeman, Hebgen Lake
+    around: ["011182"]                    # Beartooth: the district outline cuts through the Cooke City roads of the east sheet
+    number_in_data: {"3250": "3255", "1671": "167-J"}         # print -> data: the same road under another number (seen on the map)
+    other_road: ["1734"]                  # the data gives this number to another road than the map does
+    shapes: mvum_printed/custer-gallatin-2025-shapes.geojson   # from the map's drawing: roads the data lacks, roads without dates, stretches it does not draw
+    sheets:
+      GMF: {src: gp, ebikes: true}
+      GMB: {src: gp, ebikes: true}
+      ABW: {src: ap}
+      ABE: {src: ap}
 
 # Whom to ask. Key: USFS district code or park code; forests without their own number fall back on the forest's.
 units:
@@ -77,6 +95,8 @@ notes:          # u_note codes -> one line on the card; src: unit = the source n
   cgw: "Winter closures for wildlife in this forest were not checked."
   shw: "Winter closures for wildlife in this forest were not checked."
   nomap: {src: fp, text: "This road is not in the vehicle map data. A forest road that the printed vehicle map does not show is closed to motor vehicles."}
+  noprint: "The printed vehicle map of 2025 does not show this road, or not this part of it. A forest road that is not on that map is closed to motor vehicles; very short spurs can be missing from it."
+  shown: "The printed vehicle map of 2025 draws a road or a motor trail here, but gives no dates that fit this road. Look at that map or ask the office."
   nodata: "The national vehicle map data holds nothing for this district. Its printed vehicle map does: ask the office or look at that map."
   blm: "BLM route data for this road is not in the map yet."
   park: "No park data for this road."
@@ -152,7 +172,7 @@ rules:
   - {unit: *sho, line: road, use: {car: "n0101-0615", ohv: "n0101-0615", atv: "n0101-0615", mc: "n0101-0615", eb: "n0101-0615", e2: "n0101-0615"}, src: sp, nums: ["475.2A"]}
 
   # --- forest roads: walkers, riders and bicycles are barred only by an order (the orders above and below, and the winter ones)
-  - {line: road, evidence: [mv, cl, rd], use: {foot: y, horse: y, bike: y}, src: fr}
+  - {line: road, evidence: [mv, cl, rd, pr], use: {foot: y, horse: y, bike: y}, src: fr}
   # --- forest: dogs, and winter closures whose lines we may not show yet (owner item 79)
   - {land: USFS, line: any, use: {dog: y}, src: fd}
   - {unit: "040304", line: any, use: {dog: "l1201-0430"}, src: jl, nums: ["4038", "4038E", "4041", "4041A", "4030", "4025", "4025B"]}

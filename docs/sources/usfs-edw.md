@@ -14,7 +14,8 @@ Checked 2026-11-28.
 
 ## Added 2026-12-27 (land use, decision 0065)
 - EDW_MVUM_02 layers 1 (roads), 2 (trails), with some trail records that have no shape: opening dates per vehicle class and e-bike class.
-  No record at all for the Gallatin districts (Gardiner, Yellowstone, Bozeman, Hebgen Lake) on 2026-12-27.
+  No record at all for the Gallatin districts (Gardiner, Yellowstone, Bozeman, Hebgen Lake) on 2026-12-27: their printed 2025 maps are read in
+  (`config/mvum_printed/`, sources `gp` and `ap`; decision 0065 item 12).
 - EDW_RoadBasic_01/1 "closed to motorized uses": 1,056 in the Greater Yellowstone box. Closed spurs touch open roads, so the road number decides
   the match.
 - Ranger districts: names and codes for the office on the card.

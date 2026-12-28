@@ -1,0 +1,489 @@
+# Custer Gallatin National Forest, printed motor vehicle use maps 2025: Gallatin/Madison/Henrys (GMF front, GMB back), Absaroka-Beartooth
+# (ABW west, ABE east). Route tables in printed order; dates as printed. Read twice without sight of each other, 485 of 485 lines equal (#1184).
+# Sections: HL highway legal vehicles only, ALL all wheeled vehicles, T50 wheeled vehicles 50 inches or less, MC motorcycles; S = with season.
+sheet	section	number	name	dates	from	to
+GMF	HL	62	Hyalite Road	Year-round	1.334	2.000
+GMF	HL	132	Storm Castle Creek Road	Year-round	0.000	0.500
+GMF	HL	166B	West Fork Loop Road	Year-round	0.000	9.000
+GMF	HL	166D	Basin Road	Year-round	0.000	0.700
+GMF	HL	479	Moose Creek Road	Year-round	0.000	0.088
+GMF	HL	653	Porcupine Creek Road	Year-round	0.000	0.600
+GMF	HL	978	West Pine Creek Road	Year-round	0.000	4.177
+GMF	HL	980	Little Bear Road	Year-round	2.473	5.193
+GMF	HL	984	Portal Creek Road	Year-round	0.000	0.287
+GMF	HL	993	South Rock Creek Road	Year-round	0.000	5.188
+GMF	HL	996	Ferrell Lake Road	Year-round	1.441	3.120
+GMF	HL	1005	Goose Creek Road	Year-round	0.000	1.960
+GMF	HL	2502	Dudley Creek Road	Year-round	0.000	1.660
+GMF	HL	2505	Beehive Basin Road	Year-round	0.000	1.970
+GMF	HL	2599	Buck Ridge Road	Year-round	0.000	0.193
+GMF	HL	2613	North Dry Creek Road	Year-round	0.000	3.213
+GMF	HLS	62	Hyalite Road	05/16 - 03/31	2.000	11.642
+GMF	HLS	62	Hyalite Road	05/16 - 12/31	11.642	12.700
+GMF	HLS	132	Storm Castle Creek Road	05/16 - 12/31	0.500	4.591
+GMF	HLS	132B	Castle Rock Church Camp Road	05/16 - 12/31	0.000	0.160
+GMF	HLS	479	Moose Creek Road	05/15 - 12/31	0.000	2.940
+GMF	HLS	479C	Moose Meadow Road	06/16 - 12/01	0.000	0.314
+GMF	HLS	481	Swan Creek Road	05/16 - 12/01	0.000	1.500
+GMF	HLS	620	Hyaite Canyon South Road	05/16 - 03/31	0.000	2.078
+GMF	HLS	623	Langohr Campground Roads	05/16 - 12/01	0.000	0.636
+GMF	HLS	624	Abbot Camp Road	05/16 - 12/01	0.000	0.136
+GMF	HLS	625	Lower Dam Area Roads	05/16 - 12/01	0.000	0.475
+GMF	HLS	627	Hood Creek Campground Roads	05/16 - 12/01	0.000	0.667
+GMF	HLS	628	Chisholm Campground Roads	05/16 - 12/01	0.000	0.193
+GMF	HLS	634	Red Cliff Campground Roads	05/01 - 09/30	0.000	0.431
+GMF	HLS	976	South Fork West Pine Road	06/16 - 12/01	0.000	1.600
+GMF	HLS	978	West Pine Road	06/16 - 12/01	4.174	5.485
+GMF	HLS	980	Little Bear Road	06/16 - 12/31	5.193	7.844
+GMF	HLS	982	Spanish Creek Road	05/16 - 12/01	5.289	9.299
+GMF	HLS	984	Portal Creek Road	05/16 - 12/01	0.287	3.130
+GMF	HLS	993	South Rock Creek Road	06/01 - 12/01	5.188	8.500
+GMF	HLS	1778	Fisher Creek Road	06/01 - 12/01	0.000	1.300
+GMF	HLS	2500	Big Creek Road	05/16 - 12/01	4.800	6.000
+GMF	HLS	2599	Buck Ridge Road	06/16 - 12/01	0.193	2.599
+GMF	HLS	2613	North Dry Creek Road	06/16 - 09/04	3.213	10.817
+GMF	HLS	3108	Line Creek Road	07/16 - 12/01	2.906	9.444
+GMF	HLS	3250	Divide Creek Road	06/01 - 12/31	0.000	7.400
+GMF	HLS	3251	Divide Creek South Road	06/01 - 12/31	0.000	3.170
+GMF	HLS	3252	Dog Tooth Rock Road	06/01 - 12/31	0.000	1.813
+GMF	HLS	3255	Upper Divide Creek Road	06/01 - 12/31	0.000	0.878
+GMF	HLS	6210	Moser Jumpoff Road	06/16 - 12/01	0.000	6.235
+GMF	HLS	6210-A	Moser Trailhead Road	05/16 - 03/31	0.000	0.057
+GMF	HLS	6211	Moser Creek Road	06/16 - 12/01	0.000	2.653
+GMF	HLS	6213	Canyon View Road	06/16 - 12/01	0.000	2.975
+GMF	HLS	6215	Moser Highlands Road	07/16 - 09/14	0.000	1.945
+GMF	HLS	6230	Langohr Creek Road	06/16 - 12/01	0.000	4.650
+GMF	HLS	6231	Lead Mine Road	06/16 - 12/01	0.000	1.690
+GMF	HLS	6233	Langohr Toole Road	06/16 - 12/01	0.000	3.320
+GMF	HLS	6234	Langohr Lower Ridge Road	06/16 - 12/01	0.000	0.830
+GMF	HLS	6235	Langohr Ridge Road	06/16 - 12/01	0.000	3.390
+GMF	HLS	6280	East Fork Hyalite Road	05/16 - 12/31	0.000	1.214
+GMF	HLS	6965	Bull Moose Road	06/16 - 12/31	0.000	0.322
+GMF	ALLS	132	Storm Castle Road	05/16 - 12/31	0.500	5.662
+GMF	ALLS	132	Storm Castle Road	06/16 - 12/31	5.662	7.600
+GMF	ALLS	132	Storm Castle Road	07/16 - 12/01	7.600	11.900
+GMF	ALLS	479	Moose Creek Road	06/16 - 12/01	2.940	6.800
+GMF	ALLS	479	Moose Creek Road	07/16 - 12/01	6.800	12.330
+GMF	ALLS	644	Mica Creek Road	07/16 - 12/01	0.000	7.119
+GMF	ALLS	980	Little Bear Road	06/16 - 12/31	7.844	14.253
+GMF	ALLS	980B	Little Bear B Road	06/16 - 12/01	0.000	0.943
+GMF	ALLS	984	Portal Creek Road	06/16 - 12/01	3.130	6.860
+GMF	ALLS	1325	Rat Lake Road	06/16 - 12/01	0.000	1.252
+GMF	ALLS	1326	Rat Flat Camp Road	06/16 - 12/01	0.000	0.144
+GMF	ALLS	2503	South Fork Swan Creek Road	07/16 - 12/01	0.000	1.378
+GMF	ALLS	2599	Buck Creek Ridge Road	06/16 - 12/01	2.599	7.700
+GMF	ALLS	2686	Hidden Lakes Road	06/16 - 12/01	0.000	2.281
+GMF	ALLS	3108	Line  Creek Road	07/16 - 12/01	0.000	2.906
+GMF	ALLS	3125	Telephone Ridge Road	06/16 - 12/01	0.000	0.939
+GMF	ALLS	3138	Wilson Creek Divide Road	06/16 - 12/01	0.000	6.736
+GMF	ALLS	3138	Wilson Creek Divide Road	07/16 - 12/01	6.736	18.100
+GMF	ALLS	3141	Bear Divide Road	06/16 - 12/01	0.000	3.587
+GMF	ALLS	6937	Mica Mine Road	07/16 - 12/01	0.000	3.350
+GMF	ALLS	6959	Tamphery Creek Road	07/16 - 12/01	0.000	7.800
+GMF	ALLS	6959C	Tamphery Creek C Road	07/16 - 12/01	0.000	1.747
+GMF	ALLS	6964	East Portal Road	07/16 - 12/01	0.000	2.169
+GMF	ALLS	6966	Cow Moose Road	06/16 - 12/31	0.000	0.739
+GMF	ALLS	6969	Big Bear Lake Road	06/16 - 12/31	0.000	3.351
+GMF	ALLS	6969G	Big Bear Lake G Road	06/16 - 12/31	0.000	1.562
+GMF	ALLS	6970	Pine Tree Road	07/16 - 12/01	0.000	6.200
+GMF	ALLS	6975	Fir Tree Road	07/16 - 12/01	0.000	0.970
+GMF	ALLS	6989	Cliff Creek Road	06/16 - 12/01	0.000	1.661
+GMF	T50S	10	Buck Ridge Trail	06/16 - 12/01	0.000	9.237
+GMF	T50S	10.1	Buck Ridge Spur 1 Trail	06/16 - 09/14	0.000	1.286
+GMF	T50S	79	Pioneer Lakes Trail	06/16 - 12/01	0.000	3.610
+GMF	T50S	101	Mica Mine Trail	06/16 - 12/01	0.000	0.508
+GMF	T50S	163	Lake of the Pines Trail	06/16 - 12/01	0.000	6.399
+GMF	T50S	179	Hidden Lakes Trail	06/16 - 10/14	0.000	2.734
+GMF	T50S	186	Swan Creek Trail	06/16 - 12/01	1.500	2.760
+GMF	T50S	188	South Fork Swan Trail	06/16 - 12/01	0.000	5.589
+GMF	T50S	414	Moose Jaw Trail	06/16 - 12/01	0.000	2.945
+GMF	T50S	416	Rat Lake Trail	06/16 - 12/01	0.000	5.542
+GMF	T50S	419	Mica Ridge Trail	06/16 - 12/01	0.000	4.201
+GMF	T50S	421	Telephone Ridge Trail	06/16 - 12/01	0.000	4.499
+GMF	T50S	425	Lime Creek Trail	06/16 - 12/01	0.000	2.516
+GMF	T50S	439	Goose Creek Trail	06/16 - 12/01	0.000	1.871
+GMF	T50S	440	Bear Canyon Trail	07/16 - 12/01	0.000	8.455
+GMF	T50S	440	Bear Canyon Trail	06/16 - 12/01	8.455	11.564
+GMF	T50S	440	Bear Canyon Trail	07/16 - 12/01	11.564	14.493
+GMF	T50S	441	Bear Lakes Trail	07/16 - 12/01	0.000	0.817
+GMF	T50S	451	Moser Lick	06/16 - 12/01	0.000	4.265
+GMF	T50S	452	Lower Wildhorse Lick Trail	06/16 - 12/01	0.000	4.237
+GMF	T50S	453	Wildhorse Cutoff Trail	06/16 - 12/01	0.000	0.434
+GMF	T50S	455	Upper Wildhorse Lick Trail	06/16 - 12/01	0.000	5.987
+GMF	T50S	456	Hood Creek Trail	06/16 - 12/01	0.000	1.835
+GMF	T50S	467	Yellowmule Cabin Trail	06/16 - 12/01	0.000	0.453
+GMF	T50S	468	Eglise Rock Overlook Trail	06/16 - 12/01	0.000	1.684
+GMF	T50S	472	Orchid Gulch Trail	06/16 - 12/01	0.000	3.357
+GMF	T50S	476	Wheeler Mountain Trail	06/16 - 12/01	0.000	4.157
+GMF	T50S	477	Lower Big Bear Trail	06/16 - 12/01	0.000	3.680
+GMF	T50S	478	Big Bear Trail	06/16 - 12/01	0.000	1.239
+GMF	T50S	479	Upper Little Bear Trail	06/16 - 12/01	0.000	1.194
+GMF	T50S	610	Lower Buck Ridge Trail	06/16 - 12/01	0.000	1.893
+GMF	T50S	640	Wilson Creek Trail	06/16 - 12/01	0.000	7.493
+GMF	T50S	643	Purdy Creek Trail	06/16 - 12/01	0.000	2.516
+GMF	T50S	644	Lower Purdy Creek Trail	06/16 - 12/01	0.000	1.522
+GMF	T50S	646	Little Bear Trail	06/16 - 12/01	0.000	3.064
+GMF	T50S	648	Little Bear Cabin	06/16 - 12/01	0.000	0.069
+GMF	T50S	649	Upper Shenango Trail	06/16 - 12/01	0.000	1.272
+GMF	T50S	660	Little Big Bear Trail	06/16 - 12/01	0.000	3.205
+GMF	T50S	661	Little Bear Lake Trail	06/16 - 12/01	0.000	0.374
+GMF	T50S	662	Two Bear Overlook Trail	06/16 - 12/01	0.000	0.108
+GMF	T50S	665	Lower Moose Jaw Trail	06/16 - 12/01	0.000	0.983
+GMF	T50S	667	Upper Big Bear Trail	06/16 - 12/01	0.000	0.687
+GMF	T50S	132	Storm Castle Road	06/16 - 07/15	7.576	7.690
+GMF	T50S	479	Moose Creek Road	06/16 - 07/15	6.800	12.350
+GMF	T50S	644	Mica Creek Road	06/16 - 07/15	0.000	5.280
+GMF	T50S	2503	South Fork Swan Creek Road	06/16 - 07/15	0.000	1.380
+GMF	T50S	3108	Line Creek Road	06/16 - 07/15	0.000	2.906
+GMF	T50S	3138	Wilson Creek Divide Road	06/16 - 07/15	6.736	18.100
+GMF	T50S	6937	Mica Mine Road	06/16 - 07/15	0.000	3.350
+GMF	T50S	6959	Tamphery Creek Road	06/16 - 07/15	0.000	7.800
+GMF	T50S	6959C	Tamphery Creek C Road	06/16 - 07/15	0.000	1.747
+GMF	T50S	6964	East Portal Road	06/16 - 07/15	0.000	2.169
+GMF	T50S	6970	Pine Tree Road	06/16 - 07/15	0.000	6.200
+GMF	T50S	6975	Fir Tree Road	06/16 - 07/15	0.000	0.970
+GMF	MCS	6	Cinnamon Buck Trail	07/16 - 12/01	0.000	2.590
+GMF	MCS	6	Cinnamon Buck Trail	07/16 - 12/01	5.197	11.450
+GMF	MCS	34	Porcupine Creek Trail	07/16 - 09/04	0.000	5.690
+GMF	MCS	66	Hidden Lake Divide Trail	07/16 - 09/04	0.000	6.770
+GMF	MCS	83	Golden Trout Lakes Trail	07/16 - 09/04	0.000	0.570
+GMF	MCS	160	Ramshorn Lake	07/16 - 09/04	0.000	5.646
+GMF	MCS	185	Storm Castle Creek Trail	07/16 - 09/04	0.000	7.745
+GMF	MCS	186	Swan Creek Trail	06/16 - 12/01	0.000	4.641
+GMF	MCS	187	Moose Creek Trail	07/16 - 09/04	0.000	2.570
+GMF	MCS	194	Hidden Lake Cutoff Trail	07/16 - 09/04	0.000	1.601
+GMF	MCS	199	Porcupine Meadows	07/16 - 09/04	0.000	7.169
+GMF	MCS	427	Hyalite Creek Trail	07/16 - 09/04; S,M,T,W,Th	0.000	5.350
+GMF	MCS	434	East Fork Hyalite Trail	07/16 - 09/04; W,Th,F,Sat	0.000	4.814
+GMF	MCS	475	Upper Moose Swan Cutoff Trail	07/16 - 09/04	0.000	0.295
+GMB	HL	134	Taylor Fork Road	Year-round	0.000	10.819
+GMB	HL	248	Cinnamon Road	Year-round	0.000	0.300
+GMB	HL	287-BR	North Shore Lake Access	Year-round	0.000	0.140
+GMB	HL	287-CB	287-CB	Year-round	0.000	0.127
+GMB	HL	650	Kirkwood Road	Year-round	0.000	0.400
+GMB	HL	653	Porcupine Creek Road	Year-round	0.000	0.600
+GMB	HL	695	Rainbow Point Road	Year-round	0.000	1.621
+GMB	HL	985	Beaver Creek Road	Year-round	0.000	4.500
+GMB	HL	989	Ghost Village Road	Year-round	0.000	1.281
+GMB	HL	1703	Cream Creek Road	Year-round	0.000	0.418
+GMB	HL	1779	Parkline Road	Year-round	0.000	0.260
+GMB	HL	2523	Duck Creek Road	Year-round	0.000	1.038
+GMB	HL	2524	Fir Ridge Road	Year-round	0.000	0.200
+GMB	HL	2599	Buck Ridge Road	Year-round	0.000	0.193
+GMB	HL	6684	Quake Lake Boat Access	Year-round	0.000	0.345
+GMB	HL	6693	Lake That Tilted Road	Year-round	0.000	0.620
+GMB	HL	6803	Old Reservoir West Road	Year-round	0.000	0.516
+GMB	HL	6804	Old Reservoir Road	Year-round	0.000	0.260
+GMB	HL	6805	North Cougar Creek Road	Year-round	0.000	0.145
+GMB	HL	6806	Grayling Pit Road	Year-round	0.000	0.320
+GMB	HL	6807	Willow Flats Road	Year-round	0.000	0.266
+GMB	HL	6904	Mile Creek Road	Year-round	0.000	1.020
+GMB	HL	6905	Sheep Creek Road	Year-round	0.000	2.970
+GMB	HL	6907	Buffalo Horn Road	Year-round	0.000	1.800
+GMB	HL	6952	Rainbow Point Campground Road	Year-round	0.000	2.170
+GMB	HLS	63	Tom Miner Road	06/01 - 12/31	0.000	4.100
+GMB	HLS	135	Cache Creek Road	07/01 - 12/01	0.000	3.280
+GMB	HLS	136	Deadhorse Creek Road	07/01 - 09/14	0.000	2.706
+GMB	HLS	167	Hebgen Lake Road	05/01 - 12/01	3.000	11.700
+GMB	HLS	291	Madison Arm Road	05/01 - 12/01	0.000	12.600
+GMB	HLS	291A	Madison Arm A Road	05/01 - 12/01	0.000	0.089
+GMB	HLS	291B	Madison Arm B Road	05/01 - 12/01	0.000	0.192
+GMB	HLS	291C	Madison Arm Spur C Road	05/01 - 12/01	0.000	0.199
+GMB	HLS	291D	Madison Arm Spur D Road	05/01 - 12/01	0.000	0.323
+GMB	HLS	291E	Madison Arm Spur E Road	05/01 - 12/01	0.000	0.163
+GMB	HLS	291F	Madison Arm Spur H Road	05/01 - 12/01	0.000	0.112
+GMB	HLS	291J	Madison Arm Spur J Road	05/01 - 12/01	0.000	0.454
+GMB	HLS	291N	Madison Arm Spur N Road	05/01 - 12/01	0.000	0.151
+GMB	HLS	291T	Madison Arm Spur T Road	05/01 - 12/01	0.000	0.062
+GMB	HLS	291Y	Madison Arm Spur Y Road	05/01 - 12/01	0.000	0.316
+GMB	HLS	610	Horse Butte Road	05/01 - 12/01	0.000	4.700
+GMB	HLS	610C	Horse Butte C Road	05/01 - 12/01	0.000	0.104
+GMB	HLS	610E	Horse Butte E Road	05/01 - 12/01	0.000	0.617
+GMB	HLS	610H	Horse Butte H Road	05/01 - 12/01	0.000	0.549
+GMB	HLS	610S	Horse Butte S Road	05/01 - 12/01	0.000	0.064
+GMB	HLS	610T	Horse Butte T Road	05/01 - 12/01	0.000	0.185
+GMB	HLS	610Y	Horse Butte Y Road	05/01 - 12/01	0.000	0.196
+GMB	HLS	634	Red Cliff Campground Roads	05/01 - 09/30	0.000	0.431
+GMB	HLS	681	Red Canyon Road	04/01 - 12/01	0.000	2.700
+GMB	HLS	695	Rainbow Point Road	05/01 - 12/01	1.621	2.220
+GMB	HLS	971	Whits Lake Road	04/01 - 12/01	0.000	2.400
+GMB	HLS	993	South Rock Road	5/31 - 12/01	5.188	8.500
+GMB	HLS	1038	Bakers Hole Campground Roads	05/01 - 12/01	0.000	0.572
+GMB	HLS	1671	Bar N Ranch Road	05/01 - 12/01	0.000	1.400
+GMB	HLS	1672	Lonesomehurst Road	05/01 - 12/01	0.000	0.440
+GMB	HLS	1672A	Lonesomehurst South Road	05/01 - 12/01	0.000	0.139
+GMB	HLS	1673	Romsett Road	05/01 - 12/01	0.000	0.440
+GMB	HLS	1673B	Romsett B Road	05/01 - 12/01	0.000	0.237
+GMB	HLS	1673C	Romsett C Road	05/01 - 12/01	0.000	0.139
+GMB	HLS	1674	Cherry Creek Road	05/01 - 12/01	0.000	1.000
+GMB	HLS	1675	Rumbaugh Bay South Shore	05/01 - 12/01	0.000	0.650
+GMB	HLS	1676	Rumbaugh Ridge Road	05/01 - 12/01	0.000	0.280
+GMB	HLS	1677	Rumbaugh Bay Marina Road	05/01 - 12/01	0.000	0.293
+GMB	HLS	1678	Spring Creek Road	05/01 - 12/01	0.000	0.620
+GMB	HLS	1679	Watkins Creek Delta Road	05/01 - 12/01	0.000	1.040
+GMB	HLS	1680	Watkins Creek Access Road	05/01 - 12/01	0.000	0.182
+GMB	HLS	1681	Watkins Creek Trailhead	05/01 - 12/01	0.000	0.080
+GMB	HLS	1682	Cozy Corners Road	05/01 - 12/01	0.000	0.255
+GMB	HLS	1683	Rope Swing Road	05/01 - 12/01	0.000	0.258
+GMB	HLS	1684	Trapper Bay Road	05/01 - 12/01	0.000	0.490
+GMB	HLS	1702	Sunlight Road	06/01 - 12/31	0.000	2.900
+GMB	HLS	1718	Contour Road	05/01 - 12/01	0.000	0.549
+GMB	HLS	1732	Stoddard Point Road	05/01 - 12/01	0.000	1.500
+GMB	HLS	1733	Southshore Road	05/01 - 12/01	0.000	1.100
+GMB	HLS	1734	Stoddard Point South	05/01 - 12/01	0.000	1.186
+GMB	HLS	1736	Pond Road	05/01 - 12/01	0.000	1.100
+GMB	HLS	1740	River Road	05/01 - 12/01	0.000	0.356
+GMB	HLS	1790	Ski Loop Road	04/01 - 12/01	0.000	0.701
+GMB	HLS	2521	East Cougar Bay Road	05/01 - 12/01	0.000	0.533
+GMB	HLS	2522	Wapiti Creek Road	05/16 - 12/01	0.000	2.000
+GMB	HLS	2522	Wapiti Creek Road	07/01 - 12/01	2.000	3.390
+GMB	HLS	2530	Munns Ranch/Lakedrive	05/01 - 12/01	0.000	0.063
+GMB	HLS	2599	Buck Ridge Road	06/16 - 12/01	0.193	2.599
+GMB	HLS	3154	Quake Lake Visitor Center Roads	05/01 - 10/30	0.000	0.466
+GMB	HLS	6106	Horse Butte Lookout Road	05/01 - 12/01	0.000	1.800
+GMB	HLS	6106A	Horse Butte Lookout Road	05/01 - 12/01	0.000	0.558
+GMB	HLS	6685	Beaver Creek Campground Roads	05/01 - 12/01	0.000	0.920
+GMB	HLS	6692	Tom Miner Campground Road	06/01 - 12/31	0.000	0.690
+GMB	HLS	6697	Whiskey Bay Road	05/01 - 12/01	2.968	4.280
+GMB	HLS	6697H	Whiskey Bay H Road	05/01 - 12/01	0.000	0.863
+GMB	HLS	6697HA	Whiskey Bay HA Road	05/01 - 12/01	0.000	0.250
+GMB	HLS	6697K	Whiskey Bay K Road	05/01 - 12/01	0.000	1.134
+GMB	HLS	6697Y	Whiskey Bay Y Road	05/01 - 12/01	0.000	0.223
+GMB	HLS	6773	South Stoddard Road	05/01 - 12/01	0.000	0.862
+GMB	HLS	6783	Targhee Pass Trailhead	04/01 - 12/01	0.000	0.188
+GMB	HLS	6793	East Cougar CD Road	05/01 - 12/01	0.000	0.722
+GMB	HLS	6794	East Cougar CB Road	05/01 - 12/01	0.000	0.370
+GMB	HLS	6950	Savage Bay Road	05/01 - 12/01	0.000	0.300
+GMB	HLS	6953	Savage Bay West Road	05/01 - 12/01	0.000	0.490
+GMB	HLS	6955	Cougar W Road	05/01 - 12/01	0.000	1.252
+GMB	ALLS	291X	Madison Arm X Road	05/01 - 12/01	0.000	0.020
+GMB	ALLS	478	South Fork Madison Road	04/01 - 12/01	0.000	1.050
+GMB	ALLS	478	South Fork Madison Road	06/16 - 12/01	1.050	1.250
+GMB	ALLS	478	South Fork Madison Road	06/16 - 12/01	3.930	8.668
+GMB	ALLS	986	Tepee Creek Road	04/01 - 12/01	0.000	7.200
+GMB	ALLS	987	East Cream Creek Road	06/16 - 12/01	0.000	4.280
+GMB	ALLS	1700	South Plateau Road	04/01 - 12/01	0.000	0.726
+GMB	ALLS	1700	South Plateau Road	06/16 - 12/01	0.726	8.553
+GMB	ALLS	1700	South Plateau Road	07/16 - 12/01	8.553	13.431
+GMB	ALLS	1703	Cream Creek Road	06/16 - 12/01	0.418	2.914
+GMB	ALLS	1703B	Cream Creek B Road	06/16 - 12/01	0.000	0.374
+GMB	ALLS	1704	Corrette Ridge Road	06/16 - 12/01	0.000	2.910
+GMB	ALLS	1716	Black Sand Springs Road	06/16 - 12/01	0.000	0.200
+GMB	ALLS	1718	Contour Road	06/16 - 12/01	0.549	6.600
+GMB	ALLS	1720	Lower Buttermilk Road	04/01 - 12/01	0.000	0.080
+GMB	ALLS	1723	Beaver Pond Road	06/16 - 12/01	0.000	1.580
+GMB	ALLS	1724	Contour Ridge Road	06/16 - 12/01	0.000	1.000
+GMB	ALLS	1727	Slab Pile Road	06/16 - 12/01	0.000	2.800
+GMB	ALLS	1730	North Flat Road	05/01 - 12/01	0.000	4.400
+GMB	ALLS	1731	West Airport Road	05/01 - 12/01	0.000	4.430
+GMB	ALLS	1731M	West Airport M Road	05/01 - 12/01	0.000	1.559
+GMB	ALLS	1735	West Fork Denny Creek Road	04/01 - 12/01	0.000	6.110
+GMB	ALLS	1737	Park Edge Road	04/01 - 12/01	0.000	2.144
+GMB	ALLS	1738	Southshore Powerline Road	05/01 - 12/01	0.000	1.530
+GMB	ALLS	1739	Radio Tower Road	04/01 - 12/01	0.000	0.909
+GMB	ALLS	1743	Upper Cherry Creek Road	06/16 - 12/01	0.000	0.375
+GMB	ALLS	1747	Volcanic Sand Road	05/01 - 12/01	0.000	0.500
+GMB	ALLS	1756	Strip No. 1 Road	06/16 - 12/01	0.000	2.420
+GMB	ALLS	1756	Strip No. 1 Road	06/16 - 12/01	3.680	5.589
+GMB	ALLS	1756N	Strip No. 1 N Road	06/16 - 12/01	0.000	0.743
+GMB	ALLS	1780	East Cougar Creek Road	05/01 - 12/01	0.000	2.991
+GMB	ALLS	1781	Cougar Creek Road	05/01 - 12/01	0.000	2.986
+GMB	ALLS	1781K	Cougar K Road	05/01 - 12/01	0.000	0.560
+GMB	ALLS	1781V	Cougar V Road	05/01 - 12/01	0.000	0.831
+GMB	ALLS	1791	Lionhead Road	06/16 - 12/01	0.000	1.330
+GMB	ALLS	1791	Lionhead Road	05/01 - 12/01	1.330	2.163
+GMB	ALLS	2527	Led Zeppelin Road	06/16 - 12/01	0.000	2.440
+GMB	ALLS	2599	Buck Creek Ridge Road	06/16 - 12/01	2.599	7.420
+GMB	ALLS	6697	Whiskey Bay Road	05/01 - 12/01	0.000	2.968
+GMB	ALLS	6697B	Whiskey Bay B Road	05/01 - 12/01	0.000	0.250
+GMB	ALLS	6697C	Whiskey Bay C Road	05/01 - 12/01	0.000	1.300
+GMB	ALLS	6697D	Lakeside Rim Road	05/01 - 12/01	0.000	1.503
+GMB	ALLS	6697E	Whiskey Bay E Road	05/01 - 12/01	0.000	0.145
+GMB	ALLS	6697G	Whiskey Bay G Road	05/01 - 12/01	0.000	0.913
+GMB	ALLS	6699	Stage Road	05/01 - 12/01	0.000	3.990
+GMB	ALLS	6777	East Cougar Creek Powerline Road	05/01 - 12/01	0.870	3.780
+GMB	ALLS	6778	East Cougar Creek Crossover Road	05/01 - 12/01	0.000	0.712
+GMB	ALLS	6779	Highway West Road	05/01 - 12/01	0.000	3.378
+GMB	ALLS	6780	Madison Arm Powerline Road	05/01 - 12/01	0.000	4.200
+GMB	ALLS	6781	North Perimeter Road	05/01 - 12/01	0.000	1.903
+GMB	ALLS	6786	Mosquito Gulch	06/16 - 12/01	0.000	0.734
+GMB	ALLS	6790	Denny Lionhead Road	05/01 - 12/01	0.000	1.255
+GMB	ALLS	6906	Little Snowy Road	04/01 - 12/01	0.000	2.600
+GMB	ALLS	6958	Whiskey Creek Road	04/01 - 12/01	0.000	1.500
+GMB	ALLS	6958	Whiskey Creek Road	06/16 - 12/01	1.500	3.323
+GMB	ALLS	6973	Old Airport Road	05/01 - 12/01	0.000	1.520
+GMB	ALLS	6973A	Old Airport A Road	05/01 - 12/01	0.000	0.620
+GMB	T50S	10	Buck Creek Ridge Trail	06/16 - 12/01	0.000	9.237
+GMB	T50S	10.1	Buck Ridge Spur 1 Trail	06/16 - 09/14	0.000	1.286
+GMB	T50S	68	Oil Well Road Trail	07/16 - 12/01	0.000	10.419
+GMB	T50S	114	Ski Hill Trail	06/16 - 12/01	0.000	4.204
+GMB	T50S	151	Skyline Trail	07/16 - 12/01	0.000	4.920
+GMB	T50S	205	Red Cub Trail	07/16 - 12/01	0.000	1.960
+GMB	T50S	217	Lionhead Trail	06/16 - 12/01	0.000	5.234
+GMB	T50S	467	Yellowmule Cabin Trail	06/16 - 12/01	0.000	0.453
+GMB	T50S	468	Eglise Rock Overlook Trail	06/16 - 12/01	0.000	1.684
+GMB	T50S	484	Madison Cream Divide Trail	06/16 - 12/01	0.000	7.599
+GMB	T50S	485	Upper Cream Creek Trail	06/16 - 12/01	0.000	0.805
+GMB	T50S	488	West Madison Plateau Trail	07/16 - 12/01	0.000	5.608
+GMB	T50S	491	Upper Rumbaugh Trail	06/16 - 12/01	0.000	1.935
+GMB	T50S	492	Upper Cherry Creek Trail	06/16 - 12/01	0.000	2.811
+GMB	T50S	494	Buttermilk Creek Trail	06/16 - 12/01	0.000	2.674
+GMB	T50S	610	Lower Buck Ridge Trail	06/16 - 12/01	0.000	1.893
+GMB	T50S	6777	East Cougar Creek Powerline Road	05/01 - 12/01	0.000	0.870
+GMB	MCS	1	Buffalo Horn Trail	07/16 - 09/04	0.000	4.130
+GMB	MCS	6	Cinnamon Buck Trail	07/16 - 12/01	0.000	2.590
+GMB	MCS	6	Cinnamon Buck Trail	07/16 - 12/01	5.197	11.450
+GMB	MCS	34	Porcupine Creek Trail	07/16 - 09/04	0.000	5.690
+GMB	MCS	35	Wapiti Trail	07/16 - 10/14	0.000	3.280
+GMB	MCS	63	Lizard Lakes Trail	07/16 - 12/01	0.000	7.198
+GMB	MCS	66	Hidden Lake Divide Trail	07/16 - 09/04	0.000	6.770
+GMB	MCS	160	Ramshorn Lake	07/16 - 09/04	0.000	5.646
+GMB	MCS	199	Porcupine Meadows	07/16 - 09/04	0.000	7.169
+GMB	MCS	203	Minnie Wapiti Trail	07/16 - 10/14	0.000	2.937
+GMB	MCS	205	Red Cub Trail	07/16 - 10/14	9.695	18.243
+GMB	MCS	206	Cabin Creek Divide Trail	07/16 - 10/14	0.000	8.653
+GMB	MCS	210	Kirkwood Trail	07/16 - 10/14	0.000	6.673
+GMB	MCS	223	Meadow Creek Cutoff	07/16 - 12/01	3.740	5.114
+GMB	MCS	229	Dead Horse Creek Trail	07/16 - 12/01	0.000	3.182
+GMB	MCS	238	Cabin Creek Cabin Trail	07/16 - 10/14	0.000	0.207
+GMB	MCS	349	Carrot Basin Divide Trail	07/16 - 10/14	0.000	1.765
+ABW	HL	29-BA	Mission Meadow Road	Year-round	1.411	1.985
+ABW	HL	201	Suce Creek Road	Year-round	0.000	0.362
+ABW	HL	202	Pine Creek Road	Year-round	0.000	3.090
+ABW	HL	202-A	George Lake TH Road	Year-round	0.000	0.164
+ABW	HL	469	Deep Creek Road	Year-round	1.154	1.207
+ABW	HL	493	Bear Creek Road	Year-round	0.000	1.310
+ABW	HL	617	OTO Ranch Road	Year-round	0.000	0.698
+ABW	HL	649	Mission Creek Road	Year-round	0.900	1.490
+ABW	HL	1701	Little Trail Creek Road	Year-round	0.000	2.131
+ABW	HL	2532	Livingston Peak Road	Year-round	0.000	7.390
+ABW	HL	2596	Red Mountain Road	Year-round	0.000	0.867
+ABW	HL	3271	West Fork Mill Creek Road	Year-round	0.000	5.950
+ABW	HL	3280	East Fork Mill Creek Road	Year-round	0.000	2.060
+ABW	HL	6913	Canyon Campground	Year-round	0.000	0.380
+ABW	HL	6915	Yankee Railroad Road	Year-round	0.000	0.930
+ABW	HLS	201	Suce Creek Road	04/01 - 12/01	0.362	1.462
+ABW	HLS	348	Sixmile Road	06/01 - 12/01	0.000	1.780
+ABW	HLS	348	Sixmile Road	06/16 - 12/01	1.780	4.360
+ABW	HLS	348-A	Gold Prize Creek Road	06/01 - 12/01	0.000	0.840
+ABW	HLS	486	Mill Creek Road	05/01 - 12/01	11.600	16.900
+ABW	HLS	486	Mill Creek Road	06/01 - 12/01	16.900	20.760
+ABW	HLS	493	Bear Creek Road	06/01 - 12/31	1.310	4.790
+ABW	HLS	1765	Bulldozer Road	06/16 - 12/01	0.000	4.180
+ABW	HLS	2508	Dutch Road	06/01 - 12/01	0.000	3.090
+ABW	HLS	2508-A	Dutch A Road	06/01 - 12/01	0.000	0.470
+ABW	HLS	2596	Red Mountain Road	05/16 - 12/01	0.867	3.087
+ABW	HLS	3232	Palmer Creek Road	05/16 - 12/31	0.000	2.860
+ABW	HLS	3234	Sin Nombre Road	05/16 - 12/31	0.000	0.570
+ABW	HLS	3243	Eagle Creek Road	05/16 - 12/31	0.000	5.601
+ABW	HLS	3243	Eagle Creek Road	06/16 - 10/14	5.601	9.851
+ABW	HLS	3243-A	Pole Creek Road	06/16 - 10/14	0.000	0.500
+ABW	HLS	3243-C	Middle Eagle CreekRoad	06/16 - 10/14	0.000	1.000
+ABW	HLS	3245	West Eagle Creek Road	06/16 - 10/14	0.000	0.187
+ABW	HLS	3272	Emigrant Creek Road	06/16 - 12/01	4.250	7.460
+ABW	HLS	3269	Balm of Gilead Creek Road	06/16 - 12/01	0.000	0.860
+ABW	HLS	3269-A	North Fork Balm of Gilead Creek Road	06/16 - 12/01	0.000	0.630
+ABW	HLS	3272-B	East Fork Emigrant Creek Road	06/16 - 12/01	0.000	2.130
+ABW	HLS	3273	Emigrant Peak Road	06/16 - 12/01	0.000	2.000
+ABW	HLS	3276	Snowbank Campground Road	05/01 - 12/01	0.000	0.520
+ABW	HLS	6945	Bald Mountain Road	12/02 - 10/14	0.000	3.200
+ABW	HLS	6961	Bear Fork Road	12/02 - 10/14	0.000	3.900
+ABW	HLS	6962	Darroch Creek Road	06/01 - 12/31	0.000	1.434
+ABW	HLS	6976	Ash Mountain Road	06/01 - 12/31	0.000	4.400
+ABW	HLS	6976-A	Ash Mountain A Road	06/01 - 12/31	0.000	0.104
+ABW	T50S	3274	Arrastra Creek Road	06/16 - 12/01	0.000	7.300
+ABW	T50S	3274-A	Barbara Ann Mine Road	06/16 - 12/01	0.000	2.300
+ABW	T50S	3274-L	Arrastra Lake Road	06/16 - 12/01	0.000	1.610
+ABW	T50S	192	Wicked Creek	07/16 - 09/14	0.000	17.161
+ABE	HL	29-BA	Mission Meadow Road	Year-round	1.411	1.985
+ABE	HL	205	East Boulder Road	Year-round	5.650	11.300
+ABE	HL	2660	Corker Canyon Road	Year-round	0.000	2.062
+ABE	HL	2660-A	Castle Butte Road	Year-round	0.000	1.215
+ABE	HL	306	Kersey Lake Road	Year-round	0.000	0.150
+ABE	HL	421	West Deer Creek Road	Year-round	0.000	5.586
+ABE	HL	482	Iron Mountain Road	Year-round	8.157	18.675
+ABE	HL	482-C	Iron Mountain C Road	Year-round	0.000	0.600
+ABE	HL	488	West Bridger Road	Year-round	1.740	4.531
+ABE	HL	488-A	West Bridger Station Road	Year-round	0.000	0.264
+ABE	HL	1172	Irma Mine Road	Year-round	0.000	0.178
+ABE	HL	1176	Main Bridger Road	Year-round	0.000	5.760
+ABE	HL	1176-A	Upper Bridger Creek Road	Year-round	0.000	0.620
+ABE	HL	1176-B	Main Bridger North Road	Year-round	0.000	0.480
+ABE	HL	2606	Elk Creek Road	Year-round	3.890	4.500
+ABE	HL	3221	Woody Creek Road	Year-round	0.000	0.172
+ABE	HL	6641	Main Boulder Station Road	Year-round	0.000	0.045
+ABE	HL	6644	Lewis Gulch Road	Year-round	0.000	4.186
+ABE	HL	6652	Main Boulder River Access Road	Year-round	0.000	0.388
+ABE	HL	6674	Derby Gulch Road	Year-round	0.000	1.499
+ABE	HL	6675	Packsaddle Butte Road	Year-round	0.000	3.930
+ABE	HL	6675-M	Packsaddle Butte M Road	Year-round	0.000	0.276
+ABE	HL	7051	West Boulder Campground Road	Year-round	0.000	0.380
+ABE	HLS	306	Kersey Lake Road	06/16 - 12/01	0.150	1.749
+ABE	HLS	1172	Irma Mine Road	06/16 - 12/01	0.178	1.336
+ABE	HLS	3221	Woody Creek Road	06/16 - 12/01	0.172	0.684
+ABE	ALL	488	West Bridger Road	Year-round	4.531	5.200
+ABE	ALL	6645	Dry Fork Road	Year-round	0.000	1.158
+ABE	ALL	6672	North Derby Gulch Road	Year-round	0.000	1.450
+ABE	ALL	6674	Derby Gulch Road	Year-round	1.499	7.870
+ABE	ALL	6677	Upper Blind Bridger Road	Year-round	0.000	2.110
+ABE	ALL	6678	High Blind Bridger Road	Year-round	0.000	1.105
+ABE	ALLS	140	Picket Pin Road	07/16 - 03/31	13.550	28.490
+ABE	ALLS	140-A	Picket Pin A Road	07/16 - 03/31	0.000	0.141
+ABE	ALLS	140-B	Picket Pin B Road	07/16 - 03/31	0.000	1.407
+ABE	ALLS	140-C	Picket Pin C Road	07/16 - 03/31	0.000	0.690
+ABE	ALLS	140-D	Picket Pin D Road	07/16 - 03/31	0.000	0.063
+ABE	ALLS	140-E	Picket Pin E Road (Picket Pin Cabin Road)	07/16 - 03/31	0.000	0.202
+ABE	ALLS	140-H	Picket Pin H Road	07/16 - 03/31	0.000	1.890
+ABE	ALLS	140-K	Picket Pin K Road	07/16 - 03/31	0.000	0.636
+ABE	ALLS	140-N	Picket Pin N Road	07/16 - 03/31	0.000	0.813
+ABE	ALLS	482	Iron Mountain Road	05/16 - 10/14	18.675	21.890
+ABE	ALLS	2550	Lower Deer Creek Road	05/16 - 10/14	0.000	2.380
+ABE	ALLS	2551	Wepler Road	05/16 - 10/14	0.000	0.544
+ABE	ALLS	2552	Iron Mountain South Road	05/16 - 10/14	0.000	1.602
+ABE	ALLS	2553	Desolate Point Road	05/16 - 10/14	0.000	0.101
+ABE	ALLS	2554	Spire Rock Road	05/16 - 10/14	0.000	0.421
+ABE	ALLS	3214	Miller Mountain Road	05/16 - 10/14	0.000	0.911
+ABE	ALLS	3218	Lady of the Lakes Trailhead Road	05/16 - 10/14	0.000	0.107
+ABE	ALLS	3216	Rommell Mill Road	06/16 - 12/01	0.000	0.519
+ABE	ALLS	3219	Lake Abundance Road	06/16 - 12/01	0.000	3.256
+ABE	ALLS	3219-A	McLaren Trailhead Road	06/16 - 12/01	0.000	0.256
+ABE	ALLS	3219-B	Lake Abundance B Road	06/16 - 12/01	0.000	0.115
+ABE	ALLS	3219-C	Lost Wolverine Road	06/16 - 12/01	0.000	0.293
+ABE	ALLS	3219-F	Stillwater Trailhead Road	06/16 - 12/01	0.000	0.229
+ABE	ALLS	3223	Henderson Mountain Road	06/16 - 12/01	0.000	2.693
+ABE	ALLS	3224	Sheep Mountain Road	06/16 - 12/01	0.000	1.898
+ABE	ALLS	3225	Bull of the Woods Pass Road	06/16 - 12/01	0.000	0.500
+ABE	ALLS	3226	Crown Butte Road	06/16 - 12/01	0.000	0.984
+ABE	ALLS	3226-A	Crown Butte A Road	06/16 - 12/01	0.000	0.271
+ABE	ALLS	3226-B	Black Warrior Road	06/16 - 12/01	0.000	0.142
+ABE	ALLS	3228	Miller Creek Road	06/16 - 12/01	0.000	3.780
+ABE	ALLS	3229	Scotch Bonnet Road	06/16 - 12/01	0.000	1.100
+ABE	ALLS	3230	Goose Lake Road	06/16 - 12/01	0.000	5.249
+ABE	ALLS	3236	Lulu Daisy Connector Road	06/16 - 12/01	0.000	1.009
+ABE	ALLS	3237	East Miller Creek Road	06/16 - 12/01	0.000	0.674
+ABE	ALLS	6645	Dry Fork Road	05/16 - 03/31	1.158	3.900
+ABE	ALLS	6671	Carey Gulch Road	05/16 - 12/01	0.000	1.470
+ABE	T50S	5	Lower Deer Creek Trail	05/16 - 03/31	5.250	6.108
+ABE	T50S	13	Dry Fork Trail	05/16 - 03/31	0.000	1.555
+ABE	T50S	113	Lost Wolverine Trail	06/16 - 12/01	0.000	0.630
+ABE	T50S	117	Graham Creek Trail	07/16 - 03/31	6.380	8.125
+ABE	T50S	126	Derby Mountain Trail	05/16 - 03/31	1.798	5.625
+ABE	T50S	157	Black Butte View	05/16 - 03/31	0.000	2.367
+ABE	T50S	256	Placer Gulch Trail	05/16 - 03/31	0.000	5.748
+ABE	T50S	324	McLaren Cutoff Trail	06/16 - 12/01	0.000	0.201
+ABE	T50S	370	Tie Cutter Gulch Trail	05/16 - 03/31	0.000	3.501
+ABE	T50S	373	Derby Gulch Trail	05/16 - 03/31	0.000	2.364
+ABE	T50S	376	Upper Derby Ridge Trail	05/16 - 03/31	0.000	0.504
+ABE	T50S	577	Gold Dust Trail	06/16 - 12/01	0.000	0.413
+ABE	T50S	578	Black Warrior Trail	06/16 - 12/01	0.000	1.815
+ABE	T50S	579	Henderson Mountain Trail	06/16 - 12/01	0.000	1.469
+ABE	MCS	2	Boone Peak Driveway Trail	05/16 - 03/31	0.000	13.408
+ABE	MCS	5	Lower Deer Creek Trail	05/16 - 03/31	0.000	5.250
+ABE	MCS	108	West Fork Upper Deer Creek Trail	05/16 - 03/31	0.000	2.467
+ABE	MCS	112	Middle Fork Upper Deer Creek Trail	05/16 - 03/31	0.000	2.990
+ABE	MCS	117	Graham Creek Trail	07/16 - 03/31	0.000	9.093
+ABE	MCS	124	Lodgepole Trail	05/16 - 03/31	0.000	6.875
+ABE	MCS	153	Dore Creek Trail	05/16 - 03/31	0.000	3.081
+ABE	MCS	156	Tomato Can Trail	05/16 - 03/31	0.000	5.360
+ABE	MCS	333	Blacktail Basin Trail	07/16 - 03/31	0.000	7.289
+ABE	MCS	378	Wepler Trail	07/16 - 03/31	0.000	1.106

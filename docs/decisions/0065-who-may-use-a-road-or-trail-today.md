@@ -29,6 +29,12 @@ follow in build 2.
 9. **Printed map against data:** where the legal printed vehicle map closes a road that the data opens, the printed map is added as a second source.
 10. **A record speaks for a line only when it runs the same way** (within 45 degrees). US and state highways take no record of a forest road at all.
 11. **A motorcycle with plates follows the cars** on roads open to street-legal vehicles only; the card says so. ATVs and side-by-sides stay "no".
+12. **Where the national data holds no vehicle map, the printed one is read in** (Custer Gallatin districts Gardiner, Yellowstone, Bozeman, Hebgen Lake;
+    #1184): route tables as text in `config/mvum_printed/`, put on roads by number and milepost and on trails by number and name, only where the map
+    draws them. The vehicle map is the legal list of what is open (36 CFR 212.51), so for the same road or trail it beats three weaker sources: the
+    closed-road list (an inventory), the trail data where it contradicts itself, and OpenStreetMap's bare "private" (an exception to 3; a motor tag of
+    its own still closes). Two printed dates for cars: the shorter. A road the map does not show, or shows without dates that fit, stays "not known",
+    and the card says which of the two.
 
 ## Alternatives considered
 - *Work out "open today" in the build:* wrong the day after. Rejected.
