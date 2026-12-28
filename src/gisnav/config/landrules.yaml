@@ -615,6 +615,7 @@ entries:
     rows:
       enter:
         - {d: "1201-0515", a: "?", t: "Ask first: most of these areas are closed to everyone in winter. Violet on the map: closed today.", s: [gl, wg]}
+        - {d: "0516-0701", a: y, t: "You may enter on foot, except the wetlands at Soda Lake and where a sign says no.", s: [wg, gl]}
         - {a: y, t: "You may enter on foot, unless a sign at the area says no.", s: wg}
       wild:
         - {d: "1201-0515", t: "Most of these areas are closed to everyone until 1 May, some through 15 May; Whiskey Basin only to motor vehicles. The wetlands at Soda Lake stay closed until 1 July.", s: gl}

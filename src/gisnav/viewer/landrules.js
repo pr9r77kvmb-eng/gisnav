@@ -65,7 +65,7 @@ export function unitCard(p, table, day, near = false) {
   const enter = rowOf('', all.enter, table, day, cite);
   const box = enter ? { cls: BOX[enter.state] || 'unk', text: enter.text } : null;
   const head = partOf(all.enter, day);
-  if (enter && enter.src.length) rows.push({ label: labels.enter || 'Entry', text: (head && head.more) || '', src: enter.src, one: true });
+  if (enter && enter.src.length) rows.push({ label: labels.enter || 'Entry', text: (head && head.more) || 'As above.', src: enter.src, one: true });
   if (p.also) {
     const other = (table.entries || {})[p.also], note = (table.also || {})[p.also];
     const text = note ? note.t : other ? (table.also || {}).other.t.replace('{other}', other.title) : '';
