@@ -4,6 +4,8 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Viewer: Record keeps the screen awake by itself (#1183, decision 0012); a red box warns if the phone refuses. Not pushed yet. (pg-run #1183, 2026-12-27)
+- iPhone test open: docs/iphone-setup.md H2. Unknown: Low Power Mode and Adaptive Power (docs/research/2026-12-27-record-keeps-screen-awake.md). (pg-run #1183, 2026-12-27)
 - Land use build 1 of 3 (#1175): Greater Yellowstone roads and trails with today's answers, work build only; repair in code for all five packs, other four rebuilt in build 3. Decision 0065 PROPOSED. (pg-run #1175, 2026-12-27)
 - Open: four Montana districts grey, Big Cypress motor trails to check in build 3. See docs/research/2026-12-27-land-use-build-1.md. (pg-run #1175, 2026-12-27)
 - Imagery trial reviewed (#1168): A, B and all mixes fail on the sealed sites (best clean mix +2.0 points, 10 needed); real CBERS-4A pictures (C) work but cover about 3 % of the banks. Small CBERS layer accepted by the owner, in work (#1178). Mayaguana's cloud leftovers and seam can be redone from passes we hold. Note: `docs/research/2026-12-27-imagery-trial-review.md`. (pg-run #1168, 2026-12-27)
