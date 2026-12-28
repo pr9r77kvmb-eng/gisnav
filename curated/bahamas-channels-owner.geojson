@@ -144,6 +144,36 @@
    "withdrawn": 0,
    "older_skipped": 0,
    "stale_skipped": 0
+  },
+  {
+   "file": "owner chat 2026-12-28 (owner item 90: 14 lines out to deep water)",
+   "exported": null,
+   "candidates_build": null,
+   "imported": "2026-12-28",
+   "accepted": 0,
+   "rejected": 0,
+   "drawn": 0,
+   "deleted": 0,
+   "notes": 0,
+   "withdrawn": 0,
+   "older_skipped": 0,
+   "stale_skipped": 0,
+   "edited": [
+    "cut-adderley-cut",
+    "cut-cave-cay-cut",
+    "cut-conch-cut-george-town",
+    "cut-dotham-cut",
+    "cut-farmer-s-cay-cut",
+    "cut-highborne-cut",
+    "cut-little-harbour-bar",
+    "cut-man-o-war-channel",
+    "cut-nassau-harbour-west-entrance",
+    "cut-north-bar-channel",
+    "cut-rudder-cut",
+    "cut-tilloo-cut",
+    "cut-warderick-wells-cut",
+    "cut-whale-cay-passage"
+   ]
   }
  ],
  "confirmed_candidates": [
@@ -2009,6 +2039,10 @@
      [
       -76.122808,
       23.810083
+     ],
+     [
+      -76.105832,
+      23.826317
      ]
     ]
    },
@@ -2016,16 +2050,17 @@
     "id": "cut-adderley-cut",
     "kind": "owner-channel",
     "name": "Adderley Cut",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 3). Straight extension of 2.3 km to the deep water, straight on; 905 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
     "confidence": "owner",
     "from_candidate": "cut-adderley-cut",
     "candidate_source": "depth-cut",
-    "edited": false,
-    "updated": "2026-12-04T00:30:08.039Z",
-    "imported": "2026-12-03"
+    "edited": true,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2069,6 +2104,10 @@
      [
       -76.279364,
       23.92923
+     ],
+     [
+      -76.270236,
+      23.954366
      ]
     ]
    },
@@ -2076,7 +2115,7 @@
     "id": "cut-cave-cay-cut",
     "kind": "owner-channel",
     "name": "Cave Cay Cut",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 9). Straight extension of 2.7 km to the deep water, straight on; 1480 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
@@ -2084,8 +2123,9 @@
     "from_candidate": "cut-cave-cay-cut",
     "candidate_source": "depth-cut",
     "edited": true,
-    "updated": "2026-12-04T00:30:48.770Z",
-    "imported": "2026-12-03"
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2117,6 +2157,10 @@
      [
       -75.790987,
       23.563594
+     ],
+     [
+      -75.76891,
+      23.566988
      ]
     ]
    },
@@ -2124,16 +2168,17 @@
     "id": "cut-conch-cut-george-town",
     "kind": "owner-channel",
     "name": "Conch Cut (George Town)",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 2). Straight extension of 2.1 km to the deep water, shortest; 1385 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
     "confidence": "owner",
     "from_candidate": "cut-conch-cut-george-town",
     "candidate_source": "depth-cut",
-    "edited": false,
-    "updated": "2026-12-04T00:30:56.814Z",
-    "imported": "2026-12-03"
+    "edited": true,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2185,6 +2230,10 @@
      [
       -76.478465,
       24.233028
+     ],
+     [
+      -76.468389,
+      24.264284
      ]
     ]
    },
@@ -2192,7 +2241,7 @@
     "id": "cut-dotham-cut",
     "kind": "owner-channel",
     "name": "Dotham Cut",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 7). Straight extension of 3.4 km to the deep water, straight on; 1940 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
@@ -2200,8 +2249,9 @@
     "from_candidate": "cut-dotham-cut",
     "candidate_source": "depth-cut",
     "edited": true,
-    "updated": "2026-12-04T00:31:51.129Z",
-    "imported": "2026-12-03"
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2309,6 +2359,10 @@
      [
       -76.302538,
       23.965627
+     ],
+     [
+      -76.286086,
+      23.98006
      ]
     ]
    },
@@ -2316,16 +2370,17 @@
     "id": "cut-farmer-s-cay-cut",
     "kind": "owner-channel",
     "name": "Farmer's Cay Cut",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 8). Straight extension of 2.1 km to the deep water, straight on; 1120 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
     "confidence": "owner",
     "from_candidate": "cut-farmer-s-cay-cut",
     "candidate_source": "depth-cut",
-    "edited": false,
-    "updated": "2026-12-04T00:32:01.545Z",
-    "imported": "2026-12-03"
+    "edited": true,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2433,6 +2488,10 @@
      [
       -76.815805,
       24.700443
+     ],
+     [
+      -76.790282,
+      24.723601
      ]
     ]
    },
@@ -2440,16 +2499,17 @@
     "id": "cut-highborne-cut",
     "kind": "owner-channel",
     "name": "Highborne Cut",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 1). Straight extension of 3.4 km to the deep water, straight on; 1195 m of it without a depth of ours: bridged, inferred. Coral heads, go by eye.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
     "confidence": "owner",
     "from_candidate": "cut-highborne-cut",
     "candidate_source": "depth-cut",
-    "edited": false,
-    "updated": "2026-12-04T00:32:07.378Z",
-    "imported": "2026-12-03"
+    "edited": true,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred; coral heads, go by eye"
    }
   },
   {
@@ -2497,6 +2557,10 @@
      [
       -76.97957,
       26.329807
+     ],
+     [
+      -76.956332,
+      26.329849
      ]
     ]
    },
@@ -2504,16 +2568,17 @@
     "id": "cut-little-harbour-bar",
     "kind": "owner-channel",
     "name": "Little Harbour Bar",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 11). Straight extension of 2.1 km to the deep water, shortest; 585 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
     "confidence": "owner",
     "from_candidate": "cut-little-harbour-bar",
     "candidate_source": "depth-cut",
-    "edited": false,
-    "updated": "2026-12-04T00:41:53.403Z",
-    "imported": "2026-12-03"
+    "edited": true,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2537,6 +2602,10 @@
      [
       -77.024515,
       26.630717
+     ],
+     [
+      -77.019642,
+      26.655927
      ]
     ]
    },
@@ -2544,7 +2613,7 @@
     "id": "cut-man-o-war-channel",
     "kind": "owner-channel",
     "name": "Man-O-War Channel",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 14). Straight extension of 2.6 km to the deep water, straight on; 1130 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
@@ -2552,8 +2621,9 @@
     "from_candidate": "cut-man-o-war-channel",
     "candidate_source": "depth-cut",
     "edited": true,
-    "updated": "2026-12-04T00:43:44.533Z",
-    "imported": "2026-12-03"
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2629,6 +2699,10 @@
      [
       -77.365808,
       25.097336
+     ],
+     [
+      -77.362967,
+      25.101521
      ]
     ]
    },
@@ -2636,7 +2710,7 @@
     "id": "cut-nassau-harbour-west-entrance",
     "kind": "owner-channel",
     "name": "Nassau Harbour west entrance",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 5). Straight extension of 0.3 km to the deep water, straight on; 345 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
@@ -2644,8 +2718,9 @@
     "from_candidate": "cut-nassau-harbour-west-entrance",
     "candidate_source": "depth-cut",
     "edited": true,
-    "updated": "2026-12-04T00:50:47.616Z",
-    "imported": "2026-12-03"
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2669,6 +2744,10 @@
      [
       -76.967039,
       26.390716
+     ],
+     [
+      -76.93963,
+      26.390715
      ]
     ]
    },
@@ -2676,16 +2755,17 @@
     "id": "cut-north-bar-channel",
     "kind": "owner-channel",
     "name": "North Bar Channel",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 12). Straight extension of 2.5 km to the deep water, straight on; 1055 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
     "confidence": "owner",
     "from_candidate": "cut-north-bar-channel",
     "candidate_source": "depth-cut",
-    "edited": false,
-    "updated": "2026-12-04T00:43:48.748Z",
-    "imported": "2026-12-03"
+    "edited": true,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2725,6 +2805,10 @@
      [
       -76.248293,
       23.90067
+     ],
+     [
+      -76.221381,
+      23.926294
      ]
     ]
    },
@@ -2732,16 +2816,17 @@
     "id": "cut-rudder-cut",
     "kind": "owner-channel",
     "name": "Rudder Cut",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 10). Straight extension of 3.7 km to the deep water, straight on; 1885 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
     "confidence": "owner",
     "from_candidate": "cut-rudder-cut",
     "candidate_source": "depth-cut",
-    "edited": false,
-    "updated": "2026-12-04T00:32:17.459Z",
-    "imported": "2026-12-03"
+    "edited": true,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2797,6 +2882,10 @@
      [
       -76.977682,
       26.495541
+     ],
+     [
+      -76.962604,
+      26.482049
      ]
     ]
    },
@@ -2804,16 +2893,17 @@
     "id": "cut-tilloo-cut",
     "kind": "owner-channel",
     "name": "Tilloo Cut",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 13). Straight extension of 1.9 km to the deep water, straight on; 795 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
     "confidence": "owner",
     "from_candidate": "cut-tilloo-cut",
     "candidate_source": "depth-cut",
-    "edited": false,
-    "updated": "2026-12-04T00:43:51.499Z",
-    "imported": "2026-12-03"
+    "edited": true,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {
@@ -2822,6 +2912,10 @@
    "geometry": {
     "type": "LineString",
     "coordinates": [
+     [
+      -76.645861,
+      24.451745
+     ],
      [
       -76.645861,
       24.415813
@@ -2848,7 +2942,7 @@
     "id": "cut-warderick-wells-cut",
     "kind": "owner-channel",
     "name": "Warderick Wells cut",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 6). Straight extension of 3.8 km to the deep water, straight on; 1230 m of it without a depth of ours: bridged, inferred. Coral heads, go by eye.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
@@ -2856,8 +2950,9 @@
     "from_candidate": "cut-warderick-wells-cut",
     "candidate_source": "depth-cut",
     "edited": true,
-    "updated": "2026-12-04T00:32:36.781Z",
-    "imported": "2026-12-03"
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred; coral heads, go by eye"
    }
   },
   {
@@ -2901,6 +2996,10 @@
      [
       -77.245989,
       26.72545
+     ],
+     [
+      -77.236945,
+      26.75593
      ]
     ]
    },
@@ -2908,16 +3007,17 @@
     "id": "cut-whale-cay-passage",
     "kind": "owner-channel",
     "name": "Whale Cay Passage",
-    "note": null,
+    "note": "Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line 15). Straight extension of 3.3 km to the deep water, shortest; 615 m of it without a depth of ours: bridged, inferred.",
     "depth_ft": null,
     "depth_m": null,
     "source": "owner",
     "confidence": "owner",
     "from_candidate": "cut-whale-cay-passage",
     "candidate_source": "depth-cut",
-    "edited": false,
-    "updated": "2026-12-04T00:43:58.449Z",
-    "imported": "2026-12-03"
+    "edited": true,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "outer end bridged, inferred"
    }
   },
   {

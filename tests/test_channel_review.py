@@ -155,6 +155,15 @@ def test_osm_line_turned_caution_is_copied_and_superseded():
     assert CH.routed_geoms(gpd.GeoDataFrame(rows + o, geometry="geometry", crs=4326)) == []   # neither is routed
 
 
+def test_accepting_the_raw_candidate_keeps_moved_points_and_their_caution():
+    """A line extended to deep water (owner item 90) says so in its caution; a later plain "yes" keeps both."""
+    owner, _ = CR.merge(CR.empty_owner(), CR.parse_export(export([item("cut-a", "accepted", edited=True)])), {}, "a", "2026-12-04")
+    owner["features"][0]["properties"]["caution"] = "outer end bridged, inferred"
+    again, _ = CR.merge(owner, CR.parse_export(export([item("cut-a", "accepted", coords=[[-77.8, 26.6], [-77.7, 26.7]])])), {}, "b", "2026-12-05")
+    f = again["features"][0]
+    assert f["geometry"] == owner["features"][0]["geometry"] and f["properties"]["caution"] == "outer end bridged, inferred"
+
+
 def test_import_file_writes_a_stable_owner_file(tmp_path):
     src = tmp_path / "bahamas-channel-review-2026-12-04-1000.geojson"
     src.write_text(json.dumps(export([item("rt-b", "accepted"), item("rt-a", "accepted")])), encoding="utf-8")

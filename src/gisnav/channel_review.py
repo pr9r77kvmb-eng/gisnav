@@ -962,6 +962,8 @@ def merge(owner: dict, items: list[dict], meta: dict, file_name: str, today: str
         if old is not None and old["properties"].get("edited") and not it["edited"] and it["origin"] != "owner":
             geom = old["geometry"]                       # an accept on the raw candidate never undoes moved points
             props["edited"] = True
+            if old["properties"].get("caution"):         # it belongs to the moved points (item 90: extended to deep water)
+                props["caution"] = old["properties"]["caution"]
         feats[fid] = {"type": "Feature", "id": fid, "geometry": geom, "properties": props}
         n["drawn" if it["origin"] == "owner" else "accepted"] += 1
     out = dict(owner)

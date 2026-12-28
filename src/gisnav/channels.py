@@ -268,6 +268,7 @@ def owner_rows(bbox, owner: dict | None = None) -> tuple[list[dict], str | None]
             continue
         r = _row(p["kind"], p.get("name"), p.get("depth_m"), "owner", "owner", g)
         r["note"] = p.get("note")
+        r["caution"] = p.get("caution")                  # a few words for the tap card (owner item 90, 2026-12-28)
         r["owner_id"] = p["id"]
         rows.append(r)
     dates = [i.get("imported") for i in owner.get("imports", []) if i.get("imported")]

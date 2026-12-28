@@ -87,6 +87,9 @@ def test_one_line_per_feature(page):
         "Road: Bay Dr (residential)"
     assert desc("channels", {"kind": "dredged", "name": "Intracoastal Waterway", "depth_ft": 9.8})["text"] == \
         "Dredged channel: Intracoastal Waterway, 9.8 ft"
+    assert desc("channels", {"kind": "owner-channel", "name": "Highborne Cut",
+                             "caution": "outer end bridged, inferred; coral heads, go by eye"})["text"] == \
+        "Channel: Highborne Cut, outer end bridged, inferred; coral heads, go by eye"
     assert desc("drgare", {"objnam": "ICW", "drval1_ft": 10, "drval1_m": 3})["text"] == "Dredged area: ICW, 10 ft (3 m)"
     assert desc("m_covr", {"catcov": "1"}) is None                  # nothing for a skipper: raw only, under the footer
     # no internal field names in any line

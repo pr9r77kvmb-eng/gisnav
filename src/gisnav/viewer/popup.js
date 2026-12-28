@@ -144,7 +144,7 @@ export function describe(sl, p, layerId = '') {
     case 'slcons': return { rank: R.nav, text: titled('Shoreline structure', p, [decode('catslc', p.catslc),
       decode('watlev', p.watlev)]) };
     case 'channels': return { rank: R.nav, text: titled(CHANNEL[p.kind] || 'Channel', p,
-      [has(p.depth_ft) ? `${+p.depth_ft} ft` : null]) };
+      [has(p.depth_ft) ? `${+p.depth_ft} ft` : null, p.caution]) };      // caution: "outer end bridged, inferred" (0051)
     case 'zones': return { rank: R.nav, text: `${cap(words(p.class)) || 'Boating'} zone: ${p.rule || words(p.subclass) || p.name || ''}`.replace(/: $/, '') };
     case 'soundg': return { rank: R.depth, text: `Sounding ${ftm(p.depth_ft, p.depth_m) || ''}`.trim() };
     case 'depcnt': return { rank: R.depth, text: `Depth contour ${ftm(p.depth_ft, p.depth_m) || ''}`.trim() };
