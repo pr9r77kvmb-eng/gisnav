@@ -142,7 +142,7 @@ The text above is unchanged.
 - Owner, 2026-12-28, "Agreed on recs", to: extend the 14 lines that passed, leave out Nassau east, Egg Island and Harbour Island. The proposal and its checks: docs/research/2026-12-28-channel-line-extensions-proposal.geojson.
 - The lines got the proposed end points and no depth; the rule of 2026-12-05 opens the gaps, code 11 marks them. No rule changed.
 - New optional field `caution` of an owner line: a few words the tap card adds ("outer end bridged, inferred"; at Highborne and Warderick Wells also "coral heads, go by eye").
-- Takes effect with the next Bahamas build. What it opens and what stays closed (Nassau - Bimini): docs/research/2026-12-28-next-bahamas-build-routing.md.
+- Takes effect with the next Bahamas build. What it opens and what stays closed: docs/research/2026-12-28-next-bahamas-build-routing.md.
 - Tests: test_channel_line_extensions.py (no pack needed), test_channel_line_extensions_pack.py.
 
 ## Amendment (owner, 2026-12-28): one short line north of Great Isaac
