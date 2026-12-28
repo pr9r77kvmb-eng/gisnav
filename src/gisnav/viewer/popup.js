@@ -65,7 +65,7 @@ const SRC = { 'noaa-enc': 'NOAA ENC', 'usgs-3dep': 'USGS 3DEP', osm: 'OpenStreet
   'geofabrik-osm': 'OpenStreetMap', 'osm-aids': 'OpenStreetMap', 'nga-pub110': 'NGA List of Lights',
   'mgcp-dorian': 'MGCP, UK MOD', 'gebco-2026': 'GEBCO', 'ho-26b': 'US chart 26b (1882)', 'thomas-gbb-sdb': 'Thomas et al.',
   'fwc-boating': 'FWC', 'usace-ncf': 'USACE', 'pad-us': 'PAD-US', padus: 'PAD-US', owner: "owner's",
-  'usgs-padus': 'PAD-US', 'usfs-edw': 'Forest Service', 'nps-arcgis': 'Park Service', 'blm-recreation': 'BLM', 'bia-lar': 'Bureau of Indian Affairs',
+  'usgs-padus': 'PAD-US', 'usfs-edw': 'Forest Service', 'usfs-fire-closures': 'Forest Service', 'nps-arcgis': 'Park Service', 'blm-recreation': 'BLM', 'bia-lar': 'Bureau of Indian Affairs',
   'wgfd-land': 'Wyoming Game and Fish', 'fwc-cwa': 'FWC', 'noaa-fknms': 'Florida Keys sanctuary (NOAA)', 'blm-wy-maps': 'BLM',
   'usgs-nhd': 'USGS NHD', 'recreation-gov-ridb': 'Recreation.gov' };
 
