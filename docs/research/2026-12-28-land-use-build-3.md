@@ -1,7 +1,7 @@
 <!-- search: 2026-12-28 | full | written rules for land, roads, trails and closures in Canyon Country, Sierra-Tahoe, Salish-Cascades, South Florida: parks, forests, BLM offices, states, tribes, refuges, water district; read per unit and checked by a second reader | see section 5 -->
 # Whose land, may I enter, may I drive: build 3 of 3 (the other four USA packs)
 
-Date: 2026-12-28. Task #1177. Reader: the owner; section 2 is for the conductor, who releases it. Decision: [0067](../decisions/0067-land-rules-of-the-other-packs.md) (PROPOSED).
+Date: 2026-12-28. Tasks #1177 and #1206. Reader: the owner; section 2 is for the conductor, who releases it. Decision: [0067](../decisions/0067-land-rules-of-the-other-packs.md) (PROPOSED).
 
 ## 1. In plain words
 
@@ -12,7 +12,7 @@ Date: 2026-12-28. Task #1177. Reader: the owner; section 2 is for the conductor,
 | Canyon Country 0.1.12 | 832 km | 2,559 km |
 | Sierra-Tahoe 0.1.8 | 1,464 km | 1,988 km |
 | Salish-Cascades 0.1.12 | 3,651 km | 1,292 km |
-| South Florida 0.1.29 | 340 km | 1 km |
+| South Florida 0.1.30 | 340 km | 1 km |
 
 None of the new ones lies inside a wilderness. In the released packs, 1,525 km did.
 
@@ -73,7 +73,7 @@ Pictures at iPhone size: `/data/runner/reports/gisnav-landuse/build-3/`; start w
 - 18 of the 22 reservations: no rule for visitors was found. The card says ask, with the tribe's phone.
 - Storm-damaged park roads in the Olympics from April on: no opening days yet.
 
-### South Florida 0.1.29
+### South Florida 0.1.30
 **New**
 - Big Cypress: each designated off-road trail says who may drive it and with which permit; all others say no. The Addition is closed to motors.
 - Everglades and the Keys: 17 closed bird islands, creeks and beaches in violet, with their days.
@@ -84,6 +84,7 @@ Pictures at iPhone size: `/data/runner/reports/gisnav-landuse/build-3/`; start w
 **Stays "not known"**
 - Bear Island and Fire Prairie, closed after the fires of spring 2026: no paper that opens them was found.
 - Where area 3A North begins on the map, and which levees are shut.
+- The strip north of Collier and Broward counties (578 km², with 170 km² of the Big Cypress Reservation): the pack's land data ends at the county line, so no land card, road or trail appears there.
 - Seven state parks: their pages are behind a bot check. The card gives the general rule of all parks; hours and storm closures are missing.
 - A federal rule of January 2025 that widens the closed zones in the Keys: no notice that it is in force. The card shows the rule in force and says so.
 
@@ -93,14 +94,14 @@ Pictures at iPhone size: `/data/runner/reports/gisnav-landuse/build-3/`; start w
 | `canyon-country-0.1.12/canyon-country-0.1.12-1of1.tar` | 1,418,240,000 | `f3b73bea90c34b5e8dd9bc02565d2fcd0c19e7d238738ef70a8f3112c513a724` |
 | `sierra-tahoe-0.1.8/sierra-tahoe-0.1.8-1of1.tar` | 1,533,122,560 | `d8bb16df3c80443d8f9722a75a3dc3106633842e1d7ac1c235669d12e00fd111` |
 | `salish-cascades-0.1.12/salish-cascades-0.1.12-1of1.tar` | 1,826,017,280 | `68e79de877e0f2dab9038ad5e63147ed0ecfc9d554e842d09e0aeada485e3bd4` |
-| `south-florida-0.1.29/south-florida-0.1.29-1of1.tar` | 1,209,876,480 | `243ff64a5037f4ea41618ea5796a31ec7aaf2c4a7d8041c098f1766edac199ff` |
-| `packs.json` | 291,130 | `e20c37cd582810168e40a68dfe0e305125fc56c509c6cdf63cb0cd40a9a282b8` |
+| `south-florida-0.1.30/south-florida-0.1.30-1of1.tar` | 1,209,866,240 | `fb06441cc29e43c705ca609a93047dec95782b8113b58db73ae5f3847e9dcd14` |
+| `packs.json` | 291,130 | `35c608e90199c6dbb993de42983ec377daecec8c53ecfa53a015ccc72873d738` |
 
 The four tars must be online before the last commit is pushed; that commit holds only `src/gisnav/viewer/packs.json`. In it only these four packs change against main. **The viewer code changes too**, so the push must carry the whole branch, not the last commit alone.
 
 ```bash
 cd /data/gisnav && R=pr9r77kvmb-eng/gisnav
-P="canyon-country-0.1.12 sierra-tahoe-0.1.8 salish-cascades-0.1.12 south-florida-0.1.29"
+P="canyon-country-0.1.12 sierra-tahoe-0.1.8 salish-cascades-0.1.12 south-florida-0.1.30"
 sha256sum $(for p in $P; do echo packs/_dist/$p/$p-1of1.tar; done) packs/_dist/packs.json          # as in the table
 for p in $P; do gh release upload data-2026.12 packs/_dist/$p/$p-1of1.tar --repo $R; done
 gh release upload data-2026.12 packs/_dist/packs.json --clobber --repo $R
@@ -114,7 +115,7 @@ cmp packs/_dist/packs.json src/gisnav/viewer/packs.json                   # the 
 # pre-push check of ~/setup/CLAUDE.md, then:
 git push https://github.com/pr9r77kvmb-eng/gisnav.git main
 gh run list --repo $R --limit 5                                           # viewer-pages green
-curl -s https://pr9r77kvmb-eng.github.io/gisnav/packs.json | grep -oE '"version": *"(0.1.12|0.1.8|0.1.12|0.1.29)"'
+curl -s https://pr9r77kvmb-eng.github.io/gisnav/packs.json | grep -oE '"version": *"(0.1.12|0.1.8|0.1.12|0.1.30)"'
 ```
 
 - **Release page text:** as in [release-packs.md](../release-packs.md); new in it are the BLM's route list and the sanctuary zones of NOAA.
@@ -132,9 +133,9 @@ Limits were fixed before the results were seen. Script: `scripts/oneoff/landuse_
 | Trails that say "motors yes", km, before and now | 832 → 2,559 | 1,464 → 1,988 | 3,651 → 1,292 | 340 → 1 |
 | of these more than 25 m inside a wilderness, roads included | 0.0 | 68.3 → 0.0 | 1,456.9 → 0.0 | 0.0 |
 | Trails with an answer on foot / of all, km | 10,393 / 12,599 | 12,117 / 16,948 | 13,614 / 28,971 | 1,705 / 5,051 |
-| Areas with a land card | 4,023 | 4,710 | 12,798 | 4,568 |
+| Areas with a land card | 4,023 | 4,710 | 12,798 | 4,572 |
 | Closures with an outline | 7 | 4 | 0 | 17 |
-| Places tapped at iPhone size | 14 | 12 | 13 | 12 |
+| Places tapped at iPhone size | 14 | 12 | 13 | 13 |
 | 300 random routes: lost | 1 (closed North Kaibab, right) | 0 | 1 (not a closure, see below) | 0 |
 
 - **The "lost" route in Salish-Cascades:** the random start lies 640 m from any path and now snaps to a small path of its own. The old route is still there and whole.
@@ -142,7 +143,8 @@ Limits were fixed before the results were seen. Script: `scripts/oneoff/landuse_
 - **Every park, forest district and reservation reaches its lines** (`scripts/oneoff/landuse_b3_units.py`): no fault in four packs. Before this check Olympic National Park had none of its rules on its roads and trails, because its outline crosses itself. Repaired, with a test; Sierra-Tahoe was built again for the same reason.
 - **A known limit:** where a road's line falls inside the drawn edge of a wilderness, the card says "No. Wilderness." In Salish-Cascades that is about 5 km of named public roads (Thornton Lakes Road, Cascade River Road, Deer Park Road). The stricter source counts.
 - **Land without a card** is water, or land across the border: Canyon Country 15 km², Sierra-Tahoe 788 km² (Lake Tahoe, Walker Lake, reservoirs).
-- **Full test suite, once, in parts:** 1,261 passed, 187 skipped (they need data or packs that a work copy does not have; the pack tests ran on the installed packs: 28 passed), 1 failed: the known `test_all_water_bbox_skips_terrain` (the water step finds no `tiny-osm` file for a box without land; the same as in builds 1 and 2).
+- **Corrected in #1206:** the first South Florida build (0.1.29, never released) said "Not recorded as public land" in the strip north of the counties, 170 km² of it in the Big Cypress Reservation. Now nothing is said there. Against 0.1.29 only `tiles/land.pmtiles` changes, and in it only that strip (`scripts/oneoff/landuse_b3_cmp.py`), so the figures above hold for both; a test now looks at every area. The other three packs are not touched: their land records reach the edge of the map.
+- **Full test suite, once, in parts, on the installed packs:** 1,467 passed, 4 skipped, 4 failures that are expected and marked so, 1 failed: the known `test_all_water_bbox_skips_terrain` (the water step finds no `tiny-osm` file for a box without land; the same as in builds 1 and 2).
 
 ## 4. Reading the rules against their sources
 Every new entry went to a fresh opus reader who had not seen my notes. I corrected each fault before the final build.
@@ -189,4 +191,4 @@ Every new entry went to a fresh opus reader who had not seen my notes. I correct
 - Canyon Country 0.1.12: RELEASE READY: YES
 - Sierra-Tahoe 0.1.8: RELEASE READY: YES
 - Salish-Cascades 0.1.12: RELEASE READY: YES
-- South Florida 0.1.29: RELEASE READY: YES
+- South Florida 0.1.30: RELEASE READY: YES
