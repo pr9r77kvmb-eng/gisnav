@@ -191,7 +191,7 @@ export function card(sl, p, table, day) {
 }
 
 const sourceHtml = (c, i, table, day, esc) => {
-  const s = table.sources[c], end = s.end ? (s.end < iso(day) ? `, ended ${dateText(s.end)}` : `, valid to ${dateText(s.end)}`) : '';
+  const s = table.sources[c], end = s.end === 'none stated' ? ', no end date stated' : s.end ? (s.end < iso(day) ? `, ended ${dateText(s.end)}` : `, valid to ${dateText(s.end)}`) : '';
   const name = /^https:\/\//.test(s.url || '') ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name);
   return `<span>${i + 1} ${name}, ${esc(dateText(s.date))}${esc(end)}</span>`;
 };
@@ -200,7 +200,7 @@ export function html(c, table, day, esc) {
   const rows = c.rows.map((r) => {
     const st = r.state ? `<b class="${CLS[r.state]}">${WORD[r.state]}${r.dated ? ' today' : ''}</b>${r.text ? '. ' : ''}` : '';
     const nums = r.src.length ? ` <sup>${r.src.join(', ')}</sup>` : '';
-    const two = r.src.length > 1 ? ' <span class="two">(the stricter source counts)</span>' : '';
+    const two = r.src.length > 1 && !r.one ? ' <span class="two">(the stricter source counts)</span>' : '';
     return `<tr><td>${esc(r.label)}</td><td>${st}${esc(r.text || '')}${two}${nums}</td></tr>`;
   }).join('');
   return `<div class="landuse"><h3>${esc(c.title)}</h3>${c.sub ? `<div class="sub">${esc(c.sub)}</div>` : ''}` +

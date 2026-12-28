@@ -100,6 +100,23 @@ agency:
         url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YELL_ROADS/FeatureServer/0
         out_fields: [GEOMETRYID, RDNAME, RDALTNAME, RDSTATUS, RDCLASS, SEASONAL, SEASDESC, FACUSE, UNITCODE]
         regions: [greater-yellowstone]
+      # outlines of the parks' own wildlife closures (0066); their dates are in landrules.yaml, checked against the written rules
+      grte_closures:
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRTE_BND_Wildlife_Closures_py_view/FeatureServer/0
+        out_fields: [OBJECTID, NAME, CLOSURE_DATE, STATUS, SPECIES, ACTIVITY]
+        regions: [greater-yellowstone]
+      yell_bear_areas:
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YELL_BEAR_MANAGEMENT_AREAS_public_viewview/FeatureServer/0
+        out_fields: [OBJECTID, BMA_Letter, NAME, CLOSED, RESTRICTED, RESTRICTIO, Descriptio, Status]
+        regions: [greater-yellowstone]
+      yell_bird_closures:
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YELL_BIRD_CLOSURES_public_view/FeatureServer/0
+        out_fields: [OBJECTID, Name, Species, ClosureDat, Label, Status]
+        regions: [greater-yellowstone]
+      yell_misc_closures:
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YELL_MISC_CLOSURES_POLYGON_public_view/FeatureServer/0
+        out_fields: [OBJECTID, Name, CLOSURETYPE, Status, Comments]
+        regions: [greater-yellowstone]
   bia-lar:
     name: BIA American Indian and Alaska Native land area representation (reservation outlines)
     licence: US public domain (Bureau of Indian Affairs); not a legal boundary, says the bureau
@@ -108,6 +125,20 @@ agency:
       reservations:
         url: https://biamaps.geoplatform.gov/server/rest/services/DivLTR/BIA_AIAN_National_LAR/MapServer/0
         out_fields: [LARID, LARNAME, CLASSIFICATION]
+  wgfd-land:
+    name: Wyoming Game and Fish wildlife habitat management areas (outlines)
+    licence: Wyoming Game and Fish Department public data; credit the department
+    home: https://wgfd.wyo.gov/Public-Access
+    layers:
+      whma:                        # outlines only; the days are in landrules.yaml, from the pages and lists of the department
+        url: https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/WildlifeHabitatManagementAreaBoundaries/FeatureServer/0
+        out_fields: [OBJECTID, WHMA_Name, Acres]
+        regions: [greater-yellowstone]
+  blm-wy-maps:                     # two closed areas read from the PDF maps: config/landrules_outlines.geojson
+    name: BLM Wyoming public land user limitation maps, 2019 (outlines read from the map)
+    licence: US public domain (Bureau of Land Management)
+    home: https://www.blm.gov/programs/recreation/recreation-activities/wyoming/public-access-restrictions-and-opportunities
+    layers: {}
   blm-recreation:
     name: BLM national recreation and NLCS map services
     licence: US public domain (Bureau of Land Management)

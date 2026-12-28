@@ -27,7 +27,9 @@ every parsed attribute plus `mz` (feature minzoom), `dup_ids` (merged duplicates
 | `campsites` | point | `campsite` | `campground` `group` `rv` `backcountry` `basic` `dispersed` `pitch` `cabin` | `fee`, `reservable`, `recgov_id`, `capacity`, `max_people`, `max_stock`, `travel` (YELL: foot / stock / boat), `fires`, `toilets`, `drinking_water`, `operator`, `season`, `url`, `site_code` (park site code, e.g. `4E3`), `agency_id` | OSM `tourism=camp_site/camp_pitch/caravan_site`; USFS rec sites; NPS POIs + Yellowstone backcountry campsites; BLM; Recreation.gov RIDB |
 | `protected` | polygon | PAD-US manager type, lower case (`fed` `stat` `loc` `ngo` `pvt` `trib` `dist` `jnt` `unk`) | PAD-US designation type, lower case (`np`, `nf`, `wa`, `wsa`, `ira`, `srma` ...) | `owner`, `own_type`, `manager` (PAD-US `Mang_Name`: `USFS` `NPS` `BLM` `FWS` `SLB` ...), `mang_type`, `designation`, `access` (`OA` open, `RA` restricted, `XA` closed, `UK` unknown), `gap_status`, `feat_class` (`fee` `easement` `designation`) | USGS PAD-US 4.1 |
 | `protected_label` | point | as `protected` | as `protected` | `manager`, `designation`, `feat_class`. Derived in merge: one point per named unit (name + manager) at the pole of inaccessibility of its largest part; more only for parts >= 5 % of the largest and >= 8 km from the others (decision 0016). Replaces per-polygon labels that repeated per part and per tile | derived from PAD-US |
-| `boundaries` | line | `wilderness` `wsa` `park` `admin` | `wilderness`; NPS unit type; `state` / `county` | `agency` (`USFS` `NPS` `BLM`), `unit_code`, `admin_level` | USFS EDW Wilderness; NPS boundaries + legislated wilderness; BLM NLCS; OSM admin boundaries (levels 4, 6) |
+| `boundaries` | line | `wilderness` `wsa` `park` `admin` `district` (outline of the forest ranger districts, only in packs with land rules) | `wilderness`; NPS unit type; `state` / `county` | `agency` (`USFS` `NPS` `BLM`), `unit_code`, `admin_level` | USFS EDW Wilderness; NPS boundaries + legislated wilderness; BLM NLCS; OSM admin boundaries (levels 4, 6) |
+| `land_units` | polygon | `land`, `private` (nobody records it as public) | - | `k`, `unit`, `over`, `also`; see "Land rules". Only in packs with land rules | PAD-US, BIA, USFS districts and wilderness |
+| `closures` | polygon | `closure` | who is kept out: `all`, or a limit (`offtrail` `trail` `camp` `day` ...) | `k`; see "Land rules" | park data, corners named in a written rule |
 | `landcover` | polygon | `forest` `scrub` `grass` `rock` `ice` `wetland` `sand` `farmland` `developed` | OSM `natural`/`landuse`/`wetland` value | (common only) | OSM |
 | `places` | point | `place` | `city` `town` `village` `hamlet` `suburb` `locality` `island` `islet` | `population`, `rank` (1 city .. 7 islet) | OSM |
 
@@ -74,6 +76,31 @@ The table of sources, offices, texts, parking rules and the list of all `u_mot` 
 `protected` has two more `access` values: `ST` state trust land (PAD-US says open; the state has its own rules) and `TR` tribal land. `state` is the
 PAD-US state. Reservations (`feat_class` `reservation`, source `bia-lar`) are in `protected` and, as an outline, in `boundaries` (`class` `reservation`).
 `foot`/`horse`/`bicycle`/`motor` of `trails` follow the `u_*` answers: 1 allowed on some day, 0 never, empty not known.
+
+## Land rules: whose land, what is closed for wildlife (decision 0066)
+
+`gisnav.land.landrules` makes two source-layers and a table from `config/landrules.yaml`, for the regions that file names. Another region
+gets neither, and its style has no group "land rules".
+
+`land_units` covers the region's box once: no place twice, no gap.
+
+| Attribute | Meaning |
+| --- | --- |
+| `k` | entry of the rules file: whose land, may one enter, camp, how long, fire, food, dogs, horses |
+| `unit` | office: ranger district code, park code, `blm-<field office>`, or a name of the file's own |
+| `over` | an area inside it that changes some rows: `wild15`, `wild20` (wilderness, by the largest group) |
+| `also` | a second record names another manager (its entry), or `easement`: a conservation easement on land not recorded as public |
+
+- Two records on one place: the stricter entry counts (the order of `match` in the rules file) and the other is named on the card. An overlap
+  under 4 ha is a difference of drawing.
+- `private` is what no record of PAD-US or of the reservations covers, without strips narrower than 40 m (cracks between two drawings).
+- `closures` has one feature per entry of `closures` in the rules file. Its dates are in the table (`cal`, a calendar as above), never in the
+  tile: the style draws it only on the days it holds. Outlines come from the parks' data, dates from the parks' written rules.
+- Forest closures have no outline: the card of the district gives the dates and the office's phone number.
+- Every row of the file names its sources; every source has a link and an end date or "none stated" (tests/test_landrules.py).
+
+The table is written to `data/work/<region>/land/landrules.json` and shipped as style metadata `gisnav:landrules` (docs/pack-format.md section 3);
+`viewer/landrules.js` picks the rows for the day and makes the cards. An order past its `end` answers nothing: the card says so and names the office.
 
 ## Thinning and simplification
 

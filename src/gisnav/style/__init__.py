@@ -29,6 +29,8 @@ SWITCHED_LAYERS = {
 }
 # Open and closed roads (decision 0065): drawn only with the pack's land-use table; the viewer sets the filters by the day.
 LANDUSE_GROUP = "land use"
+# Whose land it is and what is closed for wildlife (decision 0066): drawn only with the pack's land-rules table.
+LANDRULES_GROUP = "land rules"
 PRESETS = Path(__file__).resolve().parents[1] / "config" / "presets.yaml"
 
 
@@ -119,11 +121,12 @@ def _has_source_layer(lyr: dict, available_sources) -> bool:
 
 
 def compose(name: str, palette: str, available_sources, groups: list[str] | None = None,
-            center: list[float] | None = None, zoom: float = 8, landuse: dict | None = None) -> dict:
+            center: list[float] | None = None, zoom: float = 8, landuse: dict | None = None,
+            landrules: dict | None = None) -> dict:
     """Merge fragments; keep only layers whose source is in available_sources; apply night overrides.
     available_sources: the pack's layer ids, or a dict {id: manifest layer} (then split parts take their zoom range
     and bounds from the manifest). landuse: the pack's table of land.landuse (decision 0065); without it the "land use"
-    layers are left out."""
+    layers are left out. landrules: the same for land.landrules (0066) and the "land rules" layers."""
     bg = {"day": "#fbfaf6", "night": "#101418"}[palette]
     style = {
         "version": 8, "name": f"{name} ({palette})",
@@ -171,6 +174,10 @@ def compose(name: str, palette: str, available_sources, groups: list[str] | None
         style["metadata"]["gisnav:landuse"] = landuse
     else:
         layers = [t for t in layers if grp(t[2]) != LANDUSE_GROUP]
+    if landrules:
+        style["metadata"]["gisnav:landrules"] = landrules
+    else:
+        layers = [t for t in layers if grp(t[2]) != LANDRULES_GROUP]
     live = {grp(lyr) for _, _, lyr in layers if not _missing_source_layer(lyr, available_sources)}
     layers = [t for t in layers if grp(t[2]) in live]
     style["layers"] += [lyr for _, _, lyr in sorted(layers, key=lambda t: (t[0], t[1]))]

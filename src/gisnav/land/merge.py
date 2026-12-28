@@ -349,7 +349,8 @@ def _explode_mixed(g: gpd.GeoDataFrame, kind: str) -> gpd.GeoDataFrame:
 
 
 KIND = {"transportation": "line", "trails": "line", "poi": "point", "campsites": "point", "protected": "polygon",
-        "boundaries": "line", "landcover": "polygon", "places": "point", "protected_label": "point"}
+        "boundaries": "line", "landcover": "polygon", "places": "point", "protected_label": "point",
+        "land_units": "polygon", "closures": "polygon"}
 
 
 def merge(osm_gpkg, agency_rows: dict[str, list], bbox: list[float], mask=None,

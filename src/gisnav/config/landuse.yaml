@@ -93,7 +93,7 @@ units:
   JODR: {phone: 307-739-3399, office: "Grand Teton National Park, which runs the Rockefeller Parkway"}
 
 notes:          # u_note codes -> one line on the card; src: unit = the source named at the district above
-  wpart: {src: unit, text: "In winter parts of this district are closed to everyone, on foot too, to protect animals. This map does not show which parts yet: ask first."}
+  wpart: {src: unit, text: "In winter parts of this district are closed to everyone, on foot too, to protect animals. This map does not show which parts: ask first."}
   cgw: "Winter closures for wildlife in this forest were not checked."
   shw: "Winter closures for wildlife in this forest were not checked."
   nomap: {src: fp, text: "This road is not in the vehicle map data. A forest road that the printed vehicle map does not show is closed to motor vehicles."}
@@ -101,7 +101,7 @@ notes:          # u_note codes -> one line on the card; src: unit = the source n
   hpbh: {src: gp, text: "Some motor trails here (Hyalite Porcupine Buffalo Horn study area) are open under an interim order that can change at any time: ask the office before you ride."}
   shown: "The printed vehicle map (Absaroka-Beartooth 2026, Gallatin and Madison 2025) draws a road or a motor trail here, but gives no dates that fit this road. Look at that map or ask the office."
   nodata: "The national vehicle map data holds nothing for this district. Its printed vehicle map does: ask the office or look at that map."
-  blm: "BLM route data for this road is not in the map yet."
+  blm: "The BLM publishes no list of open roads here: tap beside the road for the rules of the land."
   park: "No park data for this road."
   ebike: {src: mv, text: "The vehicle map data for this forest leaves e-bikes blank."}
   ohvonly: {src: mv, text: "The vehicle map names this road for off-highway vehicles. It does not say whether a licensed car or truck may drive it."}
@@ -176,7 +176,7 @@ rules:
 
   # --- forest roads: walkers, riders and bicycles are barred only by an order (the orders above and below, and the winter ones)
   - {line: road, evidence: [mv, cl, rd, pr], use: {foot: y, horse: y, bike: y}, src: fr}
-  # --- forest: dogs, and winter closures whose lines we may not show yet (owner item 79)
+  # --- forest: dogs, and winter closures whose lines are not shown (owner item 79, decision 0066)
   - {land: USFS, line: any, use: {dog: y}, src: fd}
   - {unit: "040304", line: any, use: {dog: "l1201-0430"}, src: jl, nums: ["4038", "4038E", "4041", "4041A", "4030", "4025", "4025B"]}
   - {unit: ["040302", "040304", "040306", "040307"], land: USFS, line: any, use: {foot: "?1201-0430", horse: "?1201-0430", bike: "?1201-0430", dog: "?1201-0430"}, src: jw}

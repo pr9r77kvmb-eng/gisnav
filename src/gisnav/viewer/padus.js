@@ -36,8 +36,9 @@ const who = (code, type) => {
   return t && name && !name.toLowerCase().includes(t) ? `${name} (${t})` : name;
 };
 
-// [[label, value], ...] for a feature of source-layer "protected", or null for anything else.
-export function summary(sourceLayer, p) {
+// [[label, value], ...] for a feature of source-layer "protected", or null for anything else. ruled: the pack has land cards
+// (0066), which say who may enter; PAD-US's own word on access then stays out.
+export function summary(sourceLayer, p, ruled = false) {
   if (sourceLayer !== 'protected' || !p) return null;
   const rows = [];
   if (p.designation) rows.push(['Type', DESIGNATION[p.designation] || p.designation]);
@@ -45,7 +46,7 @@ export function summary(sourceLayer, p) {
   if (p.manager) rows.push(['Manager', who(p.manager, p.mang_type)]);
   // PAD-US calls state trust land and tribal land "open": both have rules of their own (packs before 0065 say OA)
   const access = p.mang_type === 'TRIB' || p.manager === 'TRIB' ? 'TR' : (p.manager === 'SLB' || p.manager === 'SDOL') && p.access === 'OA' ? 'ST' : p.access;
-  if (access) rows.push(['Access', access === 'ST' && /^(WY|Wyoming)$/.test(p.state || '') ? WYOMING : ACCESS[access] || access]);
+  if (access && !ruled) rows.push(['Access', access === 'ST' && /^(WY|Wyoming)$/.test(p.state || '') ? WYOMING : ACCESS[access] || access]);
   if (p.designation === 'WA') rows.push(['Rules', 'No motor vehicles, no bicycles, no e-bikes (Wilderness Act, 1964)']);
   if (p.feat_class === 'easement') rows.push(['Note', 'Conservation easement: usually private land, no public access implied']);
   return rows;

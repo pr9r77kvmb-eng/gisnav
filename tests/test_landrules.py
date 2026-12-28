@@ -1,0 +1,298 @@
+"""Whose land, may I enter and camp, what is closed for wildlife today (decision 0066): the rules file, the areas made from it, and
+the cards on the phone. The rules file is written by hand, so most of this checks the file itself."""
+import datetime as dt
+import json
+import mimetypes
+import re
+
+import geopandas as gpd
+import pandas as pd
+import pytest
+import shapely
+
+from gisnav import paths
+from gisnav.land import landrules, landuse
+
+R = landrules.rules()
+ENT = landrules.entries(R)
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+
+def parts(v):
+    return v if isinstance(v, list) else [v]
+
+
+def rows():
+    for kind, table in (("entry", ENT), ("overlay", R["overlays"])):
+        for k, e in table.items():
+            for row, v in e["rows"].items():
+                for p in parts(v):
+                    yield f"{kind} {k}, {row}", row, p
+
+
+# ------------------------------------------------------------------------------------------------ the rules file
+def test_every_source_has_a_link_and_an_end():
+    for c, s in R["sources"].items():
+        assert re.match(r"https://\S+$", s.get("url", "")), f"source {c} has no link"
+        assert s.get("name") and isinstance(s.get("date"), dt.date), f"source {c} has no name or date"
+        assert isinstance(s.get("end"), dt.date) or s.get("end") == landrules.NONE_STATED, f"source {c}: an end date, or 'none stated'"
+
+
+def test_every_row_names_its_source():
+    for where, _, p in rows():
+        s = parts(p.get("s") or [])
+        assert s and all(c in R["sources"] for c in s), f"{where}: no source, or an unknown one ({s})"
+        assert p.get("t") and set(p) <= {"d", "a", "t", "more", "s"}, where
+        assert p.get("a", "y") in ("y", "n", "?", "l"), where
+        for d in parts(p.get("d") or []):
+            assert re.fullmatch(r"\d{4}-\d{4}", d) and d[:4] in landuse.DAY_NO and d[5:] in landuse.DAY_NO, where
+    for c, k in R["closures"].items():
+        assert k["s"] and all(x in R["sources"] for x in parts(k["s"])), c
+        assert all(x in R["sources"] for x in k["cal"].split("@")[1].split("!")), c
+    for k, u in R["units"].items():
+        assert u["s"] in R["sources"] and (u.get("phone") or u.get("extra")), k
+
+
+def test_every_entry_says_whether_one_may_enter_on_every_day():
+    for k, e in ENT.items():
+        v = parts(e["rows"]["enter"])
+        assert "d" not in v[-1], f"{k}: no answer for the rest of the year"
+        assert all(p.get("a") for p in v), k
+        assert e["title"] and e["kind"], k
+    assert set(m["k"] for m in R["match"]) | set(R["districts"].values()) <= set(ENT)
+    labels = {r for e in [*ENT.values(), *R["overlays"].values()] for r in e["rows"]}
+    assert labels <= set(R["labels"]), labels - set(R["labels"])
+
+
+def test_the_owners_words_for_land_that_is_not_recorded():
+    p = ENT["private"]
+    assert p["title"] == "Not recorded as public land" and p["rows"]["enter"]["t"] == "Treat as private: ask the owner before you enter."
+    assert p["rows"]["enter"]["a"] == "?"
+
+
+def test_the_blm_card_on_the_grazing_lease():
+    for k in ("blm-pinedale", "blm-wy", "blm-mt", "blm-id"):
+        t = ENT[k]["rows"]["lease"]["t"]
+        assert "may not shut you out" in t and "neighbour's own land" in t and "permission" in t
+
+
+def test_no_distance_for_parking_at_the_roadside():
+    for where, row, p in rows():
+        text = p["t"] + p.get("more", "")
+        assert "300 f" not in text, where
+        if "30 feet" in text:
+            assert "water" in text and row == "camp", where
+        assert not (row == "motor" and re.search(r"\d+ (feet|yards|m)\b", text)), where
+
+
+def test_winter_zones_of_the_conservation_district_are_nowhere():
+    """Owner item 79, final: not used, not named, and no word of an answer to come."""
+    for f in ("src/gisnav/config/landrules.yaml", "src/gisnav/land/landrules.py", "src/gisnav/viewer/landrules.js", "src/gisnav/config/landuse.yaml",
+              "src/gisnav/config/land.yaml", "src/gisnav/config/glossary.yaml", "src/gisnav/viewer/index.html"):
+        text = (paths.REPO / f).read_text(encoding="utf-8")
+        assert not re.search(r"tcd\b|conservation district|InteragencyTravelZones", text, re.I), f
+        assert not re.search(r"(\bpending|awaiting|not yet|which parts yet|once the district)", text, re.I), f
+
+
+def test_forest_land_shows_the_winter_dates_and_the_phone_without_outlines():
+    for code, k in R["districts"].items():
+        w = parts(ENT[k]["rows"]["wild"])
+        assert any(x in " ".join(p["t"] for p in w) for x in MONTHS), f"{k}: no dates"
+        assert re.fullmatch(r"\d{3}-\d{3}-\d{4}", R["units"][code]["phone"]), code
+    fs = {c for c, s in R["sources"].items() if "Forest Service" in s["name"] or "CFR 261" in s["name"]}
+    for c, k in R["closures"].items():
+        assert not fs & set(parts(k["s"])), f"{c}: an outline from a forest order"
+
+
+def words(md):
+    return f"{int(md[2:])} {MONTHS[int(md[:2]) - 1]}"
+
+
+def test_a_closures_words_and_dates_agree():
+    for c, k in R["closures"].items():
+        cal = k["cal"].split("@")[0]
+        landuse.parse(cal)
+        text = k["t"] + " " + k.get("note", "")
+        if c in ("bear-b", "bear-b2", "bear-n", "bear-f"):        # the Friday of a weekend; an opening "by" a day; two rules in one
+            continue
+        for a, b in re.findall(r"n(\d{4})-(\d{4})", cal):
+            nxt = (dt.date(2027, int(b[:2]), int(b[2:])) + dt.timedelta(1)).strftime("%m%d")
+            until = f"{words(nxt)}, {k['at']}" if k.get("at") else words(b)      # "until 1 May, 6 am" ends with 30 April
+            assert words(a) in text and (words(b) in text or until in text), f"{c}: {cal} against {text!r}"
+
+
+# ------------------------------------------------------------------------------------------------- the areas
+def sq(x, y, w, h=None):
+    return shapely.box(x, y, x + w, y + (h or w))
+
+
+def _prot(recs):
+    d = [{"feat_class": "fee", "manager": None, "state": "WY", "designation": None, "name": None, "src_date": "2025-01-01", **r} for r in recs]
+    return gpd.GeoDataFrame(d, geometry="geometry", crs=landrules.M_CRS).to_crs(4326)
+
+
+@pytest.fixture(scope="module")
+def made():
+    x0, y0 = -1_150_000.0, 2_350_000.0        # a place in Wyoming, in metres
+    p = _prot([
+        {"manager": "BLM", "name": "Pinedale Field Office", "geometry": sq(x0, y0, 20000, 40000)},
+        {"manager": "SLB", "name": "State Lands 1", "geometry": sq(x0 + 5000, y0 + 5000, 1600)},             # inside the BLM record
+        {"manager": "USFS", "name": "Bridger National Forest", "geometry": sq(x0 + 20015, y0, 10000, 40000)},  # 15 m gap: a drawing error
+        {"feat_class": "easement", "manager": "NGO", "name": "Ranch easement", "geometry": sq(x0 + 32000, y0 + 5000, 3000)}])
+    box = gpd.GeoSeries([sq(x0 + 500, y0 + 500, 38000, 38000)], crs=landrules.M_CRS).to_crs(4326).total_bounds
+    return landrules.units(p, {}, list(box), R), list(box)
+
+
+def test_every_place_has_one_entry(made):
+    u, box = made
+    m = u.to_crs(landrules.M_CRS)
+    b = gpd.GeoSeries([shapely.segmentize(shapely.box(*box), 0.01)], crs=4326).to_crs(landrules.M_CRS).iloc[0]
+    assert abs(m.area.sum() - b.area) / b.area < 0.001                       # all of the box, nothing twice
+    i, j = m.sindex.query(m.geometry, predicate="overlaps")
+    assert max((m.geometry.iloc[a].intersection(m.geometry.iloc[c]).area for a, c in zip(i, j) if a < c), default=0) < 1000
+
+
+def test_the_stricter_record_counts_and_the_other_is_named(made):
+    u, _ = made
+    s = u[u["k"] == "wystate"]
+    assert len(s) == 1 and s["also"].iloc[0] == "blm-pinedale"
+    b = u[u["k"] == "blm-pinedale"]
+    assert set(b["unit"]) == {"blm-Pinedale Field Office"} and set(b["name"]) == {"Pinedale Field Office"}
+
+
+def test_land_nobody_records_is_private_and_a_drawing_gap_is_not(made):
+    u, _ = made
+    p = u[u["class"] == "private"].to_crs(landrules.M_CRS)
+    assert set(p["k"]) == {"private"} and set(p["also"].dropna()) == {"easement"}
+    assert p.geometry.map(lambda q: shapely.buffer(q, -landrules.SLIVER_M).is_empty).sum() == 0       # no 15 m strip
+
+
+def test_a_region_without_rules_stays_as_it_was():
+    assert landrules.build({"protected": _prot([{"geometry": sq(0, 0, 10)}])}, {}, "south-florida", [0, 0, 1, 1]) == {}
+
+
+# ------------------------------------------------------------------------------------------------- the cards
+def _table():
+    """The table as the build writes it, without a build."""
+    c = pd.DataFrame({"k": list(R["closures"])})
+    u = pd.DataFrame({"k": list(ENT), "also": None, "unit": None, "over": None})
+    u.loc[: len(R["overlays"]) - 1, "over"] = list(R["overlays"])
+    u = pd.concat([u, pd.DataFrame({"k": "private", "also": None, "over": None, "unit": list(R["units"])})], ignore_index=True)
+    return json.loads(json.dumps(landrules.table(u, c, {}, R)))
+
+
+T = _table()
+VIEWER = paths.REPO / "src" / "gisnav" / "viewer"
+PAGE = """<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module">
+import * as L from './landuse.js';
+import * as R from './landrules.js';
+const day = (s) => L.today('?today=' + s);
+window.unit = (p, t, s, near) => R.unitCard(p, t, day(s), near);
+window.closure = (k, t, s) => R.closureCard({ k }, t, day(s));
+window.drawn = (t, s) => R.today(t, day(s));
+window.inside = (card, sl, ks, t, s) => R.inside(card, sl, ks.map((k) => ({ k })), t, day(s));
+window.ready = true;
+</script></body></html>"""
+
+
+@pytest.fixture(scope="module")
+def page():
+    pw = pytest.importorskip("playwright.sync_api")
+    with pw.sync_playwright() as p:
+        br = p.chromium.launch()
+        pg = br.new_page()
+
+        def handler(route):
+            name = route.request.url.split("http://lr.local/", 1)[1]
+            if name == "t.html":
+                return route.fulfill(status=200, body=PAGE, content_type="text/html")
+            f = VIEWER / name
+            if f.exists():
+                return route.fulfill(status=200, body=f.read_bytes(), content_type=mimetypes.guess_type(f.name)[0])
+            route.fulfill(status=404)
+        pg.route("http://lr.local/**", handler)
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto("http://lr.local/t.html")
+        pg.wait_for_function("window.ready === true", timeout=15000)
+        yield pg
+        assert errors == []
+        br.close()
+
+
+def _unit(page, day, near=False, **p):
+    return page.evaluate("([p, t, d, n]) => window.unit(p, t, d, n)", [p, T, day, near])
+
+
+def _closure(page, k, day):
+    return page.evaluate("([k, t, d]) => window.closure(k, t, d)", [k, T, day])
+
+
+def _rows(c):
+    return {r["label"]: r for r in c["rows"]}
+
+
+def test_mock_c_land_nobody_records(page):
+    c = _unit(page, "2027-07-01", k="private")
+    assert c["title"] == "Not recorded as public land"
+    assert c["box"] == {"cls": "unk", "text": "Treat as private: ask the owner before you enter."}
+    e = _rows(_unit(page, "2027-07-01", k="private", also="easement"))
+    assert "does not open it to the public" in e["Easement"]["text"]
+
+
+def test_mock_d_closed_for_wildlife(page):
+    c = _closure(page, "gt-hunt", "2026-12-27")
+    assert c["title"] == "Mount Hunt and Prospectors Mountain"
+    assert c["box"] == {"cls": "no", "text": "No entry today (27 Dec), on foot or on skis either. Opens 1 May."}
+    assert "307-739-3399" in _rows(c)["Ask"]["text"] and c["src"][0] == "gc"
+
+
+@pytest.mark.parametrize("k,days", [("gt-hunt", ["2026-11-30", "2026-12-01", "2027-04-30", "2027-05-01"]),
+                                    ("gt-snake", ["2026-12-14", "2026-12-15", "2027-04-01", "2027-04-02"]),
+                                    ("bear-e", ["2027-03-09", "2027-03-10", "2027-06-30", "2027-07-01"]),
+                                    ("bird-molly", ["2027-04-30", "2027-05-01", "2027-09-15", "2027-09-16"])])
+def test_a_closure_is_drawn_from_its_first_to_its_last_day(page, k, days):
+    shown = [k in page.evaluate("([t, d]) => window.drawn(t, d)", [T, d])["all"] for d in days]
+    assert shown == [False, True, True, False]
+    assert [_closure(page, k, d) is not None for d in days] == shown
+
+
+def test_a_limit_is_no_closure(page):
+    d = page.evaluate("([t, d]) => window.drawn(t, d)", [T, "2027-08-01"])
+    assert "bear-a" in d["part"] and "bear-a" not in d["all"]
+    c = _closure(page, "bear-a", "2027-08-01")
+    assert c["box"] == {"cls": "small", "text": "Stay on the marked trail today (1 Aug). Ends 16 Sep, 8 am."}
+
+
+def test_an_order_past_its_end_answers_nothing(page):
+    """Jackson: in winter 2028 the order holds, in the winter after its last day it does not, and the card says whom to ask."""
+    c = _unit(page, "2028-12-27", k="bt-jackson", unit="040304")
+    assert c["box"]["cls"] == "unk" and "closed to everyone" in c["box"]["text"]
+    c = _unit(page, "2029-12-27", k="bt-jackson", unit="040304")
+    assert c["box"]["cls"] == "unk" and "04-03-24-205 (winter closures) ended on 1 May 2029" in c["box"]["text"]
+    assert "307-739-5400" in _rows(c)["Ask"]["text"]
+
+
+def test_forest_land_in_winter_and_in_summer(page):
+    w, s = (_unit(page, d, k="bt-jackson", unit="040304") for d in ("2026-12-27", "2027-07-01"))
+    assert w["box"]["cls"] == "unk" and "does not draw them" in _rows(w)["Wildlife closures"]["text"]
+    assert s["box"]["cls"] == "yes" and "5 days in 30" in _rows(s)["Length of stay"]["text"]
+
+
+def test_a_wilderness_changes_its_rows_and_a_second_record_is_named(page):
+    c = _unit(page, "2027-07-01", k="bt-pinedale", unit="040307", over="wild15")
+    assert _rows(c)["Driving"]["state"] == "n" and "15 people" in _rows(c)["Groups"]["text"] and "Wilderness" in c["sub"]
+    c = _unit(page, "2027-07-01", k="wystate", also="blm-pinedale")
+    assert "BLM land, Wyoming" in _rows(c)["Second record"]["text"]
+
+
+def test_a_trail_inside_a_closed_area_is_closed(page):
+    """The card of the trail under the tap must not say "on foot: yes" beside the card of the closure."""
+    card = {"title": "Trail", "box": None, "src": [], "rows": [{"label": "On foot", "state": "y", "text": "", "src": [1]}, {"label": "Bicycles", "state": "n", "text": "x", "src": [1]},
+                                                              {"label": "Office", "text": "y", "src": []}]}
+    f = lambda sl, ks, d: page.evaluate("([c, sl, ks, t, d]) => window.inside(c, sl, ks, t, d)", [card, sl, ks, T, d])      # noqa: E731
+    c = f("trails", ["gt-hunt"], "2026-12-27")
+    assert c["box"] == {"cls": "no", "text": "Closed today (27 Dec), on foot too: Mount Hunt and Prospectors Mountain. Opens 1 May."}
+    assert _rows(c)["On foot"]["state"] == "n" and _rows(c)["Bicycles"]["text"] == "x" and "state" not in _rows(c)["Office"]
+    assert f("trails", ["gt-hunt"], "2027-07-01") == card and f("trails", ["bear-a"], "2027-08-01") == card
+    assert f("transportation", ["gt-hunt"], "2026-12-27")["rows"][-1]["label"] == "Note"

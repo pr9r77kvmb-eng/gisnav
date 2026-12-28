@@ -186,6 +186,10 @@ Marine and lake bathymetry both read it. Darker/bluer = shallower.
   `units` (offices), `notes`, `parking`, `cals` (every `u_mot` calendar in the tiles). Layers of group `land use` carry
   `gisnav:landuse-state` (`y` `l` `n` `?`, `*` = all) and ship with a filter that matches nothing: the viewer sets the filter for the
   day. A viewer that does not know the key draws none of them. Value grammar: docs/land-schema.md.
+- Style-level `gisnav:landrules` (only packs with land rules, decision 0066): the table for the land card and the wildlife closures: `sources`, `units`
+  (offices), `entries` (rows per kind of land), `overlays`, `closures` (words and calendar), `labels`, `also`. Layers of group `land rules`; those of
+  `closures` carry `gisnav:closure-state` (`all` closed to everyone, `part` a limit) and ship with a filter that matches nothing until the viewer sets the
+  day. A viewer that does not know the key draws the hatch and the district lines and no closure. Grammar: docs/land-schema.md "Land rules".
 - Fonts: Open Sans / Noto Sans glyph PBFs (OFL). Sprites generated from SVG in `src/gisnav/style/icons/`.
 
 ## 4. manifest.json

@@ -10,9 +10,11 @@ import datetime as dt
 import json
 from pathlib import Path
 
+import pandas as pd
+
 from .. import paths
 from ..pipeline import Ctx, Step
-from . import agency, landuse, merge, osm, tiles
+from . import agency, landrules, landuse, merge, osm, tiles
 from .common import LAYER_ID, SOURCE_LAYERS, cfg
 
 MASK_LAYER = "land_clip"
@@ -81,6 +83,11 @@ def _merge(ctx: Ctx) -> None:
     use = landuse.Context(metas, layers.get("protected"), ctx.region.id)
     table = landuse.apply(layers, use, ctx.log) if use.any else {}
     (w / "landuse.json").write_text(json.dumps(table, indent=1, ensure_ascii=False), encoding="utf-8")
+    ruled = landrules.build(layers, metas, ctx.region.id, ctx.bbox, ctx.log)       # whose land, closed for wildlife (0066)
+    layers.update({k: v for k, v in ruled.items() if k in ("land_units", "closures")})
+    if "district_lines" in ruled:
+        layers["boundaries"] = pd.concat([layers["boundaries"], ruled["district_lines"]], ignore_index=True)
+    (w / "landrules.json").write_text(json.dumps(ruled.get("table", {}), indent=1, ensure_ascii=False), encoding="utf-8")
     merge.write_full(layers, w / "land-full.gpkg")
     feat = out_dir(ctx) / "features" / "land.gpkg"
     feat.parent.mkdir(parents=True, exist_ok=True)

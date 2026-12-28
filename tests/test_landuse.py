@@ -255,7 +255,7 @@ def test_parking_never_promises_a_distance():
 
 
 def test_winter_zones_of_the_conservation_district_are_nowhere():
-    """Owner item 79: in no pack, tile, test file or picture until the district has answered."""
+    """Owner item 79, final: in no pack, tile, test file or picture."""
     from gisnav import paths
     for f in ("src/gisnav/config/land.yaml", "src/gisnav/config/landuse.yaml", "src/gisnav/land/landuse.py", "src/gisnav/land/agency.py"):
         assert not re.search(r"tcd|teton conservation|tetonconservation", (paths.REPO / f).read_text(encoding="utf-8"), re.I), f

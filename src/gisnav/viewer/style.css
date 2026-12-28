@@ -410,3 +410,7 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 .lu i.small { border-top: 4px dashed #c56a00; }
 .lu i.no { border-top: 5px dashed #c62828; }
 .lu i.unk { border-top: 4px dotted #6b6b6b; }
+.lu i.private, .lu i.shut, .lu i.partly { height: 14px; border: 1px solid #6d4c41; }
+.lu i.private { background: repeating-linear-gradient(135deg, #fff 0 5px, #6d4c41 5px 6px); }
+.lu i.shut { border-color: #6a1b9a; background: rgba(106, 27, 154, .4); }
+.lu i.partly { border: 1px dashed #7e57c2; background: rgba(149, 117, 205, .25); }

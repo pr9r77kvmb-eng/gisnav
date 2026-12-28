@@ -7,6 +7,7 @@ import * as packio from './packio.js';
 import * as tracks from './tracks.js';
 import * as padus from './padus.js';
 import * as landuse from './landuse.js';
+import * as landrules from './landrules.js';
 import * as search from './search.js';
 import * as highlight from './highlight.js';
 import { lineKeys } from './linenames.js';
@@ -48,6 +49,8 @@ const state = {
   presets: [],         // style metadata gisnav:presets [{id, name, groups}]; only boating and hiking are read
   landuse: null,       // the style's gisnav:landuse table (sources, offices, texts, calendars), or null (0065)
   landuseOn: true,     // "Open and closed roads" switch: on by default, remembered per pack
+  landrules: null,     // the style's gisnav:landrules table (whose land, rules, wildlife closures), or null (0066)
+  landrulesOn: true,   // "Private land, wildlife closures" switch: on by default, remembered per pack
   imagery: false,      // "Imagery" switch (owner, 2026-12-04): off by default, remembered per pack
   review: false,       // the channel review (?review=channels) sets its own groups until the next pack load
   inferred: false,     // "Inferred features" (0049): off by default, remembered per pack
@@ -321,6 +324,7 @@ async function loadPack(where, id, fit) {
   state.review = false;
   state.inferred = pref('inferred:' + id) === 'true';
   state.landuseOn = pref('landuse:' + id) !== 'false';
+  state.landrulesOn = pref('landrules:' + id) !== 'false';
   await loadStyle();
   if (stale()) return;
   creditsSeen.clear();                           // a pack change shows the short line again
@@ -374,6 +378,7 @@ async function loadStyle() {
   // slope shading and the chart hatches under the "Inferred features" switch, in packs built before that rule
   style.layers = style.layers.map(markSwitched);
   state.landuse = (style.metadata || {})['gisnav:landuse'] || null;   // before readLayers: it sets the groups
+  state.landrules = (style.metadata || {})['gisnav:landrules'] || null;
   readLayers(style);
   arrange(style);
   landuseDay(style);
@@ -433,7 +438,7 @@ function readLayers(style) {
 const ONE_VIEW = ['boating', 'hiking'];
 // The same union from src/gisnav/config/presets.yaml (tests/test_presets.py keeps it equal), so packs built with older
 // preset lists draw the full view too.
-const ONE_VIEW_GROUPS = new Set(["base", "inland", "Depths", "Satellite depths", "Lake depths", "Topobathy relief", "Chart land", "Regulated areas", "Routes", "Channels", "Cables and pipelines", "Bridges", "Hazards", "Lights", "Aids to navigation", "inland-hazards", "inland-bridges", "inland-structures", "inland-access", "inland-gauges", "inland-zones", "labels", "Chart labels", "Overscale", "land cover", "ownership", "Relief", "Slope angle", "Contours", "boundaries", "roads", "trails", "land use", "points of interest", "campsites"]);
+const ONE_VIEW_GROUPS = new Set(["base", "inland", "Depths", "Satellite depths", "Lake depths", "Topobathy relief", "Chart land", "Regulated areas", "Routes", "Channels", "Cables and pipelines", "Bridges", "Hazards", "Lights", "Aids to navigation", "inland-hazards", "inland-bridges", "inland-structures", "inland-access", "inland-gauges", "inland-zones", "labels", "Chart labels", "Overscale", "land cover", "ownership", "Relief", "Slope angle", "Contours", "boundaries", "roads", "trails", "land use", "land rules", "points of interest", "campsites"]);
 const IMAGERY = 'Imagery';
 const COVERS = new Set(['fill', 'raster', 'hillshade', 'color-relief', 'fill-extrusion', 'background']);
 // A pack whose only imagery is the lake mosaic (imagery-lakes, decision 0017: NAIP over lakes of 0.5 km2 and more)
@@ -450,6 +455,8 @@ function renderSwitches() {
   if (label && label.nodeType === Node.TEXT_NODE) label.textContent = lakesOnly() ? ' Imagery (lakes only)' : ' Imagery';
   $('landuse-row').hidden = !state.landuse;
   $('landuse').checked = state.landuseOn;
+  $('landrules-row').hidden = !state.landrules;
+  $('landrules').checked = state.landrulesOn;
   renderLanduseNote();
   $('inferred-row').hidden = !state.layers.some((l) => l.inferred);
   $('inferred').checked = state.inferred;
@@ -474,7 +481,8 @@ function setGroups() {
   const ps = state.presets.filter((p) => ONE_VIEW.includes(p.id));
   // a pack without presets (test fixtures): every group
   const on = ps.length ? new Set([...ONE_VIEW_GROUPS, ...ps.flatMap((p) => p.groups)]) : new Set(state.groups);
-  for (const g of state.groups) state.groupOn[g] = g === IMAGERY ? state.imagery : g === landuse.GROUP ? !!state.landuse && state.landuseOn : on.has(g);
+  for (const g of state.groups) state.groupOn[g] = g === IMAGERY ? state.imagery : g === landuse.GROUP ? !!state.landuse && state.landuseOn
+    : g === landrules.GROUP ? !!state.landrules && state.landrulesOn : on.has(g);
 }
 function refresh() {
   renderSwitches();
@@ -491,13 +499,13 @@ function setImagery(on) {
 // again when the app comes back to the front, so a phone left on over midnight does not show yesterday.
 let landuseDrawn = '';
 function landuseDay(style = null) {
-  if (!state.landuse) return;
+  if (!state.landuse && !state.landrules) return;
   const day = landuse.today(location.search), key = `${state.packId}|${landuse.iso(day)}`;
   if (!style && key === landuseDrawn) return;
   for (const l of (style || map.getStyle() || { layers: [] }).layers) {
-    const mark = (l.metadata || {})[landuse.MARK];
-    if (!mark) continue;
-    const f = landuse.filter(mark, state.landuse, day);
+    const mark = (l.metadata || {})[landuse.MARK], shut = (l.metadata || {})[landrules.MARK];
+    if (!mark && !shut) continue;
+    const f = mark ? landuse.filter(mark, state.landuse, day) : landrules.filter(shut, state.landrules, day);
     if (style) l.filter = f; else map.setFilter(l.id, f);
   }
   landuseDrawn = key;
@@ -506,12 +514,25 @@ function landuseDay(style = null) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) landuseDay(); });
 setInterval(() => landuseDay(), 600_000);
 function renderLanduseNote() {
-  const note = $('landuse-note');
+  const note = $('landuse-note'), rules = $('landrules-note');
+  const line = (cls, text) => `<span class="lu"><i class="${cls}"></i>${text}</span>`;
+  rules.hidden = !state.landrules || !state.landrulesOn;
+  if (!rules.hidden) {
+    const n = landrules.today(state.landrules, landuse.today(location.search)), some = n.all.length + n.part.length;
+    rules.innerHTML = line('private', 'not recorded as public land: treat as private') +
+      (some ? line('shut', 'closed to everyone today') + line('partly', 'closed to some uses today') : 'No wildlife closure with an outline today.') +
+      ' Forests give dates and a phone number only: tap the land.';
+  }
   note.hidden = !state.landuse || !state.landuseOn;
   if (note.hidden) return;
-  const line = (cls, text) => `<span class="lu"><i class="${cls}"></i>${text}</span>`;
   note.innerHTML = `Today, ${landuse.dateText(landuse.iso(landuse.today(location.search)))}, for motor vehicles (zoom in to see it): ` +
     line('yes', 'open to cars') + line('small', 'open to ATVs or motorcycles') + line('no', 'closed') + line('unk', 'not known: ask');
+}
+function setLandrules(on) {
+  state.landrulesOn = !!on;
+  pref('landrules:' + state.packId, String(state.landrulesOn));
+  setGroups();
+  refresh();
 }
 function setLanduse(on) {
   state.landuseOn = !!on;
@@ -630,6 +651,27 @@ document.addEventListener('pointerdown', (ev) => {
   closeInspect();
 }, true);
 
+// The cards of the land and of today's closures under the tap (landrules.js, 0066), and their items for the pop-up's list.
+// Land: the one area under the point itself; beside a drawing gap the nearest in the tap box.
+function landCards(feats, p, day, list, folded) {
+  const out = { first: [], last: [] }, t = state.landrules;
+  if (!t) return out;
+  const add = (to, f, c, words) => {
+    if (!c) return;
+    const properties = { ...f.properties, name: c.title }, d = popup.describe(f.sourceLayer, properties, f.layer.id);
+    if (!d || list.some((it) => it.card === d.text)) return;
+    list.push({ sourceLayer: f.sourceLayer, layerId: f.layer.id, properties, card: d.text });
+    folded[d.text] = words;
+    to.push({ text: d.text, html: landuse.html(c, t, day, esc) });
+  };
+  const here = map.queryRenderedFeatures(p);
+  for (const f of here) if (f.sourceLayer === 'closures') add(out.first, f, landrules.closureCard(f.properties, t, day), 'Closed area: who and until when');
+  const units = feats.filter((f) => f.sourceLayer === 'land_units');
+  const f = here.find((x) => x.sourceLayer === 'land_units') || units[0];
+  if (f) add(out.last, f, landrules.unitCard(f.properties, t, day, units.some((x) => x.properties.class !== f.properties.class)), 'Whose land, may I enter and camp');
+  return out;
+}
+
 map.on('click', (e) => {
   if (closeInspect()) return;                        // the closing tap does nothing else (no point, no pick)
   if (review.active()) { review.tap(e); return; }   // channel review: taps pick, draw or move (review.js)
@@ -640,16 +682,18 @@ map.on('click', (e) => {
   const p = e.point, r = 8;
   const feats = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]]);
   const seen = new Set();
-  const list = [], extra = {}, whole = {}, near = [];
+  const list = [], extra = {}, whole = {}, near = [], folded = {};
   landuseDay();
   const day = landuse.today(location.search);
+  const shutHere = map.queryRenderedFeatures(p).filter((f) => f.sourceLayer === 'closures').map((f) => f.properties);
   for (const f of feats) {
     if (!f.layer || f.layer.type === 'background') continue;
     const key = `${f.source}|${f.sourceLayer}|${f.id}|${JSON.stringify(f.properties)}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const it = { sourceLayer: f.sourceLayer || f.source, layerId: f.layer.id, properties: f.properties };
-    const sum = padus.summary(f.sourceLayer, f.properties);    // ownership in words (owner item O3)
+    if (it.sourceLayer === 'land_units' || it.sourceLayer === 'closures') continue;      // landCards()
+    const sum = padus.summary(f.sourceLayer, f.properties, !!state.landrules && state.landrulesOn);    // ownership in words (owner item O3)
     if (sum && sum.length) {
       const d = popup.describe(it.sourceLayer, it.properties, it.layerId);
       if (d) extra[d.text] = sum;
@@ -657,14 +701,18 @@ map.on('click', (e) => {
     if (it.sourceLayer === 'transportation' || it.sourceLayer === 'trails') {     // "Show all of it" (0062)
       const d = popup.describe(it.sourceLayer, it.properties, it.layerId);
       if (d) whole[d.text] = lineKeys(it.sourceLayer, it.properties);
-      const c = d && landuse.card(it.sourceLayer, it.properties, state.landuse, day);    // who may use it today (0065)
+      const c = d && landrules.inside(landuse.card(it.sourceLayer, it.properties, state.landuse, day), it.sourceLayer, shutHere, state.landrules || {}, day);    // who may use it today (0065), closed areas (0066)
       if (c) near.push({ text: d.text, html: landuse.html(c, state.landuse, day, esc), at: landuse.distance(f.geometry, (q) => map.project(q), p) });
     }
     list.push(it);
     if (list.length >= 60) break;
   }
-  const cards = {};                                          // the line nearest to the tap first
+  const cards = {};
+  const shut = landCards(feats, p, day, list, folded);       // a closed area leads, the land itself comes last
+  for (const c of shut.first) cards[c.text] = c.html;
+  // the line nearest to the tap first
   for (const c of near.sort((a, b) => a.at - b.at)) if (!cards[c.text]) cards[c.text] = c.html;
+  for (const c of shut.last) cards[c.text] = c.html;
   // depth here, with its source and confidence (decision 0049), from the pack's routing raster. The chart's depth
   // area is the one under the tapped point itself, not the first in the tap box: near a band edge that picked the
   // neighbouring band and dropped the "or more (chart band ...)" words (owner screenshot 2026-12-05: "0 ft")
@@ -679,7 +727,7 @@ map.on('click', (e) => {
   const gen = ++inspectGen;
   const show = (head) => {
     if (gen !== inspectGen || inspectAt) return;   // a later tap came first, or a card is already open
-    const body = popup.html(head, list, esc, extra, whole, cards);
+    const body = popup.html(head, list, esc, extra, whole, cards, folded);
     if (body) openInspect(e.lngLat, body);
   };
   if (!plan.hasWater()) { show(''); return; }
@@ -1546,6 +1594,7 @@ $('pack').addEventListener('change', (e) => {
 $('imagery').addEventListener('change', (e) => setImagery(e.target.checked));
 $('inferred').addEventListener('change', (e) => setInferred(e.target.checked));
 $('landuse').addEventListener('change', (e) => setLanduse(e.target.checked));
+$('landrules').addEventListener('change', (e) => setLandrules(e.target.checked));
 
 // Route panel: one panel, two tabs. Map taps add route points only while the Plan tab is open.
 function routesTab(tab) {

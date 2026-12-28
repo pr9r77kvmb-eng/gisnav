@@ -66,6 +66,7 @@ const SRC = { 'noaa-enc': 'NOAA ENC', 'usgs-3dep': 'USGS 3DEP', osm: 'OpenStreet
   'mgcp-dorian': 'MGCP, UK MOD', 'gebco-2026': 'GEBCO', 'ho-26b': 'US chart 26b (1882)', 'thomas-gbb-sdb': 'Thomas et al.',
   'fwc-boating': 'FWC', 'usace-ncf': 'USACE', 'pad-us': 'PAD-US', padus: 'PAD-US', owner: "owner's",
   'usgs-padus': 'PAD-US', 'usfs-edw': 'Forest Service', 'nps-arcgis': 'Park Service', 'blm-recreation': 'BLM', 'bia-lar': 'Bureau of Indian Affairs',
+  'wgfd-land': 'Wyoming Game and Fish', 'blm-wy-maps': 'BLM',
   'usgs-nhd': 'USGS NHD', 'recreation-gov-ridb': 'Recreation.gov' };
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -154,6 +155,8 @@ export function describe(sl, p, layerId = '') {
     case 'contours': return { rank: R.other, text: `Contour ${ftm(p.ele_ft, p.ele_m) || ''}`.trim() };
     case 'lndare': return { rank: R.other, text: titled('Land (chart)', p, []) };
     case 'coalne': return { rank: R.other, text: 'Shoreline (chart)' };
+    case 'land_units': return { rank: R.other, text: `Land: ${p.name || (p.class === 'private' ? 'not recorded as public' : 'who manages it')}` };
+    case 'closures': return { rank: R.nav, text: `Closed area: ${p.name || ''}` };
     case 'seaare': return { rank: R.other, text: titled('Sea area', p, []) };
     default: break;
   }
@@ -212,8 +215,9 @@ const table = (p, esc) => '<table>' + Object.entries(p || {}).filter(([k, v]) =>
 // Pop-up body: head (the depth line, HTML), feats as for compact(); extra: {text: [[label, value]]} summaries shown
 // as one line under the item of that text (PAD-US ownership, owner item O3). whole: {text: [line key]}, a button per
 // road, track or trail number and name of that item to draw all of it (decision 0062). cards: {text: HTML}, the land-use
-// card of a road or trail (landuse.js) in place of its line: the first one open and on top, the others behind a tap.
-export function html(head, feats, esc, extra = {}, whole = {}, cards = {}) {
+// card of a road or trail (landuse.js) in place of its line: the first one open and on top, the others behind a tap. folded:
+// {text: words of that tap}, for the cards that are not about a road (land and closures, landrules.js).
+export function html(head, feats, esc, extra = {}, whole = {}, cards = {}, folded = {}) {
   const { items, quiet } = compact(feats, { depthShown: !!head });
   if (!head && !items.length) return '';
   const carded = Object.keys(cards), at = (it) => { const i = carded.indexOf(it.text); return i < 0 ? carded.length : i; };
@@ -225,11 +229,12 @@ export function html(head, feats, esc, extra = {}, whole = {}, cards = {}) {
     const show = keys.length ? `<div class="whole"><span>Show all of</span>${keys.map((k) =>
       `<button type="button" data-line="${esc(k)}">${esc(lineText(k))}</button>`).join('')}</div>` : '';
     const i = it.text.indexOf(': ');
+    const bare = cards[it.text] && folded[it.text];              // its raw attributes are only keys: no Details
     const line = i > 0 ? `<b>${esc(it.text.slice(0, i + 1))}</b> ${esc(it.text.slice(i + 2))}` : `<b>${esc(it.text)}</b>`;
     const body = cards[it.text] ? at(it) === 0 ? cards[it.text] :
-      `<div class="line">${line}${n}</div><details class="use"><summary>Who may use it today</summary>${cards[it.text]}</details>` : `<div class="line">${line}${n}</div>`;
+      `<div class="line">${line}${n}</div><details class="use"><summary>${esc(folded[it.text] || 'Who may use it today')}</summary>${cards[it.text]}</details>` : `<div class="line">${line}${n}</div>`;
     return `<li data-rank="${it.rank}">${body}${sum}${show}` +
-      `<details><summary>Details</summary>${it.props.map((p) => table(p, esc)).join('')}</details></li>`;
+      (bare ? '' : `<details><summary>Details</summary>${it.props.map((p) => table(p, esc)).join('')}</details>`) + '</li>';
   }).join('');
   const src = sources(feats.map((f) => f.properties));
   const q = quiet.length ? `<details class="more"><summary>${quiet.length} more map feature${quiet.length > 1 ? 's' : ''}</summary>` +

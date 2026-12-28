@@ -16,3 +16,8 @@ Checked 2026-11-28.
 - YELL_TRAILS and YELL_ROADS with one field per use, seasons and road status (`config/land.yaml`). Yellowstone's national-layer TRLUSE is empty; the
   park's own layer fills it. Written rules (compendium) are laid over it in `config/landuse.yaml`.
 - TRLUSE says "Pack and Saddle", never "Horse": the first search word marked every such trail "no horses".
+
+## Added 2026-12-27 (wildlife closures, decision 0066)
+- GRTE_BND_Wildlife_Closures_py_view, YELL_BEAR_MANAGEMENT_AREAS_public_viewview, YELL_BIRD_CLOSURES_public_view, YELL_MISC_CLOSURES_POLYGON_public_view:
+  outlines only. The days come from the written rules (`config/landrules.yaml`); where the data has other days the card names them.
+- The status and year fields of the Yellowstone layers are stale: do not use them. Hayden Valley has no `BMA_Letter`: match it by `NAME`.

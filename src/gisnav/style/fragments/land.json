@@ -2606,6 +2606,251 @@
    }
   },
   {
+   "id": "land-rules-units",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "land_units",
+   "metadata": {
+    "gisnav:order": 323,
+    "gisnav:group": "land rules",
+    "gisnav:display": "standard"
+   },
+   "minzoom": 9,
+   "paint": {
+    "fill-color": "#ffffff",
+    "fill-opacity": 0
+   }
+  },
+  {
+   "id": "land-rules-private",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "land_units",
+   "metadata": {
+    "gisnav:order": 324,
+    "gisnav:group": "land rules",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "private"
+   ],
+   "minzoom": 9.5,
+   "paint": {
+    "fill-pattern": "land-private-hatch",
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     9.5,
+     0.2,
+     11,
+     0.35
+    ]
+   }
+  },
+  {
+   "id": "land-rules-district",
+   "type": "line",
+   "source": "land",
+   "source-layer": "boundaries",
+   "metadata": {
+    "gisnav:order": 649,
+    "gisnav:group": "land rules",
+    "gisnav:display": "standard"
+   },
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "district"
+   ],
+   "minzoom": 9,
+   "paint": {
+    "line-color": "#2f6b2f",
+    "line-width": 1.2,
+    "line-opacity": 0.55,
+    "line-dasharray": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "land-rules-closed",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "closures",
+   "metadata": {
+    "gisnav:order": 660,
+    "gisnav:group": "land rules",
+    "gisnav:display": "standard",
+    "gisnav:closure-state": "all"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "k"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "paint": {
+    "fill-color": "#6a1b9a",
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     0.42,
+     12,
+     0.24
+    ]
+   }
+  },
+  {
+   "id": "land-rules-partly",
+   "type": "fill",
+   "source": "land",
+   "source-layer": "closures",
+   "metadata": {
+    "gisnav:order": 660,
+    "gisnav:group": "land rules",
+    "gisnav:display": "standard",
+    "gisnav:closure-state": "part"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "k"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "paint": {
+    "fill-color": "#9575cd",
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     8,
+     0.28,
+     12,
+     0.16
+    ]
+   }
+  },
+  {
+   "id": "land-rules-closed-line",
+   "type": "line",
+   "source": "land",
+   "source-layer": "closures",
+   "metadata": {
+    "gisnav:order": 661,
+    "gisnav:group": "land rules",
+    "gisnav:display": "standard",
+    "gisnav:closure-state": "all"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "k"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "paint": {
+    "line-color": "#6a1b9a",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     7,
+     0.8,
+     14,
+     2.6
+    ],
+    "line-opacity": 0.9
+   }
+  },
+  {
+   "id": "land-rules-partly-line",
+   "type": "line",
+   "source": "land",
+   "source-layer": "closures",
+   "metadata": {
+    "gisnav:order": 661,
+    "gisnav:group": "land rules",
+    "gisnav:display": "standard",
+    "gisnav:closure-state": "part"
+   },
+   "filter": [
+    "in",
+    [
+     "get",
+     "k"
+    ],
+    [
+     "literal",
+     []
+    ]
+   ],
+   "paint": {
+    "line-color": "#7e57c2",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     7,
+     0.7,
+     14,
+     2.2
+    ],
+    "line-opacity": 0.8,
+    "line-dasharray": [
+     4,
+     2
+    ]
+   }
+  },
+  {
    "id": "land-trail-urban",
    "type": "line",
    "source": "land",
