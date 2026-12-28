@@ -16,7 +16,7 @@ Date: 2026-12-28. Tasks #1177, #1206 and #1208. Reader: the owner; section 2 is 
 
 None of the new ones lies inside a wilderness. In the released packs, 1,525 km did.
 
-**New since your "Yes to all" of 28 December: fire closures on forest land are drawn in violet**, with the Forest Service's own outline of the order in force. After its last day the outline and the "no" go by themselves.
+**New since your "Yes to all" of 28 December: fire closures on forest land are drawn in violet**, with the Forest Service's own outline of the order in force. After its last day the outline goes by itself, and the "no" on its roads and trails becomes "ask".
 
 | Fire closure | Pack | Until |
 |---|---|---|
@@ -25,7 +25,7 @@ None of the new ones lies inside a wilderness. In the released packs, 1,525 km d
 | Road 2451 and Copper Creek Trail (Bear Gulch Fire) | Salish-Cascades | 30 April 2027 |
 | Forest roads 8910, 632A, 631 and 220, two small places (White Sage and Dragon Bravo fires) | Canyon Country | 30 April 2027 |
 
-- **This also repaired wrong answers.** In the packs of this morning (never released) 45 km of forest roads and trails inside the two big closures still said "yes" on foot, and 200 km "not known", because the order's list did not match them by number. All say no now. In Canyon Country it was 49 km of roads: that order began on 1 December, and the pack had the one before it.
+- **This also repaired wrong answers.** In the packs of this morning (never released) 45 km of forest roads and trails inside the two big closures still said "yes" on foot, and 200 km "not known", because the order's list did not match them by number. Now they say no, but for 5 km along the edge that the order does not list (section 3). In Canyon Country it was 49 km of roads: that order began on 1 December, and the pack had the one before it.
 - **Winter and wildlife closures on forest land** stay as you decided: dates and the office's phone number, no outline.
 - **Greater Yellowstone, Sierra-Tahoe and South Florida** have no fire closure with a Forest Service outline in force. They are not touched.
 
@@ -163,6 +163,7 @@ Limits were fixed before the results were seen. Script: `scripts/oneoff/landuse_
 - **Land without a card** is water, or land across the border: Canyon Country 15 km², Sierra-Tahoe 788 km² (Lake Tahoe, Walker Lake, reservoirs).
 - **Corrected in #1206:** the first South Florida build (0.1.29, never released) said "Not recorded as public land" in the strip north of the counties, 170 km² of it in the Big Cypress Reservation. Now nothing is said there. Against 0.1.29 only `tiles/land.pmtiles` changes, and in it only that strip (`scripts/oneoff/landuse_b3_cmp.py`), so the figures above hold for both; a test now looks at every area. The other three packs are not touched: their land records reach the edge of the map.
 - **Full test suite, once, in parts, on the installed packs:** 1,467 passed, 4 skipped, 4 failures that are expected and marked so, 1 failed: the known `test_all_water_bbox_skips_terrain` (the water step finds no `tiny-osm` file for a box without land; the same as in builds 1 and 2).
+- **After #1208:** the tests of what was touched (land, cards, viewer, routes, release list) on the installed packs: 549 passed, 2 skipped. The whole suite was not run again.
 
 ### Where outline, order and lines differ
 Outline and lines agree but for these. In each case the stricter source counts, unless the row says otherwise.
