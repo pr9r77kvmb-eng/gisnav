@@ -4,6 +4,8 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas 0.1.29 is built in packs/_dist, NOT released: `imagery-cbers` (real 2 m pictures, Acklins only, 297 km2); Exuma and Grand Bahama failed the spot check. The owner looks first; viewer entry on branch `release/bahamas-0.1.29`. (pg-run #1178, 2026-12-27)
+- Note and release commands: docs/research/2026-12-27-imagery-cbers-build.md; decision 0068 PROPOSED; Mayaguana seam described there, not mended (item 88). (pg-run #1178, 2026-12-27)
 - Land use builds 1b (#1184) and 1c (#1186) done: printed vehicle maps of Hebgen Lake, Gardiner, Bozeman, Livingston read in, Absaroka-Beartooth in the 2026 edition (no answer changed from 2025); PRINT READY: YES. (pg-run #1186, 2026-12-27)
 - #1176 starts from `landuse-build1c/root/` (not 1b); keep `landuse-build1/root/data/raw/`. Note: docs/research/2026-12-27-land-use-build-1c.md. (pg-run #1186, 2026-12-27)
 - Known failure, not land use: slow test `test_all_water_bbox_skips_terrain` (inland step, all-water box). (pg-run #1186, 2026-12-27)
@@ -11,15 +13,11 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 - iPhone test open: docs/iphone-setup.md H2. Unknown: Low Power Mode and Adaptive Power (docs/research/2026-12-27-record-keeps-screen-awake.md). (pg-run #1183, 2026-12-27)
 - Land use build 1 of 3 (#1175): Greater Yellowstone roads and trails with today's answers, work build only; repair in code for all five packs, other four rebuilt in build 3. Decision 0065 PROPOSED. (pg-run #1175, 2026-12-27)
 - Open: Big Cypress motor trails to check in build 3. See docs/research/2026-12-27-land-use-build-1.md. (pg-run #1175, 2026-12-27)
-- Imagery trial reviewed (#1168): A, B and all mixes fail on the sealed sites (best clean mix +2.0 points, 10 needed); real CBERS-4A pictures (C) work but cover about 3 % of the banks. Small CBERS layer accepted by the owner, in work (#1178). Mayaguana's cloud leftovers and seam can be redone from passes we hold. Note: `docs/research/2026-12-27-imagery-trial-review.md`. (pg-run #1168, 2026-12-27)
 - Known errors in released packs: 3,271 km of closed tracks look open; horses "no" on park trails; motors "yes" from "N/A" (Salish 3,102 km, Sierra 353 km); state trust land and Bull Lake "Open to the public". (pg-run #1174, 2026-12-27)
 - Bahamas 0.1.28 released and live, not checked on the iPhone: inferred depths from z6 (tiles/depth-sdb-overview.pmtiles, `python -m gisnav.sdb overview`); phones fetch 0.23 MB. Note: docs/research/2026-12-27-bahamas-0128-release.md. (pg-run #1160, 2026-12-27)
-- 0.1.27's tree: data/work/bahamas/packs-prev/bahamas-0.1.27. (pg-run #1160, 2026-12-27)
 - Viewer: credits folded behind a 44 px "i" from the start and after a pack change (#1159). (2026-12-27)
 - One short line shows for five seconds, then fades: OSM in all packs, UK MOD in the Bahamas (`SHOWN_CREDITS` in app.js; owner 2026-12-27).
 - Licence reading per source: docs/research/2026-12-27-credits-folded.md. (pg-run #1159, 2026-12-27)
-- Bahamas 0.1.27 released, pushed and live (fcac583, 2026-12-27); not checked on the iPhone. Note, checks and what to test:
-  docs/research/2026-12-27-bahamas-0127-release.md. 0.1.26's tree: data/work/bahamas/packs-prev/bahamas-0.1.26.
 - Trap: in a fresh worktree `waterroute.depth_source` takes the older depth file without a word (file dates); no guard yet. (#1153)
 - Coral heads (0064): marks in five areas and 14 big heads in north Exuma, 1 ft more water over them. They cost nothing on
   the owner's own lines and in charted channels (0050; owner 2026-12-27: no change).
