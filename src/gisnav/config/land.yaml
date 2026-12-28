@@ -105,6 +105,10 @@ agency:
         url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRTE_BND_Wildlife_Closures_py_view/FeatureServer/0
         out_fields: [OBJECTID, NAME, CLOSURE_DATE, STATUS, SPECIES, ACTIVITY]
         regions: [greater-yellowstone]
+      grca_closures:               # flood and fire closures; edited every few days, so ask again before each build
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRCAclosuresNPmapMay/FeatureServer/0
+        out_fields: [FID, name, status, dates, notes]
+        regions: [canyon-country]
       yell_bear_areas:
         url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YELL_BEAR_MANAGEMENT_AREAS_public_viewview/FeatureServer/0
         out_fields: [OBJECTID, BMA_Letter, NAME, CLOSED, RESTRICTED, RESTRICTIO, Descriptio, Status]

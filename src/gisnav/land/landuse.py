@@ -408,13 +408,13 @@ class Context:
             fee = (fc == "fee") & p["manager"].isin(["USFS", "BLM", "NPS"])
             for man, name, q in zip(p.loc[fee, "manager"], p.loc[fee, "name"], p.loc[fee].geometry.values):
                 add("land", man, [q])
-                if man == "BLM" and _clean(name) and "field office" in str(name).lower():
+                if man == "BLM" and _clean(name) and ("field office" in str(name).lower() or f"blm-{_clean(name)}" in self.rules["units"]):
                     self.units.setdefault("blm-" + _clean(name), {"name": _clean(name), "forest": "Bureau of Land Management"})
                     add("blm", "blm-" + _clean(name), [q])
-            pats = {r["area"] for r in self.rules["rules"] if r.get("area")}
-            for pat in sorted(pats):
+            pats = {r["area"]: r.get("inset", False) for r in self.rules["rules"] if r.get("area")}
+            for pat, inset in sorted(pats.items()):        # inset: a road that is the border of the area is not in it
                 hit = (fc == "designation") & p["name"].astype(str).str.contains(pat, regex=True)
-                add("area", pat, p.loc[hit].geometry.values)
+                add("area", pat, shapely.buffer(p.loc[hit].geometry.values, STEP_M / 2 - INSIDE_M) if inset else p.loc[hit].geometry.values)
         parts = [(q2, a) for q, a in zip(polys, self.areas) for q2 in _pieces(q)]
         self.area_geoms = np.array([q for q, _ in parts], dtype=object)
         self.area_keys = [a for _, a in parts]
@@ -756,7 +756,8 @@ def _match(rule: dict, row: dict, road: bool, ev: list[dict], areas: frozenset, 
         return False
     if "unit" in rule:                   # district outlines overlap in places: the rules of both count (never "the last one", a set has no order)
         want = rule["unit"] if isinstance(rule["unit"], list) else [rule["unit"]]
-        if not any((k, v) in areas for k in ("unit", "park") for v in want):
+        own = ("unit", "park", "blm") if any(k == "park" for k, _ in areas) else ("unit", "park", "blm", "tribe")      # a park on tribal land has rules of its own
+        if not any((k, v) in areas for k in own for v in want):
             return False
     if "land" in rule and ("land", rule["land"]) not in areas:
         return False
@@ -912,7 +913,7 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
             u = kinds.get("unit")
             note.insert(0, "shown" if any(e["code"] == "ps" for e in ev) else "noprint" if u in getattr(ctx, "printed", ()) else "nomap" if ctx.has_map(u) else "nodata")
         elif not motor and "BLM" in land:
-            note.insert(0, "blm")
+            note.insert(0, (ctx.rules["units"].get(unit) or {}).get("nolist", "blm"))      # an office with large open areas has its own words
         elif not motor and kinds.get("park"):
             note.insert(0, "park")
         if any(e["code"] in ("mv", "mt") for e in ev):
@@ -932,6 +933,9 @@ def _plates(cell: dict, r: dict) -> bool:
     unless a source other than the lists of off-road classes says no."""
     car, mc = cell["car"], cell["mc"]
     no = [s for s, c in mc.said if (c == NO).any()]
+    if no and not set(no) - set(r.get("offroad_only") or []) and (open_ := (mc.a == NO) & np.isin(car.a, (ASK, SILENT))).any():
+        mc.a = np.where(open_, ASK, mc.a)        # the rule bars off-road ones; whether one with plates may go is as open as it is for a car
+        mc.said.append((no[0], mc.a.copy()))
     days = (car.a == YES) & (mc.a == NO)
     if not days.any() or set(no) - {"mv", "cf", "gc", "cl", "bl"} - set(r.get("offroad_only") or []) - {s["src"] for t in r.get("printed", []) for s in t["sheets"].values()}:
         return False
@@ -986,7 +990,7 @@ def table(ctx: Context, used: dict) -> dict:
         src[c] = {k: str(v) for k, v in (("name", s["name"]), ("date", date), ("end", s.get("end")), ("url", s.get("url"))) if v}
     units = {}
     for u in sorted(x for x in used["units"] if x):
-        units[u] = {**ctx.units.get(u, {}), **{k: v for k, v in (r["units"].get(u) or {}).items() if k != "note"}}
+        units[u] = {**ctx.units.get(u, {}), **{k: v for k, v in (r["units"].get(u) or {}).items() if k not in ("note", "nolist")}}
     return {"sources": src, "units": units, "notes": notes,
             "parking": park, "cals": sorted(c for c in used["cals"] if c)}
 

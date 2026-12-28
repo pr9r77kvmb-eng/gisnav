@@ -15,7 +15,9 @@ Four more packs bring other states, about 20 national park units, reservations w
    A road for the office, the rancher or the miner is closed. **A road the list lacks is "not known", never "closed":** the list says what is managed
    for the public, not what is shut.
 3. **An e-bike on a BLM trail closed to motors is "ask":** the BLM counts it as a motor vehicle unless the office has decided otherwise for that trail (43 CFR 8340.0-5).
-4. All other rules of 0065 and 0066 hold unchanged. Greater Yellowstone's pack stays the same, byte for byte (compared: all 785 files).
+4. **On a reservation a trail or a track reads "no" where the tribe's written rule asks for its permit, guide or booking**, and the note says how it becomes
+   a yes; "not known" where no rule was found. Highways and streets there get no answer: no page read speaks of them. A park on tribal land keeps its own rules.
+5. All other rules of 0065 and 0066 hold unchanged. Greater Yellowstone's pack stays the same, byte for byte (compared: all 785 files).
 
 ## Alternatives considered
 - *One file for all regions:* the sources of 5 regions share two-letter codes and the match list goes by manager; an error in one region would reach another. Rejected.

@@ -24,7 +24,7 @@ import pandas as pd
 import shapely
 import yaml
 
-from .. import paths
+from .. import landpolymask, paths, regions
 from . import agency
 from .common import area_minzoom
 
@@ -35,6 +35,9 @@ SLIVER_M = 20.0          # two outlines of one line lie apart by less than twice
 SMALL_M2 = 5000.0        # smaller pieces are drawing errors
 ALSO_M2 = 40_000.0       # a second record on less than this is a difference of drawing
 NEAR_DISTRICT_M = 2000.0
+LAKE_M2 = 250_000.0      # a lake from this size on is not "private land" (`dry`)
+DETAIL_N = 40_000        # an outline with more corners than this (a river's edge, mangroves) is drawn to 1 m: the overlays take minutes otherwise
+DETAIL_M = 1.0
 NONE_STATED = "none stated"
 
 
@@ -53,6 +56,7 @@ def rules(region: str | None = None) -> dict:
     return {"regions": [region], "sources": {**base["sources"], **own["sources"]}, "labels": base["labels"], "also": base["also"],
             "records": own.get("records") or [], "match": own["match"], "districts": own.get("districts") or {}, "units": own["units"],
             "overlays": own.get("overlays") or {}, "closures": own.get("closures") or {},
+            "dry": own.get("dry"), "abroad": own.get("abroad"),
             "entries": {**{k: base["entries"][k] for k in SHARED}, **own["entries"]}}
 
 
@@ -137,7 +141,7 @@ def build(layers: dict, metas: dict, region_id: str, bbox: list[float], log=prin
     p = layers.get("protected")
     if region_id not in r["regions"] or p is None or p.empty:
         return {}
-    u = units(p, metas, bbox, r)
+    u = units(p, metas, bbox, r, ground(region_id, r))
     c = closures(metas, bbox, r, p)
     log(f"  land rules: {len(u)} areas, {(u['class'] == 'private').sum()} of them not recorded as public; {len(c)} closure outlines")
     d = district_lines(metas, bbox)
@@ -159,7 +163,28 @@ def district_lines(metas: dict, bbox: list[float]) -> gpd.GeoDataFrame | None:
                              "subclass": ["ranger_district"], "name": [None], "mz": [9], "agency": ["USFS"]}, geometry=[line], crs=4326)
 
 
-def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict) -> gpd.GeoDataFrame:
+def ground(region_id: str, r: dict) -> dict:
+    """What the box holds besides land of the USA. `dry: true` in the region's file: a place without a record counts as private only on dry
+    land (layer `land` of the region's mask), not on the sea or a large lake. `abroad: key`: land beyond the border takes that entry."""
+    out = {}
+    if r.get("dry"):
+        out["dry"] = _polys(shapely.union_all(shapely.make_valid(gpd.read_file(paths.mask_gpkg(region_id), layer="land").to_crs(M_CRS).geometry.values)))
+        lakes = paths.work(region_id, "inland") / "inland-full.gpkg"
+        if lakes.exists():
+            w = gpd.read_file(lakes, layer="water", columns=["class"]).to_crs(M_CRS)
+            w = w[w["class"].isin(["lake", "reservoir"]) & (w.geometry.area >= LAKE_M2)]
+            out["dry"] = _minus(out["dry"], shapely.union_all(shapely.make_valid(w.geometry.values)))
+    if r.get("abroad"):
+        reg = regions.get(region_id)
+        b = reg.rules["border"]
+        box = shapely.box(*reg.box.bbox)
+        lines = landpolymask.boundary_lines(landpolymask.boundary_zip(), box.buffer(landpolymask.LINE_FRAME_DEG, join_style="mitre").bounds, b["feat_types"])
+        us, _ = landpolymask.us_side(box, lines, b["us_points"], b.get("not_us_points", {}))
+        out["abroad"] = gpd.GeoSeries([shapely.segmentize(shapely.difference(box, us), 0.01)], crs=4326).to_crs(M_CRS).iloc[0]
+    return out
+
+
+def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict, ground: dict | None = None) -> gpd.GeoDataFrame:
     ent = entries(r)
     box = gpd.GeoSeries([shapely.segmentize(shapely.box(*bbox), 0.01)], crs=4326).to_crs(M_CRS).iloc[0]
     g = protected.to_crs(M_CRS)
@@ -167,6 +192,8 @@ def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict) 
     fee = g[g["feat_class"].isin(["fee", "reservation"])]
     own = [_records(x, metas) for x in r.get("records", [])]       # what the manager's own data has and the record of public land lacks
     fee = gpd.GeoDataFrame(pd.concat([fee, *[x for x in own if x is not None]], ignore_index=True), crs=M_CRS)
+    fine = shapely.get_num_coordinates(fee.geometry.values) > DETAIL_N
+    fee.loc[fine, "geometry"] = shapely.make_valid(shapely.simplify(fee.geometry.values[fine], DETAIL_M))
     recs = fee.drop(columns="geometry").to_dict("records")
     rank: dict[tuple, list[int]] = {}
     for i, rec in enumerate(recs):
@@ -185,6 +212,8 @@ def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict) 
         for q2 in groups[j + 1:]:
             if ent[q2[1]].get("title") == ent[k].get("title") or ent[k].get("sure"):
                 continue
+            if not shapely.intersects(rest, whole[q2]):          # the exact overlay below is slow on large records
+                continue
             both = _open(_and(rest, whole[q2]))
             if both.area >= ALSO_M2:
                 rows.append({"k": k, "name": name, "also": q2[1], "src_date": date, "geometry": both})
@@ -193,6 +222,11 @@ def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict) 
         taken = _or(taken, whole[q])
     # what nobody records as public
     none = _open(_minus(box, taken))
+    if ground and "dry" in ground:
+        none = _polys(_and(none, ground["dry"]))
+    if ground and "abroad" in ground:
+        rows.append({"k": r["abroad"], "name": "", "also": None, "src_date": None, "geometry": _and(none, ground["abroad"])})
+        none = _minus(none, ground["abroad"])
     ease = shapely.union_all(g.geometry.values[(g["feat_class"] == "easement").values])
     with_e = _open(_and(none, ease))
     ed = max((str(d) for d in protected["src_date"].dropna()), default=None)
@@ -208,8 +242,11 @@ def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict) 
     ll["class"] = np.where(ll["k"] == "private", "private", "land")
     ll["subclass"] = None
     ll["src"] = np.where(ll["k"].isin([m["k"] for m in r["match"] if m.get("feat_class") == "reservation"]), "bia-lar", "usgs-padus")
-    for x in r.get("records", []):
-        ll.loc[ll["k"] == match({"feat_class": "fee", **x["fields"]}, r)[1], "src"] = x["layer"].split("/")[0]
+    if r.get("abroad"):
+        ll.loc[ll["k"] == r["abroad"], "src"] = "noaa-maritime-boundaries"
+    for x, o in zip(r.get("records", []), own):
+        ks = {m[1] for rec in o.drop(columns="geometry").to_dict("records") if (m := match(rec, r))} if o is not None else set()
+        ll.loc[ll["k"].isin(ks), "src"] = x["layer"].split("/")[0]
     ll["id"] = [f"{s}-rules-{k}-{i}" for i, (s, k) in enumerate(zip(ll["src"], ll["k"]))]
     ll["name"] = ll["name"].where(ll["name"] != "", None)
     return ll[["id", "src", "src_date", "class", "subclass", "name", "k", "unit", "over", "also", "mz", "geometry"]]
@@ -220,6 +257,8 @@ def _records(x: dict, metas: dict) -> gpd.GeoDataFrame | None:
     g = _read(metas, x["layer"])
     if g is None:
         return None
+    for f, want in (x.get("where") or {}).items():
+        g = g[g[f].astype(str).str.contains(want, regex=True)]
     m = metas[x["layer"]]
     q = gpd.GeoDataFrame({"name": g[x["name"]].astype(str) + x.get("suffix", "")}, geometry=shapely.make_valid(g.geometry.values), crs=g.crs)
     return q.assign(feat_class="fee", src_date=m.get("data_last_edit") or m.get("retrieved"), **x["fields"])

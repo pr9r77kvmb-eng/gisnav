@@ -15,6 +15,9 @@ from gisnav.land import landrules, landuse
 
 R = landrules.rules()
 ENT = landrules.entries(R)
+OWN = sorted(f.stem.split("-", 1)[1] for f in landrules.RULES_PATH.parent.glob("landrules-*.yaml"))        # regions with a file of their own
+ALL = {r: landrules.rules(r) for r in [*R["regions"], *OWN]}
+each = pytest.mark.parametrize("reg", ALL)
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
@@ -22,8 +25,9 @@ def parts(v):
     return v if isinstance(v, list) else [v]
 
 
-def rows():
-    for kind, table in (("entry", ENT), ("overlay", R["overlays"])):
+def rows(reg):
+    R = ALL[reg]
+    for kind, table in (("entry", landrules.entries(R)), ("overlay", R["overlays"])):
         for k, e in table.items():
             for row, v in e["rows"].items():
                 for p in parts(v):
@@ -31,15 +35,19 @@ def rows():
 
 
 # ------------------------------------------------------------------------------------------------ the rules file
-def test_every_source_has_a_link_and_an_end():
+@each
+def test_every_source_has_a_link_and_an_end(reg):
+    R = ALL[reg]
     for c, s in R["sources"].items():
         assert re.match(r"https://\S+$", s.get("url", "")), f"source {c} has no link"
         assert s.get("name") and isinstance(s.get("date"), dt.date), f"source {c} has no name or date"
         assert isinstance(s.get("end"), dt.date) or s.get("end") == landrules.NONE_STATED, f"source {c}: an end date, or 'none stated'"
 
 
-def test_every_row_names_its_source():
-    for where, _, p in rows():
+@each
+def test_every_row_names_its_source(reg):
+    R = ALL[reg]
+    for where, _, p in rows(reg):
         s = parts(p.get("s") or [])
         assert s and all(c in R["sources"] for c in s), f"{where}: no source, or an unknown one ({s})"
         assert p.get("t") and set(p) <= {"d", "a", "t", "more", "s"}, where
@@ -53,7 +61,10 @@ def test_every_row_names_its_source():
         assert u["s"] in R["sources"] and (u.get("phone") or u.get("extra")), k
 
 
-def test_every_entry_says_whether_one_may_enter_on_every_day():
+@each
+def test_every_entry_says_whether_one_may_enter_on_every_day(reg):
+    R = ALL[reg]
+    ENT = landrules.entries(R)
     for k, e in ENT.items():
         v = parts(e["rows"]["enter"])
         assert "d" not in v[-1], f"{k}: no answer for the rest of the year"
@@ -64,20 +75,26 @@ def test_every_entry_says_whether_one_may_enter_on_every_day():
     assert labels <= set(R["labels"]), labels - set(R["labels"])
 
 
-def test_the_owners_words_for_land_that_is_not_recorded():
+@each
+def test_the_owners_words_for_land_that_is_not_recorded(reg):
+    R = ALL[reg]
+    ENT = landrules.entries(R)
     p = ENT["private"]
     assert p["title"] == "Not recorded as public land" and p["rows"]["enter"]["t"] == "Treat as private: ask the owner before you enter."
     assert p["rows"]["enter"]["a"] == "?"
 
 
-def test_the_blm_card_on_the_grazing_lease():
-    for k in ("blm-pinedale", "blm-wy", "blm-mt", "blm-id"):
+@each
+def test_the_blm_card_on_the_grazing_lease(reg):
+    ENT = landrules.entries(ALL[reg])
+    for k in {m["k"] for m in ALL[reg]["match"] if m.get("manager") == "BLM"}:
         t = ENT[k]["rows"]["lease"]["t"]
         assert "may not shut you out" in t and "neighbour's own land" in t and "permission" in t
 
 
-def test_no_distance_for_parking_at_the_roadside():
-    for where, row, p in rows():
+@each
+def test_no_distance_for_parking_at_the_roadside(reg):
+    for where, row, p in rows(reg):
         text = p["t"] + p.get("more", "")
         assert "300 f" not in text, where
         if "30 feet" in text:
@@ -88,13 +105,17 @@ def test_no_distance_for_parking_at_the_roadside():
 def test_winter_zones_of_the_conservation_district_are_nowhere():
     """Owner item 79, final: not used, not named, and no word of an answer to come."""
     for f in ("src/gisnav/config/landrules.yaml", "src/gisnav/land/landrules.py", "src/gisnav/viewer/landrules.js", "src/gisnav/config/landuse.yaml",
-              "src/gisnav/config/land.yaml", "src/gisnav/config/glossary.yaml", "src/gisnav/viewer/index.html"):
+              "src/gisnav/config/land.yaml", "src/gisnav/config/glossary.yaml", "src/gisnav/viewer/index.html",
+              *(f"src/gisnav/config/{k}-{r}.yaml" for k in ("landrules", "landuse") for r in OWN)):
         text = (paths.REPO / f).read_text(encoding="utf-8")
         assert not re.search(r"tcd\b|conservation district|InteragencyTravelZones", text, re.I), f
         assert not re.search(r"(\bpending|awaiting|not yet|which parts yet|once the district)", text, re.I), f
 
 
-def test_forest_land_shows_the_winter_dates_and_the_phone_without_outlines():
+@each
+def test_forest_land_shows_the_winter_dates_and_the_phone_without_outlines(reg):
+    R = ALL[reg]
+    ENT = landrules.entries(R)
     for code, k in R["districts"].items():
         w = parts(ENT[k]["rows"]["wild"])
         assert any(x in " ".join(p["t"] for p in w) for x in MONTHS), f"{k}: no dates"
@@ -108,11 +129,15 @@ def words(md):
     return f"{int(md[2:])} {MONTHS[int(md[:2]) - 1]}"
 
 
-def test_a_closures_words_and_dates_agree():
+@each
+def test_a_closures_words_and_dates_agree(reg):
+    R = ALL[reg]
     for c, k in R["closures"].items():
         cal = k["cal"].split("@")[0]
         landuse.parse(cal)
         text = k["t"] + " " + k.get("note", "")
+        if cal == "n":                                            # until the office opens it
+            continue
         if c in ("bear-b", "bear-b2", "bear-n", "bear-f"):        # the Friday of a weekend; an opening "by" a day; two rules in one
             continue
         for a, b in re.findall(r"n(\d{4})-(\d{4})", cal):
@@ -168,7 +193,20 @@ def test_land_nobody_records_is_private_and_a_drawing_gap_is_not(made):
 
 
 def test_a_region_without_rules_stays_as_it_was():
-    assert landrules.build({"protected": _prot([{"geometry": sq(0, 0, 10)}])}, {}, "south-florida", [0, 0, 1, 1]) == {}
+    assert landrules.build({"protected": _prot([{"geometry": sq(0, 0, 10)}])}, {}, "bahamas", [0, 0, 1, 1]) == {}
+
+
+def test_the_sea_is_not_private_and_land_abroad_has_its_own_entry():
+    """The box holds sea in the west and foreign land in the north; the public record covers the south-east."""
+    box = [-123.0, 48.0, -122.8, 48.2]
+    to = lambda *b: gpd.GeoSeries([shapely.segmentize(shapely.box(*b), 0.01)], crs=4326).to_crs(landrules.M_CRS).iloc[0]
+    prot = _prot([{"geometry": to(-122.9, 48.0, -122.8, 48.1), "manager": "ZZZ", "name": "A"}])
+    r = {**R, "abroad": "local"}
+    g = {"dry": to(-122.95, 48.0, -122.8, 48.2), "abroad": to(-123.0, 48.15, -122.8, 48.2)}
+    u = landrules.units(prot, {}, box, r, g).to_crs(landrules.M_CRS)
+    at = lambda lon, lat: set(u["k"][u.geometry.contains(gpd.GeoSeries.from_xy([lon], [lat], crs=4326).to_crs(landrules.M_CRS).iloc[0])])
+    assert at(-122.98, 48.1) == set() and at(-122.93, 48.05) == {"private"} and at(-122.85, 48.12) == {"private"}
+    assert at(-122.85, 48.18) == {"local"} and at(-122.85, 48.05) == {"other"}
 
 
 # ------------------------------------------------------------------------------------------------- the cards
@@ -306,3 +344,14 @@ def test_a_pack_without_land_rules_hides_the_switch():
     assert "landrules-row" in rows
     for i in rows:
         assert re.search(rf"#{i}\[hidden\][^{{}}]*{{ display: none", css), i
+
+
+def test_records_of_an_agency_layer_can_be_picked(tmp_path):
+    """Canyon de Chelly is missing from the record of public land: one record of the parks' own outlines fills it, not all of them."""
+    f = tmp_path / "boundary.geojson"
+    gpd.GeoDataFrame({"UNIT_CODE": ["CACH", "ZION"], "UNIT_NAME": ["Canyon de Chelly National Monument", "Zion National Park"]},
+                     geometry=[shapely.box(-109.6, 36, -109.3, 36.3), shapely.box(-113.2, 37.1, -112.9, 37.4)], crs=4326).to_file(f)
+    x = ALL["canyon-country"]["records"][0]
+    q = landrules._records(x, {x["layer"]: {"path": str(f), "count": 2, "retrieved": "2026-12-28"}})
+    assert list(q["name"]) == ["Canyon de Chelly National Monument"]
+    assert landrules.match(q.drop(columns="geometry").iloc[0].to_dict(), ALL["canyon-country"])[1] == "cach"

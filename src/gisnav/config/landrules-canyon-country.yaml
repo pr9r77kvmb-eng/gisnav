@@ -1,0 +1,1351 @@
+# Written rules for land and for closures, Canyon Country (decision 0067; form and rules of writing: head of landrules.yaml, which also
+# holds the sources fe fp fd ff fg wa bg bi bo bl bz, the labels and the entries preserve, local, other). Read on 28 December 2026.
+# Codes: n.. parks, b.. BLM, u.. forests, states, tribes and private land.
+
+sources:
+  nkp: {name: "Grand Canyon-Parashant Superintendent's Compendium", date: 2026-01-29, end: "none stated", url: "https://web.archive.org/web/20261127172950/https://www.nps.gov/para/learn/management/superintendent-s-compendium.htm"}
+  nz: {name: "Zion Superintendent's Compendium", date: 2026-01-05, end: "none stated", url: "https://web.archive.org/web/20261223223459/https://www.nps.gov/zion/learn/management/superintendents-compendium.htm"}
+  nzs: {name: "Zion shuttle page", date: 2026-12-04, end: "none stated", url: "https://www.nps.gov/zion/planyourvisit/zion-canyon-shuttle-system.htm"}
+  nzc: {name: "Zion current conditions page", date: 2026-09-16, end: "none stated", url: "https://www.nps.gov/zion/planyourvisit/conditions.htm"}
+  nzp: {name: "Zion climbing closures page (2026 list)", date: 2026-07-29, end: "none stated", url: "https://www.nps.gov/zion/planyourvisit/climbing-closures.htm"}
+  nzb: {name: "Zion bicycling page", date: 2026-09-21, end: "none stated", url: "https://www.nps.gov/zion/planyourvisit/bicycling.htm"}
+  ng: {name: "Grand Canyon Superintendent's Compendium", date: 2026-06-16, end: "none stated", url: "https://www.nps.gov/grca/learn/management/upload/grca-supt-compendium.pdf"}
+  ngs: {name: "Grand Canyon, status of the North Rim", date: 2026-12-18, end: "none stated", url: "https://www.nps.gov/grca/northrimstatus.htm"}
+  ngk: {name: "Grand Canyon key hiking messages", date: 2026-12-11, end: "none stated", url: "https://www.nps.gov/grca/planyourvisit/key-messages.htm"}
+  ngm: {name: "Grand Canyon closure map data", date: 2026-12-23, end: "none stated", url: "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRCAclosuresNPmapMay/FeatureServer/0"}
+  ngt: {name: "Grand Canyon Tuweep page", date: 2024-04-11, end: "none stated", url: "https://www.nps.gov/grca/planyourvisit/tuweep.htm"}
+  nl: {name: "Glen Canyon and Rainbow Bridge Superintendent's Compendium", date: 2026-01-01, end: "none stated", url: "https://www.nps.gov/glca/learn/management/superintendents-compendium.htm"}
+  nl7: {name: "36 CFR 7.70 (Glen Canyon, vehicles)", date: 2026-12-01, end: "none stated", url: "https://www.ecfr.gov/current/title-36/section-7.70"}
+  nlo: {name: "Glen Canyon off-road vehicles page", date: 2026-05-19, end: "none stated", url: "https://www.nps.gov/glca/planyourvisit/off-road-vehicles.htm"}
+  nr: {name: "Rainbow Bridge hours page", date: 2026-05-29, end: "none stated", url: "https://www.nps.gov/rabr/planyourvisit/hours.htm"}
+  nc: {name: "Canyonlands Superintendent's Compendium", date: 2025-12-05, end: "none stated", url: "https://www.nps.gov/cany/learn/management/compendium.htm"}
+  ncr: {name: "Canyonlands road conditions page", date: 2026-12-14, end: "none stated", url: "https://www.nps.gov/cany/planyourvisit/road-conditions.htm"}
+  na: {name: "Arches Superintendent's Compendium", date: 2025-12-05, end: "none stated", url: "https://www.nps.gov/arch/learn/management/compendium.htm"}
+  nt: {name: "Capitol Reef Superintendent's Compendium", date: 2026-01-07, end: "none stated", url: "https://www.nps.gov/care/learn/management/compendium.htm"}
+  nb: {name: "Bryce Canyon Superintendent's Compendium", date: 2026-01-06, end: "none stated", url: "https://www.nps.gov/brca/learn/management/superintendents-compendium.htm"}
+  nbw: {name: "Bryce Canyon winter page", date: 2024-03-05, end: "none stated", url: "https://www.nps.gov/brca/planyourvisit/winter.htm"}
+  nbc: {name: "Bryce Canyon current conditions page", date: 2026-12-19, end: "none stated", url: "https://www.nps.gov/brca/planyourvisit/conditions.htm"}
+  ne: {name: "Cedar Breaks Superintendent's Compendium", date: 2026-05-14, end: "none stated", url: "https://www.nps.gov/cebr/learn/management/compendium.htm"}
+  nec: {name: "Cedar Breaks current conditions page", date: 2026-11-16, end: "none stated", url: "https://www.nps.gov/cebr/planyourvisit/conditions.htm"}
+  nn: {name: "Natural Bridges Superintendent's Compendium", date: 2026-03-20, end: "none stated", url: "https://www.nps.gov/nabr/learn/management/compendium.htm"}
+  nnr: {name: "Natural Bridges park regulations page", date: 2023-11-13, end: "none stated", url: "https://www.nps.gov/nabr/planyourvisit/parkregulations.htm"}
+  nd: {name: "Canyon de Chelly Superintendent's Compendium", date: 2026-01-09, end: "none stated", url: "https://www.nps.gov/cach/learn/management/compendium.htm"}
+  ndh: {name: "Canyon de Chelly hours page", date: 2026-10-29, end: "none stated", url: "https://www.nps.gov/cach/planyourvisit/hours.htm"}
+  nv: {name: "Navajo National Monument Superintendent's Compendium", date: 2026-01-09, end: "none stated", url: "https://www.nps.gov/nava/learn/management/compendium.htm"}
+  nk: {name: "Lake Mead Superintendent's Compendium", date: 2026-12-17, end: "none stated", url: "https://www.nps.gov/lake/learn/management/superintendent-s-compendium.htm"}
+  np: {name: "Pipe Spring Superintendent's Compendium", date: 2026-01-09, end: "none stated", url: "https://www.nps.gov/pisp/learn/management/upload/2026-PISP-Compendium-Final-1-8-26_508-signed.pdf"}
+  nph: {name: "Pipe Spring hours page", date: 2024-11-15, end: "none stated", url: "https://www.nps.gov/pisp/planyourvisit/hours.htm"}
+  nf: {name: "36 CFR 2.15, 2.16, 4.10, 4.30 (parks: only where designated)", date: 2026-12-01, end: "none stated", url: "https://www.ecfr.gov/current/title-36/chapter-I"}
+  bsc: {name: "BLM Utah, handout on camping outside campgrounds", date: 2023-08-01, end: "none stated", url: "https://www.blm.gov/sites/default/files/docs/2023-08/BLM%20Utah%20Dispersed%20Camping_0.pdf"}
+  bnc: {name: "BLM page Camping on Public Lands", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/programs/recreation/camping"}
+  bwf: {name: "BLM Utah order on hay and straw, 63 FR 50923", date: 1998-09-23, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-1998-09-23/pdf/98-25393.pdf"}
+  bcr: {name: "Iron Bar Holdings v. Cape, 10th Circuit (corner crossing on foot, Wyoming)", date: 2025-03-18, end: "none stated", url: "https://www.govinfo.gov/content/pkg/USCOURTS-ca10-23-08043/pdf/USCOURTS-ca10-23-08043-0.pdf"}
+  bua: {name: "BLM Utah data, areas open, limited or closed to motor vehicles", date: 2026-12-28, end: "none stated", url: "https://gis.blm.gov/utarcgis/rest/services/Transportation/BLM_UT_OHV/MapServer/0"}
+  baa: {name: "BLM Arizona data, areas open, limited or closed to motor vehicles", date: 2026-12-28, end: "none stated", url: "https://gis.blm.gov/azarcgis/rest/services/transportation/BLM_AZ_TMAP/MapServer/2"}
+  bph: {name: "BLM office pages", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/moab-field-office"}
+  bmp: {name: "BLM Moab plan, October 2008", date: 2008-10-31, end: "none stated", url: "https://web.archive.org/web/20250829174322/https://eplanning.blm.gov/public_projects/lup/66098/80422/93491/Moab_Final_Plan.pdf"}
+  bmr: {name: "BLM rules for the Moab and Monticello offices, 81 FR 9498", date: 2016-02-25, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-2016-02-25/pdf/2016-04065.pdf"}
+  bmc: {name: "BLM Moab camping order, 70 FR 29780", date: 2005-05-24, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-2005-05-24/pdf/05-10260.pdf"}
+  bmk: {name: "BLM Moab rules for Klondike Bluffs, FR document 2022-08859", date: 2022-04-27, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-2022-04-27/pdf/2022-08859.pdf"}
+  bmv: {name: "BLM Moab Visitor Guide, edition of July 2024", date: 2024-07-16, end: "none stated", url: "https://blm.gov/sites/default/files/docs/2025-03/FINAL_508%20Complaint_BLM%20Moab%20Visitor%20Guide%207.16.24.pdf"}
+  bml: {name: "BLM notice: the Labyrinth and Gemini Bridges road decision of 2023 stays in force while it is reviewed", date: 2025-09-24, end: "none stated", url: "https://www.blm.gov/announcement/blm-reassesses-routes-labyrinthgemini-bridges-area"}
+  bnp: {name: "BLM Monticello plan, November 2008", date: 2008-11-30, end: "none stated", url: "https://web.archive.org/web/20240720071646/https://eplanning.blm.gov/public_projects/lup/68097/85493/102694/Monticello_Final_Plan.pdf"}
+  bnn: {name: "BLM closure to camping, Newspaper Rock, FR document E7-2415", date: 2007-02-14, end: "none stated", url: "https://www.federalregister.gov/d/E7-2415"}
+  bnv: {name: "BLM closures to off-highway vehicles, Bluff (05-7113) and Recapture Canyon (E7-19700)", date: 2007-10-05, end: "none stated", url: "https://www.federalregister.gov/d/E7-19700"}
+  bep: {name: "Bears Ears National Monument plan, 2025", date: 2025-01-14, end: "none stated", url: "https://web.archive.org/web/20250123034631/https://eplanning.blm.gov/public_projects/2020347/200531796/20126231/251026211/BENM_BLM%20ROD_20250114_508_signed.pdf"}
+  bet: {name: "BLM Cedar Mesa trip planner", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/sites/blm.gov/files/Utah_Cedar_Mesa_Trip_Planner.pdf"}
+  ber: {name: "BLM request to climbers, Indian Creek 2026", date: 2026-03-04, end: "none stated", url: "https://www.blm.gov/announcement/blm-announces-2026-raptor-avoidance-areas-indian-creek"}
+  bnm: {name: "BLM notice of new plans for both monuments, 91 FR 84157", date: 2026-12-21, end: "none stated", url: "https://www.federalregister.gov/d/2026-25922"}
+  bgp: {name: "Grand Staircase-Escalante National Monument plan, 2025", date: 2025-01-06, end: "none stated", url: "https://web.archive.org/web/20250107132237/https://eplanning.blm.gov/public_projects/2020343/200528424/20125986/251025966/GSENM-ROD-ARMP_20250106_508%20sf%20signed.pdf"}
+  bgc: {name: "BLM page Calf Creek campground", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/visit/calf-creek-recreation-area-campground"}
+  bkh: {name: "BLM Kanab order on Hog, Trail and Pugh Canyons, FR document 05-15813", date: 2005-08-10, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-2005-08-10/pdf/05-15813.pdf"}
+  bkm: {name: "BLM page Moquith Mountain study area", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/programs/national-conservation-lands/utah/moquith-mountain-wsa"}
+  bkw: {name: "BLM Kanab order on three study areas, FR document 00-21869", date: 2000-08-29, end: "none stated", url: "https://www.federalregister.gov/d/00-21869"}
+  brp: {name: "BLM Richfield plan, October 2008", date: 2008-10-31, end: "none stated", url: "https://web.archive.org/web/20220205052741/https://eplanning.blm.gov/public_projects/lup/68293/86880/104137/Richfield_Final_Plan.pdf"}
+  brf: {name: "BLM Factory Butte brochure", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/sites/blm.gov/files/documents/files/BLMUtahFinalFactoryButte_Brochure.pdf"}
+  brh: {name: "BLM road decision for the Henry Mountains and Fremont Gorge", date: 2025-01-17, end: "none stated", url: "https://www.blm.gov/announcement/blm-updates-travel-management-plan-henry-mountains-and-fremont-gorge"}
+  bpp: {name: "BLM Price plan, October 2008", date: 2008-10-31, end: "none stated", url: "https://web.archive.org/web/20250823134651/https://eplanning.blm.gov/public_projects/lup/67041/83197/99802/Price_Final_Plan.pdf"}
+  bpt: {name: "BLM notice: the road decisions for the San Rafael Swell and Desert stay in force while they are reviewed", date: 2026-05-07, end: "none stated", url: "https://www.blm.gov/announcement/blm-seeks-input-travel-routes-san-rafael-swell-and-desert-areas"}
+  bcg: {name: "BLM Cedar City order on the Parowan Gap grouse area, FR document 01-10460", date: 2001-04-27, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-2001-04-27/pdf/01-10460.pdf"}
+  bas: {name: "BLM Arizona Strip rule on the length of stay, FR document 94-7595", date: 1994-03-31, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-1994-03-31/html/94-7595.htm"}
+  bao: {name: "BLM page Arizona Strip Field Office", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/arizona-strip-field-office"}
+  bav: {name: "BLM page Vermilion Cliffs National Monument", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/national-conservation-lands/arizona/vermilion-cliffs"}
+  bap: {name: "BLM page Paria Canyon permits", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/programs/recreation/permits-and-passes/lotteries-and-permit-systems/arizona/paria-canyon"}
+  bar: {name: "BLM visitor rules for Paria Canyon and Coyote Buttes, 63 FR 6075", date: 1998-02-06, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-1998-02-06/pdf/98-2960.pdf"}
+  uld: {name: "List of orders of Dixie National Forest", date: 2026-07-08, end: "none stated", url: "https://web.archive.org/web/20260708134649/https://www.fs.usda.gov/r04/dixie/alerts"}
+  uod: {name: "Office page of Dixie National Forest", date: 2026-10-17, end: "none stated", url: "https://web.archive.org/web/20261017040208/https://www.fs.usda.gov/r04/dixie/offices"}
+  udc: {name: "Forest Service order 0407-25-01 (length of stay)", date: 2025-03-11, end: 2030-03-11, url: "https://web.archive.org/web/20251003031620/https://www.fs.usda.gov/r04/dixie/alerts/forestwide-occupancy-and-use-camping-order-0407-25-01"}
+  udh: {name: "Forest Service order 0407-25-11 (camping, Cedar City and Pine Valley)", date: 2025-07-09, end: 2030-07-09, url: "https://web.archive.org/web/20250928125555/https://www.fs.usda.gov/r04/dixie/alerts/cedar-city-and-pine-valley-ranger-districts-camping-restrictions-order-number-0407"}
+  udl: {name: "Forest Service order 0407-26-08 (camping at stock corrals), as the forest's list names it", date: 2026-06-16, end: "none stated", url: "https://web.archive.org/web/20260708134649/https://www.fs.usda.gov/r04/dixie/alerts"}
+  uda: {name: "Forest Service order 0407-22-03 (Dave's Hollow)", date: 2022-05-01, end: 2027-05-01, url: "https://web.archive.org/web/20251002235552/https://www.fs.usda.gov/r04/dixie/alerts/powell-daves-hollow-camping-restrictions-order-0407-22-03"}
+  ude: {name: "Forest Service order 0407-21-12 (East Fork Sevier River, camping)", date: 2021-06-30, end: 2026-06-30, url: "https://web.archive.org/web/20251003000122/https://www.fs.usda.gov/r04/dixie/alerts/powell-east-fork-sevier-river-camping-restrictions-order-0407-21-12"}
+  udr: {name: "Forest Service order 0407-22-04 (roads closed by signs, Powell)", date: 2022-04-15, end: 2027-04-15, url: "https://web.archive.org/web/20251003022244/https://www.fs.usda.gov/r04/dixie/alerts/powell-seasonal-road-and-motorized-trail-restrictions-order-0407-22-04"}
+  udb: {name: "Forest Service order 0407-21-11 (Mammoth and Bower Caves)", date: 2021-04-05, end: 2026-04-05, url: "https://web.archive.org/web/20260410033158/https://www.fs.usda.gov/r04/dixie/alerts/cedar-city-ranger-district-cave-closure"}
+  udf: {name: "Forest Service order 0407-21-18 (food storage, Escalante)", date: 2021-05-05, end: 2026-05-05, url: "https://web.archive.org/web/20260410033125/https://www.fs.usda.gov/r04/dixie/alerts/escalante-food-storage-restrictions-order-0407-21-18"}
+  udg: {name: "Forest page on the Ashdown Gorge Wilderness", date: 2025-03-07, end: "none stated", url: "https://web.archive.org/web/20260410183230/https://www.fs.usda.gov/r04/dixie/recreation/ashdown-gorge-wilderness"}
+  udx: {name: "Forest page on the Box-Death Hollow Wilderness", date: 2025-02-18, end: "none stated", url: "https://web.archive.org/web/20260410183011/https://www.fs.usda.gov/r04/dixie/recreation/box-death-hollow-wilderness"}
+  udm: {name: "Map page of Dixie National Forest", date: 2025-12-29, end: "none stated", url: "https://web.archive.org/web/20251229101036/https://www.fs.usda.gov/r04/dixie/maps-guides"}
+  uwf: {name: "Forest Service order 04-2026-01 (weed-free hay, Intermountain Region)", date: 2026-10-28, end: 2031-10-27, url: "https://www.fs.usda.gov/r04/alerts/weed-free-hay-order"}
+  ulf: {name: "List of orders of Fishlake National Forest", date: 2026-07-20, end: "none stated", url: "https://web.archive.org/web/20260720125631/https://www.fs.usda.gov/r04/fishlake/alerts"}
+  uof: {name: "Office page of Fishlake National Forest", date: 2026-06-01, end: "none stated", url: "https://web.archive.org/web/20260601184925/https://www.fs.usda.gov/r04/fishlake/offices"}
+  ufc: {name: "Forest Service order 0408-25-01 (length of stay)", date: 2025-02-05, end: 2030-02-05, url: "https://web.archive.org/web/20250524044031/https://www.fs.usda.gov/r04/fishlake/alerts/16-day-camping-limit-occupancy-and-use-order-0408-25-01"}
+  ufi: {name: "Forest Service order 0408-19-02 (winter closing of roads, Fillmore)", date: 2019-12-01, end: "none stated", url: "https://web.archive.org/web/20250618173615/https://www.fs.usda.gov/r04/fishlake/alerts/fillmore-rd-forest-development-roads-order-0408-209-02"}
+  ufr: {name: "Forest Service order 0408-19-03 (winter closing of roads, Fremont River)", date: 2019-01-01, end: "none stated", url: "https://web.archive.org/web/20250618173632/https://www.fs.usda.gov/r04/fishlake/alerts/fremont-river-rd-forest-development-roads-order-0408-19-03-0"}
+  ufd: {name: "Forest Service order 0408-26-01 (winter closing of roads, Richfield)", date: 2026-02-02, end: 2031-01-01, url: "https://web.archive.org/web/20260208061538/https://www.fs.usda.gov/r04/fishlake/alerts/richfield-rd-forest-development-roads-order-0408-26-01"}
+  ufk: {name: "Forest Service order 0408-20-02 (Kents Lake Road)", date: 2020-06-18, end: "none stated", url: "https://web.archive.org/web/20250618173609/https://www.fs.usda.gov/r04/fishlake/alerts/beaver-rd-development-roads-order-0408-20-02-kents-lake-road-137"}
+  ufm: {name: "Forest Service order 0408-25-11 (Monrovian Park)", date: 2025-09-12, end: 2030-09-30, url: "https://web.archive.org/web/20260803102539/https://www.fs.usda.gov/r04/fishlake/alerts/monrovian-park-closure-order"}
+  ufo: {name: "Forest Service order 0408-26-17 (roads after the Cottonwood Fire, Beaver)", date: 2026-08-22, end: 2026-10-31, url: "https://web.archive.org/web/20260822185034/https://www.fs.usda.gov/r04/fishlake/alerts/beaver-ranger-district-road-and-trail-closure-order"}
+  ufn: {name: "KUTV news on the Forest Service's reopening of the Beaver district", date: 2026-08-22, end: "none stated", url: "https://kutv.com/news/wildfire/forest-closures-lift-two-months-after-destructive-cottonwood-fire-ignited-in-southern-utah"}
+  ufw: {name: "Forest Service order 0408-26-16 (Widemouth 2 Fire, Fillmore)", date: 2026-08-19, end: 2026-10-31, url: "https://web.archive.org/web/20260822153243/https://www.fs.usda.gov/r04/fishlake/alerts/widemouth-2-fire-closure-order-0"}
+  ufg: {name: "Forest Service order 0408-26-15 (Wildgoose Fire, Fillmore)", date: 2026-08-15, end: 2026-10-31, url: "https://web.archive.org/web/20260822125057/https://www.fs.usda.gov/r04/fishlake/alerts/wildgoose-fire-closure-order"}
+  ufp: {name: "Map page of Fishlake National Forest", date: 2025-11-28, end: "none stated", url: "https://web.archive.org/web/20251128061013/https://www.fs.usda.gov/r04/fishlake/maps-guides"}
+  ulk: {name: "List of orders of Kaibab National Forest", date: 2026-08-19, end: "none stated", url: "https://web.archive.org/web/20260819071634/https://www.fs.usda.gov/r03/kaibab/alerts"}
+  uok: {name: "Office page of Kaibab National Forest", date: 2026-07-17, end: "none stated", url: "https://web.archive.org/web/20260717223318/https://www.fs.usda.gov/r03/kaibab/offices"}
+  ukc: {name: "Forest Service order 03-07-26-01 (length of stay)", date: 2026-05-06, end: 2028-05-06, url: "https://web.archive.org/web/20260808161817/https://www.fs.usda.gov/r03/kaibab/alerts/14-day-camping-limit-consecutive-30-day-period"}
+  ukd: {name: "Forest Service order 03-07-01-23-02 (no camping or fire near campgrounds)", date: 2023-09-01, end: 2033-08-31, url: "https://web.archive.org/web/20260409174142/https://www.fs.usda.gov/r03/kaibab/alerts/campingcampfire-closure-within-proximity-developed-sites"}
+  ukf: {name: "Forest Service order 03-07-03-26-03 (White Sage and Dragon Bravo fires)", date: 2026-04-17, end: 2026-12-31, url: "https://web.archive.org/web/20260418031335/https://www.fs.usda.gov/r03/kaibab/alerts/effective-april-17-2026-updated-white-sage-dragon-bravo-fires-temporary-area"}
+  ukw: {name: "Forest notice: Highway 67 closed for the winter of 2025 to 2026", date: 2025-11-19, end: 2026-05-15, url: "https://web.archive.org/web/20251121061814/https://www.fs.usda.gov/r03/kaibab/alerts/state-route-67-closes-december-8-jacob-lake-north-kaibab-ranger-district"}
+  ukm: {name: "Map page of Kaibab National Forest", date: 2026-09-18, end: "none stated", url: "https://web.archive.org/web/20260918004552/https://www.fs.usda.gov/r03/kaibab/maps-guides"}
+  ukg: {name: "Forest page on the Kanab Creek Wilderness", date: 2026-04-06, end: "none stated", url: "https://web.archive.org/web/20260708170358/https://www.fs.usda.gov/r03/kaibab/recreation/kanab-creek-wilderness"}
+  uks: {name: "Forest page on its wildernesses", date: 2026-03-12, end: "none stated", url: "https://web.archive.org/web/20260411043708/https://www.fs.usda.gov/r03/kaibab/wilderness"}
+  uaw: {name: "Arizona Revised Statutes 17-308 (camping at water holes)", date: 2026-12-28, end: "none stated", url: "https://www.azleg.gov/ars/17/00308.htm"}
+  ulm: {name: "List of orders of Manti-La Sal National Forest", date: 2026-08-11, end: "none stated", url: "https://web.archive.org/web/20260811104105/https://www.fs.usda.gov/r04/manti-lasal/alerts"}
+  uom: {name: "Office page of Manti-La Sal National Forest", date: 2025-11-29, end: "none stated", url: "https://web.archive.org/web/20251129230432/https://www.fs.usda.gov/r04/manti-lasal/offices"}
+  umc: {name: "Forest Service order 04-010-013 (length of stay)", date: 2003-04-01, end: "none stated", url: "https://web.archive.org/web/20250926060952/https://www.fs.usda.gov/r04/manti-lasal/alerts/camping-occupancy-stay-limits-developed-campgrounds-and-undeveloped-sites"}
+  umr: {name: "Forest Service order 04-10-26-05-07 (ends the Babylon Fire closure)", date: 2026-08-20, end: "none stated", url: "https://web.archive.org/web/20260822085012/https://www.fs.usda.gov/r04/manti-lasal/alerts/rescinding-order-monticello-ranger-district-babylon-burn-area-and-road"}
+  umd: {name: "Forest page on the Dark Canyon Wilderness", date: 2025-12-16, end: "none stated", url: "https://web.archive.org/web/20260409033926/https://www.fs.usda.gov/r04/manti-lasal/recreation/dark-canyon-wilderness"}
+  umm: {name: "Map page of Manti-La Sal National Forest", date: 2026-07-14, end: "none stated", url: "https://web.archive.org/web/20260714175652/https://www.fs.usda.gov/r04/manti-lasal/maps-guides"}
+  utr: {name: "Utah Administrative Code R850-12 (use of trust lands)", date: 2021-04-01, end: "none stated", url: "https://trustlands.utah.gov/wp-content/uploads/2021/05/R850-12.pdf"}
+  utv: {name: "Utah Administrative Code R850-110-200 (motor vehicles on trust lands)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R850-110-200"}
+  uty: {name: "Trust Lands Administration, page Trust Lands and You", date: 2026-12-28, end: "none stated", url: "https://trustlands.utah.gov/trust-lands-and-you/"}
+  uto: {name: "Trust Lands Administration, office page", date: 2026-12-28, end: "none stated", url: "https://trustlands.utah.gov/contact/"}
+  uss: {name: "Utah Administrative Code R652-70-1900 (camping and vehicles on river beds)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R652-70-1900"}
+  usr: {name: "Utah Administrative Code R652-70-2400 (river trips)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R652-70-2400"}
+  usp: {name: "Utah plan for the Green and Colorado Rivers", date: 2025-05-21, end: "none stated", url: "https://ffsl.utah.gov/wp-content/uploads/SIGNED_ROD_25-0521-ROD-and-PLAN-COMBINED_20250521-Updated-1.pdf"}
+  uso: {name: "Utah Department of Natural Resources, office page", date: 2026-12-28, end: "none stated", url: "https://naturalresources.utah.gov/contact-us/"}
+  uwr: {name: "Utah Administrative Code R657-28-4 (wildlife lands)", date: 2025-08-07, end: "none stated", url: "https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R657-28-4"}
+  uwp: {name: "Utah Division of Wildlife Resources, page on its wildlife areas", date: 2026-12-28, end: "none stated", url: "https://wildlife.utah.gov/wmas"}
+  uwd: {name: "Utah Division of Wildlife Resources, data on its properties", date: 2026-12-19, end: "none stated", url: "https://services.arcgis.com/ZzrwjTRez6FJiOq4/ArcGIS/rest/services/Public_Access_Properties_Dashboards_/FeatureServer/0"}
+  uwo: {name: "Utah Division of Wildlife Resources, office page", date: 2026-12-28, end: "none stated", url: "https://wildlife.utah.gov/contact"}
+  uwl: {name: "Utah House Bill 30 of 2026 (access permit for wildlife areas)", date: 2026-07-01, end: "none stated", url: "https://le.utah.gov/Session/2026/bills/enrolled/HB0030.pdf"}
+  upp: {name: "Utah Administrative Code R651-603-1 (pets in state parks)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R651-603-1"}
+  upn: {name: "Utah Administrative Code R651-606-3 (length of stay in state parks)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R651-606-3"}
+  upc: {name: "Utah Administrative Code R651-606-5 (camping in state parks)", date: 2017-07-25, end: "none stated", url: "https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R651-606-5"}
+  upf: {name: "Utah Administrative Code R651-613-1 (fires in state parks)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R651-613-1"}
+  upm: {name: "Utah Administrative Code R651-615-3 (vehicles in state parks)", date: 2019-07-22, end: "none stated", url: "https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R651-615-3"}
+  upe: {name: "Utah Administrative Code R651-611-1 (fees of state parks)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/regulations/utah/Utah-Admin-Code-R651-611-1"}
+  uph: {name: "Utah State Parks, page of Dead Horse Point", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/dead-horse-point/"}
+  upg: {name: "Utah State Parks, page of Goblin Valley", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/goblin-valley/"}
+  upl: {name: "Utah State Parks, page of Coral Pink Sand Dunes", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/coral-pink/"}
+  upk: {name: "Utah State Parks, page of Kodachrome Basin", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/kodachrome-basin/"}
+  ups: {name: "Utah State Parks, page of Escalante Petrified Forest", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/escalante-petrified-forest/"}
+  upo: {name: "Utah State Parks, page of Goosenecks", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/goosenecks/"}
+  upr: {name: "Utah State Parks, page of Fremont Indian", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/fremont-indian/"}
+  upi: {name: "Utah State Parks, page of Frontier Homestead (once Iron Mission)", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/frontier-homestead/"}
+  upt: {name: "Utah State Parks, page of Otter Creek", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/otter-creek/"}
+  upu: {name: "Utah State Parks, page of Piute", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/piute/"}
+  upa: {name: "Utah State Parks, page of Anasazi", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/anasazi/"}
+  upw: {name: "Utah State Parks, page of Edge of the Cedars", date: 2026-12-28, end: "none stated", url: "https://stateparks.utah.gov/parks/edge-of-the-cedars/"}
+  uaf: {name: "Arizona State Land Department, questions and answers", date: 2026-12-12, end: "none stated", url: "https://web.archive.org/web/20261212030917/https://land.az.gov/faqs"}
+  uat: {name: "Arizona State Land Department, terms of the recreational permit", date: 2022-08-24, end: "none stated", url: "https://web.archive.org/web/20220824202800/https://land.az.gov/recreational-permit-terms-and-conditions"}
+  uah: {name: "Arizona Administrative Code R12-4-802 (House Rock Wildlife Area)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/regulations/arizona/Ariz-Admin-Code-SS-R12-4-802"}
+  uac: {name: "Arizona Administrative Code R12-4-801 (closing of wildlife areas)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/regulations/arizona/Ariz-Admin-Code-SS-R12-4-801"}
+  uag: {name: "Arizona Game and Fish Department, office page", date: 2026-12-28, end: "none stated", url: "https://www.azgfd.com/Agency/Offices/"}
+  unr: {name: "Navajo Nation Parks and Recreation, rules", date: 2026-12-28, end: "none stated", url: "https://navajonationparks.org/rules-regulations/"}
+  unm: {name: "Navajo Nation Parks and Recreation, page of Monument Valley", date: 2026-12-28, end: "none stated", url: "https://navajonationparks.org/tribal-parks/monument-valley/"}
+  unh: {name: "Hopi visitors' page", date: 2026-12-28, end: "none stated", url: "https://experiencehopi.com/visitors-center/"}
+  unv: {name: "Park Service page on the Havasupai Reservation", date: 2026-12-28, end: "none stated", url: "https://www.nps.gov/grca/planyourvisit/havasupai.htm"}
+  unq: {name: "Havasupai reservations, questions and answers", date: 2026-12-28, end: "none stated", url: "https://havasupaireservations.com/faqs/"}
+  unc: {name: "Inter Tribal Council of Arizona, page of the Havasupai Tribe", date: 2026-12-28, end: "none stated", url: "https://itcaonline.com/member-tribes/havasupai-tribe/"}
+  unl: {name: "Park Service page on Diamond Creek (Hualapai permits)", date: 2026-12-28, end: "none stated", url: "https://www.nps.gov/grca/planyourvisit/overview-diamond-ck.htm"}
+  unk: {name: "Pipe Spring National Monument, page on the Kaibab Paiute Reservation", date: 2026-12-28, end: "none stated", url: "https://www.nps.gov/pisp/planyourvisit/welcome-information.htm"}
+  unp: {name: "Kaibab Band of Paiute Indians, campground page", date: 2026-12-28, end: "none stated", url: "https://kaibabpaiute-nsn.gov/services/rv_park_campground.php"}
+  uns: {name: "Kaibab Band of Paiute Indians, home page", date: 2026-12-28, end: "none stated", url: "https://kaibabpaiute-nsn.gov/"}
+  unu: {name: "Ute Mountain Ute Tribe, home page", date: 2026-12-28, end: "none stated", url: "https://www.utemountainutetribe.com/"}
+  uni: {name: "State of Utah, page of the Paiute Indian Tribe of Utah", date: 2026-12-28, end: "none stated", url: "https://indian.utah.gov/venue/paiute-indian-tribe-of-utah/"}
+  unf: {name: "18 U.S. Code 1165 (hunting, trapping and fishing on Indian land)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/uscode/text/18/1165"}
+  ust: {name: "Utah Code 76-6-206 (criminal trespass)", date: 2025-05-07, end: "none stated", url: "https://le.utah.gov/xcode/Title76/Chapter6/C76-6-S206_2025050720250507.html"}
+  usw: {name: "Utah Code 23A-5-317 (hunting and fishing on private land)", date: 2025-01-01, end: "none stated", url: "https://le.utah.gov/xcode/Title23A/Chapter5/C23A-5-S317_2025010120240501.html"}
+  usy: {name: "Utah Code 72-5-105 (public roads stay public)", date: 2026-05-06, end: "none stated", url: "https://le.utah.gov/xcode/Title72/Chapter5/C72-5-S105_2026050620260506.html"}
+  usz: {name: "Arizona Revised Statutes 13-1502 (criminal trespass)", date: 2026-12-28, end: "none stated", url: "https://www.azleg.gov/ars/13/01502.htm"}
+  usx: {name: "Arizona Revised Statutes 17-304 (signs against hunting)", date: 2026-12-28, end: "none stated", url: "https://www.azleg.gov/ars/17/00304.htm"}
+  uib: {name: "Iron Bar Holdings v. Cape, 10th Circuit, 131 F.4th 1153", date: 2025-03-18, end: "none stated", url: "https://www.govinfo.gov/content/pkg/USCOURTS-ca10-23-08043/pdf/USCOURTS-ca10-23-08043-0.pdf"}
+  pad: {name: "Record of public land, PAD-US 4.1 (national forests of 2024, BLM and parks of 2022, land of Utah of 2012, of Arizona of 2013)", date: 2025-06-04, end: "none stated", url: "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview"}
+  unw: {name: "Ute Mountain Ute Tribe, permits for visits to old sites", date: 2026-12-28, end: "none stated", url: "https://utemountainutetribe.com/images/THPO%20information/Permits%20and%20Fees.pdf"}
+  unz: {name: "Grand Canyon, status of the North Rim", date: 2026-12-18, end: "none stated", url: "https://www.nps.gov/grca/northrimstatus.htm"}
+  bst: {name: "BLM Utah rule on the length of stay, 57 FR 59121", date: 1992-12-14, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-1992-12-14/pdf/FR-1992-12-14.pdf"}
+  bsg: {name: "BLM St. George, brochure Camping on Public Lands", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/sites/blm.gov/files/uploads/recreation_utah_stgeorgeCampingBrochure.pdf"}
+  bsb: {name: "BLM page Beaver Dam Wash camping area", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/visit/beaver-dam-wash-designated-dispersed-camping-area"}
+  bkp: {name: "BLM Kanab plan, October 2008", date: 2008-10-31, end: "none stated", url: "https://web.archive.org/web/20221207153854/https://eplanning.blm.gov/public_projects/lup/65879/80287/93361/Kanab_Final_Plan.pdf"}
+  bmw: {name: "BLM Moab rules for Mineral and Hell Roaring Canyons, FR document 2023-27746", date: 2023-12-18, end: "none stated", url: "https://www.federalregister.gov/d/2023-27746"}
+  bhs: {name: "BLM page Hassayampa Field Office", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/hassayampa-field-office"}
+
+records:
+  - {layer: "nps-arcgis/boundary", name: UNIT_NAME, where: {UNIT_CODE: "^CACH$"}, fields: {manager: NPS, state: AZ}}
+
+match:         # the first line that fits; where two records overlap the earlier line counts (stricter first)
+  - {manager: NPS, name: "de Chelly", k: cach}
+  - {manager: NPS, name: "^Navajo National", k: nava}
+  - {manager: NPS, name: "^Rainbow Bridge", k: rabr}
+  - {manager: NPS, name: "^Pipe Spring", k: pisp}
+  - {feat_class: reservation, name: "^Navajo", k: navajo}
+  - {feat_class: reservation, name: "^Hopi", k: hopi}
+  - {feat_class: reservation, name: "^Havasupai", k: havasupai}
+  - {feat_class: reservation, name: "^Hualapai", k: hualapai}
+  - {feat_class: reservation, name: "^Kaibab", k: kaibab-paiute}
+  - {feat_class: reservation, name: "^Ute Mountain", k: ute-mountain}
+  - {feat_class: reservation, name: "^(Cedar City|Indian Peaks|Koosharem|Kanosh|Shivwits|Paiute)", k: paiute-utah}
+  - {feat_class: reservation, k: reservation}
+  - {manager: TRIB, k: reservation}
+  - {manager: NPS, name: "^Zion", k: zion}
+  - {manager: NPS, name: "^Grand Canyon", k: grca}
+  - {manager: NPS, name: "^Glen Canyon", k: glca}
+  - {manager: NPS, name: "^Canyonlands", k: cany}
+  - {manager: NPS, name: "^Arches", k: arch}
+  - {manager: NPS, name: "^Capitol Reef", k: care}
+  - {manager: NPS, name: "^Bryce", k: brca}
+  - {manager: NPS, name: "^Cedar Breaks", k: cebr}
+  - {manager: NPS, name: "^Natural Bridges", k: nabr}
+  - {manager: NPS, name: "^Lake Mead", k: lake}
+  - {manager: SFW, name: "^House Rock", k: az-houserock}
+  - {manager: SFW, name: "^Ryan Cabin", k: az-gamefish}
+  - {manager: SFW, name: "^Lower San Rafael", k: wma-sanrafael}
+  - {manager: SFW, name: "^Matheson", k: wma-matheson}
+  - {manager: SFW, name: "^(Parowan Front|Millard)", k: wma-winterroads}
+  - {manager: SFW, name: "^Yankee Meadows", k: wma-yankee}
+  - {manager: SFW, name: "^K\\. E\\. Bullock", k: wma-bicknell}
+  - {manager: SFW, k: ut-wma}
+  - {manager: SDOL, k: az-trust}
+  - {manager: SLB, k: sitla}
+  - {manager: OTHS, name: "^State Trust Lands", k: sitla}
+  - {manager: OTHS, name: Transportation, k: ut-dot}
+  - {manager: [NGO, PVT], k: preserve}
+  - {manager: SPR, name: "^Dead Horse", k: sp-deadhorse}
+  - {manager: SPR, name: "^Goblin", k: sp-goblin}
+  - {manager: SPR, name: "^Coral Pink", k: sp-coral}
+  - {manager: SPR, name: "^Kodachrome", k: sp-kodachrome}
+  - {manager: SPR, name: "^Escalante", k: sp-escalante}
+  - {manager: SPR, name: "^Goosenecks", k: sp-goosenecks}
+  - {manager: SPR, name: "^Fremont", k: sp-fremont}
+  - {manager: SPR, name: "^Iron Mission", k: sp-homestead}
+  - {manager: SPR, name: "^Otter", k: sp-otter}
+  - {manager: SPR, name: "^Piute", k: sp-piute}
+  - {manager: SPR, name: "^Anasazi", k: sp-anasazi}
+  - {manager: SPR, name: "^Edge", k: sp-cedars}
+  - {manager: SPR, k: ut-park}
+  - {manager: [CITY, CNTY], k: local}
+  - {manager: USFS, name: Dixie, k: dixie}
+  - {manager: USFS, name: Fishlake, k: fishlake}
+  - {manager: USFS, name: Kaibab, k: kaibab}
+  - {manager: USFS, name: Manti, k: mantilasal}
+  - {manager: BLM, name: "^National Public Lands", k: blm-gsenm}
+  - {manager: BLM, name: "^Richfield", k: blm-richfield}
+  - {manager: BLM, name: "^Monticello", k: blm-monticello}
+  - {manager: BLM, name: "^Kanab", k: blm-kanab}
+  - {manager: BLM, name: "^Arizona Strip", k: blm-azstrip}
+  - {manager: BLM, name: "^Price", k: blm-price}
+  - {manager: BLM, name: "^Cedar City", k: blm-cedarcity}
+  - {manager: BLM, name: "^Moab", k: blm-moab}
+  - {manager: BLM, name: "^Fillmore", k: blm-fillmore}
+  - {manager: BLM, name: "^St\\. George", k: blm-stgeorge}
+  - {manager: BLM, name: "^Hassayampa", k: blm-hassayampa}
+  - {manager: BLM, k: blm}
+  - {manager: SDNR, k: sovereign}
+
+districts:
+  "040702": dixie-cedarcity
+  "040703": dixie-powell
+  "040704": dixie-escalante
+  "040801": fishlake-fillmore
+  "040802": fishlake-fremont
+  "040803": fishlake-beaver
+  "040804": fishlake-richfield
+  "030703": kaibab-north
+  "030704": kaibab-tusayan
+  "041004": mantilasal-moab
+  "041005": mantilasal-monticello
+
+units:
+  ZION: {phone: "435-772-3256", office: "Zion National Park", s: nz}
+  GRCA: {phone: "928-638-7888", office: "Grand Canyon National Park", s: ngk}
+  GLCA: {phone: "928-608-6200", office: "Glen Canyon National Recreation Area", s: nr}
+  RABR: {phone: "928-608-6200", office: "Glen Canyon National Recreation Area", s: nr}
+  CANY: {phone: "435-719-2313", office: "Canyonlands National Park", s: nc}
+  ARCH: {phone: "435-719-2299", office: "Arches National Park", s: na}
+  CARE: {phone: "435-425-3791", office: "Capitol Reef National Park", s: nt}
+  BRCA: {phone: "435-834-5322", office: "Bryce Canyon National Park", s: nb}
+  CEBR: {phone: "435-986-7120", office: "Cedar Breaks National Monument", s: ne}
+  NABR: {phone: "435-241-3951", office: "Natural Bridges National Monument", s: nn}
+  CACH: {phone: "928-674-5500", office: "Canyon de Chelly National Monument", s: nd}
+  NAVA: {phone: "928-672-2700", office: "Navajo National Monument", s: nv}
+  LAKE: {phone: "435-688-3200", office: "Grand Canyon-Parashant National Monument", s: nkp}
+  PISP: {phone: "928-643-7105", office: "Pipe Spring National Monument", s: np}
+  "blm-Moab Field Office": {name: "BLM Moab Field Office", phone: "435-259-2100", s: bph}
+  "blm-Monticello Field Office": {name: "BLM Monticello Field Office", phone: "435-587-1500", s: bph}
+  "blm-Richfield Field Office": {name: "BLM Richfield Field Office", phone: "435-896-1500", s: bph}
+  "blm-Price Field Office": {name: "BLM Price Field Office", phone: "385-546-7501", s: bph}
+  "blm-Kanab Field Office": {name: "BLM Kanab Field Office", phone: "385-599-8701", s: bph}
+  "blm-National Public Lands": {name: "BLM, Grand Staircase-Escalante, Kanab", phone: "385-599-8701", s: bph}
+  "blm-Cedar City Field Office": {name: "BLM Cedar City Field Office", phone: "435-865-3000", s: bph}
+  "blm-Fillmore Field Office": {name: "BLM Fillmore Field Office", phone: "435-743-3100", s: bph}
+  "blm-St. George Field Office": {name: "BLM St. George Field Office", phone: "435-688-3200", s: bph}
+  "blm-Arizona Strip Field Office": {name: "BLM Arizona Strip Field Office, St. George", phone: "435-688-3200", s: bph}
+  "040702": {phone: "435-865-3700", s: uod}
+  "040703": {phone: "435-676-9300", s: uod}
+  "040704": {phone: "435-826-5499", s: uod}
+  "040801": {phone: "435-896-1010", s: uof}
+  "040802": {phone: "435-896-1020", s: uof}
+  "040803": {phone: "435-438-2436", s: uof}
+  "040804": {phone: "435-896-9233", s: uof}
+  "030703": {phone: "928-643-7395", s: uok}
+  "030704": {phone: "928-638-2443", s: uok}
+  "041004": {phone: "435-259-7155", s: uom}
+  "041005": {phone: "435-636-3340", s: uom}
+  trustlands: {name: "Utah Trust Lands Administration, Salt Lake City", phone: "801-538-5100", s: uto}
+  ffsl: {name: "Utah Forestry, Fire and State Lands, Salt Lake City", phone: "801-538-5418", s: uso}
+  dwr-south: {name: "Utah Wildlife Resources, Cedar City", phone: "435-865-6100", s: uwo}
+  dwr-southeast: {name: "Utah Wildlife Resources, Price", phone: "435-613-3700", s: uwo}
+  utparks: {name: "Utah State Parks, Salt Lake City", phone: "801-538-7220", s: uso}
+  sp-deadhorse: {name: "Dead Horse Point State Park", phone: "435-259-2614", s: uph}
+  sp-goblin: {name: "Goblin Valley State Park", phone: "435-259-3710", s: upg}
+  sp-coral: {name: "Coral Pink Sand Dunes State Park", phone: "435-648-2800", s: upl}
+  sp-kodachrome: {name: "Kodachrome Basin State Park", phone: "435-679-8562", s: upk}
+  sp-escalante: {name: "Escalante Petrified Forest State Park", phone: "435-826-4466", s: ups}
+  sp-goosenecks: {name: "Goosenecks State Park", phone: "435-678-2238", s: upo}
+  sp-fremont: {name: "Fremont Indian State Park", phone: "435-527-4631", s: upr}
+  sp-homestead: {name: "Frontier Homestead State Park", phone: "435-586-9290", s: upi}
+  sp-otter: {name: "Otter Creek and Piute State Parks", phone: "435-624-3268", s: upt}
+  sp-anasazi: {name: "Anasazi State Park", phone: "435-335-7308", s: upa}
+  sp-cedars: {name: "Edge of the Cedars State Park", phone: "435-678-2238", s: upw}
+  azland: {name: "Arizona State Land Department", phone: "602-542-4631", s: uaf}
+  azgfd: {name: "Arizona Game and Fish, Flagstaff", phone: "928-774-5045", s: uag}
+  navajo: {name: "Navajo Nation Parks and Recreation", phone: "928-871-6647", s: unr}
+  hopi: {name: "Hopi visitors' office", phone: "928-283-4500", s: unh}
+  havasupai: {name: "Havasupai Tribe, Supai", phone: "928-433-8130", s: unc}
+  hualapai: {name: "Hualapai Tribe, permits", phone: "928-769-2210", s: unl}
+  kaibab-paiute: {name: "Kaibab Band of Paiute Indians", phone: "928-643-7245", s: uns}
+  ute-mountain: {name: "Ute Mountain Ute Tribe", phone: "970-565-3751", s: unu}
+  paiute-utah: {name: "Paiute Indian Tribe of Utah, Cedar City", phone: "435-586-1112", s: uni}
+  "blm-Hassayampa Field Office": {name: "BLM Hassayampa Field Office, Phoenix", phone: "602-867-5400", s: bhs}
+
+overlays:
+  blm-wild-paria:
+    layer: protected
+    name: "^Paria Canyon - Vermilion Cliffs Wilderness"
+    cuts: [BLM]
+    title: Wilderness
+    rows:
+      enter: {a: l, t: "On foot. Paria Canyon, Buckskin Gulch and Wire Pass need a day permit from the trailhead. The Wave (Coyote Buttes North) and Coyote Buttes South need a permit won or bought in advance. The land around them needs none.", s: [bap, bar]}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "In Paria Canyon and Buckskin Gulch only with an overnight permit bought in advance, at existing campsites at least 200 feet from water. Human waste must be carried out in bags. Never in Coyote Buttes and in Wrather Canyon.", s: [bap, bar]}
+      fire: {a: "n", t: "No campfire in the canyons and in Coyote Buttes, and no burning of rubbish or toilet paper. Elsewhere in this wilderness no rule was found: ask.", s: [bap, bar]}
+      dog: {t: "Allowed with a dog fee, under control at all times. On a leash in Glen Canyon Recreation Area, at the lower end of Paria Canyon. Carry the waste out.", s: [bap, bar]}
+      stock: {t: "Riding and pack animals only in Paria Canyon, on the terraces by the river. None in Coyote Buttes.", s: bar}
+      group: {t: "At most 10 people a group in Paria Canyon and Buckskin Gulch, 6 in Coyote Buttes. At most 20 people a day may start an overnight trip.", s: [bap, bar]}
+  blm-wild:
+    layer: protected
+    name: "Wilderness Area$"
+    cuts: [BLM]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+  blm-wsa-cedarmesa:
+    layer: protected
+    name: "^(Grand Gulch|Fish Creek Canyon|Road Canyon|Mule Canyon).*Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area, Cedar Mesa"
+    rows:
+      enter: {a: l, t: "On foot. The canyons of Cedar Mesa need a permit, by day too: at the trailheads or on recreation.gov. Moon House needs a permit of its own, at most 20 people a day.", s: [bet, bep]}
+      motor: {a: "n", t: "Wilderness study area: closed to motor vehicles and bicycles.", s: bep}
+      camp: {a: "y", t: "In the canyons only with an overnight permit, best at the marked sites. From 1 March to 15 June and from 1 September to 31 October at most 20 people a night may start at each trailhead. Carry human waste out. No camping at Moon House.", s: [bet, bep]}
+      days: {t: "At most 14 days in 28, also when split over several visits. Then move at least 30 miles away.", s: [bst, bsc]}
+      fire: {a: "n", t: "No campfire in the canyons. On the mesa top only in a metal fire pan, and only when no fire order is in force: ask.", s: [bep, bet]}
+      dog: {a: "n", t: "No pets in the canyons of Cedar Mesa. The plan of 2025 bars them from the whole backpacking area; the older trip planner names Grand Gulch, Slickhorn, Point Lookout and Moon House only. The stricter rule is shown.", s: [bep, bet]}
+      stock: {t: "Only in some canyons and with a reservation, at most 8 animals. None in Slickhorn Canyon. Weed-free feed only.", s: [bet, bep, bnp]}
+      group: {t: "At most 12 people and 8 riding or pack animals.", s: [bnp, bet]}
+  blm-wsa-darkcanyon:
+    layer: protected
+    name: "^Dark Canyon.*Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {a: "n", t: "Wilderness study area: closed to motor vehicles and bicycles.", s: bep}
+      camp: {a: "y", t: "Not within a quarter of a mile of water, nor within half a mile of a developed recreation site, except at an existing or marked site. Not in alcoves and old dwellings.", s: [bep, bnp]}
+      days: {t: "At most 14 days in 28, also when split over several visits. Then move at least 30 miles away.", s: [bst, bsc]}
+      fire: {a: "n", t: "No campfire in Dark Canyon and its side canyons. On the mesa top only in a fire pan, when no fire order is in force: ask.", s: [bep, bmr]}
+      dog: {a: "y", t: "On a leash at all times. Not in alcoves, at rock writing or old dwellings, and not in springs and pools.", s: bep}
+      stock: {t: "Weed-free feed only. Tie animals at least 200 feet from water and old sites. No loose herding. More than 15 animals need a permit.", s: bep}
+      group: {t: "More than 15 people need a permit.", s: bep}
+  blm-wsa-be:
+    layer: protected
+    name: "^(Mancos Mesa|Butler Wash|Cheese Box|Indian Creek|Bridger Jack|South Needles).*Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {a: "n", t: "Wilderness study area: closed to motor vehicles and bicycles.", s: bep}
+      camp: {a: "y", t: "Not within a quarter of a mile of water, nor within half a mile of a developed recreation site, except at an existing or marked site. Not in alcoves and old dwellings.", s: [bep, bnp]}
+      days: {t: "At most 14 days in 28, also when split over several visits. Then move at least 30 miles away.", s: [bst, bsc]}
+      fire: {a: "?", t: "Only in a fire pan, when no fire order is in force. None in the canyons of Cheese Box. On Bridger Jack Mesa bring your own wood. This map cannot know the order of the day: ask.", s: [bep, bz]}
+      dog: {a: "y", t: "On a leash at all times. Not in alcoves, at rock writing or old dwellings, and not in springs and pools.", s: bep}
+      stock: {t: "Weed-free feed only. Tie animals at least 200 feet from water and old sites. No loose herding. No grazing on Bridger Jack Mesa. More than 15 animals need a permit.", s: [bep, bnp]}
+      group: {t: "More than 15 people need a permit.", s: bep}
+      enter: {a: l, t: "On foot. Butler Wash needs a day permit: at the trailheads or on recreation.gov. For the others none was found.", s: [bet, bep]}
+  blm-wsa-gs:
+    layer: protected
+    name: "^(Fiftymile Mountain|Paria-Hackberry|Wahweap|North Escalante|Death Ridge|Burning Hills|Carcass Canyon|Phipps|Mud Spring|Scorpion|Steep Creek|The Blues|The Cockscomb|Devils Garden|Escalante Canyons).*Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {a: "n", t: "Closed to motor vehicles. Bicycles only on trails marked for them.", s: bgp}
+      camp: {a: "y", t: "With an overnight permit from the monument. Not at rock writing, in alcoves with old sites or in old sites. Near roads and towns only in campgrounds or marked areas.", s: bgp}
+      days: {t: "At most 14 days, then move at least 30 miles away and do not come back to the same place within 28 days.", s: bgp}
+      fire: {a: "?", t: "Never on the canyon floors of the Escalante and Paria Rivers and their side canyons. On Fiftymile Mountain only in a fire pan. Elsewhere allowed when no fire order is in force, best in a fire pan: ask.", s: [bgp, bz]}
+      group: {t: "At most 12 people and 12 pack animals.", s: bgp}
+  blm-wsa-closed:
+    layer: protected
+    name: "^(Little Rockies|Mill Creek Canyon|Grandstaff Canyon|Negro Bill Canyon|Desolation Canyon|Floy Canyon|Flume Canyon|Coal Canyon|Spruce Canyon|Jack Canyon|Black Ridge Canyons|Westwater Canyon|Canaan Mountain).*Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {a: "n", t: "Closed to motor vehicles.", s: [brp, bmp, bpp, bkp]}
+  blm-wsa-ways:
+    layer: protected
+    name: "^(Mt\\. |Bull Mountain|Dirty Devil|Fiddler Butte|Fremont Gorge|French Spring|Horseshoe Canyon|Behind the Rocks|Lost Spring).*Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {t: "Mostly closed to motor vehicles. A few old tracks stay open as marked roads as long as they do no harm; the BLM may close them at any time.", s: [brp, bmp]}
+  blm-wsa-moquith:
+    layer: protected
+    name: "^Moquith Mountain.*Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area, Coral Pink Sand Dunes"
+    rows:
+      motor: {t: "Only on the open dunes, clear of the plants, and on the marked roads: to the dunes and a few on the mountain, such as the Moquith Loop. Everything else is closed.", s: [bkm, bkp]}
+  blm-wsa-kanab:
+    layer: protected
+    name: "^(Parunuweap|Orderville|North Fork Virgin).*Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {t: "Only on the tracks the BLM marked in its plan of 2008: some in Parunuweap, one short piece in Orderville, none by the North Fork of the Virgin River. Everything else is closed to motor vehicles.", s: bkp}
+  blm-wsa:
+    layer: protected
+    name: "Study Area$"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {a: "?", t: "Not across country. Most study areas are closed to motor vehicles, some keep marked tracks. For this one the rule was not found: ask.", s: bo}
+  blm-votg:
+    layer: protected
+    name: "^Valley Of The Gods"
+    cuts: [BLM]
+    title: "Valley of the Gods"
+    rows:
+      camp: {a: "y", t: "Only at campsites that are there already. The plan of 2025 will mark the sites and ask for a permit; this was not found in force yet: ask.", s: [bep, bet]}
+      days: {t: "At most 14 days in 28, also when split over several visits. Then move at least 30 miles away.", s: [bst, bsc]}
+      fire: {a: "n", t: "No campfire, except in a fire ring the BLM has built. No wood gathering.", s: [bep, bet]}
+      dog: {a: "y", t: "On a leash at all times. Not in alcoves, at rock writing or old dwellings, and not in springs and pools.", s: bep}
+      stock: {t: "Weed-free feed only. Tie animals at least 200 feet from water and old sites. No loose herding. More than 15 animals need a permit.", s: bep}
+  blm-shay:
+    layer: protected
+    name: "^(Shay Canyon|Lavender Mesa)"
+    cuts: [BLM]
+    title: "Special area"
+    rows:
+      motor: {t: "Shay Canyon: only on marked roads. Lavender Mesa: closed to motor vehicles.", s: bep}
+      camp: {a: "?", t: "Shay Canyon is closed to camping. For Lavender Mesa no rule was found: ask.", s: bep}
+      fire: {a: "n", t: "No campfire. No wood gathering.", s: bep}
+      dog: {a: "y", t: "On a leash at all times. Not in alcoves, at rock writing or old dwellings, and not in springs and pools.", s: bep}
+      stock: {t: "No grazing on Lavender Mesa, also not by riding or pack animals.", s: bep}
+      enter: {a: l, t: "On foot. In Shay Canyon only on the trails, except in its side canyons.", s: bep}
+  mon-bearsears:
+    layer: protected
+    name: "^Bears Ears National Monument"
+    cuts: [BLM]
+    title: "Bears Ears, plan area of 2025"
+    rows:
+      motor: {t: "Only on roads and trails the BLM has marked for them; bicycles too. Large parts are closed. In Arch Canyon the plan asks a permit of every driver. The plan of 2025 still counts, also on land cut from the monument in July 2026.", s: [bep, bmr, bnm]}
+      camp: {a: "y", t: "Not within a quarter of a mile of water, nor half a mile of a developed site, except at an existing or marked site. Cedar Mesa canyons: only with an overnight permit. Indian Creek road, Comb Ridge, Arch Canyon: only at marked sites. None at Moon House, Doll House, San Juan Hill, nor along Indian Creek from Newspaper Rock to a mile below the Dugout Ranch.", s: [bep, bnn, bnp]}
+      days: {t: "At most 14 days in 28, also when split over several visits. Then move at least 30 miles away.", s: [bst, bsc]}
+      fire: {a: "?", t: "Only in a fire pan, by roads also in a metal ring, when no fire order is in force: ask. Never in the canyons of Cedar Mesa, Dark Canyon and White Canyon, in Shay Canyon, on Lavender Mesa, at Moon House and Doll House. In Valley of the Gods only in a ring the BLM has built. No wood gathering there and at Indian Creek.", s: [bep, bmr]}
+      dog: {t: "On a leash at all times. None in the canyons of Cedar Mesa, at Moon House, Doll House and on the Honaker Trail. Not in alcoves, at rock writing or old dwellings, and not in springs and pools.", s: bep}
+      stock: {t: "Weed-free feed only. Tie animals at least 200 feet from water and old sites. No loose herding. More than 15 animals need a permit.", s: bep}
+      group: {t: "A permit is needed for more than 35 people by the main roads, 30 on the side roads, 25 in the back country and 15 in the roadless parts.", s: bep}
+      wild:
+        - {d: "0301-0831", t: "The BLM asks climbers and hikers to stay off the cliffs with nests of birds of prey at Indian Creek from March until late summer. It is a request; boards at the crags name the walls. This map does not draw it: ask the office, 435-587-1500.", s: ber}
+        - {t: "Each year from March until late summer the BLM asks climbers and hikers to stay off the cliffs with nests of birds of prey at Indian Creek. This map does not draw it: ask the office, 435-587-1500.", s: ber}
+      enter: {a: l, t: "On foot. The canyons of Cedar Mesa, Comb Ridge and Butler Wash need a permit, by day too: at the trailheads or on recreation.gov. Elsewhere no permit was found for walking.", s: [bet, bep]}
+  mon-gsenm:
+    layer: protected
+    name: "^Grand Staircase-Escalante National Monument$"
+    cuts: [BLM]
+    title: "Grand Staircase-Escalante, plan area of 2025"
+    rows:
+      motor: {t: "Only on roads the BLM has marked for them. The roadless parts are closed. Bicycles only on these roads and on trails marked for them. The plan of 2025 still counts, also on land cut from the monument in July 2026.", s: [bgp, bnm]}
+      camp: {a: "y", t: "With an overnight permit from the monument. Not at rock writing, in alcoves with old sites or in old sites. Near roads and towns only in campgrounds or marked areas.", s: bgp}
+      days: {t: "At most 14 days, then move at least 30 miles away and do not come back to the same place within 28 days.", s: bgp}
+      fire: {a: "?", t: "Never on the canyon floors of the Escalante and Paria Rivers and their side canyons, nor on No Mans Mesa. Near highways and towns only in the BLM's fire grates; by the main dirt roads only in a grate or a fire pan; no wood gathering in either. Elsewhere allowed when no fire order is in force: ask.", s: [bgp, bz]}
+      group: {t: "At most 25 people and 25 pack animals; 12 and 12 in the roadless parts.", s: bgp}
+      dog: {t: "No leash rule found for the monument as a whole. On a leash in Calf Creek campground and in other developed sites.", s: [bgc, bl]}
+      wild: {t: "In canyons where spotted owls nest: from 1 March to 31 August no overnight stay and at most 12 people. This map does not draw it: ask the office, 385-599-8701.", s: bgp}
+  mon-vermilion:
+    layer: protected
+    name: "^Vermilion Cliffs National Monument"
+    cuts: [BLM]
+    title: "Vermilion Cliffs National Monument"
+    rows:
+      camp: {a: "y", t: "Outside the wilderness only on ground that is worn already.", s: bav}
+  wild-ashdown:
+    layer: wilderness
+    name: "Ashdown Gorge"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: [wa, udg]}
+      group: {a: "?", t: "No limit on the size of a group and no permit were found for this wilderness. Ask the office.", s: [udg, uld]}
+  wild-boxdeath:
+    layer: wilderness
+    name: "Box-Death Hollow"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: [wa, udx]}
+      stock: {t: "Horses may go in, but the forest does not recommend it. Hay and straw only with a weed-free certificate.", s: [udx, uwf]}
+      group: {a: "?", t: "No limit on the size of a group and no permit were found for the forest part. Ask the office.", s: [udx, uld]}
+  wild-darkcanyon:
+    layer: wilderness
+    name: "Dark Canyon"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "No permit is needed in the forest part.", s: umd}
+      fire: {a: "?", t: "In the forest part allowed when no fire order is in force: ask. In the BLM part of the canyon never.", s: [ff, umd]}
+      group: {a: "?", t: "No limit on the size of a group was found for the forest part. Ask the office.", s: [umd, ulm]}
+  wild-kanab:
+    layer: wilderness
+    name: "Kanab Creek"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      wild: {a: "?", t: "No order was found that closes this winter range of the mule deer to people, looked up on 28 December 2026. Ask the office.", s: [ukg, ulk]}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      group: {a: "?", t: "No limit on the size of a group and no permit were found for the forest part. Ask the office.", s: [ukg, ulk]}
+  wild-saddle:
+    layer: wilderness
+    name: "Saddle Mountain"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: "?", t: "Ask first. A forest page of March 2026 calls it closed after the Dragon Bravo Fire; the order of 17 April 2026, which replaced the older ones, no longer names it.", s: [uks, ukf]}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      group: {a: "?", t: "No limit on the size of a group and no permit were found. Ask the office.", s: [uks, ulk]}
+
+entries:
+  zion:
+    title: "Zion National Park"
+    kind: "National park"
+    unit: ZION
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot. The Angels Landing chains, the through hikes of the Narrows, the Subway and every canyon that needs ropes need a permit.", s: [nz, nzc], more: "Closed all year: the Research Natural Areas (some mesa tops, Goose Creek, Shune's Creek, Parunuweap), Cave Valley cave and Hidden Canyon. The Narrows close when the river runs above 150 cubic feet a second, all canyons during a flood warning."}
+      wild:
+        - {d: "0301-0731", a: "n", t: "Cliffs where peregrine falcons and condors nest are closed to climbing from 1 March to 31 July, for condors sometimes longer. This map does not draw it: ask the office.", s: [nz, nzp]}
+        - {a: "?", t: "Cliffs with nesting peregrine falcons and condors close to climbing from 1 March to 31 July. Condor closures can last longer. This map does not draw it: ask the office.", s: [nz, nzp]}
+      motor: {t: "Only on park roads and in parking areas, never off the road. No off-highway vehicles, ATVs or side-by-sides on any road, also not street-legal ones.", s: [nz, nf]}
+      camp: {t: "Only in the campgrounds, or in the wilderness with a permit and only in the areas of the park's Wilderness Planner. No camp within sight of a trail, 1 mile of a road or a quarter mile of a spring or the park boundary.", s: nz}
+      days: {t: "Campgrounds: 14 days in all from March to November, 30 days outside that season. Wilderness: 14 days per permit, one night in the Narrows.", s: nz}
+      fire: {a: "?", t: "Only in the park's own fire rings and grills in campgrounds and picnic areas, or in your own closed grill there, when no fire order is in force: ask. Never in the wilderness.", s: nz}
+      food: {t: "In a vehicle, a food locker or a bear-resistant container. In the wilderness also hung 10 feet up and 4 feet out from the tree.", s: nz}
+      dog: {t: "On a leash on the Pa'rus Trail, beside paved roads, in campgrounds, picnic areas and the lodge grounds. On no other trail, not in the wilderness.", s: nz}
+      stock: {t: "Horses, mules and burros only, at most 6 animals, on the named trails. Not during spring thaw or in very wet times. One overnight site: Hop Valley Site A, one night, with a permit.", s: nz}
+      group: {t: "At most 12 people in the wilderness, 6 on most canyon routes with ropes.", s: nz}
+  grca:
+    title: "Grand Canyon National Park"
+    kind: "National park"
+    unit: GRCA
+    sure: true
+    rows:
+      enter:
+        - {d: "1201-0514", a: "y", t: "You may enter on foot. The North Rim roads are closed to cars and bicycles from 1 December to 14 May. Some trails and areas are closed after the 2025 fire and the 2026 flood.", s: [ng, ngs, ngk], more: "Tuweep, the Toroweap Valley and the Kanab Plateau need a permit that you get in advance, also for the day. All caves and mines are closed without a permit."}
+        - {a: "y", t: "You may enter on foot. Some trails and areas are closed after the 2025 fire and the 2026 flood.", s: [ng, ngs, ngk], more: "Tuweep, the Toroweap Valley and the Kanab Plateau need a permit that you get in advance, also for the day. All caves and mines are closed without a permit."}
+      wild: {a: "?", t: "The park's rules name no dates for nesting birds. The meadow of Lower Little Park is closed all year. No swimming in the south half of the Little Colorado from 1 March to 30 November. This map does not draw it: ask the office.", s: ng}
+      motor: {t: "Only on park roads that are open to cars, never off the road. Many dirt roads of both rims are closed to motors. Tuweep: vehicles with a highway licence plate only.", s: [ng, ngt]}
+      camp: {t: "Only in the rim campgrounds, or in the backcountry with a Backcountry Permit for every night.", s: ng}
+      days: {t: "Campgrounds: 14 nights in a row, 30 nights in a year. Backcountry: as the permit says.", s: ng}
+      fire: {a: "?", t: "Only in fire rings and grills of the rim campgrounds and grills of the picnic areas, when no fire order is in force: ask. Never in the backcountry and never at Tuweep.", s: [ng, ngt]}
+      food: {t: "Keep food in closed containers or in the vehicle, away from animals.", s: ng}
+      dog: {t: "Not below the rim. South Rim: on a leash above the rim. North Rim: on a leash near paved roads and parking areas, on the Bridle Path and the Arizona Trail above the rim. Tuweep: only on the road, at the overlook parking and in the campground.", s: ng}
+      stock: {t: "Horses, mules and burros only, on the named trails and the primitive roads of the rims. A day group has at most 12 animals. A night needs a permit.", s: ng}
+      group: {t: "Below the rim: 12 to 30 people on a long day hike need a permit, more than 30 are not allowed. Tuweep: 11 people and 4 vehicles.", s: ng}
+  glca:
+    title: "Glen Canyon National Recreation Area"
+    kind: "National recreation area"
+    unit: GLCA
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot. The developed areas of Dangling Rope and Hite are closed to the public.", s: nl}
+      wild:
+        - {d: "0315-0901", a: "n", t: "The osprey nest at river mile 15.1 near Kayak Beach is closed to all people from 15 March to 1 September. No climbing with ropes near occupied nests of falcons, eagles and condors. This map does not draw the other nests: ask the office.", s: nl}
+        - {a: "?", t: "No climbing with ropes near occupied nests of falcons, eagles and condors. The osprey nest near Kayak Beach closes from 15 March to 1 September. This map does not draw the other nests: ask the office.", s: nl}
+      motor: {t: "Only on park roads and in the marked vehicle areas; by rule these need an off-road permit: ask. Unlicensed off-highway vehicles only on unpaved park roads, not in the Orange Cliffs except for part of the Poison Spring Loop. Most shoreline vehicle areas are closed while the lake is low.", s: [nl7, nlo, nl]}
+      camp: {t: "Allowed outside the developed areas, but not within 100 feet of a paved road, half a mile of a trailhead or a quarter mile of Highway 89, nor south of the lake and river west of Antelope Canyon. Below the dam only at the marked campsites. The Escalante side and the Orange Cliffs need a permit, the San Juan above Clay Hills one of the BLM.", s: nl}
+      days: {t: "At most 14 days in a row in one place and 30 days in a year. One line of the rules says 60 days: the shorter limit is shown.", s: nl}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Never in the drainage of the Escalante River. Orange Cliffs: only charcoal in a fire pan at vehicle sites. In developed areas only in the park's fire rings and grills.", s: nl}
+      food: {t: "Keep food in containers that birds and animals cannot open.", s: nl}
+      dog: {t: "On a leash in most of the area. Not in Coyote Gulch, Cathedral Wash, the Orange Cliffs (except inside the vehicle), or at archaeological sites.", s: nl}
+      stock: {t: "At most 12 animals. Not in Coyote Gulch, Stevens Canyon, the developed areas, the shore areas Crosby Canyon, Bullfrog North and South, Stanton Creek and Farley Canyon, or south of the lake and river west of Antelope Canyon. Orange Cliffs: only on the four-wheel-drive roads. No goats anywhere.", s: nl}
+      group: {t: "Away from the shore at most 12 people and 3 vehicles.", s: nl}
+  rabr:
+    title: "Rainbow Bridge National Monument"
+    kind: "National monument"
+    unit: RABR
+    sure: true
+    rows:
+      enter: {a: l, t: "Only by the marked trail, until sundown. The way in over land crosses Navajo land and needs a Navajo Nation permit.", s: [nr, nl, unr], more: "The park says boats cannot reach the monument now, because the lake is too low. No climbing on the bridge or anywhere in the monument."}
+      motor: {a: "n", t: "No roads.", s: nf}
+      camp: {a: "n", t: "No camping in the monument.", s: [nl, nr]}
+      dog: {a: "n", t: "Not allowed, except on a boat at the dock.", s: nl}
+  cany:
+    title: "Canyonlands National Park"
+    kind: "National park"
+    unit: CANY
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot.", s: nc, more: "Closed all year: Virginia Park, and Jasper Canyon from its head near Chimney Rock down to the Jump. Only by day, among others: Horseshoe Canyon, Fort Bottom, Lockhart Canyon, Pete's Mesa, Confluence Overlook and the Joint Trail."}
+      wild:
+        - {d: "0315-0901", a: "n", t: "Lower Big Spring, Lower Little Spring, Lower Elephant Canyon and Salt Creek below the Lower Jump are closed to all people from 15 March to 1 September for bighorn sheep. Some climbing routes close too. This map does not draw it: ask the office.", s: nc}
+        - {d: "1201-0228", a: "?", t: "Cataract Canyon from Lower Red Lake Canyon to Y and Cross Canyons: no night there from 1 December to 28 February, for eagles. Bighorn areas in the Needles close from 15 March to 1 September. This map does not draw it: ask the office.", s: nc}
+        - {a: "?", t: "Four canyons in the Needles close to all people from 15 March to 1 September for bighorn sheep, some climbing routes from 1 March. This map does not draw it: ask the office.", s: nc}
+      motor: {t: "Licensed cars and motorcycles only, on park roads. No ATVs or side-by-sides, also not street-legal ones. The backcountry roads are only for high-clearance four-wheel-drive cars with low range. White Rim Road, Elephant Hill, Lavender Canyon, Salt Creek and Horse Canyon need a permit, also for the day.", s: nc}
+      camp: {t: "Only in the campgrounds, or in the backcountry with a permit for every night.", s: nc}
+      days: {t: "Campgrounds: 7 nights in 30 days, 14 nights in a year.", s: nc}
+      fire: {a: "?", t: "Only in the rings of the campgrounds, when no fire order is in force: ask. Vehicle campsites: only charcoal in a fire pan. No wood gathering. No fires at walk-in sites.", s: nc}
+      food: {t: "From 15 March to 30 November a hard-sided animal-resistant container is compulsory in Salt Creek and other named parts of the Needles.", s: nc}
+      dog: {t: "Only on paved and ordinary car roads and in campgrounds. Not on trails, at overlooks or on backcountry roads, not even inside the car. The Potash and Shafer route may be driven through with a pet in one day.", s: nc}
+      stock: {t: "With a permit, on the four-wheel-drive roads, in Horseshoe Canyon by day, and on Salt Creek Trail from Peekaboo to Angel Arch by day. At most 10 animals by day, 7 in Salt Creek, Horse and Lavender Canyons.", s: nc}
+      group: {t: "Overnight: 7 people in the Island and the Needles, 5 in the Maze. White Rim by day: 3 vehicles or 15 bicycles.", s: nc}
+  arch:
+    title: "Arches National Park"
+    kind: "National park"
+    unit: ARCH
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot.", s: na, more: "The Fiery Furnace needs a day permit or a ranger tour."}
+      wild:
+        - {d: "0301-0831", a: "n", t: "Named rock towers and climbing routes are closed to all people for nesting birds and bighorn sheep, most from 1 March to 31 August. This map does not draw it: ask the office.", s: na}
+        - {d: "1201-0228", a: "n", t: "Devil Dog Spire in Devils Garden is closed to all people from 1 December to 30 September for nesting birds. Many other routes close on 1 March. This map does not draw it: ask the office.", s: na}
+        - {d: "0901-0930", a: "n", t: "Devil Dog Spire in Devils Garden is closed to all people from 1 December to 30 September for nesting birds. This map does not draw it: ask the office.", s: na}
+        - {a: "?", t: "Named rock towers and climbing routes close to all people for nesting birds and bighorn sheep, most from 1 March to 31 August. This map does not draw it: ask the office.", s: na}
+      motor: {t: "Licensed cars and motorcycles only, on park roads. No ATVs or side-by-sides, also not street-legal ones. West Valley Jeep Road and Tower Arch Road only with high-clearance four-wheel drive.", s: na}
+      camp: {t: "Only in Devils Garden Campground, or at the few backcountry sites with a permit.", s: na}
+      days: {t: "Campground: 7 nights in 30 days, 14 nights in a year. Backcountry permit: 7 nights, at most 3 in one zone.", s: na}
+      fire: {a: "?", t: "Only in the fire pits of Devils Garden Campground and the picnic areas, when no fire order is in force: ask. Never in the backcountry.", s: na}
+      dog: {t: "Only on park roads, in parking and picnic areas and in the campground, on a leash. On no trail and nowhere off the road.", s: na}
+      stock: {t: "With a permit and by day only, in the wash bottoms of Salt Wash above Delicate Arch Road, Courthouse Wash and Seven Mile Canyon, and on the named dirt roads.", s: na}
+      group: {t: "Backcountry: 7 people. Canyon routes with ropes: 10 people, 6 in the Fiery Furnace and Lost Spring Canyon.", s: na}
+  care:
+    title: "Capitol Reef National Park"
+    kind: "National park"
+    unit: CARE
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot.", s: nt, more: "Climbing, bouldering and canyon routes with ropes need a free day permit. Closed all year: the waterfall area of the Fremont River on Highway 24, the top of Hickman Bridge, the Gypsum Sinkhole and the cliffs north of Highway 24 between the schoolhouse and Hickman Bridge."}
+      wild: {a: "?", t: "No climbing or canyon routes near known nests of eagles, hawks, falcons and spotted owls. The park names the places and gives no dates. This map does not draw it: ask the office.", s: nt}
+      motor: {t: "Licensed cars and motorcycles only, on park roads. No ATVs or side-by-sides on any road, also not street-legal ones.", s: nt}
+      camp: {t: "In the campgrounds Fruita, Cedar Mesa and Cathedral Valley. Elsewhere with a permit, half a mile or more from roads and trails and out of sight of them.", s: nt}
+      days: {t: "Backcountry: 3 nights in one place, 14 on a trip, 30 in a year. Campgrounds: 14 days from 1 March to 30 November, 30 days from 1 December to 28 February.", s: nt}
+      fire: {a: "?", t: "Only at vehicle campsites and picnic areas, in rings, grills or a fire pan, when no fire order is in force: ask. No wood gathering. Never in the backcountry.", s: nt}
+      food: {t: "In a hard-sided animal-proof container or in the closed vehicle.", s: nt}
+      dog: {t: "On a leash close to open roads, in parking areas, open orchards and two picnic areas, on the trail from the visitor center to the campground and on the first part of the Fremont River Trail. On no other trail.", s: nt}
+      stock: {t: "Horses, mules and burros, at most 12. Not on trails that start on Highway 24 or the Scenic Drive, nor in Grand Wash, Capitol Gorge, Spring Canyon or Halls Creek Narrows. A night needs a permit.", s: nt}
+      group: {t: "Day hikes 40 people, overnight 12, canyon routes with ropes 8 or 12.", s: nt}
+  brca:
+    title: "Bryce Canyon National Park"
+    kind: "National park"
+    unit: BRCA
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot. In much of the park you must stay on the marked trails.", s: nb, more: "Closed all year: the fenced meadows with prairie dogs near the visitor center (Dave's Hollow, East Meadow) and all hoodoos and cliff faces."}
+      motor: {t: "Only on park roads, parking only in parking areas and pull-outs. No ATVs or side-by-sides, also not street-legal ones. Exception: Highway 12 follows the state's rules.", s: nb}
+      camp: {t: "Only in North and Sunset campgrounds, or at the listed backcountry sites with a permit. Sunset Campground is closed from November into April.", s: [nb, nbw]}
+      days: {t: "30 nights in a year, of them at most 14 between Memorial Day and Labor Day.", s: nb}
+      fire: {a: "?", t: "Only in the park's fire rings and grills in the campgrounds and picnic areas, when no fire order is in force: ask. Never in the backcountry.", s: nb}
+      food: {t: "Backcountry nights: an approved bear canister is compulsory.", s: nb}
+      dog: {t: "On a leash beside paved roads, at paved viewpoints, in campgrounds and picnic areas, on the Shared Use Path and on the Rim Trail between Sunrise and Sunset Points. Never below the rim.", s: nb}
+      stock: {t: "Horses and mules only, on the horse trail from the Mixing Circle and the Peekaboo Loop. Your own animals need a reservation and may not be there from 7 am to 4:30 pm.", s: nb}
+      group: {t: "Backcountry sites 6 people, group sites 15.", s: nb}
+  cebr:
+    title: "Cedar Breaks National Monument"
+    kind: "National monument"
+    unit: CEBR
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot. The road through the monument is closed in winter, on average from mid-November to mid-May.", s: [ne, nec]}
+      motor: {t: "Only on park roads. No ATVs or side-by-sides, also not street-legal ones. Snowmobiles with track and skis only on the marked part of the snow-covered road.", s: ne}
+      camp: {t: "Only in Point Supreme Campground when it is open. No camping in the amphitheatre below the rim.", s: ne}
+      days: {t: "14 days in a row, 30 days in a year.", s: ne}
+      fire: {a: "?", t: "Only in the rings and grills of the campsites and picnic areas, when no fire order is in force: ask.", s: ne}
+      dog: {t: "On a leash close to open roads, in parking areas, campground and picnic area, on paved overlooks and paved trails, and on Sunset Trail. On Rattlesnake Trail only when you hike it through. On no other trail.", s: ne}
+      stock: {a: "n", t: "No horses or pack animals.", s: ne}
+      food: {t: "In the vehicle or a locked hard container in campsites, picnic areas and parking lots.", s: ne}
+  nabr:
+    title: "Natural Bridges National Monument"
+    kind: "National monument"
+    unit: NABR
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot. Keep to marked trails, bare rock or dry stream beds. Do not enter the ruins or walk on the bridges.", s: [nn, nnr]}
+      motor: {t: "Licensed cars and motorcycles only, on park roads. No ATVs or side-by-sides, also not street-legal ones.", s: nn}
+      camp: {t: "Only in the campground, at most 8 people on a site.", s: nn}
+      days: {t: "7 nights in 30 days, 14 nights in a year.", s: nn}
+      fire: {a: "?", t: "Only in the metal grills of the campground, when no fire order is in force: ask. No wood gathering.", s: nn}
+      dog: {t: "On a leash on roads, in parking and picnic areas, in the campground and on paved paths to overlooks. The park's page says no pets on trails, its written rules allow them: the stricter is shown.", s: [nnr, nn]}
+      stock: {a: "n", t: "No horses or pack animals.", s: nn}
+  cach:
+    title: "Canyon de Chelly National Monument"
+    kind: "National monument on Navajo land"
+    unit: CACH
+    sure: true
+    rows:
+      enter: {a: l, t: "The rim drives and overlooks are open. The canyons only with an authorised guide or a ranger, and with a Navajo Nation permit.", s: [nd, ndh], more: "Exception: White House Trail, which you may walk without a guide. Off the rim drives this is land of Navajo families: stay on the marked trails. No alcohol."}
+      motor: {t: "Rim drives only. In the canyons only with an authorised guide.", s: nd}
+      camp: {t: "Only in Cottonwood Campground, run by the Navajo Nation.", s: [nd, ndh]}
+      days: {t: "7 days a visit, 14 days in a year.", s: nd}
+      fire: {a: "?", t: "No open fires on the ground in the campground and the picnic area. Fire orders of the Navajo Nation apply: ask.", s: nd}
+      dog: {t: "On a leash everywhere except in the visitor center, also on White House Trail.", s: [nd, ndh]}
+      stock: {a: "?", t: "Not in the campground, the picnic area or the lodge area. In the canyons only with an authorised guide: ask.", s: nd}
+  nava:
+    title: "Navajo National Monument"
+    kind: "National monument on Navajo land"
+    unit: NAVA
+    sure: true
+    rows:
+      enter: {a: l, t: "Only the marked trails near the visitor center. The ruins are closed, and with them the outlying parts Keet Seel and Inscription House, except on a tour.", s: nv, more: "Closed: Betatakin, Keet Seel, Inscription House, Snake House, Owl House, Turkey Cave and Kiva Cave. Betatakin and Keet Seel only on a tour, 25 and 20 people. Aspen Trail is closed after 0.4 miles. No alcohol."}
+      motor: {t: "Only on the park road and in parking areas.", s: nf}
+      camp:
+        - {d: "1101-0401", a: "?", t: "Only in the campgrounds. Canyon View campground is closed from 1 November to 1 April and never open to trailers and RVs.", s: nv}
+        - {t: "Only in the campgrounds. No trailers over 28 feet, and none and no RVs in Canyon View.", s: nv}
+      days: {t: "14 days in a year.", s: nv}
+      fire: {a: "n", t: "No wood fires and no charcoal. Gas stoves only, in the picnic area and campgrounds.", s: nv}
+      dog: {t: "On a leash near the road and in the campgrounds. Not on trails.", s: [nv, nf]}
+      stock: {a: "n", t: "No livestock.", s: nv}
+  lake:
+    title: "Grand Canyon-Parashant, park service land"
+    kind: "National monument"
+    unit: LAKE
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot.", s: [nkp, nk], more: "This corner is the park service's part of Grand Canyon-Parashant National Monument."}
+      motor: {t: "Only on roads that the park has approved for the backcountry, never off the road. The park's list of these roads is not on this map: ask the office.", s: [nk, nf]}
+      camp: {t: "With a vehicle only at used sites along the open roads, never where a sign forbids it. There is no campground. On foot or with horses half a mile or more from an approved road. Not within a quarter mile of historic sites.", s: [nkp, nk]}
+      days: {t: "At most 14 days in 28 in one place, then at least 30 miles away. The rules of Lake Mead say 15 days in one place and 30 days in 12 months: the shorter limit is shown.", s: [nkp, nk]}
+      fire: {a: "?", t: "Allowed in the backcountry when no fire order is in force: ask. Smaller than three feet across and ten feet from plants. Dead wood on the ground may be used on the Shivwits Plateau.", s: nk}
+      dog: {t: "On a leash.", s: [nkp, nk]}
+      stock: {t: "Horses and pack animals allowed, no sheep or goats. Certified weed-free feed only.", s: [nkp, nk]}
+  pisp:
+    title: "Pipe Spring National Monument"
+    kind: "National monument"
+    unit: PISP
+    sure: true
+    rows:
+      enter: {a: l, t: "Only in opening hours: the park's page of 2024 says 8:30 am to 4:30 pm, Arizona time. Closed on Thanksgiving, 25 December and 1 January.", s: nph}
+      motor: {t: "Only to the parking area.", s: nf}
+      fire: {a: "?", t: "Only in the park's grills or your own closed grill in the developed area, when no fire order is in force: ask.", s: np}
+      dog: {t: "On a short leash on the concrete walks and in the picnic area only.", s: np}
+  blm:
+    title: "Bureau of Land Management"
+    kind: "Public land"
+    unit: "blm-{name}"
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot.", s: bi, more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      motor: {t: "Not across country. Only on roads and trails the BLM has marked for them. Some areas are closed to motor vehicles.", s: bo}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. Use a site that is there already. Not next to campgrounds, picnic places and trailheads, nor by corrals and livestock water.", s: bsc}
+      days: {t: "At most 14 days in 28, also when split over several visits. Then move at least 30 miles away.", s: [bst, bsc]}
+      fire: {a: "?", t: "Allowed when no fire order is in force. This map cannot know the order of the day: ask. Use an existing ring or a fire pan.", s: [bz, bsc]}
+      dog: {t: "No general leash rule. On a leash in campgrounds and picnic areas.", s: bl}
+      stock: {t: "In Utah only hay, straw and mulch certified free of weeds.", s: bwf}
+      lease: {t: "A grazing lease is for the animals. Its holder may not shut you out, lock the way or post the land. The neighbour's own land beside it needs the neighbour's permission. Leave gates as you find them.", s: [bg, bi]}
+      corner: {t: "Not settled in Utah. The federal appeals court whose area includes Utah found in 2025, for Wyoming, that you may step on foot from one federal plot to the next at a shared corner without touching private land. No Utah ruling was found. This map is not exact enough to find a corner.", s: bcr}
+    ask: "The BLM office of the district."
+  blm-moab:
+    like: blm
+    title: "BLM land, Moab"
+    unit: "blm-Moab Field Office"
+    rows:
+      motor: {t: "Only on roads and trails a BLM sign, a BLM map or the Moab road plan opens; bicycles too. The one open area is the White Wash Sand Dunes. The BLM is reviewing the roads at Labyrinth and Gemini Bridges; the list of 2023 counts until then.", s: [bmr, bmp, bml]}
+      camp: {a: "y", t: "Near Moab mostly only at marked sites: Highways 128, 191 by Arches, 279 and 313, Kane Creek, Gemini Bridges, Mill Canyon, Klondike Bluffs, Castle Rock, Ten Mile, White Wash, Behind the Rocks, the La Sal Loop, Pack Creek and Black Ridge roads, the Green River above Swaseys. None in Long Canyon, Shafer Basin and west of Spanish Valley. Mill Creek: ask. The list may have gaps. Elsewhere on existing sites, with a portable toilet.", s: [bmr, bmc, bmk, bmp, bmv]}
+      days: {t: "At most 14 days in 28, also when split over several visits. Then move at least 30 miles away.", s: [bst, bmv]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Where camping is only at marked sites, fires are too, and no wood may be gathered. No burning of pallets.", s: [bmr, bmc, bz]}
+      dog: {t: "On a leash or under voice command at all times. On a leash in campgrounds.", s: [bmv, bl]}
+      wild: {t: "No yearly closure to people found. The BLM may close cliffs near nests of birds of prey to climbers for a time. Mineral and Hell Roaring Canyons: climbing only with a permit, all year. Bighorn lambing areas: camp only at marked sites, all year. This map does not draw it: ask the office, 435-259-2100.", s: [bmp, bmr, bmw]}
+    ask: "The BLM office in Moab, 435-259-2100."
+  blm-monticello:
+    like: blm
+    title: "BLM land, Monticello"
+    unit: "blm-Monticello Field Office"
+    rows:
+      motor: {t: "Only on roads and trails a BLM sign, a BLM map or the Monticello road plan opens; bicycles too. No open areas. Recapture Canyon near Blanding and an area by Bluff are closed to off-highway vehicles.", s: [bmr, bnp, bnv]}
+      camp: {a: "y", t: "On ground that is worn already, by marked roads. Not within 200 feet of a spring or other water, and not in old dwellings or rock shelters. None on the bench above Sand Island by Bluff, and none along Indian Creek from Newspaper Rock to about a mile below the Dugout Ranch.", s: [bnp, bnn]}
+      days: {t: "At most 14 days in 28, also when split over several visits. Then move at least 30 miles away.", s: [bst, bnp]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Never in the canyons of Dark Canyon and White Canyon.", s: [bmr, bz]}
+      dog: {t: "No general leash rule. On a leash in campgrounds. Not at old sites that are posted as closed.", s: [bl, bmr]}
+      group: {t: "A permit is needed for organised groups of more than 50 people by day or 25 overnight, for camping by car with more than 15 vehicles or 50 people, for more than 25 vehicles on a trip, and for more than 15 riding or pack animals.", s: bnp}
+      wild: {t: "No yearly closure to people found.", s: bnp}
+    ask: "The BLM office in Monticello, 435-587-1500."
+  blm-gsenm:
+    like: blm
+    title: "Grand Staircase-Escalante, BLM land"
+    unit: "blm-National Public Lands"
+    rows:
+      motor: {t: "Only on roads the BLM has marked for them. The roadless parts are closed. Bicycles only on these roads and on trails marked for them. The plan of 2025 still counts, also on land cut from the monument in July 2026.", s: [bgp, bnm]}
+      camp: {a: "y", t: "With an overnight permit from the monument. Not at rock writing, in alcoves with old sites or in old sites. Near roads and towns only in campgrounds or marked areas.", s: bgp}
+      days: {t: "At most 14 days, then move at least 30 miles away and do not come back to the same place within 28 days.", s: bgp}
+      fire: {a: "?", t: "Never on the canyon floors of the Escalante and Paria Rivers and their side canyons, nor on No Mans Mesa. Near highways and towns only in the BLM's fire grates; by the main dirt roads only in a grate or a fire pan; no wood gathering in either. Elsewhere allowed when no fire order is in force: ask.", s: [bgp, bz]}
+      group: {t: "At most 25 people and 25 pack animals; 12 and 12 in the roadless parts.", s: bgp}
+      dog: {t: "No leash rule found for the monument as a whole. On a leash in Calf Creek campground and in other developed sites.", s: [bgc, bl]}
+      wild: {t: "In canyons where spotted owls nest: from 1 March to 31 August no overnight stay and at most 12 people. This map does not draw it: ask the office, 385-599-8701.", s: bgp}
+    ask: "The monument and BLM office in Kanab, 385-599-8701."
+  blm-kanab:
+    like: blm
+    title: "BLM land, Kanab"
+    unit: "blm-Kanab Field Office"
+    rows:
+      motor: {t: "Only on roads and trails the BLM has marked for them, and on the open dunes at Coral Pink. Hog Canyon: only marked roads. The Paria area is closed. Trail Canyon: closed to off-highway vehicles by an order of 2005; the later plan does not repeat it: ask.", s: [bua, bkm, bkh, bkp]}
+      wild:
+        - {d: "0201-0831", t: "The north side of Pugh Canyon by Kanab is closed to motor vehicles from 1 February to 31 August, for nesting birds of prey; the BLM may open it from June when none nest. Walking is not barred. This map does not draw it: ask the office, 385-599-8701.", s: [bkh, bkp]}
+        - {t: "The north side of Pugh Canyon by Kanab is closed to motor vehicles from 1 February to 31 August. No yearly closure to people on foot found.", s: bkh}
+    ask: "The BLM office in Kanab, 385-599-8701."
+  blm-richfield:
+    like: blm
+    title: "BLM land, Richfield and Henry Mountains"
+    unit: "blm-Richfield Field Office"
+    rows:
+      motor: {t: "Only on marked roads and trails. Across country only in the open areas: Factory Butte, Swing Arm City, Caineville Cove, Big Rocks, Glenwood and Aurora. Some roads are open only in one season.", s: [brp, brf, brh]}
+      camp: {a: "y", t: "Without a permit. Not within half a mile of a known nest area of the spotted owl. At Factory Butte in the open areas or at camp places that are there already.", s: [brp, brf]}
+      wild: {t: "No yearly closure to people found. No rock climbing within a quarter of a mile of a nest of birds of prey while they breed. This map does not draw it: ask the office, 435-896-1500.", s: brp}
+    ask: "The BLM office in Richfield, 435-896-1500."
+  blm-price:
+    like: blm
+    title: "BLM land, Price and San Rafael Swell"
+    unit: "blm-Price Field Office"
+    rows:
+      motor: {t: "Only on roads and trails the BLM has marked for them. No open areas. The BLM is reviewing the road lists of the San Rafael Swell and Desert; the present lists count until then.", s: [bpp, bpt]}
+      camp: {a: "y", t: "Without a permit. By Temple Mountain, Behind the Reef, Little Wild Horse, Buckhorn, the Wedge, Mexican Mountain, Head of Sinbad, Swaseys Cabin and Sids Mountain with a vehicle only at developed or marked sites, with a portable toilet. In Nine Mile Canyon only at marked areas. None in Range Creek and at the Cleveland-Lloyd quarry.", s: bpp}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. In the San Rafael Swell camps by a road bring your own wood and use a fire pan or the BLM's grill. Never cut standing trees.", s: [bpp, bz]}
+      wild: {t: "No yearly closure to people found.", s: bpp}
+    ask: "The BLM office in Price, 385-546-7501."
+  blm-cedarcity:
+    like: blm
+    title: "BLM land, Cedar City"
+    unit: "blm-Cedar City Field Office"
+    rows:
+      motor: {t: "The BLM's data mark large parts as open to driving across country and other parts as marked roads only. This map does not draw which: stay on roads or ask.", s: bua}
+      wild:
+        - {d: "0301-0515", t: "A grouse area north and west of Parowan Gap is closed to motor vehicles and mountain bikes from 1 March to 15 May by an order of 2001; whether it still counts was not found. Walking is not barred. This map does not draw it: ask the office, 435-865-3000.", s: bcg}
+        - {t: "A grouse area north and west of Parowan Gap is closed to motor vehicles and mountain bikes from 1 March to 15 May by an order of 2001; whether it still counts was not found.", s: bcg}
+    ask: "The BLM office in Cedar City, 435-865-3000."
+  blm-fillmore:
+    like: blm
+    title: "BLM land, Fillmore"
+    unit: "blm-Fillmore Field Office"
+    rows:
+      motor: {t: "The BLM's data mark nearly all of this district as open to driving across country and small parts as marked roads only. This map does not draw which: stay on roads or ask.", s: bua}
+    ask: "The BLM office in Fillmore, 435-743-3100."
+  blm-stgeorge:
+    like: blm
+    title: "BLM land, St. George"
+    unit: "blm-St. George Field Office"
+    rows:
+      motor: {t: "Only on roads and trails the BLM has marked for them. Some areas are closed.", s: bua}
+      camp: {a: "y", t: "Without a permit, at sites used before, 200 feet from water. In the Beaver Dam Wash conservation area only at numbered sites. None outside the campground in Red Cliffs, none by the Smithsonian Butte road, within a mile of Baker Dam and in parts of the Santa Clara River Reserve: ask.", s: [bsg, bsb]}
+    ask: "The BLM office in St. George, 435-688-3200."
+  blm-azstrip:
+    like: blm
+    title: "BLM land, Arizona Strip"
+    unit: "blm-Arizona Strip Field Office"
+    rows:
+      motor: {t: "Only on roads and trails the BLM has marked for them. An off-highway vehicle needs an Arizona decal.", s: [baa, bao]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. In Vermilion Cliffs only on ground that is worn already.", s: [bnc, bav]}
+      days: {t: "At most 14 days in a row in 28, then move more than 30 miles away.", s: bas}
+      fire: {a: "?", t: "Allowed when no fire order is in force. This map cannot know the order of the day: ask.", s: bz}
+      stock: {t: "No rule on feed found for Arizona BLM land.", s: bwf}
+      corner: {t: "Not settled in Arizona. The ruling of 2025 on stepping from one federal plot to the next at a shared corner comes from a court that does not cover Arizona. This map is not exact enough to find a corner.", s: bcr}
+    ask: "The BLM office in St. George, 435-688-3200."
+  blm-hassayampa:
+    like: blm-azstrip
+    title: "BLM land, Arizona"
+    unit: "blm-Hassayampa Field Office"
+    rows:
+      motor: {t: "Not across country. Only on roads and trails that are open to motor vehicles. An off-highway vehicle needs an Arizona decal.", s: [bo, bao]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place.", s: bnc}
+      days: {t: "At most 14 days in 28.", s: bnc}
+    ask: "The BLM office Hassayampa in Phoenix, 602-867-5400."
+  private:
+    title: "Not recorded as public land"
+    kind: "The record names no public owner here"
+    rows:
+      enter: {a: "?", t: "Treat as private: ask the owner before you enter.", s: pad, more: "The record of public land has no entry for this place."}
+      sign: {t: "No sign does not mean allowed. Utah: a fence made to keep people out, a sign or a word from the owner is enough; for hunting and fishing tilled or watered land counts without a sign, and bright yellow, orange or fluorescent paint is a sign. Arizona: a sign or a request to leave is enough.", s: [ust, usw, usz, usx]}
+      motor: {t: "A road on the map is no proof that you may use it. The owner may close a private road. A county road or another public road stays open where it crosses private land; that is Utah's law, for Arizona no law was read.", s: usy}
+      camp: {a: "n", t: "Only with the owner's permission.", s: [ust, usz]}
+      corner: {a: "?", t: "Utah: the federal appeals court for Utah found in 2025, in a case from Wyoming, that you may step on foot from one federal plot to the next at a shared corner, without touching private land, where no other way leads in. State land was not part of it. Arizona: not settled. Tribal land: never without the tribe's permit. This map is not exact enough to find a corner.", s: [uib, unr]}
+    ask: "The owner. The county assessor's office can say who that is."
+  forest:
+    title: "National forest"
+    kind: "Public land, Forest Service"
+    forest: true
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot.", s: fe, more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season.", s: fp}
+      camp: {a: "y", t: "Without a permit, except where signs close a place.", s: fe}
+      fire: {a: "?", t: "Allowed when no fire order is in force. This map cannot know the order of the day: ask.", s: ff}
+      dog: {t: "No general leash rule on trails. On a leash in campgrounds, picnic areas and at trailheads.", s: fd}
+      lease: {t: "A grazing permit is for the animals. Its holder may not shut you out or block a road, trail or gate. The neighbour's own land needs the neighbour's permission.", s: fg}
+  dixie:
+    like: forest
+    title: "Dixie National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot in winter, in the list of July 2026, looked up on 28 December 2026. Ask the office.", s: uld}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season.", s: [fp, udm]}
+      camp: {a: "y", t: "Without a permit. Not at stock corrals or water places with signs, nor where another sign closes a place.", s: [fe, udl, uld]}
+      days: {t: "At most 16 days in 60 within 10 miles. In a campground at most 14 days in 30.", s: udc}
+      food: {a: "?", t: "No order on storing food was found in the forest's list of July 2026. Ask the office.", s: uld}
+      stock: {t: "Hay, straw and mulch only with a weed-free certificate. Pellets are free of this rule.", s: uwf}
+  dixie-cedarcity:
+    like: dixie
+    rows:
+      wild: {a: "?", t: "Mammoth Cave and Bower Cave were closed from 1 October to 30 April for bats. That order ended on 5 April 2026 and no new one was found: ask before you go in. No order was found that closes land here to people on foot in winter, looked up on 28 December 2026.", s: [udb, uld]}
+      camp: {a: "y", t: "Without a permit, but not at trailheads and not within half a mile of a campground, except at sites with a number. Not at stock corrals or water places with signs.", s: [udh, udl, uld]}
+  dixie-powell:
+    like: dixie
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot from December to April, in the list of July 2026, looked up on 28 December 2026. Roads close when a sign says so; the order names no month.", s: [uld, udr]}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows. A sign Road Closed shuts these when they are wet: East Fork Sevier, Dave's Hollow, Johnson Bench, Crawford Pass, Wilson Peak, Tom Best, Sanford Loop, Mount Dutton, Flake Swale, Pines, Coyote Hollow and some side roads.", s: [fp, udr]}
+      camp: {a: "y", t: "Without a permit, but in Dave's Hollow only at marked sites. The same rule for Tropic Reservoir and the East Fork south of it ended on 30 June 2026: ask. Not at stock corrals or water places with signs.", s: [uda, ude, udl]}
+  dixie-escalante:
+    like: dixie
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot in winter, that is from December to April, in the list of July 2026, looked up on 28 December 2026. Ask the office.", s: uld}
+      food: {a: "?", t: "The order on storing food from bears at Posey Lake, Barker and Blue Spruce ended on 5 May 2026 and no new one was found. Ask the office.", s: [udf, uld]}
+      camp: {a: "y", t: "Without a permit. Not at stock corrals with signs, nor where another sign closes a place.", s: [fe, udl]}
+  fishlake:
+    like: forest
+    title: "Fishlake National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot in winter, in the list of July 2026, looked up on 28 December 2026. Many roads are closed to cars from 1 December to 15 May.", s: [ulf, ufi, ufr, ufd]}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season.", s: [fp, ufp]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place.", s: [fe, ufc]}
+      days: {t: "At most 16 days in 30 in one place or within 5 miles of it.", s: ufc}
+      food: {a: "?", t: "No order on storing food was found in the forest's list of July 2026. Ask the office.", s: ulf}
+      stock: {t: "Hay, straw and mulch only with a weed-free certificate. Pellets are free of this rule.", s: uwf}
+  fishlake-fillmore:
+    like: fishlake
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. The closures after the Widemouth 2 and Wildgoose fires ended on 31 October 2026; whether new ones came was not found.", s: [fe, ufw, ufg], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      wild:
+        - {d: "1201-0515", a: "?", t: "No order was found that closes land here to people on foot, looked up on 28 December 2026. Ten roads are closed to cars from 1 December to 15 May, or until they are dry.", s: [ulf, ufi]}
+        - {a: "?", t: "No order was found that closes land here to people on foot, looked up on 28 December 2026. Ten roads close to cars from 1 December.", s: [ulf, ufi]}
+      motor:
+        - {d: "1201-0515", t: "Only as the printed vehicle map shows. Closed to cars from 1 December to 15 May, or until dry: Oak Creek, Little Valley, Chalk Creek, Willow Creek, Albinus Canyon, Three Creeks and Kanosh Canyon, Dry Hollow, Wild Goose Canyon, Ebbs Canyon, Lower Ebbs Spring.", s: [fp, ufi]}
+        - {t: "Only on the roads and trails the printed vehicle map shows. Ten roads close to cars from 1 December to 15 May.", s: [fp, ufi]}
+  fishlake-fremont:
+    like: fishlake
+    rows:
+      wild:
+        - {d: "1201-0515", a: "?", t: "No order was found that closes land here to people on foot, looked up on 28 December 2026. Five roads are closed to cars until 15 May, or until they are dry.", s: [ulf, ufr]}
+        - {a: "?", t: "No order was found that closes land here to people on foot, looked up on 28 December 2026. Five roads close to cars from 1 December.", s: [ulf, ufr]}
+      motor:
+        - {d: "1201-0515", t: "Only as the printed vehicle map shows. Closed to cars from the gates on until 15 May, or until dry: Boulder Top, UM Creek and Last Chance, Elk Horn, Pole Creek, Baker Ranch. The order names both 1 December and 1 January as the first day.", s: [fp, ufr]}
+        - {t: "Only on the roads and trails the printed vehicle map shows. Boulder Top, UM Creek, Elk Horn, Pole Creek and Baker Ranch close to cars from 1 December to 15 May.", s: [fp, ufr]}
+  fishlake-beaver:
+    like: fishlake
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot, except in Beaver Canyon along Highway 153, closed to everyone since the floods of July 2026.", s: [fe, ufn], more: "Cottonwood Canyon and Gold Gulch were closed too in August 2026; ask. You must arrive by a public way, or cross private land with its owner's permission."}
+      wild: {a: "?", t: "No order was found that closes land here for wildlife, looked up on 28 December 2026. Kents Lake Road is closed to cars from 1 January to 15 July, or until it is dry; the order names 15 May too.", s: [ulf, ufk]}
+      motor: {a: "?", t: "Only as the printed vehicle map shows. Highway 153 in Beaver Canyon is washed out and closed. The order that closed 12 roads after the Cottonwood Fire ended on 31 October 2026; whether they are open was not found. Kents Lake Road: closed from 1 January to 15 July; the order names 15 May too.", s: [fp, ufn, ufo, ufk]}
+      camp: {a: "?", t: "Ask first. Without a permit where the forest is open. City Creek campground and its road are closed for good since the fire of 2026. The other campgrounds except LeBaron were shut for the season of 2026.", s: [fe, ufn]}
+  fishlake-richfield:
+    like: fishlake
+    rows:
+      enter:
+        - {d: "0701-0930", a: "y", t: "Public land: you may enter on foot, except Monrovian Park, closed to everyone from 1 July to 30 September because of floods.", s: [fe, ufm], more: "This map does not draw it: ask the office."}
+        - {a: "y", t: "Public land: you may enter on foot.", s: fe, more: "Monrovian Park is closed to everyone from 1 July to 30 September. You must arrive by a public way, or cross private land with its owner's permission."}
+      wild:
+        - {d: "1201-0515", a: "?", t: "No order was found that closes land here to people on foot in winter, looked up on 28 December 2026. Four roads are closed to cars until 15 May, or until they are dry.", s: [ulf, ufd]}
+        - {a: "?", t: "No order was found that closes land here for wildlife, looked up on 28 December 2026. Four roads close to cars from 1 December.", s: [ulf, ufd]}
+      motor:
+        - {d: "1201-0515", t: "Only as the printed vehicle map shows. Closed to cars until 15 May, or until dry: Willow Creek, Water Hollow, Salina Creek from Conservation Spring on, Monroe Canyon above the upper gate. The order names both 1 December and 1 January as the first day.", s: [fp, ufd]}
+        - {t: "Only on the roads and trails the printed vehicle map shows. Willow Creek, Water Hollow, Salina Creek and upper Monroe Canyon close to cars from 1 December to 15 May.", s: [fp, ufd]}
+  kaibab:
+    like: forest
+    title: "Kaibab National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here for wildlife, in winter or later, in the list of August 2026, looked up on 28 December 2026. Ask the office.", s: ulk}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. The forest prints a new map every year.", s: [fp, ukm]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. Not within a quarter mile of a water hole that animals depend on.", s: [fe, uaw]}
+      days: {t: "At most 14 days in 30.", s: ukc}
+      food: {a: "?", t: "No order on storing food was found in the forest's list of August 2026. Ask the office.", s: ulk}
+      stock: {a: "?", t: "No order on weed-free feed was found in the forest's list of August 2026. Ask the office.", s: ulk}
+  kaibab-north:
+    like: kaibab
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. The wide closures after the Dragon Bravo and White Sage fires are over.", s: [fe, ukf], more: "Until 31 December 2026 three wood stores stay closed: the gravel pits Orderville and on road 765M, and the snowmobile field west of road 270."}
+      wild: {a: "?", t: "No order was found that closes land here for wildlife, in the list of August 2026, looked up on 28 December 2026. The North Rim beyond the park gate is closed to cars since 30 November 2026 and is expected to open on 15 May 2027.", s: [ulk, unz]}
+      camp: {a: "y", t: "Without a permit, but not within half a mile of the campgrounds DeMotte, Indian Hollow and Jacob Lake or the cabins Big Springs and Jumpup. Not within a quarter mile of a water hole that animals depend on.", s: [ukd, uaw]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Never within half a mile of a campground or rental cabin, except in its metal rings.", s: [ff, ukd]}
+  kaibab-tusayan:
+    like: kaibab
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here for wildlife, from December to spring or later, in the list of August 2026, looked up on 28 December 2026. Ask the office.", s: ulk}
+      camp: {a: "y", t: "Without a permit, but not within one mile of Ten X campground or Hull Cabin. Not within a quarter mile of a water hole that animals depend on.", s: [ukd, uaw]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Never within one mile of a campground or rental cabin, except in its metal rings.", s: [ff, ukd]}
+  mantilasal:
+    like: forest
+    title: "Manti-La Sal National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot in winter, that is from December to April, in the list of August 2026, looked up on 28 December 2026. Ask the office.", s: ulm}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season.", s: [fp, umm]}
+      days: {t: "At most 14 days in 28, then move at least 10 miles away and stay off the old site for 14 days. Leave nothing behind for more than 72 hours.", s: umc}
+      food: {a: "?", t: "No order on storing food was found in the forest's list of August 2026. Ask the office.", s: ulm}
+      stock: {t: "Hay, straw and mulch only with a weed-free certificate. Pellets are free of this rule.", s: uwf}
+      group: {t: "In campgrounds at most 8 people at a site, 16 at a double site. No limit was found elsewhere.", s: umc}
+  mantilasal-moab:
+    like: mantilasal
+  mantilasal-monticello:
+    like: mantilasal
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. The closure after the Babylon Fire ended on 20 August 2026.", s: [fe, umr], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+  sitla:
+    title: "Utah trust land"
+    kind: "State land held for schools, not public land"
+    unit: trustlands
+    rows:
+      enter: {a: l, t: "Allowed for hiking and other quiet visits without a permit. Some blocks are closed or leased: obey the signs. The agency says: Trust Lands are not public lands.", s: [utr, uty]}
+      motor: {t: "Only on routes that are open by law or marked open; never across country. In areas marked Designated Use Only every route is closed unless it is marked open. Bicycles must stay on these routes too; the agency's page is milder and allows them on existing trails.", s: [utv, utr, uty]}
+      camp: {a: "y", t: "Without a permit on most of the land, on sites already used. Some areas are closed to camping: obey the signs. Not within 100 feet of water.", s: [uty, utr]}
+      days: {t: "At most 15 days in 30, in some areas 7. Then not within 5 miles for 15 days. Nothing left behind for more than 72 hours. Longer stays need a permit.", s: [utr, uty]}
+      fire: {a: "?", t: "The agency's page says open campfires are prohibited; its rule allows a fire in an old fire ring that you do not leave. No new rings. Ask first.", s: [uty, utr]}
+      dog: {t: "Not left alone unless tied. No leash rule was found.", s: utr}
+      stock: {t: "At most 16 animals, not left alone unless tied. No feed with noxious weeds. Not kept within 100 feet of water.", s: utr}
+      lease: {t: "Trust land is leased for grazing, mining and building. A permit or lease may close a place to you.", s: [utr, uty]}
+  sovereign:
+    title: "River bed of the State of Utah"
+    kind: "State land, beds of the Green and Colorado Rivers"
+    unit: ffsl
+    rows:
+      enter: {a: "y", t: "Open to the public, except where a sign closes a place.", s: usp, more: "You must arrive by a public way or by boat."}
+      wild:
+        - {d: "0201-0630", a: "?", t: "From 1 February to 30 June the state may limit camping between Dewey Bridge and Cisco Landing to marked sites, for the eagles. This map does not draw it: ask the office.", s: usp}
+        - {a: "?", t: "Camping between Dewey Bridge and Cisco Landing may be limited for the eagles from 1 February to 30 June. This map does not draw it: ask the office.", s: usp}
+      motor: {a: "n", t: "No driving and no parking on the river bed, except where a sign opens it.", s: uss}
+      camp: {a: "y", t: "Without a permit where no sign closes it. Trips with a night out must carry a reusable toilet and take all waste away. A boat trip on the Green from Green River State Park to Canyonlands needs the free river permit.", s: [usp, uss, usr]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. On river trips only in a metal fire pan, only driftwood, and the ashes go out with you.", s: usr}
+      group: {t: "On river trips with a night out at most 25 people.", s: usr}
+  ut-dot:
+    title: "Land of the Utah highway department"
+    kind: "State land"
+    rows:
+      enter: {a: "?", t: "No rule for visitors was found for these plots. Ask before you enter.", s: pad}
+  ut-wma:
+    title: "Wildlife management area"
+    kind: "Utah Division of Wildlife Resources"
+    own_name: true
+    unit: dwr-south
+    rows:
+      enter: {a: "y", t: "You may enter on foot, unless the state's map of wildlife areas or a sign says it is closed. Some areas are closed, all year or in a season.", s: [uwr, uwd, uwp], more: "From 1 July 2028 at the latest, in larger counties from 1 July 2027, adults need the state's free access permit or a hunting or fishing licence."}
+      wild: {a: "?", t: "Some areas close in winter, some roads from 1 January to 30 April. For this one no closure is in the state's data, or its name could not be matched: ask, and read the sign at the entrance.", s: [uwp, uwd]}
+      motor: {t: "Only on marked roads. E-bikes of class 2 and 3 count as motor vehicles.", s: [uwr, uwp]}
+      camp: {a: "y", t: "Without a permit, unless a sign or the state's map of wildlife areas says no. Some areas do not allow it.", s: [uwr, uwd]}
+      days: {t: "At most 10 days in 30, unless a sign gives another number.", s: uwr}
+      fire: {a: "?", t: "No rule on fires was read for these areas. Ask the office.", s: uwr}
+      dog: {a: "?", t: "In some areas no dogs from 10 March to 31 August. Read the sign or ask.", s: uwd}
+  wma-winterroads:
+    like: ut-wma
+    rows:
+      wild:
+        - {d: "0101-0430", t: "Winter range of deer: the roads are closed to motor vehicles from 1 January to 30 April. The state's data names no closure for people on foot.", s: uwd}
+        - {t: "Winter range of deer: the roads close to motor vehicles from 1 January to 30 April. The state's data names no closure for people on foot.", s: uwd}
+      motor:
+        - {d: "0101-0430", a: "n", t: "The roads are closed from 1 January to 30 April.", s: uwd}
+        - {t: "Only on existing marked roads; closed from 1 January to 30 April. E-bikes of class 2 and 3 count as motor vehicles.", s: [uwd, uwp]}
+      dog: {a: "?", t: "No rule on dogs was found in the state's data for this area. Ask the office.", s: uwd}
+  wma-sanrafael:
+    like: ut-wma
+    unit: dwr-southeast
+    rows:
+      enter:
+        - {d: "1001-0331", a: "?", t: "Ask first. The part called Hatt's Ranch is closed to everyone from 1 October to 31 March; the rest is open on foot. This map does not draw the line.", s: uwd}
+        - {a: "y", t: "You may enter on foot, unless a sign says it is closed. Hatt's Ranch is closed from 1 October to 31 March.", s: [uwr, uwd], more: "From 1 July 2028 at the latest adults need the state's free access permit or a hunting or fishing licence."}
+      wild:
+        - {d: "1001-0331", a: "n", t: "Hatt's Ranch is closed to everyone from 1 October to 31 March. This map does not draw it: ask the office.", s: uwd}
+        - {t: "Hatt's Ranch closes to everyone from 1 October to 31 March. This map does not draw it: ask the office.", s: uwd}
+      motor: {t: "Only on existing marked roads. E-bikes of class 2 and 3 count as motor vehicles.", s: [uwd, uwp]}
+  wma-matheson:
+    like: ut-wma
+    unit: dwr-southeast
+    rows:
+      wild: {t: "The state's data names no season when people on foot may not enter. No dogs from 10 March to 31 August.", s: uwd}
+      motor: {a: "n", t: "No motor vehicles and no bicycles. The roads are closed to the public.", s: uwd}
+      dog:
+        - {d: "0310-0831", a: "n", t: "No dogs from 10 March to 31 August.", s: uwd}
+        - {a: "?", t: "No dogs from 10 March to 31 August. For the other months no leash rule was found: ask.", s: uwd}
+  wma-yankee:
+    like: ut-wma
+    rows:
+      wild: {t: "The state's data names no closed season here, in winter or later.", s: uwd}
+      camp: {a: "n", t: "No camping.", s: uwd}
+      days: {t: "No camping. A car may stand at most 10 days in 30, unless a sign gives another number.", s: [uwd, uwr]}
+  wma-bicknell:
+    like: ut-wma
+    rows:
+      wild: {t: "The state's data names no season when people on foot may not enter. No dogs from 10 March to 31 August.", s: uwd}
+      motor: {t: "Only on existing marked roads. E-bikes of class 2 and 3 count as motor vehicles.", s: [uwd, uwp]}
+      dog:
+        - {d: "0310-0831", a: "n", t: "No dogs from 10 March to 31 August.", s: uwd}
+        - {a: "?", t: "No dogs from 10 March to 31 August. For the other months no leash rule was found: ask.", s: uwd}
+  ut-park:
+    title: "Utah state park"
+    kind: "State park"
+    own_name: true
+    unit: utparks
+    rows:
+      enter: {a: l, t: "With the park's fee, paid before you use the park.", s: upe}
+      motor: {t: "Only on the park's roads and in its parking areas.", s: upm}
+      camp: {a: "n", t: "Only at the park's marked sites, with the fee.", s: [upc, upe]}
+      days: {t: "At most 14 days in a row.", s: upn}
+      fire: {a: "?", t: "Only in a fireplace or grill of the park, in the camping and picnic areas, and when no fire order is in force: ask.", s: upf}
+      dog: {t: "On a leash of at most 6 feet, in a cage or in the car.", s: upp}
+  sp-deadhorse:
+    like: ut-park
+    unit: sp-deadhorse
+    rows:
+      enter: {a: l, t: "With the park's fee, from 6 am to 10 pm.", s: [upe, uph]}
+      camp: {a: "n", t: "Only at the park's marked sites, with the fee. Kayenta Campground is closed from 1 December 2026 to 28 February 2027.", s: [upc, uph]}
+      dog: {t: "On a leash of at most 6 feet, also in the campground. Not in the Wingate yurts and not left in a car.", s: [upp, uph]}
+  sp-goblin:
+    like: ut-park
+    unit: sp-goblin
+    rows:
+      enter: {a: l, t: "With the park's fee, from 6 am to 10 pm. The visitor centre is closed on Mondays until March.", s: [upe, upg]}
+  sp-coral:
+    like: ut-park
+    unit: sp-coral
+    rows:
+      enter: {a: l, t: "With the park's fee, in daylight.", s: [upe, upl]}
+      motor: {a: "?", t: "On the park's roads, and on the part of the dunes the park opens to off-road vehicles. Ask at the park where that is.", s: [upm, upl]}
+  sp-kodachrome:
+    like: ut-park
+    unit: sp-kodachrome
+  sp-escalante:
+    like: ut-park
+    unit: sp-escalante
+    rows:
+      enter: {a: l, t: "With the park's fee, from 6 am to 10 pm. The visitor centre is closed until the end of February.", s: [upe, ups]}
+      camp: {a: "n", t: "Only at the park's marked sites, with the fee. Loops A and C are closed for the winter.", s: [upc, ups]}
+  sp-goosenecks:
+    like: ut-park
+    unit: sp-goosenecks
+    rows:
+      enter: {a: l, t: "With the park's fee, day and night, all year.", s: [upe, upo], more: "The park's page says Highway 163 is closed between miles 41 and 25 because of a flood: use another road."}
+  sp-fremont:
+    like: ut-park
+    unit: sp-fremont
+    rows:
+      camp: {a: "n", t: "Only at the park's marked sites, with the fee. Castle Rock Campground is closed for the winter.", s: [upc, upr]}
+  sp-homestead:
+    like: ut-park
+    title: "Frontier Homestead State Park (once Iron Mission)"
+    own_name: false
+    unit: sp-homestead
+  sp-otter:
+    like: ut-park
+    unit: sp-otter
+    rows:
+      enter: {a: l, t: "With the park's fee, day and night.", s: [upe, upt], more: "In winter much of the water is off."}
+  sp-piute:
+    like: ut-park
+    unit: sp-otter
+    rows:
+      enter: {a: l, t: "With the park's fee, day and night, all year.", s: [upe, upu]}
+  sp-anasazi:
+    like: ut-park
+    unit: sp-anasazi
+    rows:
+      enter: {a: l, t: "A museum: with the fee, from 9 am to 4 pm. Closed at Thanksgiving, Christmas and New Year's Day.", s: [upe, upa]}
+  sp-cedars:
+    like: ut-park
+    unit: sp-cedars
+    rows:
+      enter: {a: l, t: "A museum: with the fee, 9 am to 3 pm from December to February, otherwise to 5 pm, on Sundays to 4 pm. Closed at Thanksgiving, on 24, 25 and 31 December and on 1 January.", s: [upe, upw]}
+  az-trust:
+    title: "Arizona state trust land"
+    kind: "State land held for schools, not public land"
+    unit: azland
+    rows:
+      enter: {a: l, t: "Only with the state's recreational permit, or with a hunting or fishing licence while you hunt or fish. With the permit stay on existing roads and trails. One person 15 dollars, a family 20, for a year.", s: [uaf, uat], more: "Land leased for farming, mining, business or the army is in most cases closed even with the permit."}
+      motor: {t: "Only on existing roads and trails, and not for recreation near buildings, paved roads or stock tanks (within a quarter mile), or where the state has closed the land. The state's off-road sticker lets you drive through; to stop, park or stay you need the permit too.", s: [uaf, uat]}
+      camp: {a: "y", t: "With the recreational permit. Not within a quarter mile of a water tank or water hole for animals.", s: [uaf, uat, uaw]}
+      days: {t: "At most 14 days in a calendar year.", s: uaf}
+      fire: {a: "?", t: "Allowed when no fire order of the State Forester is in force: ask. Put it out fully.", s: uat}
+      stock: {t: "Riding is allowed with the permit, on existing roads and trails. Leave gates as you find them.", s: [uaf, uat]}
+      lease: {t: "Land leased for farming, mining, business or the army is in most cases closed to visitors. The land department's map shows the leases.", s: uaf}
+  az-houserock:
+    title: "House Rock Wildlife Area"
+    kind: "Arizona Game and Fish Department"
+    unit: azgfd
+    rows:
+      enter: {a: "y", t: "Open, but within a quarter mile of the bison you must stay in a closed vehicle.", s: uah, more: "The department may close it for up to 90 days with signs at the entrances."}
+      wild: {a: "?", t: "All year, January to December: no one on foot within a quarter mile of the bison, except to hunt them. Other closures are on signs at the entrances: ask.", s: [uah, uac]}
+      motor: {t: "Only on marked roads and areas.", s: uah}
+      camp: {a: "?", t: "The rule for this area says nothing on camping. Ask the office.", s: uah}
+  az-gamefish:
+    title: "Land of the Arizona Game and Fish Department"
+    kind: "State land"
+    own_name: true
+    unit: azgfd
+    rows:
+      enter: {a: "?", t: "No rule for this plot was found. Ask the office before you enter.", s: [uah, uac]}
+  navajo:
+    title: "Navajo Nation"
+    kind: "Reservation: land of the Navajo Nation"
+    unit: navajo
+    rows:
+      enter: {a: "n", t: "Closed to visitors without a permit of the Navajo Nation; without it you trespass. Hiking only with its backcountry permit and only at Rainbow Bridge Trail, Little Colorado River, Bowl Canyon, San Juan River and Monument Valley.", s: unr, more: "Climbing Navajo Mountain is forbidden. Closed even with a permit: Upper Kaibeto, Navajo, Choal, Butterfly and Tsegi Canyons, Kaibeto Creek, Peach Wash, Inscription House, Grand Falls."}
+      motor: {a: "n", t: "Not off the public highways without a permit. No off-road vehicles in the tribal parks. The 17-mile loop in Monument Valley is open with a guided tour only, and to no motorcycle.", s: [unr, unm]}
+      camp: {a: "n", t: "Only with a permit, 15 dollars a person a night.", s: unr}
+      fire: {a: "n", t: "No fire on open ground. Only in grills and fireplaces, and when no fire order is in force.", s: unr}
+      dog: {a: "n", t: "Pets are not allowed. A tagged animal must be on a leash at all times.", s: unr}
+      corner: {a: "n", t: "No stepping over at a corner: you need the Navajo Nation's permit for its land.", s: unr}
+  hopi:
+    title: "Hopi Reservation"
+    kind: "Reservation: land of the Hopi Tribe"
+    unit: hopi
+    rows:
+      enter: {a: "n", t: "No hiking without a certified Hopi guide. Take no pictures in the villages.", s: unh}
+      motor: {a: "?", t: "The villages can be reached by car. Some areas are closed to private cars: ask first or go with a guide.", s: unh}
+      camp: {a: "?", t: "No rule on camping was found. Ask first.", s: unh}
+      dog: {a: "n", t: "No pets on tours of Hopi land.", s: unh}
+  havasupai:
+    title: "Havasupai Reservation"
+    kind: "Reservation: land of the Havasupai Tribe"
+    unit: havasupai
+    rows:
+      enter: {a: "n", t: "Only with a reservation for the campground or the lodge, made before you come. No day hiking.", s: [unv, unq]}
+      motor: {a: "?", t: "No rule for motor vehicles was found beyond the road to Hualapai Hilltop. Ask first.", s: unv}
+      camp: {a: "n", t: "Only in the campground, with a reservation for three nights. In 2026 it cost 455 dollars a person.", s: [unv, unq]}
+      dog: {a: "n", t: "No pets and no service animals anywhere, also not on the trail.", s: unq}
+      stock: {a: "n", t: "No private horses.", s: unq}
+  hualapai:
+    title: "Hualapai Reservation"
+    kind: "Reservation: land of the Hualapai Tribe"
+    unit: hualapai
+    rows:
+      enter: {a: "n", t: "Only with a permit of the tribe, bought before you come; also to hike or camp above the old high water line on the south side of the Colorado.", s: unl}
+      motor: {a: "n", t: "Diamond Creek Road only with the tribe's permit, for each person and each vehicle.", s: unl}
+      camp: {a: "n", t: "Only with a permit of the tribe.", s: unl}
+  kaibab-paiute:
+    title: "Kaibab Paiute Reservation"
+    kind: "Reservation: land of the Kaibab Band of Paiute Indians"
+    unit: kaibab-paiute
+    rows:
+      enter: {a: "n", t: "Off the county roads only with a permit or a guide of the tribe.", s: unk}
+      motor: {a: "n", t: "Visitors may use only the county roads to Moccasin and to Mount Trumbull and Toroweap. Elsewhere a permit or a guide is needed.", s: unk}
+      camp: {a: "n", t: "Only in the tribe's campground, open all year; a tent cost 15 dollars a night in 2026.", s: unp}
+  ute-mountain:
+    title: "Ute Mountain Ute land"
+    kind: "Reservation: land of the Ute Mountain Ute Tribe"
+    unit: ute-mountain
+    rows:
+      enter: {a: "?", t: "Old ruins and rock art only with the tribe's permit, asked for at least ten days before; the Tribal Park only with its permit and a guide of the tribe. For other land no written rule was found: do not enter without the tribe's permission.", s: [unw, unf]}
+      motor: {a: "?", t: "No written rule was found. Off the public highways ask first.", s: unu}
+      camp: {a: "?", t: "No written rule was found. Not without the tribe's permission: ask first.", s: unu}
+  paiute-utah:
+    title: "Land of the Paiute Indian Tribe of Utah"
+    kind: "Reservation: Cedar, Indian Peaks, Kanosh and Koosharem Bands"
+    unit: paiute-utah
+    rows:
+      enter: {a: "?", t: "No written rule for visitors was found. Do not enter without the tribe's permission: ask first.", s: [uni, unf]}
+      motor: {a: "?", t: "No written rule was found. Off the public highways ask first.", s: uni}
+      camp: {a: "?", t: "No written rule was found. Not without the tribe's permission: ask first.", s: uni}
+  reservation:
+    title: "Tribal land"
+    kind: Reservation
+    own_name: true
+    rows:
+      enter: {a: "?", t: "No written rule for visitors was found. Do not enter without the tribe's permission: ask first.", s: unf}
+
+closures:
+  gc-kaibab:
+    title: "North Kaibab Trail"
+    why: "Flood of 29 August 2026, Grand Canyon"
+    who: all
+    cal: "n@ngk!ngm"
+    now: "Trail closed"
+    t: "The whole trail is closed until further notice, from the North Kaibab trailhead to Phantom Ranch, with Cottonwood Campground."
+    note: "The park gives no date for the opening."
+    s: [ngk, ngm]
+    unit: GRCA
+    outline: [{layer: "nps-arcgis/grca_closures", where: {name: "^North Kaibab Trail$", status: "^Closed$"}}]
+  gc-phantom:
+    title: "Phantom Ranch and the two bridges"
+    why: "Flood of 29 August 2026, Grand Canyon"
+    who: all
+    cal: "n@ngk!ngm"
+    now: "No entry"
+    t: "Phantom Ranch, Bright Angel Campground, the Black Bridge and the Silver Bridge are closed until further notice."
+    note: "There is no way across the Colorado River on foot here. The park gives no date for the opening."
+    s: [ngk, ngm]
+    unit: GRCA
+    outline: [{layer: "nps-arcgis/grca_closures", where: {name: "^(Phantom Ranch Area|Black Bridge|Silver Bridge)$", status: "^Closed$"}}]
+  gc-patrick:
+    title: "Ken Patrick backcountry area (NC9)"
+    why: "Dragon Bravo Fire of 2025, Grand Canyon"
+    who: all
+    cal: "n@ngm!ngs"
+    now: "No entry"
+    t: "Closed until further notice after the fire, with Uncle Jim Trail and the west part of Ken Patrick Trail."
+    s: [ngm, ngs]
+    unit: GRCA
+    outline: [{layer: "nps-arcgis/grca_closures", where: {name: "^(NC9: Ken Patrick|Ken Patrick Trail|Uncle Jim Trail)$", status: "^Closed$"}}]
+  gc-widforss:
+    title: "Widforss backcountry area (NF9)"
+    why: "Dragon Bravo Fire of 2025, Grand Canyon"
+    who: all
+    cal: "n@ngm!ngs"
+    now: "No entry"
+    t: "Closed until further notice after the fire, with Widforss Trail."
+    s: [ngm, ngs]
+    unit: GRCA
+    outline: [{layer: "nps-arcgis/grca_closures", where: {name: "^(NF9: Widforss|Widforss Trail)$", status: "^Closed$"}}]
+  gc-northrim:
+    title: "North Rim village"
+    why: "Dragon Bravo Fire of 2025, Grand Canyon"
+    who: all
+    cal: "n@ngm!ngs"
+    now: "No entry"
+    t: "The lodge and cabin area, the staff area, Transept Trail and Bright Angel Point are closed until further notice after the fire."
+    s: [ngm, ngs]
+    unit: GRCA
+    outline: [{layer: "nps-arcgis/grca_closures", where: {name: "^(Concessioner Area|North Rim Administrative|Transept Trail|Bright Angel Point)", status: "^Closed$"}}]
+  gc-greenland:
+    title: "Greenland Lake Trail"
+    why: "Dragon Bravo Fire of 2025, Grand Canyon"
+    who: trail
+    cal: "n@ngm"
+    now: "Trail closed"
+    t: "Closed until further notice after the fire."
+    s: ngm
+    unit: GRCA
+    outline: [{layer: "nps-arcgis/grca_closures", where: {name: "^Greenland Lake Trail$", status: "^Closed$"}}]
+  gl-osprey:
+    title: "Osprey nest near Kayak Beach"
+    why: "Nesting ospreys, Glen Canyon"
+    who: all
+    cal: "n0315-0901@nl"
+    now: "No entry"
+    t: "Closed to all people from 15 March to 1 September, on land and on the water, 200 feet around the nest."
+    s: nl
+    unit: GLCA
+    outline: [{src: nps-arcgis, date: nl, crs: 26912, ring: [[457196.0, 4086805.0], [457192.3, 4086825.9], [457181.7, 4086844.2], [457165.5, 4086857.8], [457145.6, 4086865.1], [457124.4, 4086865.1], [457104.5, 4086857.8], [457088.3, 4086844.2], [457077.7, 4086825.9], [457074.0, 4086805.0], [457077.7, 4086784.1], [457088.3, 4086765.8], [457104.5, 4086752.2], [457124.4, 4086744.9], [457145.6, 4086744.9], [457165.5, 4086752.2], [457181.7, 4086765.8], [457192.3, 4086784.1]]}]

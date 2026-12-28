@@ -1,0 +1,396 @@
+# Written rules for roads and trails, Canyon Country (decision 0067; form: landuse.yaml, which also holds the rules for any forest or
+# park). Read on 28 December 2026. Codes: n.. parks, b.. BLM, u.. forest orders and highways.
+
+sources:
+  nkp: {name: "Grand Canyon-Parashant Superintendent's Compendium", date: 2026-01-29, url: "https://web.archive.org/web/20261127172950/https://www.nps.gov/para/learn/management/superintendent-s-compendium.htm"}
+  nnp: {name: "Natural Bridges pets page", date: 2025-04-18, url: "https://www.nps.gov/nabr/planyourvisit/pets.htm"}
+  nz: {name: "Zion Superintendent's Compendium", date: 2026-01-05, url: "https://web.archive.org/web/20261223223459/https://www.nps.gov/zion/learn/management/superintendents-compendium.htm"}
+  nzs: {name: "Zion shuttle page", date: 2026-12-04, url: "https://www.nps.gov/zion/planyourvisit/zion-canyon-shuttle-system.htm"}
+  nzc: {name: "Zion current conditions page", date: 2026-09-16, url: "https://www.nps.gov/zion/planyourvisit/conditions.htm"}
+  nzp: {name: "Zion climbing closures page (2026 list)", date: 2026-07-29, url: "https://www.nps.gov/zion/planyourvisit/climbing-closures.htm"}
+  nzb: {name: "Zion bicycling page", date: 2026-09-21, url: "https://www.nps.gov/zion/planyourvisit/bicycling.htm"}
+  ng: {name: "Grand Canyon Superintendent's Compendium", date: 2026-06-16, url: "https://www.nps.gov/grca/learn/management/upload/grca-supt-compendium.pdf"}
+  ngs: {name: "Grand Canyon, status of the North Rim", date: 2026-12-18, url: "https://www.nps.gov/grca/northrimstatus.htm"}
+  ngk: {name: "Grand Canyon key hiking messages", date: 2026-12-11, url: "https://www.nps.gov/grca/planyourvisit/key-messages.htm"}
+  ngm: {name: "Grand Canyon closure map data", date: 2026-12-23, url: "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRCAclosuresNPmapMay/FeatureServer/0"}
+  ngt: {name: "Grand Canyon Tuweep page", date: 2024-04-11, url: "https://www.nps.gov/grca/planyourvisit/tuweep.htm"}
+  nl: {name: "Glen Canyon and Rainbow Bridge Superintendent's Compendium", date: 2026-01-01, url: "https://www.nps.gov/glca/learn/management/superintendents-compendium.htm"}
+  nl7: {name: "36 CFR 7.70 (Glen Canyon, vehicles)", date: 2026-12-01, url: "https://www.ecfr.gov/current/title-36/section-7.70"}
+  nlo: {name: "Glen Canyon off-road vehicles page", date: 2026-05-19, url: "https://www.nps.gov/glca/planyourvisit/off-road-vehicles.htm"}
+  nr: {name: "Rainbow Bridge hours page", date: 2026-05-29, url: "https://www.nps.gov/rabr/planyourvisit/hours.htm"}
+  nc: {name: "Canyonlands Superintendent's Compendium", date: 2025-12-05, url: "https://www.nps.gov/cany/learn/management/compendium.htm"}
+  ncr: {name: "Canyonlands road conditions page", date: 2026-12-14, url: "https://www.nps.gov/cany/planyourvisit/road-conditions.htm"}
+  na: {name: "Arches Superintendent's Compendium", date: 2025-12-05, url: "https://www.nps.gov/arch/learn/management/compendium.htm"}
+  nt: {name: "Capitol Reef Superintendent's Compendium", date: 2026-01-07, url: "https://www.nps.gov/care/learn/management/compendium.htm"}
+  nb: {name: "Bryce Canyon Superintendent's Compendium", date: 2026-01-06, url: "https://www.nps.gov/brca/learn/management/superintendents-compendium.htm"}
+  nbw: {name: "Bryce Canyon winter page", date: 2024-03-05, url: "https://www.nps.gov/brca/planyourvisit/winter.htm"}
+  nbc: {name: "Bryce Canyon current conditions page", date: 2026-12-19, url: "https://www.nps.gov/brca/planyourvisit/conditions.htm"}
+  ne: {name: "Cedar Breaks Superintendent's Compendium", date: 2026-05-14, url: "https://www.nps.gov/cebr/learn/management/compendium.htm"}
+  nec: {name: "Cedar Breaks current conditions page", date: 2026-11-16, url: "https://www.nps.gov/cebr/planyourvisit/conditions.htm"}
+  nn: {name: "Natural Bridges Superintendent's Compendium", date: 2026-03-20, url: "https://www.nps.gov/nabr/learn/management/compendium.htm"}
+  nnr: {name: "Natural Bridges park regulations page", date: 2023-11-13, url: "https://www.nps.gov/nabr/planyourvisit/parkregulations.htm"}
+  nd: {name: "Canyon de Chelly Superintendent's Compendium", date: 2026-01-09, url: "https://www.nps.gov/cach/learn/management/compendium.htm"}
+  ndh: {name: "Canyon de Chelly hours page", date: 2026-10-29, url: "https://www.nps.gov/cach/planyourvisit/hours.htm"}
+  nv: {name: "Navajo National Monument Superintendent's Compendium", date: 2026-01-09, url: "https://www.nps.gov/nava/learn/management/compendium.htm"}
+  nk: {name: "Lake Mead Superintendent's Compendium", date: 2026-12-17, url: "https://www.nps.gov/lake/learn/management/superintendent-s-compendium.htm"}
+  np: {name: "Pipe Spring Superintendent's Compendium", date: 2026-01-09, url: "https://www.nps.gov/pisp/learn/management/upload/2026-PISP-Compendium-Final-1-8-26_508-signed.pdf"}
+  nph: {name: "Pipe Spring hours page", date: 2024-11-15, url: "https://www.nps.gov/pisp/planyourvisit/hours.htm"}
+  nf: {name: "36 CFR 2.15, 2.16, 4.10, 4.30 (parks: only where designated)", date: 2026-12-01, url: "https://www.ecfr.gov/current/title-36/chapter-I"}
+  bmr: {name: "BLM rules for the Moab and Monticello offices, 81 FR 9498", date: 2016-02-25, url: "https://www.govinfo.gov/content/pkg/FR-2016-02-25/pdf/2016-04065.pdf"}
+  bmp: {name: "BLM Moab plan, October 2008", date: 2008-10-31, url: "https://web.archive.org/web/20250829174322/https://eplanning.blm.gov/public_projects/lup/66098/80422/93491/Moab_Final_Plan.pdf"}
+  bme: {name: "BLM Moab decision on class 1 e-bikes", date: 2025-09-29, url: "https://web.archive.org/web/20251005004445/https://eplanning.blm.gov/public_projects/2034672/200629182/20144924/251044904/24-0051%20Final%20Authorization%20of%20Class%201%20E-Bikes%20EA%20FONSI%20DR%20signed.pdf"}
+  bma: {name: "BLM Moab rules for Corona Arch and Gemini Bridges, FR document 2017-13891", date: 2017-07-06, url: "https://www.federalregister.gov/d/2017-13891"}
+  bmf: {name: "BLM page E-Bikes, Moab Field Office", date: 2026-12-28, url: "https://www.blm.gov/e-bikes-moab-field-office"}
+  bgp: {name: "Grand Staircase-Escalante National Monument plan, 2025", date: 2025-01-06, url: "https://web.archive.org/web/20250107132237/https://eplanning.blm.gov/public_projects/2020343/200528424/20125986/251025966/GSENM-ROD-ARMP_20250106_508%20sf%20signed.pdf"}
+  bep: {name: "Bears Ears National Monument plan, 2025", date: 2025-01-14, url: "https://web.archive.org/web/20250123034631/https://eplanning.blm.gov/public_projects/2020347/200531796/20126231/251026211/BENM_BLM%20ROD_20250114_508_signed.pdf"}
+  bua: {name: "BLM Utah data, areas open, limited or closed to motor vehicles", date: 2026-12-28, url: "https://gis.blm.gov/utarcgis/rest/services/Transportation/BLM_UT_OHV/MapServer/0"}
+  bev: {name: "43 CFR 8340.0-5, 8341.1, 8342.1 (BLM: vehicles and e-bikes only where the area allows)", date: 2026-12-01, url: "https://www.ecfr.gov/current/title-43/part-8340"}
+  bgc: {name: "BLM page Calf Creek campground", date: 2026-12-28, url: "https://www.blm.gov/visit/calf-creek-recreation-area-campground"}
+  ufi: {name: "Forest Service order 0408-19-02 (winter closing of roads, Fillmore)", date: 2019-12-01, end: "none stated", url: "https://web.archive.org/web/20250618173615/https://www.fs.usda.gov/r04/fishlake/alerts/fillmore-rd-forest-development-roads-order-0408-209-02"}
+  ufr: {name: "Forest Service order 0408-19-03 (winter closing of roads, Fremont River)", date: 2019-01-01, end: "none stated", url: "https://web.archive.org/web/20250618173632/https://www.fs.usda.gov/r04/fishlake/alerts/fremont-river-rd-forest-development-roads-order-0408-19-03-0"}
+  ufd: {name: "Forest Service order 0408-26-01 (winter closing of roads, Richfield)", date: 2026-02-02, end: 2031-01-01, url: "https://web.archive.org/web/20260208061538/https://www.fs.usda.gov/r04/fishlake/alerts/richfield-rd-forest-development-roads-order-0408-26-01"}
+  ufk: {name: "Forest Service order 0408-20-02 (Kents Lake Road)", date: 2020-06-18, end: "none stated", url: "https://web.archive.org/web/20250618173609/https://www.fs.usda.gov/r04/fishlake/alerts/beaver-rd-development-roads-order-0408-20-02-kents-lake-road-137"}
+  ufm: {name: "Forest Service order 0408-25-11 (Monrovian Park)", date: 2025-09-12, end: 2030-09-30, url: "https://web.archive.org/web/20260803102539/https://www.fs.usda.gov/r04/fishlake/alerts/monrovian-park-closure-order"}
+  ukw: {name: "Forest notice: Highway 67 closed for the winter of 2025 to 2026", date: 2025-11-19, end: 2026-05-15, url: "https://web.archive.org/web/20251121061814/https://www.fs.usda.gov/r03/kaibab/alerts/state-route-67-closes-december-8-jacob-lake-north-kaibab-ranger-district"}
+  uhu: {name: "Utah highway department, roads closed in winter", date: 2026-12-28, end: "none stated", url: "https://connect.udot.utah.gov/current-conditions/seasonal-roads/"}
+  uhc: {name: "Cedar Breaks news release: Highway 148 closed for the winter", date: 2026-11-17, end: "none stated", url: "https://www.nps.gov/cebr/learn/news/seasonal-state-route-148-closure-provides-winter-recreation-access-at-cedar-breaks.htm"}
+  uhb: {name: "Utah highway department: Highway 153 in Beaver Canyon closed after floods", date: 2026-07-21, end: "none stated", url: "https://connect.udot.utah.gov/2026/07/21/sr-153-through-beaver-canyon-closed-indefinitely-after-flooding-washes-out-road/"}
+  uhw: {name: "Utah Code 41-6a-1404 and 41-6a-1401, Arizona Revised Statutes 28-871 and 28-873 (parking on highways)", date: 2025-05-07, end: "none stated", url: "https://le.utah.gov/xcode/Title41/Chapter6A/C41-6a-S1404_2015051220150512.html"}
+  unr: {name: "Navajo Nation Parks and Recreation, rules", date: 2026-12-28, url: "https://navajonationparks.org/rules-regulations/"}
+  unh: {name: "Hopi visitors' page", date: 2026-12-28, url: "https://experiencehopi.com/visitors-center/"}
+  unq: {name: "Havasupai reservations, questions and answers", date: 2026-12-28, url: "https://havasupaireservations.com/faqs/"}
+  unl: {name: "Park Service page on Diamond Creek (Hualapai permits)", date: 2026-12-28, url: "https://www.nps.gov/grca/planyourvisit/overview-diamond-ck.htm"}
+  unk: {name: "Pipe Spring National Monument, page on the Kaibab Paiute Reservation", date: 2026-12-28, url: "https://www.nps.gov/pisp/planyourvisit/welcome-information.htm"}
+  unu: {name: "Ute Mountain Ute Tribe, home page", date: 2026-12-28, url: "https://www.utemountainutetribe.com/"}
+  uni: {name: "State of Utah, page of the Paiute Indian Tribe of Utah", date: 2026-12-28, url: "https://indian.utah.gov/venue/paiute-indian-tribe-of-utah/"}
+  unz: {name: "Grand Canyon, status of the North Rim", date: 2026-12-18, url: "https://www.nps.gov/grca/northrimstatus.htm"}
+  uhd: {name: "FOX 13 news: Highway 153 stays closed months after the floods", date: 2026-12-09, url: "https://www.fox13now.com/news/local-news/beaver-county/months-after-floods-damage-to-sr-153-remains-and-road-stays-closed"}
+  unw: {name: "Ute Mountain Ute Tribe, permits for visits to old sites", date: 2026-12-28, url: "https://utemountainutetribe.com/images/THPO%20information/Permits%20and%20Fees.pdf"}
+
+units:
+  ZION: {phone: "435-772-3256", office: "Zion National Park"}
+  GRCA: {phone: "928-638-7888", office: "Grand Canyon National Park"}
+  GLCA: {phone: "928-608-6200", office: "Glen Canyon National Recreation Area"}
+  RABR: {phone: "928-608-6200", office: "Glen Canyon National Recreation Area"}
+  CANY: {phone: "435-719-2313", office: "Canyonlands National Park"}
+  ARCH: {phone: "435-719-2299", office: "Arches National Park"}
+  CARE: {phone: "435-425-3791", office: "Capitol Reef National Park"}
+  BRCA: {phone: "435-834-5322", office: "Bryce Canyon National Park"}
+  CEBR: {phone: "435-986-7120", office: "Cedar Breaks National Monument"}
+  NABR: {phone: "435-241-3951", office: "Natural Bridges National Monument"}
+  CACH: {phone: "928-674-5500", office: "Canyon de Chelly National Monument"}
+  NAVA: {phone: "928-672-2700", office: "Navajo National Monument"}
+  LAKE: {phone: "435-688-3200", office: "Grand Canyon-Parashant National Monument"}
+  PISP: {phone: "928-643-7105", office: "Pipe Spring National Monument"}
+  "blm-Moab Field Office": {phone: "435-259-2100"}
+  "blm-Monticello Field Office": {phone: "435-587-1500"}
+  "blm-Richfield Field Office": {phone: "435-896-1500"}
+  "blm-Price Field Office": {phone: "385-546-7501"}
+  "blm-Kanab Field Office": {phone: "385-599-8701"}
+  "blm-National Public Lands": {name: "Grand Staircase-Escalante, Kanab", phone: "385-599-8701"}
+  "blm-Cedar City Field Office": {phone: "435-865-3000", nolist: bopen}
+  "blm-Fillmore Field Office": {phone: "435-743-3100", nolist: bopen}
+  "blm-St. George Field Office": {phone: "435-688-3200"}
+  "blm-Arizona Strip Field Office": {phone: "435-688-3200"}
+  "040702": {phone: "435-865-3700"}
+  "040703": {phone: "435-676-9300"}
+  "040704": {phone: "435-826-5499"}
+  "040801": {phone: "435-896-1010"}
+  "040802": {phone: "435-896-1020"}
+  "040803": {phone: "435-438-2436"}
+  "040804": {phone: "435-896-9233"}
+  "030703": {phone: "928-643-7395"}
+  "030704": {phone: "928-638-2443"}
+  "041004": {phone: "435-259-7155"}
+  "041005": {phone: "435-636-3340"}
+  LAR0052: {name: "Navajo Nation Parks and Recreation", phone: "928-871-6647"}
+  LAR0261: {name: "Hopi visitors' office", phone: "928-283-4500"}
+  LAR0260: {name: "Havasupai Tribe, Supai", phone: "928-433-8130"}
+  LAR0262: {name: "Hualapai Tribe, permits", phone: "928-769-2210"}
+  LAR0264: {name: "Kaibab Band of Paiute Indians", phone: "928-643-7245"}
+  LAR0237: {name: "Ute Mountain Ute Tribe", phone: "970-565-3751"}
+  LAR0244: {name: "Paiute Indian Tribe of Utah", phone: "435-586-1112"}
+  LAR0263: {name: "Paiute Indian Tribe of Utah", phone: "435-586-1112"}
+  LAR0265: {name: "Paiute Indian Tribe of Utah", phone: "435-586-1112"}
+  LAR0365: {name: "Paiute Indian Tribe of Utah", phone: "435-586-1112"}
+  "blm-Hassayampa Field Office": {phone: "602-867-5400"}
+
+notes:
+  n_scenic: {src: nzs, text: "While the shuttle runs, private cars may not use this road; bicycles may. The shuttle runs daily from March to late November and from 26 December to 2 January. The spring date moves: ask."}
+  n_kolob: {src: nzc, text: "Closed by snow from fall to spring, for several months, from Maloney Hill north. The park gives no dates: ask."}
+  n_lava: {src: nzc, text: "Typically closed by snow from fall into spring. The park gives no dates: ask."}
+  n_kolobc: {src: nzc, text: "Often closed for snow in winter. The park gives no dates: ask."}
+  n_tunnel: {src: nz, text: "No walking and no bicycles in the Zion-Mount Carmel Tunnel."}
+  n_part: "This holds for a part of the trail only. Ask the office which part."
+  n_sand: {src: nz, text: "Open to private riders from 1 November to 1 March only."}
+  n_wet: {src: nz, text: "No horses on wilderness trails during spring thaw or in very wet times."}
+  n_eb1: "Of e-bikes only class 1 (help only while you pedal, up to 20 mph)."
+  n_eb13: {src: ng, text: "E-bikes of class 1 and 3 only."}
+  n_hidden: {src: nzc, text: "Closed after a rockfall. The park gives no date for the opening."}
+  n_obs: {src: nzc, text: "Not reachable from Zion Canyon because of a rockfall. Only from the east."}
+  n_north: {src: ngs, text: "All North Rim roads are closed to cars and bicycles from 1 December to 14 May. The park expects to open on 15 May 2027."}
+  n_flood: {src: ngk, text: "Closed until further notice after the flood of 29 August 2026."}
+  n_fire: {src: ngs, text: "Closed until further notice after the Dragon Bravo Fire of 2025."}
+  n_kp: {src: ngs, text: "Closed after the fire of 2025 between the North Kaibab trailhead and Cape Royal Road."}
+  n_sk: {src: ngk, text: "Two pages of the park differ on this part below the Tipoff. The North Rim page (18 December 2026) says closed, the hiking page (11 December 2026) says open down to the closed Black Bridge. The closure map (23 December 2026) says open too. The stricter is shown: ask."}
+  n_ba: {src: ngk, text: "Closed to horses and mules between Mile-and-a-Half Resthouse and Havasupai Gardens."}
+  n_hermit: {src: ng, text: "Closed to private cars from 1 March to 30 November, when the shuttle runs. Bicycles may use it all year."}
+  n_yaki: {src: ng, text: "Closed to private cars all year. The park shuttle goes there."}
+  n_srdirt: {src: ng, text: "Most dirt roads of the South Rim are closed to motor vehicles. The park lists them by number, the map has no numbers: ask."}
+  n_tuweep: {src: ng, text: "Needs a day permit for each vehicle, got in advance, or a backcountry permit. Open for day visits from sunrise to 30 minutes after sunset. Not to be driven when muddy."}
+  n_west: {src: ng, text: "West of Kanab Creek only five roads are open to cars and bicycles: Kanab Point, S.B. Point, 150 Mile Canyon, Tuckup Canyon and Toroweap."}
+  n_tuweepplate: {src: ngt, text: "Vehicles need a highway licence plate and insurance."}
+  n_glpaved: {src: nl7, text: "Paved park road: no unlicensed off-highway vehicles. A street-legal ATV with plates may use it, except at Lees Ferry."}
+  n_glunpaved: {src: nl7, text: "Off-highway vehicles may use the unpaved roads of the park's road plan outside the Orange Cliffs. The plan's list is not on this map: ask."}
+  n_orange: {src: nlo, text: "Orange Cliffs: ordinary licensed vehicles only. Off-highway vehicles only on about eight miles of the Poison Spring Loop. Dogs only inside the vehicle."}
+  n_glebike: {src: nf, text: "E-bikes need a place named by the park. No such list was found in the park's rules: ask."}
+  n_lake: {src: nl, text: "The shoreline vehicle area at the end is closed while the lake is low. The road itself stays open."}
+  n_conf: {src: ncr, text: "Closed on 14 December 2026 after damage by rain. The park gives no end date."}
+  n_canystock: {src: nc, text: "Horses need a backcountry permit, also for one day. Horseshoe Canyon by day only."}
+  n_canyp: {src: nc, text: "Only high-clearance four-wheel-drive cars with low range. Every car, motorcycle and bicycle needs a permit, also for one day."}
+  n_colo: {src: ncr, text: "On 14 December 2026 closed to vehicles because of a washout; bicycles allowed. The park gives no end date."}
+  n_washed: {src: ncr, text: "Reported impassable on 14 December 2026 after rain: ask. When open, only with a day permit and high-clearance four-wheel drive."}
+  n_shaferpet: {src: nc, text: "Pets only when you drive through the park in one day, on the Potash and Shafer route."}
+  n_furnace: {src: na, text: "Only with a day permit or on a ranger tour."}
+  n_archstock: {src: na, text: "Horses need a permit from the park. By day only."}
+  n_arch4: {src: na, text: "Only with high-clearance four-wheel drive."}
+  n_carestock: {src: nt, text: "The park bars horses from all trails that start on Highway 24 or the Scenic Drive. It does not name this trail: ask."}
+  n_careroad: {src: nt, text: "The park can close single roads to all, or to cars only. Read the sign at the start."}
+  n_fremont: {src: nt, text: "Bicycles and dogs only from the campground to the fence at the southwest end of Hattie's Field. No e-bikes."}
+  n_fairy: {src: nbw, text: "Closed to vehicles all winter once snow lies deep. The park gives no dates: ask. Walkers and skiers may use it."}
+  n_wall: {src: nbc, text: "The Wall Street side is closed for the winter because of rockfall. The Two Bridges side stays open."}
+  n_rim: {src: nbw, text: "Closed all winter between Inspiration Point and Bryce Point because of snow edges."}
+  n_peek: {src: nbc, text: "The connector from Bryce Point to the Peekaboo Loop is closed by a landslide until further notice."}
+  n_brhorse: {src: nb, text: "Your own horses need a reservation and may not be here from 7 am to 4:30 pm. Private rides end in October and start again in April or May."}
+  n_eb12: {src: nb, text: "E-bikes of class 1 and 2 only, and only while you pedal."}
+  n_brrim: {src: nb, text: "Dogs only on the paved part between Sunrise and Sunset Points."}
+  n_brsouth: {src: nbw, text: "After snow the main road closes for a day or more beyond mile 3."}
+  n_sr12: {src: nb, text: "Highway 12 follows the state's rules for off-highway vehicles."}
+  n_cebreb: {src: ne, text: "E-bikes of class 1 and 2 only."}
+  n_cebr: {src: nec, text: "Closed for the season since November 2026. On average closed from mid-November to mid-May, depending on snow."}
+  n_143: {src: nec, text: "Open almost all year. Heavy snow or wind can close it for some days."}
+  n_nabrdog: {src: nnr, text: "The park's page says no pets on trails, its written rules allow them. The stricter is shown."}
+  n_white: {src: ndh, text: "The only trail in the canyon without a guide. Open now; the Navajo Nation may later open it by season and for a fee."}
+  n_tour: {src: nv, text: "Only on a tour with a ranger."}
+  n_aspen: {src: nv, text: "Closed after 0.4 miles from the visitor center unless there is a tour."}
+  n_zpart: {src: nz, text: "Horses only on a part: LaVerkin Creek west of Beartrap Canyon, West Rim north of Cabin Spring, East Mesa east of the Observation Point junction, East Rim south of Stave Spring, Coalpits Wash up to Scoggins Wash."}
+  n_eastrim: {src: nzc, text: "Partly closed after a large rockfall. Hidden Canyon and the way up from Zion Canyon to Observation Point are cut off: ask."}
+  n_cachguide: {src: nd, text: "Into the canyons only with an authorised guide or a ranger. White House Trail is the only trail without a guide."}
+  n_navclosed: {src: nv, text: "Closed to the public."}
+  n_kelly: {src: nkp, text: "Closed to motors from about the third Monday of November to the last Friday of March (16 November 2026 to 26 March 2027), except with a permit."}
+  n_appr: {src: nk, text: "Only roads that the park has approved are open. Its list is not on this map: ask."}
+  blm: {src: bev, text: "The BLM's list of open roads does not show this road. In most BLM districts here motor vehicles may use only roads the BLM has marked: without a BLM sign or map that opens it, treat it as closed. The list can have gaps: ask the office."}
+  bopen: {src: bua, text: "In this district the BLM marks large areas as open to driving across country. A road that is not in its list may still be open: ask the office."}
+  brope: {src: bma, text: "No ropes at the arch: climbing, swinging and lowering on ropes are barred."}
+  bebk: {src: bme, text: "The BLM opened the Horsethief and Navajo Rocks trail systems to class 1 e-bikes on 1 March 2026. Its papers do not name the single trails: look at the sign."}
+  ugf: {src: ufi, text: "A gate shuts this road from 1 December to 15 May, or until it is dry. Snowmobiles and small vehicles (wheelbase under 60 inches) are not part of the order."}
+  ugr: {src: ufr, text: "A gate shuts this road until 15 May, or until it is dry. The order names both 1 December and 1 January as the first day. Snowmobiles and small vehicles (wheelbase under 60 inches) are not part of it."}
+  ugd: {src: ufd, text: "A gate shuts this road until 15 May, or until it is dry. The order names both 1 December and 1 January as the first day. Snowmobiles and small vehicles (wheelbase under 60 inches) are not part of it."}
+  ugp: {src: ufd, text: "Only the part behind the gate is closed to cars, until 15 May or until it is dry."}
+  ugq: {src: ufi, text: "Only the part behind the gate is closed to cars, from 1 December to 15 May or until it is dry."}
+  ugs: {src: ufr, text: "Only the part behind the gate is closed to cars, until 15 May or until it is dry."}
+  ugk: {src: ufk, text: "Closed to cars between the gates above Upper Kents Lake and at LeBaron Lake, from 1 January to 15 July or until it is dry. The order names 15 May too."}
+  ugm: {src: ufm, text: "Monrovian Park is closed to everyone from 1 July to 30 September because of floods."}
+  ugx: {src: unz, text: "This highway shuts each winter. The North Rim is closed to cars since 30 November 2026 and is expected to open on 15 May 2027. The dates for the part outside the park were not found."}
+  ugc: {src: uhc, text: "Closed to cars for the winter since 17 November 2026. The state opens it in May or June most years, depending on the snow."}
+  ugj: {src: uhu, text: "The state shuts this highway in winter, most often from November to May or June. The dates of this winter were not found."}
+  ugb: {src: uhd, text: "Washed out by floods in July 2026 and closed to everyone until the state opens it again; still closed on 9 December 2026."}
+  tnavajo: {src: unr, text: "Land of the Navajo Nation: only with its permit. Hiking only in the few areas its parks office names."}
+  thopi: {src: unh, text: "Hopi land: hiking only with a certified Hopi guide."}
+  thava: {src: unq, text: "Havasupai land: only with a reservation made before you come. No day hiking, no pets, no horses of your own."}
+  thual: {src: unl, text: "Hualapai land: only with a permit of the tribe, bought before you come."}
+  tkaibab: {src: unk, text: "Kaibab Paiute land: off the county roads only with a permit or a guide of the tribe."}
+  task: "Land of a tribe: no written rule for visitors to this place was found. Do not go without the tribe's permission."
+  bcalf: {src: bgc, text: "The leash rule is written for Calf Creek campground, where the trail starts. For the trail itself no rule was found."}
+
+parking:
+  blm: {"y": "Beside the road only, without damage to ground or plants. Not out across the land.", "n": "No. The road is closed to cars today.", u: "Not known while it is not known whether the road is open.", src: bev}
+  hwy: {"y": "Public highway outside towns: off the travelled part wherever possible, in view from 200 ft both ways (Utah, Arizona). Not on freeways, on bridges, in front of driveways or where a sign forbids it.", src: uhw}
+
+offroad_only: [nf, nz, ng, ngs, nkp, nc, na, nt, nb, ne, nn]
+
+rules:
+  - {unit: [ZION, GRCA, GLCA, RABR, CANY, ARCH, CARE, BRCA, CEBR, NABR, CACH, NAVA, LAKE, PISP], line: trail, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: nf}
+  - {unit: ZION, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "n"}, src: nz}
+  - {unit: ZION, line: trail, mode: wins, use: {bike: "y", eb: "y", dog: l}, src: nz, names: ["^Pa'?.?rus Trail"], note: n_eb1}
+  - {unit: ZION, line: trail, mode: wins, use: {horse: "y"}, src: nz, names: ["^Hop Valley", "^Connector Trail", "^Northgate Peaks", "^Wildcat Canyon", "^Sawmill Springs?", "^Telephone Canyon", "^Deer ?trap Mountain", "^Cable Mountain", "^Chinle", "^Scoggins Wash", "^Huber Wash"], note: n_wet}
+  - {unit: ZION, line: trail, mode: wins, use: {horse: "y1101-0301,n"}, src: nz, names: ["^Sand ?bench"], note: n_sand}
+  - {unit: ZION, line: trail, mode: wins, use: {horse: "?"}, src: nz, names: ["^La ?Verkin Creek", "^West Rim", "^East Mesa", "^East Rim Trail$", "^Coalpits Wash"], note: n_zpart}
+  - {unit: ZION, line: trail, use: {foot: "?"}, src: nzc, names: ["^East Rim Trail"], note: n_eastrim}
+  - {unit: ZION, line: trail, mode: wins, use: {foot: "n", horse: "n"}, src: nzc, names: ["Closed Indefinitely", "^Hidden Canyon"], note: n_hidden}
+  - {unit: ZION, line: trail, use: {horse: "n"}, src: nz, names: ["^Observation Point"], note: n_obs}
+  - {unit: ZION, line: road, cls: [trunk, primary, secondary, tertiary, minor], use: {dog: l, bike: "y", eb: "y", e2: "n"}, src: nz}
+  - {unit: ZION, line: road, cls: [trunk, primary, secondary, tertiary, minor, service, track], use: {ohv: "n", atv: "n", mc: "n"}, src: nz}
+  - {unit: ZION, line: road, use: {car: "n1226-0102,y0103-0229,?0301-0315,n0316-1128,?1129-1130,y"}, src: nzs, names: ["^Zion Canyon Scenic Drive", "^Floor of the Valley"], note: n_scenic}
+  - {unit: ZION, line: road, use: {bike: "y"}, src: nz, names: ["^Zion.Mount Carmel Highway", "^Zion.Mt\\.? Carmel"], note: n_tunnel}
+  - {unit: ZION, line: road, mode: wins, use: {foot: "n", bike: "n", eb: "n", e2: "n"}, src: nz, names: ["Carmel Tunnel"], note: n_tunnel}
+  - {unit: ZION, line: road, mode: wins, use: {foot: "n", bike: "n", eb: "n", e2: "n"}, src: nz, names: ["^Zion.Mount Carmel Highway", "^Zion.Mt\\.? Carmel"], box: [-112.956, 37.2095, -112.9409, 37.213], note: n_tunnel}
+  - {unit: ZION, line: road, use: {car: "?1101-0531", bike: "?1101-0531", eb: "?1101-0531"}, src: nzc, names: ["^Kolob Terrace Road"], box: [-113.0975, 37.344, -113.0, 37.43], note: n_kolob}
+  - {unit: ZION, line: road, use: {car: "?1101-0531", bike: "?1101-0531", eb: "?1101-0531"}, src: nzc, names: ["^Lava Point Road", "^Lava Point Campground"], note: n_lava}
+  - {unit: ZION, line: road, use: {car: "?1201-0331"}, src: nzc, names: ["^Kolob Canyons Road"], note: n_kolobc}
+  - {unit: GRCA, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "n"}, src: ng}
+  - {unit: GRCA, line: trail, mode: wins, use: {dog: l}, src: ng, box: [-112.28, 35.99, -111.78, 36.085], names: ["^Rim( Trail)?$", "^Rim Alternate", Greenway, "^Residential Loop", "^Long Jim", "^Center Street", "^Kaibab Street", "^(Powell|Maricopa|Mather) Point", "^Mather Campground", "^Shoshone", "^Grand Canyon (Village|Market|School|Visitor)", "^Village Loop", "^Agricultural Loop", "^Tusayan", "^El Tovar", "^McKee", "^Juniper Hill", "^South Entrance", "^Trailer Village", "^Headquarters", "^Maswik", "^Desert View Walk", "^Brid(le|al)"]}
+  - {unit: GRCA, line: trail, mode: wins, use: {dog: l}, src: ng, box: [-112.3, 36.115, -111.85, 36.42], names: ["^Brid(le|al)", "^Transept", "^Nature Trail", "^Cape Royal Trail"]}
+  - {unit: GRCA, line: trail, mode: wins, use: {dog: l, horse: "y"}, src: ng, box: [-112.13, 36.2225, -112.03, 36.42], names: ["^Arizona( (National Scenic )?Trail)?$"]}
+  - {unit: GRCA, line: trail, mode: wins, use: {horse: "y"}, src: ng, names: ["^North Kaibab", "^Plateau Point", "^South Kaibab", "^Saddle Horse Loop", "^Brid(le|al)", "^Ken Patrick", "^Uncle Jim"]}
+  - {unit: GRCA, line: trail, mode: wins, use: {horse: "?"}, src: ngk, names: ["^Bright Angel( Trail)?$"], note: n_ba}
+  - {unit: GRCA, line: trail, mode: wins, use: {horse: "y"}, src: ng, names: ["^(East )?Tonto( Trail)?$"], box: [-112.128, 36.07, -112.086, 36.1]}
+  - {unit: GRCA, line: trail, mode: wins, use: {bike: "y", eb: "y", e2: "n"}, src: ng, names: ["^Greenway", "^(Hermit Road|Grand Canyon Village|Tusayan|Kaibab|Village) Greenway", "^Residential Loop"], note: n_eb13}
+  - {unit: GRCA, line: trail, mode: wins, use: {bike: "y0515-1130,?", eb: "y0515-1130,?", e2: "n"}, src: ng, box: [-112.3, 36.115, -111.85, 36.42], names: ["^Brid(le|al)"], note: n_eb13}
+  - {unit: GRCA, line: trail, mode: wins, use: {foot: "n", horse: "n"}, src: ngk, names: ["^North Kaibab", "^Phantom Ranch", "^(Silver|Black) Bridge", "^(Bright Angel|Kaibab) Suspension Bridge", "^Bright Angel Campground", "^Ribbon Falls", "^Roaring Springs", "^Redwall Bridge", "^Supai Tunnel", "^Boat Beach"], note: n_flood}
+  - {unit: GRCA, line: trail, mode: wins, use: {foot: "n", horse: "n", dog: "n"}, src: ngs, names: ["^Widforss Trail", "^Transept", "^Uncle Jim", "^Bright Angel Point"], note: n_fire}
+  - {unit: GRCA, line: trail, mode: wins, use: {foot: "n", dog: "n"}, src: ngm, names: ["^Greenland Lake", "^Nature Trail$"], box: [-112.3, 36.115, -111.85, 36.42], note: n_fire}
+  - {unit: GRCA, line: trail, mode: wins, use: {foot: "?", horse: "?"}, src: ngs, names: ["^Ken Patrick"], note: n_kp}
+  - {unit: GRCA, line: trail, mode: wins, use: {foot: "n", horse: "n"}, src: ngs, names: ["^South Kaibab", "^River Trail"], box: [-112.112, 36.0895, -112.085, 36.102], note: n_sk}
+  - {unit: GRCA, line: road, cls: [trunk, primary, secondary, tertiary, minor], use: {bike: "y", eb: "y", e2: "y", dog: l}, src: ng}
+  - {unit: GRCA, line: road, cls: [primary, secondary, tertiary, minor, service], use: {horse: "n"}, src: ng}
+  - {unit: GRCA, line: road, cls: [track], use: {horse: "y"}, src: ng}
+  - {unit: GRCA, line: road, cls: [trunk, primary, secondary, tertiary, minor, service, track], use: {ohv: "?", atv: "?", mc: "n"}, src: nf}
+  - {unit: GRCA, line: road, use: {car: n1201-0514, ohv: n1201-0514, atv: n1201-0514, mc: n1201-0514, bike: n1201-0514, eb: n1201-0514, e2: n1201-0514}, src: ng, box: [-112.3, 36.115, -111.85, 36.42], note: n_north}
+  - {unit: GRCA, line: road, use: {car: n1201-0514, ohv: n1201-0514, atv: n1201-0514, mc: n1201-0514, bike: n1201-0514, eb: n1201-0514, e2: n1201-0514}, src: ng, box: [-112.362, 36.28, -112.3, 36.42], note: n_north}
+  - {unit: GRCA, line: road, use: {car: n1130-1130, mc: n1130-1130, bike: n1130-1130, eb: n1130-1130, e2: n1130-1130}, src: ngs, box: [-112.3, 36.115, -111.85, 36.42], names: ["^Grand Canyon Highway", "^Cape Royal", "^Point Imperial Road", "^Point Sublime", "^Swamp Ridge", "^Kanabown?its"]}
+  - {unit: GRCA, line: any, mode: wins, src: ng, use: {car: "n", ohv: "n", atv: "n", mc: "n", bike: "n", eb: "n", e2: "n"}, names: ["^Cape Solitude", "^Tiyo Point", "^Komo Point", "^Francois Matthes", "^Walhalla (Glades|Spur)", "^Elephant Bog", "^Old Bright Angel", "^Cape Final"]}
+  - {unit: GRCA, line: road, mode: wins, src: ng, use: {car: "n", ohv: "n", atv: "n", mc: "n", bike: "n", eb: "n", e2: "n"}, names: ["^Jicarilla Point", "^Widforss Point", "^Crystal Creek", "^Upper Little Park", "^Fawn Spring", "^South Lancelot", "^Tipover", "^Walla Valley", "^Bedivera", "^Galahad", "^Thompson Canyon", "^W-?9a"]}
+  - {unit: GRCA, line: road, mode: wins, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: ng, names: ["^Lower Little Park"]}
+  - {unit: GRCA, line: road, use: {car: "n0301-1130,y", mc: n0301-1130}, src: ng, names: ["^West Rim Drive", "^Hermit Road$", "^Hermits Rest Access", "^(Pima|Powell|Maricopa|Hopi|Mohave) Point access", "^Trailview Overlook"], note: n_hermit}
+  - {unit: GRCA, line: road, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: ng, names: ["^Yaki Point Road", "^South Kaibab trailhead access"], note: n_yaki}
+  - {unit: GRCA, line: road, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: ng, names: ["^Shoshone Point", "^Old (South )?Entrance Road"]}
+  - {unit: GRCA, line: road, use: {car: "?", ohv: "n", atv: "n", mc: "n"}, src: ng, names: ["^W-1 Road", "^W-1B Road", "^W-9 Road"], note: n_srdirt}
+  - {unit: GRCA, line: road, use: {bike: "?", eb: "?", e2: "?"}, src: ng, names: ["^W-9 Road"], note: n_srdirt}
+  - {unit: GRCA, line: road, cls: [track], use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: ng, box: [-112.45, 35.99, -111.75, 36.114], note: n_srdirt}
+  - {unit: GRCA, line: road, cls: [track], use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: ng, box: [-112.45, 36.114, -112.32, 36.2], note: n_srdirt}
+  - {unit: GRCA, line: road, use: {car: "n", bike: "n", eb: "n", e2: "n", ohv: "n", atv: "n", mc: "n"}, src: ng, box: [-113.25, 36.15, -112.64, 36.7], note: n_west}
+  - {unit: GRCA, line: road, mode: wins, use: {car: "y", mc: "y", bike: "y", eb: "y", e2: "y", dog: "n"}, src: ng, names: ["^Kanab Point Road", "^S\\.?B\\.? Point Road", "^150 Mile Canyon Road", "^Tuckup Canyon Road", "^Toroweap Road"], note: n_tuweep}
+  - {unit: GRCA, line: road, mode: wins, use: {ohv: "n", atv: "n", horse: "?"}, src: ngt, names: ["^Kanab Point Road", "^S\\.?B\\.? Point Road", "^150 Mile Canyon Road", "^Tuckup Canyon Road", "^Toroweap Road"], note: n_tuweepplate}
+  - {unit: GRCA, line: road, mode: wins, use: {dog: l}, src: ng, names: ["^Toroweap Road"]}
+  - {unit: [GLCA, RABR], line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n"}, src: nf}
+  - {unit: GLCA, line: trail, mode: wins, use: {dog: l, horse: "y"}, src: nl}
+  - {unit: GLCA, line: trail, mode: wins, use: {dog: "n", horse: "n"}, src: nl, names: ["^Coyote Gulch"]}
+  - {unit: GLCA, line: trail, mode: wins, use: {dog: "n", horse: "?"}, src: nl, names: ["^Cathedral Wash"]}
+  - {unit: GLCA, line: trail, mode: wins, use: {dog: "?"}, src: nl, names: ["^Defiance House", "^Descending Sheep"]}
+  - {unit: GLCA, line: trail, mode: wins, use: {horse: "n"}, src: nl, names: ["^Wahweap", "^Horseshoe Bend", "^Lees Ferry", "^Spencer Trail", "^Upper Ferry", "^Hanging Garden", "^Dam Overlook", "^Navajo Pedestrian", "^Old Navajo Bridge", "^Colorado River Viewpoint", "^Beehive", "^Stevens"]}
+  - {unit: GLCA, line: trail, mode: wins, use: {dog: "n", horse: "n"}, src: nl, box: [-110.4, 37.97, -109.85, 38.5]}
+  - {unit: RABR, line: trail, mode: wins, use: {dog: "n", horse: "?"}, src: nl}
+  - {unit: GLCA, line: trail, mode: wins, use: {car: "?", ohv: "?", atv: "?", mc: "?", bike: "?", eb: "?", e2: "?"}, src: nl7, names: ["^(Johns Canyon|Piute Canyon|French Spring) Road", "^Original Hole-in-the-Rock Road"]}
+  - {unit: GLCA, line: road, cls: [trunk, primary, secondary, tertiary], use: {ohv: "n", atv: "?"}, src: nl7, note: n_glpaved}
+  - {unit: GLCA, line: road, cls: [minor, service, track], use: {ohv: "?", atv: "?"}, src: nl7, note: n_glunpaved}
+  - {unit: GLCA, line: road, cls: [trunk, primary, secondary, tertiary, minor, service, track], use: {dog: l}, src: nl}
+  - {unit: GLCA, line: road, cls: [trunk, primary, secondary, tertiary, minor, track], use: {bike: "y", eb: "?", e2: "?"}, src: nf, note: n_glebike}
+  - {unit: GLCA, line: road, mode: wins, use: {ohv: "n", atv: "n"}, src: nl7, names: ["^Lees Ferry Road"]}
+  - {unit: GLCA, line: road, mode: wins, use: {ohv: "n", atv: "n", dog: "n"}, src: nlo, box: [-110.4, 37.97, -109.85, 38.5], note: n_orange}
+  - {unit: GLCA, line: road, mode: wins, use: {ohv: "?", atv: "?", dog: "n"}, src: nlo, nums: ["NP 633", "NP 730"], names: ["^Poison Springs?"], box: [-110.4, 37.97, -109.85, 38.11], note: n_orange}
+  - {unit: GLCA, line: road, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: nl, names: ["^Bullfrog North.*Access"]}
+  - {unit: GLCA, line: road, mode: wins, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: nl7, names: ["^Rincon Route"], note: n_glunpaved}
+  - {unit: GLCA, line: road, use: {car: "y"}, src: nl, names: ["^(Farley|Blue Notch|Crosby)", "^Red Canyon Road", "^Rec Road 231"], note: n_lake}
+  - {unit: CANY, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "n"}, src: nc}
+  - {unit: CANY, line: trail, mode: wins, use: {horse: "y"}, src: nc, names: ["^Horseshoe Canyon Trail"], note: n_canystock}
+  - {unit: CANY, line: trail, mode: wins, use: {horse: "?"}, src: nc, names: ["^Salt Creek( Canyon)? Trail", "^Angel Arch"], note: n_part}
+  - {unit: CANY, line: road, cls: [trunk, primary, secondary, tertiary], use: {dog: l, bike: "y", eb: "y", e2: "y"}, src: nc}
+  - {unit: CANY, line: road, cls: [minor], use: {bike: "y", eb: "y", e2: "y", dog: "?"}, src: nc}
+  - {unit: CANY, line: road, cls: [trunk, primary, secondary, tertiary, minor, service, track], use: {ohv: "n", atv: "n", mc: "n"}, src: nc}
+  - {unit: CANY, line: road, cls: [track], use: {bike: "y", eb: "y", e2: "y", dog: "n"}, src: nc}
+  - {unit: CANY, line: road, cls: [track], use: {horse: "y"}, src: nc, note: n_canystock}
+  - {unit: CANY, line: road, mode: wins, use: {dog: l}, src: nc, names: ["^Shafer Trail", "^Potash"], note: n_shaferpet}
+  - {unit: CANY, line: road, use: {car: "y", bike: "y"}, src: nc, names: ["^White Rim Road", "^White Crack", "^(Taylor|Lathrop) Canyon Road", "^Elephant Hill (4x4|Return|Trail)", "^Devils Lane", "^Butler Flat", "^Bobby Jo", "^Horsehoof", "^Joint Trail Road"], note: n_canyp}
+  - {unit: CANY, line: road, use: {car: "?", bike: "?", eb: "?", e2: "?"}, src: ncr, names: ["^Salt Creek Road", "^Horse Canyon Road", "^Tower Ruin Road", "Lavender Canyon Road", "^Peekaboo Road"], note: n_washed}
+  - {unit: CANY, line: road, use: {car: "n", mc: "n", bike: "y"}, src: ncr, names: ["^Colorado River Overlook"], note: n_colo}
+  - {unit: CANY, line: road, mode: wins, use: {car: "n", mc: "n", bike: "?", eb: "?", e2: "?"}, src: ncr, names: ["^Confluence"], note: n_conf}
+  - {unit: CANY, line: road, mode: wins, use: {car: "n", mc: "n"}, src: ncr, names: ["^Davis Canyon"]}
+  - {unit: ARCH, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "n"}, src: na}
+  - {unit: ARCH, line: trail, mode: wins, use: {bike: "y", eb: "y", e2: "n"}, src: na, names: ["^Moab Canyon Pathway"], note: n_eb1}
+  - {unit: ARCH, line: trail, mode: wins, use: {horse: "y"}, src: na, names: ["^Courthouse Wash Trail"], note: n_archstock}
+  - {unit: ARCH, line: trail, use: {foot: "?"}, src: na, names: ["^Fiery Furnace Loop"], note: n_furnace}
+  - {unit: ARCH, line: road, cls: [trunk, primary, secondary, tertiary, minor, service, track], use: {ohv: "n", atv: "n", mc: "n", horse: "n"}, src: na}
+  - {unit: ARCH, line: road, cls: [trunk, primary, secondary, tertiary, minor, track], use: {dog: l, bike: "y", eb: "y", e2: "y"}, src: na}
+  - {unit: ARCH, line: road, mode: wins, use: {horse: "y"}, src: na, names: ["^Willow Springs Road", "^West Valley Jeep Road", "^Tower Arch (Trailhead )?Road", "^Salt Valley Road", "^Klondike Bluffs Road", "^Cache Valley Road"], note: n_archstock}
+  - {unit: ARCH, line: road, use: {car: "y"}, src: na, names: ["^West Valley Jeep Road", "^Four-Wheel Drive Road", "^Tower Arch (Trailhead )?Road"], note: n_arch4}
+  - {unit: CARE, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "?"}, src: nt, note: n_carestock}
+  - {unit: CARE, line: trail, mode: wins, use: {horse: "n"}, src: nt, names: ["^Halls Creek (Narrows|Overlook)", "^Capitol Gorge", "^Golden Throne", "^Grand Wash", "^(Upper|Lower) Spring Canyon", "^Hickman", "^Rim Overlook", "^Navajo Knobs", "^Cohab", "^Cassidy", "^Frying Pan", "^Chimney Rock", "^Fremont (Gorge|River)", "^Old Wagon", "^Goosenecks", "^Sunset Point", "^Sulphur Creek", "^Visitor Center to"]}
+  - {unit: CARE, line: trail, mode: wins, use: {horse: "?"}, src: nt, names: ["^(Upper|Lower) Muley Twist", "^Grand Gulch", "^Red Canyon", "^Sheets Gulch", "^Headquarters Canyon", "^The Post Cut"]}
+  - {unit: CARE, line: trail, mode: wins, use: {bike: "y", eb: "n", e2: "n", dog: l}, src: nt, names: ["^Visitor Center to Campground"]}
+  - {unit: CARE, line: trail, mode: wins, use: {bike: "?", dog: "?"}, src: nt, names: ["^Fremont River Trail"], note: n_fremont}
+  - {unit: CARE, line: road, cls: [trunk, primary, secondary, tertiary, minor, service, track], use: {ohv: "n", atv: "n", mc: "n"}, src: nt}
+  - {unit: CARE, line: road, cls: [trunk, primary, secondary, tertiary, minor, track], use: {dog: l, bike: "y", eb: "y", e2: "y"}, src: nt, note: n_careroad}
+  - {unit: BRCA, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "n"}, src: nb}
+  - {unit: BRCA, line: trail, mode: wins, use: {bike: "y", eb: "y", e2: "n", dog: l}, src: nb, names: ["Multi-Use Path", "Shared.?Use Path"], note: n_eb12}
+  - {unit: BRCA, line: trail, mode: wins, use: {dog: "?"}, src: nb, names: ["^Rim Trail"], note: n_brrim}
+  - {unit: BRCA, line: trail, mode: wins, use: {dog: l}, src: nb, names: ["^(Farview|Rainbow) Point Walkways", "^Sun(rise|set) Point Overlook", "^Yovimpa Point Overlook", "^Rainbow Point Viewpoint"]}
+  - {unit: BRCA, line: trail, mode: wins, use: {horse: "y0601-1031,?0401-0531,n"}, src: nbw, names: ["^Horse Trail", "^Peekaboo Loop( Trail)?$"], note: n_brhorse}
+  - {unit: BRCA, line: trail, use: {foot: "?1101-0430"}, src: nbw, names: ["^Rim Trail"], note: n_rim}
+  - {unit: BRCA, line: trail, use: {foot: "?1101-0430"}, src: nbc, names: ["^Navajo Loop"], note: n_wall}
+  - {unit: BRCA, line: trail, use: {foot: n1101-0430}, src: nbc, names: ["^Wall Street"], note: n_wall}
+  - {unit: BRCA, line: trail, mode: wins, use: {foot: "n", horse: "n"}, src: nbc, names: ["^Peekaboo Loop Connector"], note: n_peek}
+  - {unit: BRCA, line: road, cls: [trunk, primary, secondary, tertiary, minor, service, track], use: {ohv: "n", atv: "n", mc: "n", horse: "n"}, src: nb}
+  - {unit: BRCA, line: road, mode: wins, use: {ohv: "?", atv: "?", mc: "?"}, src: nb, nums: ["SR 12"], note: n_sr12}
+  - {unit: BRCA, line: road, cls: [trunk, primary, secondary, tertiary, minor], use: {dog: l, bike: "y", eb: "y", e2: "y"}, src: nb}
+  - {unit: BRCA, line: road, use: {car: "?1101-0430", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430", foot: "y"}, src: nbw, names: ["^Fairyland (Road|Point|Parking)", "^Paria (Point|View)"], note: n_fairy}
+  - {unit: BRCA, line: road, cls: [tertiary], use: {car: "y"}, src: nbw, names: ["^Bryce Canyon Scenic Drive"], note: n_brsouth}
+  - {unit: CEBR, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "n"}, src: ne}
+  - {unit: CEBR, line: trail, mode: wins, use: {dog: l}, src: ne, names: ["^Sunset (Point )?Trail", "Overlook Walkway", "^Point Supreme Walkway"]}
+  - {unit: CEBR, line: road, cls: [trunk, primary, secondary, tertiary, minor, service, track], use: {ohv: "n", atv: "n", mc: "n", horse: "n"}, src: ne}
+  - {unit: CEBR, line: road, cls: [secondary, tertiary, minor], use: {dog: l, bike: "y", eb: "y", e2: "n"}, src: ne, note: n_cebreb}
+  - {unit: CEBR, line: road, mode: wins, use: {car: "?1101-1115,n1116-0514,?0515-0531,y", bike: "?1101-0531,y", eb: "?1101-0531,y", e2: "n"}, src: nec, names: ["^State Route 148"], nums: ["SR 148"], note: n_cebr}
+  - {unit: CEBR, line: road, use: {car: "y"}, src: nec, nums: ["SR 143"], note: n_143}
+  - {unit: NABR, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "n"}, src: nn}
+  - {unit: NABR, line: trail, mode: wins, use: {dog: "n"}, src: nnr, note: n_nabrdog}
+  - {unit: NABR, line: trail, mode: wins, use: {dog: l}, src: nnr, names: [Overlook, "Bridge View"]}
+  - {unit: NABR, line: trail, mode: wins, use: {dog: "n"}, src: nnp, names: ["^Horse ?Collar"]}
+  - {unit: NABR, line: road, cls: [trunk, primary, secondary, tertiary, minor, service, track], use: {ohv: "n", atv: "n", mc: "n", horse: "n"}, src: nn}
+  - {unit: NABR, line: road, cls: [tertiary, minor], use: {dog: l, bike: "y", eb: "y", e2: "y"}, src: nn}
+  - {unit: CACH, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: l}, src: nd}
+  - {unit: CACH, line: trail, mode: wins, use: {foot: "?", horse: "?"}, src: nd, note: n_cachguide}
+  - {unit: CACH, line: trail, mode: wins, use: {foot: "y"}, src: ndh, names: ["^White House"], note: n_white}
+  - {unit: CACH, line: road, cls: [track, minor, service], use: {foot: "?", car: "?", ohv: "?", atv: "?", mc: "?", bike: "?", horse: "?"}, src: nd, note: n_cachguide}
+  - {unit: CACH, line: road, use: {car: "y"}, src: ndh, names: ["^(North|South) Rim Drive"], nums: ["NR 7", "NR 64", N7, N64]}
+  - {unit: NAVA, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "n"}, src: nv}
+  - {unit: NAVA, line: trail, mode: wins, use: {foot: "n"}, src: nv, names: ["^Keet Seel", "^Betatakin"], note: n_tour}
+  - {unit: NAVA, line: trail, mode: wins, use: {foot: "n"}, src: nv, names: ["^Snake House", "^Kiva Cave", "^Inscription House", "^Owl House", "^Turkey Cave"], note: n_navclosed}
+  - {unit: NAVA, line: trail, use: {foot: "?"}, src: nv, names: ["^Aspen"], note: n_aspen}
+  - {unit: PISP, line: any, mode: wins, use: {bike: "n", eb: "n", e2: "n"}, src: np}
+  - {unit: PISP, line: trail, mode: wins, use: {dog: "n"}, src: np}
+  - {unit: PISP, line: trail, mode: wins, use: {dog: l}, src: np, names: ["^Paved Sidewalk"]}
+  - {unit: LAKE, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: l, horse: "y"}, src: nk}
+  - {unit: LAKE, line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?", dog: l}, src: nk, note: n_appr}
+  - {unit: LAKE, line: road, mode: wins, use: {car: "n1116-0326,?", ohv: "n1116-0326,?", atv: "n1116-0326,?", mc: "n1116-0326,?"}, src: nkp, names: ["^Kelly Point"], note: n_kelly}
+  - {unit: "blm-Moab Field Office", line: trail, mode: wins, src: bmp, use: {foot: "y", horse: "n", bike: "n", eb: "n", e2: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Fisher Towers", "^Grandstaff (Canyon )?Trail$", "^Negro Bill", "^Hunter Canyon Trail$", "^Corona Arch"]}
+  - {unit: "blm-Moab Field Office", line: trail, mode: wins, src: bmp, use: {foot: "y", horse: "n", bike: "n", eb: "n", e2: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Amphitheater Loop", "Mill Canyon Dinosaur (Bone )?Trail", "Copper Ridge (Dinosaur|Sauropod)"]}
+  - {unit: "blm-Moab Field Office", line: trail, src: bma, use: {}, note: brope, names: ["^Corona Arch", "^Gemini Bridges"]}
+  - {unit: "blm-Moab Field Office", line: trail, mode: wins, src: bmf, use: {bike: "y", eb: "n", e2: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Porcupine Rim Single", "^Lower Porcupine", "^LPS", "^Eagle Eye", "^Fisher Mesa", "^Hidden Valley Trail", "^Mill Creek Rim", "^Old Mail", "^Zephyr"]}
+  - {unit: "blm-Moab Field Office", line: trail, mode: wins, src: bme, use: {bike: "y", eb: "y", e2: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Athena", "^7-?Up Bike", "^Gold Bar Rim Bike", "^Portal Trail$", "^Baby Steps( (Trail|Single ?track|North|South))?$", "^Jackson( Trail)?$", "^Hunter (Canyon )?Rim Trail", "^Pipe ?Dream", "^Hawk'?s Glide", "^Falcon Flow", "^Kestrel Run", "^Pothole Arch", "^Rock ?stacker", "^HyMasa", "^(Upper |Lower )?Captain Ahab"]}
+  - {unit: "blm-Moab Field Office", line: trail, mode: wins, src: bme, use: {bike: "y", eb: "y", e2: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Mega ?Steps", "^Dino[ -]?Flow", "^UFO", "^Alaska Trail", "^EKG", "^Little Salty", "^Azurite", "^Agate (East|West)", "^Jasper", "^Jurassic", "^Inside Passage", "^Sidestep", "^Nome Trail", "^Homer Trail", "^Chilkoot", "^Instep", "^Midline", "^Malachite"]}
+  - {unit: "blm-Moab Field Office", line: trail, mode: wins, src: bme, use: {bike: "y", eb: "y", e2: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Bar M Loop", "^Circle[ -]O", "^Rockin'? A", "^Bar B", "^North 40", "^Maverick$", "^Lazy( EZ)?$", "^EZ( Spur)?$", "^Deadman'?s Ridge", "^Long Branch", "^Killer B", "^Rusty Spur", "^Sidewinder$", "^Escape$", "^Chuck ?wagon"]}
+  - {unit: "blm-Moab Field Office", line: trail, mode: wins, src: bme, use: {bike: "y", eb: "y", e2: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Borderline$", "^Boondocks$", "^Cross Canyon$", "^Dunestone", "^Gravitron", "^Gypsy$", "^Hotdog$", "^Houdini$", "^Magician$", "^Midway", "^Redhot$", "^Roller Coaster$", "^Secret Passage$", "^Snippet$", "^Top ?spin$", "^Vertigo$", "^Wahoo$", "^Wizard$", "^Zoltar$", "^Carousel$", "^The Edge$"]}
+  - {unit: "blm-Moab Field Office", line: trail, mode: wins, src: bme, use: {bike: "y", eb: "y", e2: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Bull Run", "^Arth'?s Corner", "^Little Canyon$", "^Great Escape", "^Getaway", "^Gold ?bar \\(Mag 7\\)"]}
+  - {unit: "blm-Moab Field Office", line: trail, src: bme, use: {bike: "y", eb: "?", e2: "n"}, note: bebk, names: ["^Rodeo$", "^Chisholm", "^Wildcat Trail", "^Mustang Trail", "^Whirlwind", "^Wrangler$", "^Ramblin'?", "^Rocky Tops", "^Big Lonely", "^Big Mesa", "^Middle Earth", "^Coney Island"]}
+  - {unit: "blm-Moab Field Office", line: trail, src: bme, use: {bike: "y", eb: "y", e2: "y"}, names: ["^Slickrock( Trail| Bike Trail| Practice Loop)?$"]}
+  - {area: "^(Fiftymile Mountain|Paria-Hackberry|Wahweap|North Escalante|Death Ridge|Burning Hills|Carcass Canyon|Phipps|Mud Spring|Scorpion|Steep Creek|The Blues|The Cockscomb|Devils Garden|Escalante Canyons).*Study Area", inset: true, line: any, src: bgp, use: {car: "n", ohv: "n", atv: "n", mc: "n", e2: "n", eb: "n"}}
+  - {area: "^(Grand Gulch|Fish Creek Canyon|Road Canyon|Mule Canyon|Dark Canyon|Mancos Mesa|Butler Wash|Cheese Box|Indian Creek|Bridger Jack|South Needles).*Study Area", inset: true, line: any, src: bep, use: {car: "n", ohv: "n", atv: "n", mc: "n", e2: "n", eb: "n", bike: "n"}}
+  - {area: "^(Grand Gulch|Fish Creek Canyon|Road Canyon|Mule Canyon).*Study Area", inset: true, line: trail, src: bep, use: {dog: "n"}}
+  - {unit: ["blm-National Public Lands", "blm-Kanab Field Office"], line: trail, src: bgc, use: {dog: l}, note: bcalf, names: ["^(Lower )?Calf Creek Falls"]}
+  - {unit: "040801", line: road, use: {car: n1201-0515, ohv: n1201-0515}, src: ufi, note: ugf, nums: ["089", "0089", "40089", "096", "0096", "40096", "100", "0100", "40100", "102", "0102", "40102", "097", "0097", "40097", "404", "0404", "40404", "457", "0457", "40457"]}
+  - {unit: "040801", line: road, use: {car: "?1201-0515", ohv: "?1201-0515"}, src: ufi, note: ugq, nums: ["105", "0105", "40105", "106", "0106", "40106", "110", "0110", "40110"]}
+  - {unit: "040802", line: road, use: {car: n1201-0515, ohv: n1201-0515}, src: ufr, note: ugr, nums: ["015", "0015", "40015"]}
+  - {unit: "040802", line: road, use: {car: "?1201-0515", ohv: "?1201-0515"}, src: ufr, note: ugs, nums: ["178", "0178", "40178", "30178", "206", "0206", "40206", "022", "0022", "40022", "020", "0020", "40020"]}
+  - {unit: "040804", line: road, use: {car: n1201-0515, ohv: n1201-0515}, src: ufd, note: ugd, nums: ["001", "0001", "40001", "004", "0004", "40004"]}
+  - {unit: "040804", line: road, use: {car: "?1201-0515", ohv: "?1201-0515"}, src: ufd, note: ugp, nums: ["009", "0009", "40009", "078", "0078", "40078"]}
+  - {unit: "040803", line: road, use: {car: "?0101-0715", ohv: "?0101-0715"}, src: ufk, note: ugk, nums: ["137", "0137", "40137"]}
+  - {unit: "040804", line: road, use: {foot: n0701-0930, horse: n0701-0930, bike: n0701-0930, eb: n0701-0930, e2: n0701-0930, dog: n0701-0930, car: n0701-0930, ohv: n0701-0930, atv: n0701-0930, mc: n0701-0930}, src: ufm, note: ugm, nums: ["161", "0161", "40161"]}
+  - {unit: "040804", line: trail, use: {foot: n0701-0930, horse: n0701-0930, bike: n0701-0930, eb: n0701-0930, e2: n0701-0930, dog: n0701-0930, car: n0701-0930, ohv: n0701-0930, atv: n0701-0930, mc: n0701-0930}, src: ufm, note: ugm, nums: ["085", "0085", "4085"]}
+  - {line: road, use: {car: "n1117-0430,?0501-0630,?1101-1116", ohv: "n1117-0430,?0501-0630,?1101-1116", atv: "n1117-0430,?0501-0630,?1101-1116", mc: "n1117-0430,?0501-0630,?1101-1116"}, src: uhc, note: ugc, nums: ["SR 148", "UT 148"], names: ["^(UT|SR|State Route|Highway) ?148( |$)"], box: [-112.88, 37.56, -112.79, 37.71]}
+  - {line: road, use: {car: "?1101-0630", ohv: "?1101-0630", atv: "?1101-0630", mc: "?1101-0630"}, src: uhu, note: ugj, nums: ["SR 153", "UT 153"], names: ["^(UT|SR|State Route|Highway) ?153( |$)"], box: [-112.365, 38.19, -112.21, 38.35]}
+  - {line: road, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: uhb, note: ugb, nums: ["SR 153", "UT 153"], names: ["^(UT|SR|State Route|Highway) ?153( |$)"], box: [-112.585, 38.24, -112.42, 38.31]}
+  - {line: road, use: {car: "?1201-0515", ohv: "?1201-0515", atv: "?1201-0515", mc: "?1201-0515"}, src: ukw, note: ugx, nums: ["AZ 67"], names: ["^(AZ|SR|State Route|Highway) ?67$"], box: [-112.3, 36.19, -112.05, 36.72]}
+  - {unit: LAR0052, line: trail, src: unr, note: tnavajo, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {unit: LAR0052, line: road, cls: [track], src: unr, note: tnavajo, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {unit: LAR0261, line: trail, src: unh, note: thopi, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {unit: LAR0261, line: road, cls: [track], src: unh, note: thopi, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "?", ohv: "?", atv: "?", mc: "?"}}
+  - {unit: LAR0260, line: trail, src: unq, note: thava, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {unit: LAR0260, line: road, cls: [track], src: unq, note: thava, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "?", ohv: "?", atv: "?", mc: "?"}}
+  - {unit: LAR0262, line: trail, src: unl, note: thual, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "?", car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {unit: LAR0262, line: road, cls: [track], src: unl, note: thual, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "?", car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {unit: LAR0264, line: trail, src: unk, note: tkaibab, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "?", car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {unit: LAR0264, line: road, cls: [track], src: unk, note: tkaibab, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "?", car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {unit: LAR0237, line: trail, src: unu, note: task, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}}
+  - {unit: LAR0237, line: road, cls: [track], src: unu, note: task, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}}
+  - {unit: [LAR0244, LAR0263, LAR0265, LAR0365], line: trail, src: uni, note: task, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}}
+  - {unit: [LAR0244, LAR0263, LAR0265, LAR0365], line: road, cls: [track], src: uni, note: task, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}}

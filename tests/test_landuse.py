@@ -173,8 +173,14 @@ def _ev(code, ans, **kw):
     return {"code": code, "ans": ans, "num": None, "names": [], "season": None, "facuse": None, "ref": "", **kw}
 
 
-def _ans(row, road, ev, areas, boxes=()):
-    return landuse.answer({"src": "geofabrik-osm", "class": "track" if road else "trail", **row}, road, ev, frozenset(areas), set(boxes), FakeCtx())
+def _ctx(reg):
+    c = FakeCtx()
+    c.region, c.rules = reg, landuse.rules(reg)
+    return c
+
+
+def _ans(row, road, ev, areas, boxes=(), reg=None):
+    return landuse.answer({"src": "geofabrik-osm", "class": "track" if road else "trail", **row}, road, ev, frozenset(areas), set(boxes), _ctx(reg) if reg else FakeCtx())
 
 
 JACKSON = [("unit", "040304"), ("land", "USFS")]
@@ -442,3 +448,58 @@ def test_blm_routes_end_where_blm_land_ends():
     for areas in ([("land", "NPS"), ("park", "ARCH")], [("tribe", "LAR0052")], [("land", "USFS")]):
         assert "u_car" not in _ans({}, True, ev, areas)
     assert _ans({}, True, ev, [("land", "BLM"), ("wild", "x")])["u_car"].startswith("n@")
+
+
+OWN = sorted(f.stem.split("-", 1)[1] for f in landuse.RULES_PATH.parent.glob("landuse-*.yaml"))
+
+
+@pytest.mark.parametrize("reg", OWN)
+def test_the_rules_of_a_region_name_sources_notes_and_days_that_exist(reg):
+    r = landuse.rules(reg)
+    for x in r["rules"]:
+        assert isinstance(x["src"], str) and x["src"] in r["sources"], x
+        assert not x.get("note") or x["note"] in r["notes"], x
+        assert set(x["use"]) <= set(landuse.USES), x
+        for cal in x["use"].values():
+            landuse.parse(str(cal))
+        for p in [*x.get("names", []), *([x["area"]] if "area" in x else [])]:
+            re.compile(p)
+    for n, t in r["notes"].items():
+        assert isinstance(t, str) or t["src"] == "unit" or t["src"] in r["sources"], n
+    for u, x in r["units"].items():
+        assert not x.get("phone") or re.fullmatch(r"\d{3}-\d{3}-\d{4}", x["phone"]), u
+        assert set(x.get("note", [])) | ({x["nolist"]} if "nolist" in x else set()) <= set(r["notes"]), u
+    assert set(r["offroad_only"]) <= set(r["sources"])
+    for k, p in r["parking"].items():
+        assert not re.search(r"\b(30|300) f", str(p)), k       # the owner's brief: no such promise for the roadside
+
+
+# ------------------------------------------------------------------------------------------------ Canyon Country
+CC = "canyon-country"
+
+
+def test_a_way_on_tribal_land_needs_the_tribes_permit_but_a_park_there_has_its_own_rules():
+    a = _ans({"foot": "designated"}, False, [], [("tribe", "LAR0052")], reg=CC)
+    assert a["u_foot"].startswith("n@unr") and "tnavajo" in a["u_note"] and a["u_unit"] == "LAR0052"
+    b = _ans({"name": "White House Trail"}, False, [], [("tribe", "LAR0052"), ("park", "CACH"), ("land", "NPS")], reg=CC)
+    assert b["u_foot"].startswith("y") and "tnavajo" not in b["u_note"] and b["u_unit"] == "CACH"
+    c = _ans({}, True, [], [("tribe", "LAR0237")], reg=CC)              # no rule found: not known, never open
+    assert c["u_mot"] == "?" and "task" in c["u_note"]
+
+
+def test_a_blm_office_with_large_open_areas_has_its_own_words():
+    f = lambda o: _ans({}, True, [], [("blm", o), ("land", "BLM")], reg=CC)["u_note"].split(",")      # noqa: E731
+    assert f("blm-Fillmore Field Office")[0] == "bopen" and f("blm-Moab Field Office")[0] == "blm"
+
+
+def test_a_park_rule_on_off_road_vehicles_does_not_close_the_road_to_a_licensed_motorcycle():
+    a = _ans({"name": "Cottonwood Wash Road"}, True, [], [("park", "CARE"), ("land", "NPS")], reg=CC)
+    assert not a.get("u_mc", "").startswith("n") and a["u_mot"] != "n"
+
+
+def test_moab_trails_for_walkers_and_for_bicycles():
+    moab = [("blm", "blm-Moab Field Office"), ("land", "BLM")]
+    a = _ans({"name": "Corona Arch Trail", "bicycle": "yes"}, False, [], moab, reg=CC)
+    assert a["u_foot"].startswith("y") and a["u_bike"].startswith("n") and "brope" in a["u_note"]
+    b = _ans({"name": "Captain Ahab"}, False, [], moab, reg=CC)
+    assert b["u_eb"].startswith("y") and b["u_e2"].startswith("n")
