@@ -2,6 +2,8 @@
 // - a toggle logs the phone's GPS fixes into a track; the live position dot works without it;
 // - iOS stops web-app geolocation while the screen is locked or another app is in front. That is not fought: a time
 //   without saved points longer than CFG.gapS is drawn as a thin dashed line, never as a path actually taken;
+// - recording keeps the screen awake by itself (one Screen Wake Lock, see "wake lock" below); the power button or another
+//   app in front still stops the position;
 // - a track left ON when the app is closed or locked resumes when the app is opened again;
 // - a track list: show/hide, colour, rename, delete (with confirmation), "hide all past tracks", GPX export.
 // Storage (IndexedDB, store.js): tracks {id, name, start, end, color, visible, dist_m, n, tide?}
@@ -190,6 +192,8 @@ let switching = false;   // a second tap while a start/stop is still being writt
 export async function setTracking(on) {
   if (switching) return;
   switching = true;
+  if (on) W.closed = false;
+  W.rec = !!on; syncWake();           // before the first await: the browser grants the lock to a tap only
   try {
     if (on && !T.active) {
       await startTrack();
@@ -207,6 +211,7 @@ export async function setTracking(on) {
     }
   } finally {
     switching = false;
+    if (W.rec !== !!T.active) { W.rec = !!T.active; syncWake(); }   // the start or the stop failed
   }
   renderButton();
   draw();
@@ -380,19 +385,83 @@ export function download(file) {
 
 // ------------------------------------------------------------------------------------------------ wake lock
 
-let wake = null;
-async function setWake(on) {
-  localStorage.setItem('gisnav:wake', on ? '1' : '0');
-  if (!on) { if (wake) await wake.release().catch(() => {}); wake = null; return; }
-  if (!navigator.wakeLock) { ctx.status('This browser cannot keep the screen awake.', 5000); return; }
-  try {
-    wake = await navigator.wakeLock.request('screen');
-    wake.addEventListener('release', () => { wake = null; });
-  } catch (e) { ctx.status('Screen stays awake: not allowed (' + e.name + ').', 5000); }
+// One lock for two wishes: a track is being recorded, or the "Keep screen awake" checkbox is on (saved in gisnav:wake,
+// which recording never changes). syncWake() alone asks for it or lets it go; everything else only calls syncWake().
+// WebKit grants a lock to a tap; after one grant also without a tap, until the page is loaded again (WakeLock.cpp). So a
+// refusal waits for the next tap or the next return to the front: a refusal never leads to a new request by itself.
+export const WAKE_RETRY_MS = 30000;   // a lock the system takes away is asked for again at once, at most this often
+const W = {
+  rec: false,            // recording wants the lock (set at the tap, before the track exists)
+  lock: null,            // the WakeLockSentinel held
+  pending: false,        // a request is under way
+  again: false,          // a tap or a return to the front came meanwhile: worth one more try if it is refused
+  tap: false,            // refused: ask again at the next tap
+  auto: -Infinity,       // time of the last request after a system release
+  problem: null,         // why there is no lock: 'none' (no such function), 'tap' (needs a tap), 'refused'
+  closed: false,         // the user closed the notice
+  said: false,           // the checkbox's refusal was reported
+};
+const wakeBox = () => localStorage.getItem('gisnav:wake') === '1';
+const visible = () => document.visibilityState === 'visible';
+const tapNow = () => !navigator.userActivation || navigator.userActivation.isActive;
+
+async function syncWake() {
+  if (!(W.rec || wakeBox())) {
+    const lock = W.lock;
+    W.lock = null;
+    wakeProblem(null);
+    if (lock && !lock.released) await lock.release().catch(() => {});
+    return;
+  }
+  if (W.lock && !W.lock.released) { wakeProblem(null); return; }
+  if (!visible()) return;                                    // visibilitychange asks
+  if (!navigator.wakeLock) { wakeProblem('none'); return; }
+  if (W.pending) { W.again = true; return; }
+  W.pending = true; W.again = false;
+  const tapped = tapNow();
+  let lock = null;
+  try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* refused */ }
+  W.pending = false;
+  if (lock) {
+    W.lock = lock;
+    lock.addEventListener('release', () => wakeLost(lock));
+    if (lock.released) wakeLost(lock);
+    else syncWake();                                         // nobody wants it any more: let it go
+  } else if (W.again || !(W.rec || wakeBox())) syncWake();
+  else if (visible()) wakeProblem(tapped ? 'refused' : 'tap');
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && localStorage.getItem('gisnav:wake') === '1' && !wake) setWake(true);
-});
+
+// The lock ended without us: hidden page (visibilitychange asks again) or the system took it away.
+function wakeLost(lock) {
+  if (W.lock !== lock) return;
+  W.lock = null;
+  if (!visible() || W.pending) return;
+  if (Date.now() - W.auto < WAKE_RETRY_MS) { wakeProblem('tap'); return; }
+  W.auto = Date.now();
+  syncWake();
+}
+
+const WAKE_TEXT = {
+  none: 'This browser cannot keep the screen on. Recording goes on, but if the phone locks, the track will have a gap.',
+  refused: 'The phone did not allow the screen to stay on. Recording goes on, but if the phone locks, the track will have a gap.',
+  tap: 'Tap the screen once to keep it on while recording. If the phone locks, the track will have a gap.',
+};
+function wakeProblem(kind) {
+  W.problem = kind;
+  W.tap = kind === 'tap' || kind === 'refused';
+  if (!kind) { W.closed = false; W.said = false; }
+  const el = ctx.$('rec-wake');
+  el.hidden = !(kind && W.rec && !W.closed);
+  el.textContent = el.hidden ? '' : WAKE_TEXT[kind] + (kind === 'tap' ? '' : ' ✕');
+  if (kind && !W.rec && !W.said) {
+    W.said = true;
+    ctx.status(kind === 'none' ? 'This browser cannot keep the screen awake.'
+      : kind === 'tap' ? 'Tap the screen once to keep it awake.' : 'The phone did not allow the screen to stay awake.', 5000);
+  }
+}
+function wakeTap() { if (W.tap && tapNow()) syncWake(); }
+for (const ev of ['touchend', 'click']) document.addEventListener(ev, wakeTap, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (ctx && visible()) syncWake(); });
 
 // ------------------------------------------------------------------------------------------------ UI
 
@@ -411,7 +480,7 @@ async function renderList() {
   const ul = $('tr-list');
   const recs = await listTracks();
   ul.innerHTML = recs.length ? '' : '<li class="small">No tracks yet. Tap Rec on the map to record one.</li>';
-  $('tr-wake').checked = localStorage.getItem('gisnav:wake') === '1';
+  $('tr-wake').checked = wakeBox();
   for (const r0 of recs) {
     const isActive = T.active && T.active.id === r0.id;
     const r = isActive ? T.active : r0;
@@ -481,11 +550,15 @@ export async function init(c) {
   ensureLayers();
   $('rec').addEventListener('click', () => setTracking(!T.active).catch((e) => c.status('Tracking: ' + e.message, 6000)));
   $('tr-hide-all').addEventListener('click', hideAllPast);
-  $('tr-wake').addEventListener('change', (e) => setWake(e.target.checked));
-  if (localStorage.getItem('gisnav:wake') === '1') setWake(true);
+  $('tr-wake').addEventListener('change', (e) => {
+    localStorage.setItem('gisnav:wake', e.target.checked ? '1' : '0');
+    syncWake();
+  });
+  $('rec-wake').addEventListener('click', () => { if (W.problem !== 'tap') { W.closed = true; $('rec-wake').hidden = true; } });
+  if (wakeBox()) syncWake();
   const id = Number(localStorage.getItem(KEY));
   try {
-    if (id && await resumeTrack(id)) c.startGps();
+    if (id && await resumeTrack(id)) { W.rec = true; syncWake(); c.startGps(); }
     await reloadPast();
   } catch (e) { c.status('Tracks unavailable: ' + e.message, 6000); }
   renderButton();
@@ -493,4 +566,4 @@ export async function init(c) {
 
 // For tests and debugging.
 export const _state = T;
-export { onFix as _onFix };
+export { onFix as _onFix, W as _wake };

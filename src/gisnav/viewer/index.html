@@ -123,12 +123,12 @@
     </details>
   </div>
   <div id="tracks" role="tabpanel" aria-labelledby="tab-tracks" hidden>
-    <p class="small">Recording (Menu &gt; Rec) works while gisnav is open on screen. When the phone locks or another app
-      is in front, iOS stops the position; that time shows as a thin dashed line.</p>
+    <p class="small">Recording (Menu &gt; Record) keeps the screen awake by itself. The power button, or another app in
+      front, still stops the position; that time shows as a thin dashed line.</p>
     <p id="tr-sea" class="small" hidden>Marine routing does not replace official nautical charts. Depths and routes can be wrong. Use at your own risk: we are not responsible for any problems caused by its errors.</p>
     <div class="row">
       <button id="tr-hide-all" type="button">Hide all past tracks</button>
-      <label class="check"><input id="tr-wake" type="checkbox"> Keep screen awake</label>
+      <label class="check"><input id="tr-wake" type="checkbox"> Keep screen awake when not recording too</label>
     </div>
     <ul id="tr-list"></ul>
   </div>
@@ -176,6 +176,7 @@
 <div id="packmsg" role="alertdialog" aria-live="assertive" hidden></div>
 <div id="app-update" role="status" aria-live="polite" hidden></div>
 <div id="status" role="status" aria-live="polite"></div>
+<div id="rec-wake" role="status" aria-live="polite" hidden></div>
 <script>
 // Watchdog: if the viewer code failed to load or start (broken update, missing file), say so instead of a blank page.
 setTimeout(function () {

@@ -102,6 +102,15 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
   padding: 6px 10px; border-radius: 6px; background: rgba(0,0,0,.75); color: #fff; font-size: 13px;
 }
 #status:empty { display: none; }
+/* recording without the screen lock: stays until solved or closed (tracks.js); right of the map buttons and
+   under the speed and "GPS lost" lines, so it never covers the Record button of the Menu sheet */
+#rec-wake {
+  position: fixed; z-index: 886; right: 10px; top: calc(var(--top) + 78px);
+  width: max-content; max-width: min(calc(100% - 110px), 420px); box-sizing: border-box;
+  padding: 10px 12px; border-radius: 6px; background: #7a1f1f; color: #fff; font-size: 14px;
+}
+#rec-wake[hidden] { display: none; }
+#tracks .row > label.check { width: auto; flex: 1; }
 
 /* Tap card (owner, 2026-12-05): compact, a bottom sheet of at most 40 % of the screen that scrolls inside (on a wide
    screen a card at the lower right, as #routes); a pin marks the tapped point, which the map keeps clear of the card.

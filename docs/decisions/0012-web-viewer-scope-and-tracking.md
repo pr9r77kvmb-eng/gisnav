@@ -31,7 +31,11 @@ apps when the screen locks or another app is in front, and web apps cannot track
   - Distance = the sum of straight lines between saved points, including the chord across a gap (a lower bound
     for that stretch).
   - GPX 1.1: one `trkseg` per solid run (split at gaps); points carry lat, lon and time only.
-  - Optional **Keep screen awake** (Screen Wake Lock), re-requested when the app returns to the front.
+  - Recording keeps the screen awake by itself (owner, 2026-12-27; Screen Wake Lock): asked for at the tap on Record,
+    released at the stop, asked for again when the app returns to the front, after a system release and, after a
+    reload, at the next tap. If the phone refuses, recording goes on and a notice says that a lock leaves a gap. The
+    checkbox **Keep screen awake when not recording too** is for use without a track. The power button, or another app
+    in front, still stops the position.
 - When the app returns to the front, the position watch restarts, because iOS can end it silently in the
   background.
 
@@ -43,7 +47,7 @@ apps when the screen locks or another app is in front, and web apps cannot track
 
 ## Consequences
 - Tracks have gaps whenever the phone is locked; the dashed line makes that visible. A continuous track needs the
-  screen on (Keep screen awake) or the native app.
+  screen on and gisnav in front; Record keeps the screen on by itself.
 - Tracks live only on the device that recorded them; GPX export is the way to keep or move one. Deleting the Home
   Screen app deletes its tracks.
 - Not verified on an iPhone yet: wake lock and GPX download/share in a Home Screen app (docs/iphone-setup.md H).

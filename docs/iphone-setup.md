@@ -155,8 +155,9 @@ itself is this test.
 
 ## H. Tracking test (web viewer, after G)
 
-Recording works only while gisnav is open on screen: iOS stops a web app's position when the phone locks or another
-app is in front. That time is drawn as a thin dashed line, never as a path taken.
+Recording works only while gisnav is open on screen. **Record** keeps the screen awake by itself, so the phone does not
+lock on its own. The power button, or another app in front (a call, Messages), still stops the position: iOS does that
+to every web app. That time is drawn as a thin dashed line, never as a path taken.
 
 1. Outdoors, GPS on. Tap **Menu** > **Rec**: it turns red ("● Rec") and the Menu button shows a red dot. Walk or drive for about 5 minutes.
 2. Lock the phone for 2 minutes while moving, then unlock and reopen gisnav: Rec is still red, and the locked time is
@@ -165,7 +166,7 @@ app is in front. That time is drawn as a thin dashed line, never as a path taken
 4. Tap **Menu** > **Rec** to stop. **Route** > **Tracks**: the track shows distance (nm), duration and points. Rename it, change its colour,
    tap **Hide all past tracks**, then show it again. Force quit and reopen: the hidden/shown state stays.
 5. **GPX** (or **Share GPX**): save the file to Files and open it, or AirDrop it to the laptop.
-6. Optional: tick **Keep screen awake** and leave the phone untouched for 3 minutes: the screen should stay on.
+6. The screen test: section H2.
 7. Record, and send it to the main session:
 
    | item | result |
@@ -176,10 +177,29 @@ app is in front. That time is drawn as a thin dashed line, never as a path taken
    | distance looks right (nm shown vs. known route) | |
    | show/hide, colour, rename, hide all: work and persist (yes/no) | |
    | GPX: which button worked (GPX / Share GPX), file opens elsewhere (yes/no) | |
-   | Keep screen awake works in the Home Screen app (yes/no) | |
 
 Headless result on the laptop (2026-11-29): tests/test_viewer.py::test_tracking_logging_gaps_persistence_and_gpx
 (Chromium, mocked GPS) covers logging, the gap line, resume after reload, persistence, GPX contents and delete.
+
+## H2. Screen test: Record keeps the screen on (5 minutes)
+
+1. iPhone Settings > Display & Brightness > **Auto-Lock** > **30 seconds**. Low Power Mode off. In gisnav (opened from the
+   Home Screen icon) Route > Tracks: **Keep screen awake when not recording too** is off.
+2. **Menu** > **Record**, then lay the phone down and do not touch it for 2 minutes. The screen must stay on.
+3. Force quit gisnav while recording and open it again. A red box asks for one tap: tap the map once, the box goes.
+   Leave the phone for 1 minute: the screen must stay on.
+4. **Menu** > **Record** to stop. Leave the phone: it must lock again after about 30 seconds.
+5. Repeat step 2 with **Low Power Mode** on (Settings > Battery). Then put Auto-Lock and Low Power Mode back.
+
+   | item | result |
+   | --- | --- |
+   | 2: screen stays on while recording (yes/no) | |
+   | 3: box asked for a tap, screen stays on after it (yes/no) | |
+   | 4: phone locks again after the stop (yes/no) | |
+   | 5: stays on in Low Power Mode (yes/no; any red box) | |
+
+If the screen locks in step 2 with no red box: turn off **Adaptive Power** (Settings > Battery > Power Mode; on by default
+on iPhone 17 models) and try again. A web app cannot see that iOS ignored the request.
 
 ## Troubleshooting
 
