@@ -35,44 +35,10 @@ jobs:
     held: true
     note: rebuild of an existing pack; finished steps are skipped (no --force)
 
-  - id: sf-sdb-refl
-    kind: shell
-    where: wsl
-    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb refl --region south-florida --workers 2
-    note: 'Sentinel-2 20 m reflectance medians, 11 tiles, 361 blocks, 2.04 GB of COG reads (sdb size, 2026-12-05). Resumable per tile. Est. peak 1-2 GB: 2 threads x one block stack (7 scenes x 4 bands x 512 x 512 float32, about 30 MB) plus the GDAL block cache (default 5 % of RAM). About 1-2 h at the Bahamas rate'
-
-  - id: sf-sdb-atl24
-    kind: shell
-    where: wsl
-    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb atl24 --region south-florida --workers 3
-    note: 'ICESat-2 ATL24 over the 22 cells of the shallow mask (OpenAltimetry, no account; at most 3 requests at a time by design). Bins kept in data/raw/icesat2-atl24/south-florida/bins, zips not kept. Est. 2.2 GB moved (Bahamas 735 MB per square degree of request box, 3.18 deg2 here); est. peak 2-4 GB (3 threads x one pass zip and its photon table, Bahamas cells up to 335 MB of zips). Resumable per cell'
-
-  - id: sf-sdb-fit
-    kind: shell
-    where: wsl
-    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb fit --region south-florida
-    needs: [sf-sdb-refl, sf-sdb-atl24]
-    note: 'calibration and held-out-track validation (0032 criteria unchanged): data/work/south-florida/sdb/fit-report.json. Est. peak 2-3 GB (one 5-band reflectance tile, 5490 x 5490 uint16 = 0.3 GB, plus the sample pool, at most 40,000 per tile x 11). Under 30 min. Then task sf-sdb-verdicts reads the report'
-
-  - id: sf-sdb-grid
-    kind: shell
-    where: wsl
-    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb grid --region south-florida --workers 2
-    needs: [sf-sdb-fit]
-    note: 'depth rasters of the tiles that pass or nearly pass (MLLW per pixel from the tide stations nearest over water, the highest of those about as near; task #159, review #153 finding 1), with the second gate from the ENC soundings per 5 km sub-area (fail: cut; near or unchecked: code 5; grid.CHART_LIMITS). Reads data/work/south-florida/marine/marine-full.gpkg soundg and mask.gpkg land. The rasters stay out of the router and the pack while rules.sdb.ship is false. grid runs tiles one after another; --workers is accepted and unused. Est. peak 3-4 GB (one tile: 0.3 GB reflectance, float32 depth and quantile per water pixel, 3 x 3 median filter). About 1 min per tile'
-
-  - id: sf-sdb-check
-    kind: shell
-    where: wsl
-    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb check --region south-florida
-    needs: [sf-sdb-grid]
-    note: 'tile-overlap repeatability and ENC soundings against the rasters (check-report.json); reads the grid rasters, so it runs after sf-sdb-grid. Est. peak 2 GB'
-
   - id: sf-sdb-layers
     kind: shell
     where: wsl
     cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb layers --region south-florida --workers 2
-    needs: [sf-sdb-check]
     held: true
     note: 'HELD until the 0052 verdict table is written and the owner has answered items 19-21; also refused by the code until regions.yaml south-florida rules.sdb.ship is set true on that answer (task #159). The rule-A display layers (orange, "Inferred features") and depth-merged.pmtiles. Est. peak 3-4 GB (2 processes, each with the 89,612 readings, the depth areas and one z9 block at z13). Raise workers only from the logged peak'
 

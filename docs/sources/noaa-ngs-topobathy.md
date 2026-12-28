@@ -13,3 +13,11 @@ Checked 2026-11-28.
 - Status: verified-by-request
 
 For the Keys proper, the best topobathy found is USGS 3DEP 1 m FL_TopobathyFLKeysNOAA_2019_D20 (see usgs-3dep) and CUDEM 1/9 arc-second (ncei-cudem).
+
+Added 2026-12-28 (pg-run #1221, all read by request; void cells are real holes in each):
+- `dem/NGS_FL_Topobathy_PostIrma_MiamiToMarquesas_2019_9060/`: Miami to the Marquesas, flown 2018-11 to 2019-03, 1 m, 300 tiles, 13.6 GB,
+  NAVD88 (geoid12b), overviews to 1:32. Covers the Keys side of Florida Bay, not the inner bay. Submerged check points: 0.15 m at 95 %.
+- `dem/NGS_Everglades_Topobathy_2024_14654/`: Ten Thousand Islands to Cape Sable, 2024, 1 m, 72 tiles, 1.2 GB, NAVD88 (geoid18).
+- `dem/NGS_FL_Miami_DEM_Void_2017_8728/`: Miami, 2017, 15 tiles, 0.6 GB.
+- NAVD88 to MLLW: NOAA VDatum web service (vdatum.noaa.gov/vdatumweb/api/convert), no account.
+- Use: independent check of the South Florida satellite depths only (docs/research/2026-12-28-sf-satellite-depths-check.md).

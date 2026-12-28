@@ -66,6 +66,15 @@ def on_grid(path, band=1):
     return r1, c1, a
 
 
+def wanted():
+    """Cells of the water that is to get depths (sdb.mask: charted shallower than 18 m), as sdb.layers cuts it."""
+    import geopandas as gpd
+    import pyogrio
+    from rasterio.features import rasterize
+    g = pyogrio.read_dataframe(paths.mask_gpkg("south-florida"), layer="shallow", columns=[]).to_crs(32617)
+    return rasterize(((q, 1) for q in g.geometry.values), out_shape=(TR.NR, TR.NC), transform=TR.transform(), fill=0, dtype="uint8") > 0
+
+
 def mosaic(paths_, band=1):
     """Shallower of the tiles where they overlap, as the product does; cm int16, NODATA none, 0 not water."""
     m = np.full((TR.NR, TR.NC), grid.NODATA, np.int16)
@@ -158,7 +167,8 @@ def tables(log=print):
     T, shape = TR.transform(), (TR.NR, TR.NC)
     z = np.load(TR.out_dir() / "truth.npz")
     laser, src, sonar = z["laser"], z["src"], z["sonar"]
-    area, sq = A.codes(T, "EPSG:32617", shape), squares()
+    area, sq, want = A.codes(T, "EPSG:32617", shape), squares(), wanted()
+    laser, sonar = np.where(want, laser, np.nan), np.where(want, sonar, np.nan)
     rep = json.loads(model.run_file("fit-report.json").read_text())["tiles"]
     s = grid.chart_soundings()
     x, y = Transformer.from_crs(4326, 32617, always_xy=True).transform(s[:, 0], s[:, 1])
@@ -173,6 +183,7 @@ def tables(log=print):
                 continue
             r0, c0, a = on_grid(p)
             w = (slice(r0, r0 + a.shape[0]), slice(c0, c0 + a.shape[1]))
+            a = np.where(want[w], a, grid.NODATA)
             t = (a > 0) & (laser[w] > 0)
             row[tag] = {"water_km2": round(float((a > 0).sum()) * KM2, 1),
                         "area_km2": {n: round(float(((a > 0) & (area[w] == i + 1)).sum()) * KM2, 1) for i, n in enumerate(A.NAMES)},
@@ -194,11 +205,13 @@ def tables(log=print):
     bounds = (TR.X0, TR.Y1 - TR.NR * 20, TR.X0 + TR.NC * 20, TR.Y1)
     lo, hi = inferred.band_limits(bands, bounds, TR.NC, TR.NR)
     wide = (lo >= 0) & (lo < WIDE_TOP_M * 100) & (hi - lo >= WIDE_M * 100)
-    shallow = (lo >= 0) & (lo < 1800)
+    shallow = want
     pre = mosaic([diag_path(c) for c in rep])
     fin = mosaic([p for c in rep if (p := grid.tile_path(c)).exists()])
     rt = mosaic([p for c in rep if (p := grid.tile_path(c)).exists()], 3)
-    np.savez_compressed(model.workdir() / "sf-mosaics.npz", pre=pre, fin=fin, rt=rt, lo=lo.astype(np.int32), hi=hi.astype(np.int32),
+    for m in (pre, fin, rt):
+        m[~want] = grid.NODATA
+    np.savez_compressed(model.workdir() / "sf-mosaics.npz", pre=pre, fin=fin, rt=rt, lo=lo, hi=hi,
                         miss=miss, area=area)
     km = lambda m: {**{n: round(float((m & (area == i + 1)).sum()) * KM2, 1) for i, n in enumerate(A.NAMES)},
                     "all": round(float(m.sum()) * KM2, 1)}
@@ -221,7 +234,7 @@ def tables(log=print):
                     "same_cells_chart_band_middle": per_area(mid, laser, area, sq),
                     "same_cells_chart_shoal_limit": per_area(np.where(draw, np.maximum(lo, 1), 0), laser, area, sq),
                     "chart_before_gate": chart_rows(pre, sg, area), "chart_final": chart_rows(fin, sg, area)}
-    wet = (pre > 0) & (lo >= 0) & (lo < 1800)
+    wet = pre > 0
     out["truth"] = {"laser_km2_by_area": km(laser > 0), "sonar_km2_by_area": km(sonar > 0), "water_with_laser": km(wet & (laser > 0)),
                     "water": km(wet), "by_source_km2": {n: round(float(((src == i + 1) & (laser > 0)).sum()) * KM2, 1) for i, n in
                                                         enumerate([*(q[0] for q in TR.SURVEYS), "cudem-laser"])}}

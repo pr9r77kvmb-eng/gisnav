@@ -74,9 +74,11 @@ the readings, each held inside its band. The router changes far less (question c
    (model Fable, read-only, in the form of out/verify-0117) runs on the built pack before the owner is asked to
    release.
 
-### Per-tile verdicts (filled from data/work/south-florida/sdb/fit-report.json after sf-sdb-fit)
-Pending: task sf-sdb-verdicts writes the table here. Columns: tile, samples, tracks, model, verdict (pass / near miss
-/ fail / no data), 1-10 m median error, p90, bias, shoal shown > 5 m, routing gate, `sdb estimate-gate`.
+### Per-tile verdicts (run of 2026-12-28, pg-run #1221)
+Tables, checks and pictures: docs/research/2026-12-28-sf-satellite-depths-check.md.
+- 0032 gate: 17RNH and 17RNJ pass; 17RLH, 17RMH, 17RMJ fail; 17RKH, 17RLJ, 17RLK, 17RMK, 17RNK, 16RHN have too few tracks.
+- Airborne laser test (independent, per water): only Florida Bay (17RNH) passes. Biscayne and the Keys ocean side fail it.
+- Which areas go into a pack is an open owner item. `rules.sdb.ship` stays false.
 
 ## Questions for the owner (default taken if unanswered; docs/status/owner_queue.yaml items 19-25)
 - a. Scope of "features". Default: the satellite depth layers only (depth areas, contours, spot depths). Nothing

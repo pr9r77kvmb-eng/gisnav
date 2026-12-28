@@ -1,0 +1,30 @@
+{
+ "reflectance (Sentinel-2 L2A medians, scenes in the .json beside)": {
+  "16RHN.tif": "3f6b4a10cf38d4ec57a0360fe60ccdfb1f8137bd261a1fcf917ecdaf30011014",
+  "17RKH.tif": "c96911805dc46144e2bc7e4e31ee6bb3d9ed1e3499dae53e919bfa2072671881",
+  "17RLH.tif": "f6b1d201fe5664cac2e0fa701b53fe466cac7989cfcddf157a791a64e95adfd5",
+  "17RLJ.tif": "ef463e0619c42dcfb6b9f041d10b2e5b670dcd3d325acf2349b41374a437ec40",
+  "17RLK.tif": "f3cd40a2d3883a3d507759be8c565241384db9e1a5ea2ae170f912f40a74a083",
+  "17RMH.tif": "c7c2583160bd73e2c2907517bf69cfa56c25dfdae1dc9415d69e59f17f9404d3",
+  "17RMJ.tif": "4547cff6d010c71b9a1e29de6df603bc6432dda262ff909f29dd4d5fc77d5660",
+  "17RMK.tif": "3d115e9d81671dedd03ccba2b02567c06036e479edb789a5bb25fc50e2d10efe",
+  "17RNH.tif": "1bd2f942d38690d1750f18c3c383e4624c5e78efbc0a83a96f3a48da9306377b",
+  "17RNJ.tif": "daddaa3cba375159148f2378f9b4e25c35dc9ea705582a29a817886dd5e10663",
+  "17RNK.tif": "9e4167680ade404e9c140316bd11eefcef2598a569afbffcd5285e780672ff34"
+ },
+ "icesat2 ATL24 bins": {
+  "files": 206,
+  "bytes": 5048233,
+  "sha256 of all in name order": "27c17a9d951e5bd11db6b75a5e236179a2f370c12eac845b3ee5a76445097e59"
+ },
+ "laser": {
+  "cudem-class.npz": "8cc3d37231dda5127dfddb677b52ff1f223b911336c42f0c4a16356cbcc6dc37",
+  "cudem.npz": "286cc1c60ea84e7360f7f02c55d2fb3a515c705c0cc144a536746cce59dd34f6",
+  "dry-tortugas-2015.npz": "004babc797cee2efa224e965cbc6760980a397d0ed3478d695eedbcd3d17e299",
+  "everglades-2024.npz": "2575ceb64e9cb5e0c9db96e6c6f8bd5da8fcfbdbe47d92ed84bb71e1b1c6176e",
+  "keys-2019.npz": "4c519e5e77997a50061a26a43e413e4cd9eada1b66ef23d9e3f0bfc076ff676c",
+  "miami-2017.npz": "0d2cab98427d52f0f2d33a77a9febe95f2fb097ad989193396235ed4640b92de",
+  "truth.npz": "660559b1e61301eea2e4e25790c07a2c90b37930fd2d2f9eea65257552f2044a",
+  "vdatum.json": "b4bd33fc5fc2b4718b43a44978f10df5bfe47e3c8cc691c8fd3f8242aa4f6316"
+ }
+}

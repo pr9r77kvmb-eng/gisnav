@@ -299,3 +299,36 @@ jobs:
   # the 9 GB free while the CFD runs, so none waits for the RAM upgrade.
   # Held until the per-tile verdict table is in 0052 (task sf-sdb-verdicts) and the owner has answered owner items
   # 19-21 (0052 a-c): sf-sdb-layers .. sf-bundle. No release or upload: bundles stay in packs/_dist (0014).
+
+  - id: sf-sdb-refl
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb refl --region south-florida --workers 2
+    note: 'RAN 2026-12-28 on the box in pg-run #1221: 20 min, peak 3.5 GB, 2.04 GB read. Report docs/research/2026-12-28-sf-satellite-depths-check.md'
+
+  - id: sf-sdb-atl24
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb atl24 --region south-florida --workers 3
+    note: 'RAN 2026-12-28 on the box in pg-run #1221: 11 min, peak 0.8 GB, 2.42 GB moved, 102,089 bins. Report docs/research/2026-12-28-sf-satellite-depths-check.md'
+
+  - id: sf-sdb-fit
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb fit --region south-florida
+    needs: [sf-sdb-refl, sf-sdb-atl24]
+    note: 'RAN 2026-12-28 on the box in pg-run #1221: 106 s, peak 0.8 GB. Report docs/research/2026-12-28-sf-satellite-depths-check.md'
+
+  - id: sf-sdb-grid
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb grid --region south-florida --workers 2
+    needs: [sf-sdb-fit]
+    note: 'RAN 2026-12-28 on the box in pg-run #1221: 144 s, peak 1.4 GB, 17RNH and 17RNJ written. Report docs/research/2026-12-28-sf-satellite-depths-check.md'
+
+  - id: sf-sdb-check
+    kind: shell
+    where: wsl
+    cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb check --region south-florida
+    needs: [sf-sdb-grid]
+    note: 'RAN 2026-12-28 on the box in pg-run #1221: 1 min. Report docs/research/2026-12-28-sf-satellite-depths-check.md'

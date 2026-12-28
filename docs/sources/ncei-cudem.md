@@ -13,3 +13,6 @@ Checked 2026-11-28.
 - Status: verified-by-request
 
 Datum NAVD88. Overlaps USGS 1 m FL Keys topobathy (see usgs-3dep).
+
+Source map (2026-12-28): `ninth_spatial_meta.zip` in the same folder names the source of every area. In Florida Bay and along the Everglades much of
+the water comes from land laser, which measures the water surface. Use CUDEM as a depth only where the map names a topobathy laser or sonar.
