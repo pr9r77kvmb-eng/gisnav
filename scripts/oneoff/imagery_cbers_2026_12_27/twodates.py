@@ -28,7 +28,7 @@ def one(a):
         return None
     out = {}
     s2 = S.curvature(ts, ok, PX)[0] * 2
-    for n, (p, q) in {"8 March": (v[0], v[1]), "13 March": (v[1], v[0])}.items():
+    for n, (p, q) in {"7 March": (v[0], v[1]), "12 March": (v[1], v[0])}.items():
         rows = S.patches(S.curvature(ts + p["d"], ok, PX), ok, PX, 1, S.TAU)[0]
         other = 2 * S.curvature(ts * 0 + q["d"], ok, PX)[0]
         own = 2 * S.curvature(p["d"], ok, PX)[0]
@@ -61,6 +61,6 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(3) as ex:
         got = [g for g in ex.map(one, bl) if g]
     print(len(got), "blocks", round(sum(g["km2"] for g in got), 1), "km2 clear on both dates; patches in Sentinel-2", sum(g["s2"] for g in got))
-    for n in ("8 March", "13 March"):
+    for n in ("7 March", "12 March"):
         a = sum(g[n] for g in got)
         print(n, "patches", a[0], "| not in Sentinel-2", a[1], "| of these on the other date too", a[2], round(a[2] / a[1], 2), "| by chance", round(a[3] / a[1], 2), "| drawn with the two-date rule", a[4])

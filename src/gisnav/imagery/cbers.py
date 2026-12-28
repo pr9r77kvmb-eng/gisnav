@@ -3,8 +3,9 @@
   imagery-cbers   z16 only   Sentinel-2 colour x the fine detail of real black-and-white pictures (INPE, CC BY 4.0)
 
 Drawn above imagery-composite and below OrbView-3 and NOAA. A picture only: it feeds no depth, no coral mark and no
-route (tests/test_cbers.py). Areas and dates: Acklins bight (2025-03-08 and 2025-03-13), the shallows by Grand Bahama
-(2020-11-19) and the Exuma bank (2025-11-05).
+route (tests/test_cbers.py). Areas and dates: Acklins bight (2025-03-07 and 2025-03-12), the shallows by Grand Bahama
+(2020-11-18) and the Exuma bank (2025-11-05). Scene names are INPE's: for
+2020 and March 2025 they carry the next day, when INPE received the data; the dates here are when the pictures were taken.
 
 Input: rows of INPE's scenes in data/raw/inpe-cbers4a/<scene>_BAND0 (2 m, 0.45-0.90 um) and _BAND4 (8 m, near infrared),
 read by scripts/oneoff/imagery_cbers_2026_12_27/fetch.py; the tiles lie where INPE filed them.
@@ -55,11 +56,11 @@ CRS = 32618                      # both the filed and the true positions are wri
 START_080 = [[119920.2, -18866.1], [-1002.1, 5798.4], [183.0, -1396.9], [3057.5, -514.7], [-1489.0, 235.7], [196.9, 21.2]]
 START_079 = [[119922.4, -18841.7], [-1023.8, 5795.6], [184.8, -1406.5], [3095.9, -543.9], [-1433.5, 207.4], [192.6, -6.4]]
 SCENES = {
-    "20250313_250_085": {"area": "acklins", "date": "2025-03-13", "start": [[45, -60], [0, 0], [0, 0]]},
-    "20250308_251_085": {"area": "acklins", "date": "2025-03-08", "start": [[45, -60], [0, 0], [0, 0]]},
-    "20250313_250_084": {"area": "acklins", "date": "2025-03-13", "start": [[45, -60], [0, 0], [0, 0]]},
-    "20201119_255_080": {"area": "grand-bahama", "date": "2020-11-19", "start": START_080},
-    "20201119_255_079": {"area": "grand-bahama", "date": "2020-11-19", "start": START_079},
+    "20250313_250_085": {"area": "acklins", "date": "2025-03-12", "start": [[45, -60], [0, 0], [0, 0]]},
+    "20250308_251_085": {"area": "acklins", "date": "2025-03-07", "start": [[45, -60], [0, 0], [0, 0]]},
+    "20250313_250_084": {"area": "acklins", "date": "2025-03-12", "start": [[45, -60], [0, 0], [0, 0]]},
+    "20201119_255_080": {"area": "grand-bahama", "date": "2020-11-18", "start": START_080},
+    "20201119_255_079": {"area": "grand-bahama", "date": "2020-11-18", "start": START_079},
     "20251105_253_083": {"area": "exuma", "date": "2025-11-05", "start": [[45, -60], [0, 0], [0, 0]]},
 }
 # lon/lat boxes the layer may draw in, per area

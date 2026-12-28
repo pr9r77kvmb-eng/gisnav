@@ -19,7 +19,7 @@ NAMES = {"acklins-one": "acklins", "grand-bahama": "grand-bahama", "exuma": "exu
 N, CONTROLS, HALF = 40, 5, 92                        # 92 px of z16 = about 200 m either side
 OUT = Path("/data/runner/scratch/cbers-spots")
 HERE = Path(__file__).parent
-DAY = {"grand-bahama": "2020-11-19", "exuma": "2025-11-05"}
+DAY = {"grand-bahama": "2020-11-18", "exuma": "2025-11-05"}
 
 
 def lonlat(bx, by, px, py):

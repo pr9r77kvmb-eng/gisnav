@@ -52,7 +52,9 @@ say("routing part of the manifest equal", strip(m["routing"]) == strip(mo["routi
 lay = lambda q: {x["id"]: x for x in q["layers"]}                                                              # noqa: E731
 say("all other layer entries equal", {k: v for k, v in lay(m).items() if k != "imagery-cbers"} == lay(mo))
 a, b = (json.loads((q / "styles/day.json").read_text()) for q in (P, O))
-say("style equal but for the new layer", [x for x in a["layers"] if x["id"] != "imagery-cbers"] == b["layers"]
+# main's roads task (#1175) named one more land class in the style; the Bahamas pack has no such area
+b = json.loads(json.dumps(b).replace('"park"]', '"park", "reservation"]')) if '"park", "reservation"]' in json.dumps(a) else b
+say("style equal but for the new layer and the land class 'reservation' (#1175)", [x for x in a["layers"] if x["id"] != "imagery-cbers"] == b["layers"]
     and {k: v for k, v in a["sources"].items() if k != "imagery-cbers"} == b["sources"] and {k: v for k, v in a.items() if k not in ("layers", "sources", "metadata")} == {k: v for k, v in b.items() if k not in ("layers", "sources", "metadata")})
 with tarfile.open(T, "r:") as t:
     d = {i.name: hashlib.file_digest(t.extractfile(i), "sha256").hexdigest() for i in t if i.isfile()}
