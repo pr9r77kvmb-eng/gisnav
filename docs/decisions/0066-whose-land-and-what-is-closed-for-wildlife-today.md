@@ -16,8 +16,9 @@ on private land beside BLM land did nothing, and blank land looked free to enter
 2. **Every place of the box has one entry.** Land without a public owner in the record says: "Not recorded as public land. Treat as private: ask the owner
    before you enter", under a fine hatch (item 78). Where two records overlap, the stricter entry counts and the other is named.
 3. **BLM land says in its own row** that a grazing lease does not let its holder shut the public out, and that the neighbour's own land needs permission.
-4. **Closures of the two parks are drawn, only on the days they hold.** Outline from the park's data, dates from the park's written rule; where they differ
-   the written rule wins and the card names the other date. Violet: closed to everyone. Light violet: a limit, such as "stay on the trail".
+4. **Closures are drawn only on the days they hold:** those of the two parks, of the state wildlife areas (Wyoming 15, Montana 3) and of two BLM areas. Outline
+   from the office's data (three from its map or text), dates from its written rule; where the two differ the written rule or the stricter one wins and the card
+   names the other date. Violet: closed to everyone. Light violet: a limit, such as "stay on the trail".
 5. **Forest land gives the closure dates and the office's phone number, without outlines** (item 79, final). The Teton Conservation District's zones are used
    nowhere. This replaces the words "until the district has answered" in decision 0065.
 6. **An order past its end date answers nothing:** "ended on ..., ask whether it was renewed", with the office. The phone works out the day, offline.

@@ -268,7 +268,8 @@ def _overlays(df: gpd.GeoDataFrame, metas: dict, protected: gpd.GeoDataFrame, r:
 
     def put(row, k):
         man = "BLM" if row["k"].startswith("blm") else "USFS" if ent[row["k"]].get("forest") else None
-        return {**row, "over": k} if man in r["overlays"][k]["cuts"] else None
+        o = r["overlays"][k]
+        return {**row, "over": k} if man in o["cuts"] and str(row["unit"] or "").startswith(o.get("within", "")) else None
     return _cut(df, areas, put)
 
 

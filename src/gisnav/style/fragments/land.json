@@ -4198,6 +4198,24 @@
   "land-trail-casing": {
    "line-color": "#101418",
    "line-opacity": 0.6
+  },
+  "land-rules-private": {
+   "fill-pattern": "land-private-hatch-night"
+  },
+  "land-rules-district": {
+   "line-color": "#7fae7f"
+  },
+  "land-rules-closed": {
+   "fill-color": "#ab47bc"
+  },
+  "land-rules-partly": {
+   "fill-color": "#9575cd"
+  },
+  "land-rules-closed-line": {
+   "line-color": "#ce93d8"
+  },
+  "land-rules-partly-line": {
+   "line-color": "#b39ddb"
   }
  }
 }
