@@ -27,7 +27,7 @@ rec = gpd.read_file(B / "drawn.gpkg", layer="records").to_crs(5070)
 rec = rec[~rec.geometry.to_wkb().duplicated()]
 have = rec.assign(mi=rec.length / MI).groupby("name").mi.sum()
 rows = {}
-for r in printed.read(CONF / "custer-gallatin-2025.tsv"):
+for r in printed.read(CONF / "custer-gallatin.tsv"):
     rows.setdefault((r["sheet"], printed.number(r["number"])), []).append(r)
 days = lambda r: int((landuse.parse(printed.season(r["dates"])) == landuse.YES).sum())
 
@@ -70,4 +70,4 @@ for x in f["features"]:
     x.pop("id", None)
     x["geometry"] = json.loads(shapely.to_geojson(shapely.set_precision(shapely.geometry.shape(x["geometry"]), 1e-6)))
 head = {"type": "FeatureCollection", "source": "drawing of the printed vehicle maps 2025, Custer Gallatin National Forest (US Forest Service, public domain); #1184"}
-(CONF / "custer-gallatin-2025-shapes.geojson").write_text(json.dumps(head)[:-1] + ', "features": [\n' + ",\n".join(json.dumps(x) for x in f["features"]) + "\n]}\n", encoding="utf-8")
+(CONF / "custer-gallatin-shapes.geojson").write_text(json.dumps(head)[:-1] + ', "features": [\n' + ",\n".join(json.dumps(x) for x in f["features"]) + "\n]}\n", encoding="utf-8")

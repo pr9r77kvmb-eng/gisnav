@@ -56,7 +56,7 @@ def main():
     m = json.loads((paths.DATA / "work/greater-yellowstone/land/agency-metas.json").read_text())
     D = agency._read(m["usfs-edw/districts"]).to_crs(26912)
     box = gpd.GeoSeries([shapely.segmentize(shapely.box(-111.30, 42.70, -109.20, 45.20), 0.05)], crs=4326).to_crs(26912).iloc[0]
-    rows = printed.read(landuse.RULES_PATH.parent / "mvum_printed" / "custer-gallatin-2025.tsv")
+    rows = printed.read(landuse.RULES_PATH.parent / "mvum_printed" / "custer-gallatin.tsv")
     table = {(r["sheet"], printed.number(r["number"])) for r in rows}
     T = T[np.array([k in table and not re.fullmatch(r"[12]?\d|3[0-6]", k[1]) for k in zip(T.sheet, T.n)]) & T.within(box).values]       # 1 to 36 are section numbers
     sheets = {c: Sheet(c) for c in ("GMF", "GMB", "ABW", "ABE")}

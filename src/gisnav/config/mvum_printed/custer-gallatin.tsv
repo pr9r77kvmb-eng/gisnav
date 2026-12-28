@@ -1,5 +1,6 @@
-# Custer Gallatin National Forest, printed motor vehicle use maps 2025: Gallatin/Madison/Henrys (GMF front, GMB back), Absaroka-Beartooth
-# (ABW west, ABE east). Route tables in printed order; dates as printed. Read twice without sight of each other, 485 of 485 lines equal (#1184).
+# Custer Gallatin National Forest, printed motor vehicle use maps: Gallatin/Madison/Henrys, 2025 edition (GMF front, GMB back); Absaroka-Beartooth,
+# 2026 edition (ABW west, ABE east). Route tables in printed order; dates as printed. Read twice from the 2025 sheets without sight of each other, 485 of
+# 485 lines equal (#1184); the 2026 tables of ABW and ABE are the same picture, line for line (#1186, scripts/oneoff/landuse_b1c_editions.py).
 # Sections: HL highway legal vehicles only, ALL all wheeled vehicles, T50 wheeled vehicles 50 inches or less, MC motorcycles; S = with season.
 sheet	section	number	name	dates	from	to
 GMF	HL	62	Hyalite Road	Year-round	1.334	2.000

@@ -59,6 +59,15 @@ def test_transcription_is_whole():
         assert s["src"] in landuse.rules()["sources"]
 
 
+def test_the_card_names_the_edition_of_each_map():
+    """Absaroka-Beartooth is the 2026 edition (#1186), Gallatin/Madison still 2025; no note gives one year for both maps."""
+    r = landuse.rules()
+    assert "2026 edition" in r["sources"]["ap"]["name"] and str(r["sources"]["ap"]["date"]).startswith("2026")
+    assert "2025 edition" in r["sources"]["gp"]["name"] and "newer edition" not in str(r)
+    for n in ("noprint", "shown"):
+        assert "Absaroka-Beartooth 2026, Gallatin and Madison 2025" in r["notes"][n]
+
+
 def test_shapes_from_the_drawing():
     t = landuse.rules()["printed"][0]
     f = json.loads((landuse.RULES_PATH.parent / t["shapes"]).read_text())["features"]

@@ -72,6 +72,7 @@ though it is a public through road; Red Cliff and Lonesomehurst campground loops
 ## For build 2 (#1176)
 
 - **Code and settings:** `src/gisnav/config/mvum_printed/`, `src/gisnav/config/landuse.yaml` (section `printed`, sources `gp` and `ap`, notes), `src/gisnav/land/printed.py`, `landuse.py`. They come with this merge.
+- (Replaced by [build 1c](2026-12-27-land-use-build-1c.md): 2026 edition for Gardiner and Livingston, its own work root.)
 - **Work root to start from**, instead of build 1's: `data/work/greater-yellowstone/landuse-build1b/root/` (`data/` and `packs/`). Same downloads as build 1; only `land.merge`, `land.tiles` and `assemble.pack` ran again. Land tiles: 37.0 MB.
 - The other packs' files are not touched; the overlap repair reaches them with build 3.
 
