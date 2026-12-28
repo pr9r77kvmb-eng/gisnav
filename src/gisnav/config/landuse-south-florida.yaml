@@ -1,0 +1,148 @@
+# Written rules for roads and trails, South Florida (decision 0067; form: landuse.yaml, which also holds the rules for any forest or
+# park). Read on 28 December 2026. Codes: n.. parks and refuges, s.. state and highways.
+
+sources:
+  nev: {name: "Everglades Superintendent's Compendium 2026", date: 2026-08-31, end: "none stated", url: "https://www.nps.gov/ever/learn/management/compendium.htm"}
+  nevc: {name: "Everglades current conditions page", date: 2026-09-09, end: "none stated", url: "https://www.nps.gov/ever/planyourvisit/conditions.htm"}
+  nbc: {name: "Big Cypress Superintendent's Compendium", date: 2026-07-22, end: "none stated", url: "https://www.nps.gov/bicy/learn/management/upload/BICY-Compendium-Final-07-22-2026_digitallysigned.pdf"}
+  nb7: {name: "36 CFR 7.86 (Big Cypress)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/cfr/text/36/7.86"}
+  nbm: {name: "Big Cypress map of off-road vehicle trails, Turner River unit", date: 2014-08-01, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/upload/Turner-River-Unit-ORV-Trail-Map.pdf"}
+  nbmb: {name: "Big Cypress map of off-road vehicle trails, Bear Island unit", date: 2014-08-01, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/upload/2014-BIU-Map.pdf"}
+  nbmc: {name: "Big Cypress map of off-road vehicle trails, Corn Dance unit", date: 2014-08-01, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/upload/Corn-Dance-Unit-ORV-Trail-Map-FY21.pdf"}
+  nbt: {name: "Big Cypress page on designated trails", date: 2026-10-14, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/designated-trail-implementation.htm"}
+  nbr: {name: "Proposed rule on vehicles in Big Cypress, Federal Register 2026-20251", date: 2026-10-02, end: "none stated", url: "https://www.federalregister.gov/d/2026-20251"}
+  nbh: {name: "Big Cypress closure order 26-004 (Hilux Fire)", date: 2026-04-04, end: "none stated", url: "https://inciweb.wildfire.gov/incident-publication/flbcp-hilux-fire/closure-order-26004-04-04-2026"}
+  nbn: {name: "Big Cypress closure order 26-003D (National Fire)", date: 2026-03-05, end: "none stated", url: "https://www.nps.gov/bicy/learn/upload/Closure-Order-BICY-National-Fire-26-003D_20260305.pdf"}
+  ni: {name: "Biscayne Superintendent's Compendium", date: 2025-09-17, end: "none stated", url: "https://www.nps.gov/bisc/learn/management/superintendents-compendium.htm"}
+  nip: {name: "Biscayne pets page", date: 2021-05-14, end: "none stated", url: "https://web.archive.org/web/2026/https://www.nps.gov/bisc/planyourvisit/pets.htm"}
+  nd: {name: "Dry Tortugas Superintendent's Compendium 2026", date: 2026-08-31, end: "none stated", url: "https://www.nps.gov/drto/learn/management/superintendent-s-compendium.htm"}
+  nf: {name: "36 CFR 2.15, 2.16, 4.10, 4.30 (parks: only where designated)", date: 2026-12-01, end: "none stated", url: "https://www.ecfr.gov/current/title-36/chapter-I"}
+  nwp: {name: "Florida Panther refuge rules page", date: 2026-11-10, end: "none stated", url: "https://www.fws.gov/locations/florida-panther-national-wildlife-refuge/rules-and-policies"}
+  nwc: {name: "Crocodile Lake refuge page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/crocodile-lake"}
+  nwd: {name: "National Key Deer refuge rules page", date: 2026-11-02, end: "none stated", url: "https://www.fws.gov/locations/national-key-deer-refuge/rules-and-policies"}
+  nwt: {name: "Ten Thousand Islands refuge rules page", date: 2026-11-02, end: "none stated", url: "https://www.fws.gov/locations/ten-thousand-islands-national-wildlife-refuge/rules-and-policies"}
+  sxb: {name: "State parks, guidelines for bike use", date: 2026-10-03, url: "https://web.archive.org/web/20261003224047/https://www.floridastateparks.org/guidelines-bike-use"}
+  sxa: {name: "Florida Administrative Code 62D-2.014 (state parks)", date: 2007-04-30, url: "https://flrules.org/gateway/RuleNo.asp?id=62D-2.014"}
+  sxf: {name: "Fakahatchee Strand, activities", date: 2026-08-27, url: "https://web.archive.org/web/20260827105938/https://www.floridastateparks.org/parks-and-trails/fakahatchee-strand-preserve-state-park/experiences-amenities"}
+  sxj: {name: "Page of Fakahatchee Strand Preserve State Park", date: 2026-12-05, url: "https://web.archive.org/web/20261205232416/https://www.floridastateparks.org/parks-and-trails/fakahatchee-strand-preserve-state-park"}
+  sxc: {name: "Page of Collier-Seminole State Park", date: 2026-09-27, url: "https://web.archive.org/web/20260927220700/https://www.floridastateparks.org/parks-and-trails/collier-seminole-state-park"}
+  sxd: {name: "Collier-Seminole, activities", date: 2026-12-11, url: "https://web.archive.org/web/20261211053745/https://www.floridastateparks.org/parks-and-trails/collier-seminole-state-park/experiences-amenities"}
+  sxh: {name: "Bahia Honda State Park, activities", date: 2026-07-11, url: "https://web.archive.org/web/20260711170712/https://www.floridastateparks.org/parks-and-trails/bahia-honda-state-park/experiences-amenities"}
+  sxr: {name: "Rookery Bay Research Reserve, page Explore the Reserve", date: 2026-12-28, end: 2027-01-29, url: "https://rookerybay.org/visit/explore-the-reserve/"}
+  sxw: {name: "Florida Administrative Code 40E-7.525 to 40E-7.528 (vehicles, horses and bicycles on water district land)", date: 2014-05-03, url: "https://flrules.org/gateway/RuleNo.asp?id=40E-7.525"}
+  sxl: {name: "Water district, notice on the canals L-29, L-67A and L-67C", date: 2025-11-05, url: "https://www.sfwmd.gov/community-residents/recreation"}
+  sxe: {name: "State wildlife commission, Executive Order 26-41 (high water)", date: 2026-11-04, url: "https://myfwc.com/media/5l3nqhpu/eo-26-41.pdf"}
+  sxm: {name: "State wildlife commission, notice on Miller Boulevard, Picayune Strand", date: 2026-12-28, url: "https://myfwc.com/recreation/notices/"}
+  sxs: {name: "Florida Statutes 316.194, 316.1945 and 337.406, 2026", date: 2026-12-28, url: "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0300-0399/0316/Sections/0316.194.html"}
+
+units:
+  EVER: {phone: "305-242-7700", office: "Everglades National Park"}
+  BICY: {phone: "239-695-2000", office: "Big Cypress National Preserve", extra: "off-road vehicle office 239-631-9988"}
+  BISC: {phone: "786-335-3620", office: "Biscayne National Park"}
+  DRTO: {phone: "305-242-7700", office: "Dry Tortugas National Park"}
+
+notes:
+  n_orv: {src: nbc, text: "Designated trail: only with the preserve's permit, from 5 am to 10 pm, with licence and proof of the preserve's course. Swamp buggy, side-by-side or ATV (up to 50 inches wide by the permit page, 55 by the rules); no car, no motorcycle. Trails can close in summer and in high water: ask 239-631-9988."}
+  n_orvbear: {src: nbc, text: "Designated trail: only with the preserve's permit, from 5 am to 10 pm, with licence and proof of the preserve's course. Swamp buggy, ATV, side-by-side or road-legal 4x4; no motorcycle. The west end in the Addition is closed to all of them. Trails can close in summer and in high water: ask 239-631-9988."}
+  n_side: {src: nbt, text: "Trails not marked as designated are closed to off-road vehicles for now."}
+  n_z4: {src: nbc, text: "Airboat trail of Stairsteps Zone 4: airboats only, with the preserve's permit."}
+  n_rob: {src: nb7, text: "The park's maps draw a part of this trail as Florida Trail, where horses are not allowed: ask."}
+  n_btrack: {src: nbc, text: "Tracks: open to motor vehicles only where they are public roads or, with a permit, marked designated trails."}
+  n_bearfire: {src: nbh, text: "Closed by a fire order of 4 April 2026. No paper that ends it was found, but the rules of July 2026 name this unit as in use: ask."}
+  n_firep: {src: nbn, text: "Closed after the fire of spring 2026. No paper that ends this was found: ask."}
+  n_add: {src: nbr, text: "In the Addition no trail is open to off-road vehicles, with a permit neither."}
+  n_flt: {src: nbc, text: "Florida Trail: on foot only. Off-road vehicles may only cross it at marked points."}
+  n_loop: {src: nb7, text: "The Loop Unit, between Loop Road and Tamiami Trail, is closed to motor vehicles off the public roads."}
+  n_eleven: {src: nbc, text: "Closed to the public: a road of the oil field."}
+  n_ebev: {src: nev, text: "E-bikes of all three classes, but only with pedalling, not on the throttle alone. At most 10 miles an hour."}
+  n_shark: {src: nev, text: "E-bikes only with pedalling, not on the throttle alone. At most 15 miles an hour. Cars reach the car park from 8:30 am to 6 pm only."}
+  n_ingra: {src: nev, text: "The park's list of bicycle routes of 2026 does not name this road."}
+  n_lpk: {src: nev, text: "Bicycles: the rules of 2026 name only the Long Pine Key nature trail. An older page of the park says that all trails here are open to them: ask. Horses: not on the spurs to Mosier Hammock."}
+  n_bearlake: {src: nev, text: "Closed to motor vehicles from 1 June to 31 October or as posted."}
+  n_east: {src: nev, text: "All unpaved roads and trails of the East Everglades are closed to motor vehicles."}
+  n_works: {src: nevc, text: "Closed to everyone while the road works last (page of 9 September 2026). At other times closed from 6 pm to 6 am."}
+  n_fort: {src: nd, text: "Dogs on Garden Key only, outside the fort."}
+  n_elliott: {src: ni, text: "E-bikes of class 1 and 2 only, not class 3."}
+  n_kdeer: {src: nwd, text: "On refuge land no motor vehicles. Bicycles may use most fire roads."}
+  s_levee: {src: sxw, text: "Levees and canal banks of the water district outside the water conservation areas and tribal land are open to walkers, bicycles and horses unless a sign closes them. Motors only where the district has opened the road."}
+  s_l29: {src: sxl, text: "The water district closed these canals and their banks near the Tamiami Trail to everybody for repairs. It expects to open them in March 2027."}
+  s_l5: {src: sxe, text: "The L-5 South levee road is closed to everybody since 5 November 2026 because of high water, until the state lifts the order. The state's notice says that the L-5 North levee stays open."}
+  s_janes: {src: sxj, text: "Open to cars for the first 6 miles from State Road 29. The last 4.5 miles to Picayune Strand are for walkers and bicycles only."}
+  s_prairie: {src: sxd, text: "Open from 8 am to 4 pm in winter, to 5 pm in summer time. Sign in at the ranger station first; it is shut from Monday to Thursday: call 239-393-7306."}
+  s_royal: {src: sxc, text: "Closed since 27 May 2026. The park gives no end."}
+  s_pacter: {src: sxr, text: "Closed while it is rebuilt. The reserve opens it on 30 January 2027."}
+  s_miller: {src: sxm, text: "Closed for good between about 64th and 80th Avenue SE, for the work on the wetland."}
+  s_heritage: {src: sxa, text: "State trail. Parts are not built: look for the gaps."}
+
+parking:
+  hwy: {"y": "Outside towns: off the paved part, so that others can pass and see your car. Not on bridges, bicycle paths, before driveways or where a sign forbids it. On Alligator Alley (I-75) not on the shoulder, except for a breakdown. No camping beside state highways. A car left for more than 48 hours may be towed.", src: sxs}
+
+rules:
+  - {unit: [EVER, BICY, BISC, DRTO], line: trail, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: nf}
+  - {unit: EVER, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "n"}, src: nev}
+  - {unit: EVER, line: trail, mode: wins, use: {horse: "y", bike: "n", eb: "n", e2: "n"}, src: nev, names: ["^FR ?#? ?\\d+\\b"], note: n_lpk}
+  - {unit: EVER, line: any, mode: wins, use: {bike: "y", eb: "y", e2: "y", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nev, names: ["^Rowdy Bend", "^Snake Bight", "\\bSnake Bight Tram", "\\bRowdy Bend Tram", "^Long Pine Key Nature Trail"], note: n_ebev}
+  - {unit: EVER, line: any, mode: wins, use: {horse: "y"}, src: nev, names: ["^Long Pine Key Nature Trail"]}
+  - {unit: EVER, line: trail, mode: wins, use: {horse: "y"}, src: nev, names: ["^Coastal Prairie"]}
+  - {unit: EVER, line: any, mode: wins, use: {horse: "y", bike: "n", eb: "n", e2: "n", dog: "n"}, src: nev, names: ["^Old Ingraham"], note: n_ingra}
+  - {unit: EVER, line: road, cls: [trunk, primary, secondary, tertiary, minor, service, track], use: {ohv: "n", atv: "n"}, src: nev}
+  - {unit: EVER, line: road, cls: [secondary, tertiary], use: {bike: "y", eb: "y", e2: "y", dog: l}, src: nev}
+  - {unit: EVER, line: road, cls: [track], use: {dog: "n"}, src: nev}
+  - {unit: EVER, line: road, cls: [track], mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: nev, box: [-80.66, 25.5, -80.43, 25.77], note: n_east}
+  - {unit: EVER, line: any, mode: wins, use: {foot: "y", bike: "y", eb: "y", e2: "y", horse: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nev, names: ["^Shark Valley (Loop|Tram)", "^NWST RTE 224"], note: n_shark}
+  - {unit: EVER, line: any, mode: wins, use: {bike: "y", eb: "y", e2: "y"}, src: nev, names: ["^L-?67 Ext"], note: n_ebev}
+  - {unit: EVER, line: road, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: nev, names: ["^Old Tamiami Trail", "^Old Highway 41", "^(Southwest|SW) 280th Street", "^(Southwest|SW) 235th Avenue"]}
+  - {unit: EVER, line: road, mode: wins, use: {car: "n0601-1031,?", mc: "n0601-1031,?", ohv: "n", atv: "n"}, src: nev, names: ["^Bear Lake Road"], note: n_bearlake}
+  - {unit: EVER, line: road, mode: wins, use: {horse: "y"}, src: nev, names: ["^Context Road"]}
+  - {unit: EVER, line: road, mode: wins, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nevc, names: ["^(Southwest|SW) 237th Avenue", "^(Southwest|SW) 168th Street"], note: n_works}
+  - {unit: BICY, line: trail, mode: wins, use: {foot: "y", horse: "y", bike: "n", eb: "n", e2: "n", dog: "n"}, src: nbc}
+  - {unit: BICY, line: trail, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: nbt, note: n_side}
+  - {unit: BICY, line: road, cls: [trunk, primary, secondary, tertiary, minor, service], use: {ohv: "n", atv: "n"}, src: nbc}
+  - {unit: BICY, line: road, cls: [track], mode: wins, use: {car: "?", ohv: "?", atv: "?", mc: "?", dog: "n"}, src: nbc, note: n_btrack}
+  - {unit: BICY, line: road, use: {foot: "y", bike: "y", eb: "y", e2: "y", car: "y", mc: "y", dog: l}, src: nbc, names: ["^Loop Road", "^Turner River Road", "^Birdon Road", "^(Upper |Lower )?Wagon ?Wheel Road"]}
+  - {unit: BICY, line: any, mode: wins, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nbc, names: ["^Eleven Mile Road"], note: n_eleven}
+  - {unit: BICY, line: any, mode: wins, use: {bike: "y", eb: "y", e2: "y", dog: "n", ohv: "?", atv: "?", car: "n", mc: "n"}, src: nbm, note: n_orv, names: ["^Concho Billie", "^Bamboos", "^Land H\\b", "^Mud Lake", "^Stump Camp", "^(North )?Little Deer", "^Boot Hill West", "^Buckskin", "^(CDU )?Oasis( Trail| TRU)?$", "^Lost Dog", "^Poppenhager", "^Sandy Road", "^Monument( Bypass)?( Trail)?$", "^Skillet( Strand)? North", "^Left ?hand (of )?Skillet", "^Monroe North", "^Burns Lake (North|South|Trail South|Trail North)", "^Windmill Tram", "^Raccoon Point", "^Fennell Camp"]}
+  - {unit: BICY, line: any, mode: wins, use: {bike: "y", eb: "y", e2: "y", dog: "n", ohv: "?", atv: "?", car: "n", mc: "n"}, src: nbmc, note: n_orv, names: ["^(North |West )Raccoon Point", "^(CDU )?Rock Road", "^Jet ?port( Trail)?$", "^Jet Port", "^Pipeline"]}
+  - {unit: BICY, line: any, mode: wins, use: {bike: "y", eb: "y", e2: "y", dog: "n", ohv: "?", atv: "?", car: "n", mc: "n"}, src: nbc, note: n_orv, names: ["^Monroe South", "^Pace'?s Dike"]}
+  - {unit: BICY, line: any, mode: wins, use: {bike: "y", eb: "y", e2: "y", dog: "n", car: "?", ohv: "?", atv: "?", mc: "n"}, src: nbmb, note: n_orvbear, box: [-81.3238, 26.17, -81.15, 26.34], names: ["^Bear Island Grade", "^Perocchi Grade", "^Ridge Trail", "^Hard ?rock( Trail)?$", "^Windmill Trail", "^Harold Strand", "^BIU 4$", "^Plains Trail"]}
+  - {unit: BICY, line: any, mode: wins, use: {bike: "y", eb: "y", e2: "y"}, src: nbc, names: ["^Bear Island Grade", "^Noble'?s Grade"]}
+  - {unit: BICY, line: trail, mode: wins, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?"}, src: nbh, note: n_bearfire, box: [-81.347, 26.17, -81.15, 26.34]}
+  - {unit: BICY, line: any, mode: wins, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?"}, src: nbh, note: n_bearfire, box: [-81.347, 26.17, -81.15, 26.34], names: ["^Bear Island Grade", "^Perocchi Grade", "^Ridge Trail", "^Hard ?rock( Trail)?$", "^Windmill Trail", "^Harold Strand", "^BIU 4$", "^Plains Trail"]}
+  - {area: "^Big Cypress National Preserve Addition", fee: true, inset: true, line: trail, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: nbr, note: n_add}
+  - {area: "^Big Cypress National Preserve Addition", fee: true, inset: true, line: road, cls: [track], mode: wins, use: {ohv: "n", atv: "n", mc: "n"}, src: nbr, note: n_add}
+  - {area: "^Big Cypress National Preserve Addition", fee: true, inset: true, line: any, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: nbr, note: n_add, names: ["^Bear Island Grade", "^Noble'?s Grade"]}
+  - {unit: BICY, line: any, mode: wins, use: {foot: "y", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nbc, note: n_flt, names: ["^Florida (National Scenic )?Trail", "^(Red|Blue|Yellow) Trail"]}
+  - {unit: BICY, line: trail, mode: wins, use: {horse: "?"}, src: nbc, note: n_loop, names: ["^Gator Hook"]}
+  - {unit: BICY, line: trail, mode: wins, use: {horse: "?"}, src: nbc, note: n_rob, names: ["^Roberts Lakes?"]}
+  - {unit: BICY, line: any, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: nbc, note: n_z4, names: ["^Boundary Line", "^Red Bird (Lane|Return)", "^Z4 "]}
+  - {unit: BICY, line: trail, mode: wins, use: {horse: "n"}, src: nbc, names: ["^Tree Snail", "^Kirby Storter", "^H\\.? ?P\\.? Williams"]}
+  - {unit: BICY, line: trail, mode: wins, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?"}, src: nbn, note: n_firep, names: ["^Fire Prairie"]}
+  - {unit: BISC, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", horse: "n"}, src: nf}
+  - {unit: BISC, line: trail, mode: wins, use: {dog: "n"}, src: ni}
+  - {unit: BISC, line: trail, mode: wins, use: {bike: "y", eb: "y", e2: "?"}, src: ni, note: n_elliott, names: ["^Elliott Key", "^Spite Highway"]}
+  - {unit: BISC, line: trail, mode: wins, use: {dog: l}, src: nip, names: ["^Convoy Point"]}
+  - {unit: BISC, line: trail, mode: wins, use: {dog: "n"}, src: ni, names: ["^Adams Key", "^Boca Chita"]}
+  - {unit: DRTO, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", horse: "n"}, src: nf}
+  - {unit: DRTO, line: trail, mode: wins, use: {dog: "n"}, src: nd}
+  - {unit: DRTO, line: trail, mode: wins, use: {dog: "?"}, src: nd, box: [-82.88, 24.62, -82.866, 24.634], note: n_fort}
+  - {area: "^Florida Panther National", fee: true, inset: true, line: trail, mode: wins, use: {foot: "?", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nwp}
+  - {area: "^Florida Panther National", fee: true, inset: true, line: trail, mode: wins, use: {foot: "y"}, src: nwp, names: ["^Panther Trail", "^Memorial Trail"]}
+  - {area: "^Florida Panther National", fee: true, inset: true, line: road, cls: [track], mode: wins, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nwp}
+  - {area: "^Crocodile Lake National", fee: true, inset: true, line: any, cls: [trail, track], mode: wins, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nwc}
+  - {area: "^National Key Deer", fee: true, inset: true, line: trail, mode: wins, use: {dog: l, bike: "y", horse: "?", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nwd}
+  - {area: "^National Key Deer", fee: true, inset: true, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n"}, src: nwd, names: ["^(Jack )?Watson", "^(Fred )?Mann?illo", "^Blue Hole"]}
+  - {area: "^National Key Deer", fee: true, inset: true, line: road, cls: [track], use: {car: "?", ohv: "n", atv: "n", mc: "?", dog: l}, src: nwd, note: n_kdeer}
+  - {area: "^Ten Thousand Islands National", fee: true, inset: true, line: trail, mode: wins, use: {bike: "y", dog: l, car: "n", ohv: "n", atv: "n", mc: "n"}, src: nwt, names: ["^Marsh Trail"]}
+  - {line: any, src: sxw, names: ["^L[- ]?(30|31[NEW]?|33|37)\\b"], use: {foot: "y", bike: "y", horse: "y", dog: l, eb: "?", e2: "?", car: "n", ohv: "n", atv: "n", mc: "n"}, note: s_levee}
+  - {line: any, src: sxl, names: ["^L[- ]?29\\b", "^L[- ]?67 ?[AC]\\b"], use: {foot: "?", bike: "?", horse: "?", dog: "?", eb: "?", e2: "?"}, note: s_l29}
+  - {line: any, src: sxe, names: ["^L[- ]?5\\b"], use: {foot: "?", bike: "?", horse: "?", dog: "?", eb: "?", e2: "?", car: "?", ohv: "?", atv: "?", mc: "?"}, note: s_l5}
+  - {line: any, mode: wins, src: sxf, names: ["^Big Cypress Bend"], use: {foot: "y", bike: "n", eb: "n", e2: "n", horse: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {line: trail, mode: wins, src: sxf, names: ["^Uplands? (Hiking )?Trail"], box: [-81.55, 25.85, -81.25, 26.2], use: {foot: "y", bike: "n", eb: "n", e2: "n", dog: l, car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {line: any, src: sxf, names: ["^(East|West) Main( Tram)?\\b"], box: [-81.55, 25.85, -81.25, 26.2], use: {foot: "y", bike: "y", dog: l, car: "n", ohv: "n", atv: "n", mc: "n"}}
+  - {line: any, src: sxj, names: ["^(W\\.? ?J\\.? )?Jane'?s?( Memorial)? Scenic (Drive|Dr)\\b"], use: {foot: "y", bike: "y", dog: l, car: "?", mc: "?", ohv: "n", atv: "n"}, note: s_janes}
+  - {line: any, mode: wins, src: sxd, names: ["^Prairie Hammock"], use: {foot: "y", bike: "y", car: "n", ohv: "n", atv: "n", mc: "n"}, note: s_prairie}
+  - {line: any, mode: wins, src: sxc, names: ["^Royal Palm Hammock"], box: [-81.62, 25.95, -81.55, 26.02], use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, note: s_royal}
+  - {line: trail, mode: wins, src: sxh, names: ["Bahia Honda (Rail )?Bridge"], use: {bike: "n", eb: "n", e2: "n"}}
+  - {line: trail, src: sxr, names: ["^Pacter"], use: {foot: "n1228-0129,y", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n1228-0129,?", car: "n", ohv: "n", atv: "n", mc: "n"}, note: s_pacter}
+  - {line: road, src: sxm, names: ["^Miller (Blvd\\.?|Boulevard)( Ext.*)?$"], box: [-81.6, 26.03, -81.5, 26.16], use: {car: "?", mc: "?"}, note: s_miller}
+  - {line: trail, src: sxb, names: ["Overseas Heritage Trail"], use: {foot: "y", bike: "y", eb: "y", e2: "y", dog: l, car: "n", ohv: "n", atv: "n", mc: "n"}, note: s_heritage}

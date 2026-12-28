@@ -1,0 +1,888 @@
+# Written rules for land and for closures, South Florida (decision 0067; form and rules of writing: head of landrules.yaml, which also
+# holds the sources fe fp fd ff fg wa bg bi bo bl bz, the labels and the entries preserve, local, other). Read on 28 December 2026.
+# Codes: n.. parks and refuges, s.. state, water district, tribes, private land.
+
+dry: true
+
+sources:
+  nev: {name: "Everglades Superintendent's Compendium 2026", date: 2026-08-31, end: "none stated", url: "https://www.nps.gov/ever/learn/management/compendium.htm"}
+  nevc: {name: "Everglades current conditions page", date: 2026-09-09, end: "none stated", url: "https://www.nps.gov/ever/planyourvisit/conditions.htm"}
+  nevf: {name: "Everglades fees page", date: 2025-07-22, end: "none stated", url: "https://www.nps.gov/ever/planyourvisit/fees.htm"}
+  nevh: {name: "Everglades hours page", date: 2025-11-20, end: "none stated", url: "https://www.nps.gov/ever/planyourvisit/hours.htm"}
+  nevp: {name: "Everglades pets page", date: 2021-10-04, end: "none stated", url: "https://www.nps.gov/ever/planyourvisit/pets.htm"}
+  nevk: {name: "Everglades camping page", date: 2024-09-24, end: "none stated", url: "https://web.archive.org/web/2026/https://www.nps.gov/ever/planyourvisit/camping.htm"}
+  nevg: {name: "Everglades map data, zones on the water", date: 2026-04-10, end: "none stated", url: "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/EVER_MAR_marinemanagementzones/FeatureServer/0"}
+  nev7: {name: "36 CFR 7.45 (Everglades)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/cfr/text/36/7.45"}
+  nbc: {name: "Big Cypress Superintendent's Compendium", date: 2026-07-22, end: "none stated", url: "https://www.nps.gov/bicy/learn/management/upload/BICY-Compendium-Final-07-22-2026_digitallysigned.pdf"}
+  nb7: {name: "36 CFR 7.86 (Big Cypress)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/cfr/text/36/7.86"}
+  nbo: {name: "Big Cypress off-road vehicle page", date: 2026-11-10, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/orv-use.htm"}
+  nbg: {name: "Big Cypress off-road vehicle permit page, recreation.gov", date: 2026-12-28, end: "none stated", url: "https://www.recreation.gov/vehiclepermits/3332404"}
+  nbm: {name: "Big Cypress map of off-road vehicle trails, Turner River unit", date: 2014-08-01, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/upload/Turner-River-Unit-ORV-Trail-Map.pdf"}
+  nbmb: {name: "Big Cypress map of off-road vehicle trails, Bear Island unit", date: 2014-08-01, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/upload/2014-BIU-Map.pdf"}
+  nbmc: {name: "Big Cypress map of off-road vehicle trails, Corn Dance unit", date: 2014-08-01, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/upload/Corn-Dance-Unit-ORV-Trail-Map-FY21.pdf"}
+  nbt: {name: "Big Cypress page on designated trails", date: 2026-10-14, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/designated-trail-implementation.htm"}
+  nbr: {name: "Proposed rule on vehicles in Big Cypress, Federal Register 2026-20251", date: 2026-10-02, end: "none stated", url: "https://www.federalregister.gov/d/2026-20251"}
+  nbp: {name: "Big Cypress pets page", date: 2025-07-30, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/pets.htm"}
+  nbi: {name: "Big Cypress basic information page", date: 2025-08-12, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/basicinfo.htm"}
+  nbk: {name: "Big Cypress campground sheet 2026", date: 2026-12-28, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/upload/campgrounds-website-updated-2026.pdf"}
+  nbe: {name: "Big Cypress eating and sleeping page", date: 2026-07-11, end: "none stated", url: "https://www.nps.gov/bicy/planyourvisit/eatingsleeping.htm"}
+  nbh: {name: "Big Cypress closure order 26-004 (Hilux Fire)", date: 2026-04-04, end: "none stated", url: "https://inciweb.wildfire.gov/incident-publication/flbcp-hilux-fire/closure-order-26004-04-04-2026"}
+  nbn: {name: "Big Cypress closure order 26-003D (National Fire)", date: 2026-03-05, end: "none stated", url: "https://www.nps.gov/bicy/learn/upload/Closure-Order-BICY-National-Fire-26-003D_20260305.pdf"}
+  ni: {name: "Biscayne Superintendent's Compendium", date: 2025-09-17, end: "none stated", url: "https://www.nps.gov/bisc/learn/management/superintendents-compendium.htm"}
+  nif: {name: "Biscayne fees page", date: 2026-09-18, end: "none stated", url: "https://www.nps.gov/bisc/planyourvisit/fees.htm"}
+  nik: {name: "Biscayne camping page", date: 2026-09-18, end: "none stated", url: "https://web.archive.org/web/2026/https://www.nps.gov/bisc/planyourvisit/camping.htm"}
+  nip: {name: "Biscayne pets page", date: 2021-05-14, end: "none stated", url: "https://web.archive.org/web/2026/https://www.nps.gov/bisc/planyourvisit/pets.htm"}
+  nd: {name: "Dry Tortugas Superintendent's Compendium 2026", date: 2026-08-31, end: "none stated", url: "https://www.nps.gov/drto/learn/management/superintendent-s-compendium.htm"}
+  ndf: {name: "Dry Tortugas fees page", date: 2026-05-26, end: "none stated", url: "https://www.nps.gov/drto/planyourvisit/fees.htm"}
+  ndk: {name: "Dry Tortugas camping page", date: 2026-07-17, end: "none stated", url: "https://www.nps.gov/drto/planyourvisit/camping.htm"}
+  ndp: {name: "Dry Tortugas pets page", date: 2026-11-06, end: "none stated", url: "https://www.nps.gov/drto/planyourvisit/pets.htm"}
+  nf: {name: "36 CFR 2.15, 2.16, 4.10, 4.30 (parks: only where designated)", date: 2026-12-01, end: "none stated", url: "https://www.ecfr.gov/current/title-36/chapter-I"}
+  nw: {name: "50 CFR 26.21, 27.31, 27.95 (refuges)", date: 2026-12-01, end: "none stated", url: "https://www.ecfr.gov/current/title-50/chapter-I/subchapter-C"}
+  nwp: {name: "Florida Panther refuge rules page", date: 2026-11-10, end: "none stated", url: "https://www.fws.gov/locations/florida-panther-national-wildlife-refuge/rules-and-policies"}
+  nwc: {name: "Crocodile Lake refuge page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/crocodile-lake"}
+  nwpm: {name: "Florida Panther refuge main page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/florida-panther"}
+  nwdm: {name: "National Key Deer refuge main page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/national-key-deer"}
+  nwd: {name: "National Key Deer refuge rules page", date: 2026-11-02, end: "none stated", url: "https://www.fws.gov/locations/national-key-deer-refuge/rules-and-policies"}
+  nwe: {name: "Leaflet of the Florida Keys refuges", date: 2025-04-01, end: "none stated", url: "https://www.fws.gov/rivers/sites/default/files/documents/2025-04/florida-key-deer-tearsheet-2025_508.pdf"}
+  nwg: {name: "Great White Heron refuge page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/great-white-heron"}
+  nwk: {name: "Leaflet of the Key West and Great White Heron refuges", date: 2015-11-01, end: "none stated", url: "https://www.fws.gov/sites/default/files/documents/key-west-great-white-heron-tearsheet.pdf"}
+  nww: {name: "Key West refuge page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/key-west"}
+  nwt: {name: "Ten Thousand Islands refuge rules page", date: 2026-11-02, end: "none stated", url: "https://www.fws.gov/locations/ten-thousand-islands-national-wildlife-refuge/rules-and-policies"}
+  nwtc: {name: "Ten Thousand Islands refuge camping page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/locations/ten-thousand-islands-national-wildlife-refuge/camping"}
+  nwth: {name: "Ten Thousand Islands refuge hiking page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/locations/ten-thousand-islands-national-wildlife-refuge/hiking"}
+  nk: {name: "15 CFR 922 Subpart P, Appendix III (Florida Keys sanctuary, wildlife areas)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/cfr/text/15/appendix-III_to_subpart_P_of_part_922"}
+  nkg: {name: "Florida Keys sanctuary map data, wildlife areas", date: 2026-04-28, end: "none stated", url: "https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/Wildlife_Management_Areas_-_Florida_Keys_National_Marine_Sanctuary/FeatureServer/1"}
+  sfe: {name: "State wildlife commission, Executive Order 26-41 (Everglades, high water; until rescinded)", date: 2026-11-04, end: "none stated", url: "https://myfwc.com/media/5l3nqhpu/eo-26-41.pdf"}
+  sfr: {name: "Florida Administrative Code 68A-15.064 (wildlife management areas, South Region)", date: 2026-07-31, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=68A-15.064"}
+  sfg: {name: "Florida Administrative Code 68A-15.004 (all wildlife management areas; text in force from 31 December 2026)", date: 2026-12-31, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=68A-15.004"}
+  sfw: {name: "Florida Administrative Code 68A-17.005 (wildlife and environmental areas)", date: 2026-07-01, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=68A-17.005"}
+  sfx: {name: "Florida Administrative Code 68A-17.004 (all wildlife and environmental areas; text in force from 31 December 2026)", date: 2026-12-31, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=68A-17.004"}
+  sfn: {name: "State wildlife commission, open and closed areas", date: 2026-12-28, end: "none stated", url: "https://myfwc.com/recreation/notices/"}
+  sfk: {name: "State wildlife commission, notice on Channel Key, Florida Keys area", date: 2026-11-16, end: 2027-08-31, url: "https://myfwc.com/recreation/notices/"}
+  sfp: {name: "State wildlife commission, visit page of the Everglades area", date: 2026-12-28, end: "none stated", url: "https://myfwc.com/recreation/lead/everglades/planning-your-visit/"}
+  sfh: {name: "State wildlife commission, visit page of Holey Land", date: 2026-12-28, end: "none stated", url: "https://myfwc.com/recreation/lead/holey-land/planning-your-visit/"}
+  sfo: {name: "State wildlife commission, visit page of Rotenberger", date: 2026-12-28, end: "none stated", url: "https://myfwc.com/recreation/lead/rotenberger/planning-your-visit/"}
+  sfy: {name: "State wildlife commission, visit page of the Florida Keys area", date: 2026-12-28, end: "none stated", url: "https://myfwc.com/recreation/lead/florida-keys/planning-your-visit/"}
+  sft: {name: "State wildlife commission, regional offices", date: 2026-12-28, end: "none stated", url: "https://myfwc.com/contact/fwc-staff/regional-offices/"}
+  sfc: {name: "State wildlife commission, pages of the Critical Wildlife Areas", date: 2026-12-28, end: "none stated", url: "https://myfwc.com/conservation/terrestrial/cwa/explore-cwas/"}
+  sfm: {name: "State wildlife commission, map data of the Critical Wildlife Areas", date: 2026-12-28, end: "none stated", url: "https://gis.myfwc.com/hosting/rest/services/Open_Data/Critical_Wildlife_Areas_in_Florida/MapServer/7"}
+  sfl: {name: "Florida Administrative Code 68A-19.005 (Critical Wildlife Areas)", date: 2010-03-01, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=68A-19.005"}
+  swr: {name: "Florida Administrative Code 40E-7.520 to 40E-7.538 (use of water district land; reviewed 18 November 2026)", date: 2014-05-03, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=40E-7.520"}
+  swn: {name: "Water district, closures and notices", date: 2026-12-18, end: "none stated", url: "https://www.sfwmd.gov/community-residents/recreation"}
+  swl: {name: "Water district, notice on the canals L-29, L-67A and L-67C (expected to reopen in March 2027)", date: 2025-11-05, end: "none stated", url: "https://www.sfwmd.gov/community-residents/recreation"}
+  swc: {name: "Water district, page of the Corkscrew watershed (CREW)", date: 2026-12-11, end: "none stated", url: "https://www.sfwmd.gov/recreation-site/corkscrew-regional-ecosystem-watershed-crew"}
+  swg: {name: "Water district, page of the Southern Glades", date: 2026-12-28, end: "none stated", url: "https://www.sfwmd.gov/recreation-site/southern-glades-wildlife-and-environmental-area"}
+  swf: {name: "Water district, page of the Frog Pond (recreation phone)", date: 2026-12-28, end: "none stated", url: "https://www.sfwmd.gov/recreation-site/frog-pond-public-small-game-hunting-area"}
+  spa: {name: "Florida Administrative Code 62D-2.014 (state parks, activities)", date: 2007-04-30, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=62D-2.014"}
+  spp: {name: "Florida Administrative Code 62D-2.013 (state parks, property)", date: 1999-12-19, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=62D-2.013"}
+  spb: {name: "State parks, guidelines for bike use", date: 2026-10-03, end: "none stated", url: "https://web.archive.org/web/20261003224047/https://www.floridastateparks.org/guidelines-bike-use"}
+  spq: {name: "State parks, questions and answers (copy of April 2024)", date: 2024-04-08, end: "none stated", url: "https://web.archive.org/web/20240408221424/https://www.floridastateparks.org/plan-your-visit/faqs"}
+  sf1: {name: "Page of Fakahatchee Strand Preserve State Park", date: 2026-12-05, end: "none stated", url: "https://web.archive.org/web/20261205232416/https://www.floridastateparks.org/parks-and-trails/fakahatchee-strand-preserve-state-park"}
+  sf2: {name: "Fakahatchee Strand, activities", date: 2026-08-27, end: "none stated", url: "https://web.archive.org/web/20260827105938/https://www.floridastateparks.org/parks-and-trails/fakahatchee-strand-preserve-state-park/experiences-amenities"}
+  sj1: {name: "Page of John Pennekamp Coral Reef State Park", date: 2026-12-18, end: "none stated", url: "https://web.archive.org/web/20261218233627/https://www.floridastateparks.org/parks-and-trails/john-pennekamp-coral-reef-state-park"}
+  sj2: {name: "John Pennekamp, activities", date: 2026-09-23, end: "none stated", url: "https://web.archive.org/web/20260923053930/https://www.floridastateparks.org/parks-and-trails/john-pennekamp-coral-reef-state-park/experiences-amenities"}
+  sc1: {name: "Page of Collier-Seminole State Park", date: 2026-09-27, end: "none stated", url: "https://web.archive.org/web/20260927220700/https://www.floridastateparks.org/parks-and-trails/collier-seminole-state-park"}
+  sc2: {name: "Collier-Seminole, activities", date: 2026-12-11, end: "none stated", url: "https://web.archive.org/web/20261211053745/https://www.floridastateparks.org/parks-and-trails/collier-seminole-state-park/experiences-amenities"}
+  sd1: {name: "Page of Dagny Johnson Key Largo Hammock Botanical State Park", date: 2026-12-18, end: "none stated", url: "https://web.archive.org/web/20261218233626/https://www.floridastateparks.org/parks-and-trails/dagny-johnson-key-largo-hammock-botanical-state-park"}
+  sd2: {name: "Dagny Johnson, activities", date: 2025-09-29, end: "none stated", url: "https://web.archive.org/web/20250929004945/https://www.floridastateparks.org/parks-and-trails/dagny-johnson-key-largo-hammock-botanical-state-park/experiences-amenities"}
+  sl1: {name: "Page of Lignumvitae Key Botanical State Park", date: 2026-10-17, end: "none stated", url: "https://web.archive.org/web/20261017085814/https://www.floridastateparks.org/parks-and-trails/lignumvitae-key-botanical-state-park"}
+  so2: {name: "Oleta River State Park, activities", date: 2026-12-17, end: "none stated", url: "https://web.archive.org/web/20261217013708/https://www.floridastateparks.org/parks-and-trails/oleta-river-state-park/experiences-amenities"}
+  sk1: {name: "Page of Curry Hammock State Park", date: 2026-12-18, end: "none stated", url: "https://web.archive.org/web/20261218233627/https://www.floridastateparks.org/parks-and-trails/curry-hammock-state-park"}
+  sk2: {name: "Curry Hammock, activities", date: 2026-09-16, end: "none stated", url: "https://web.archive.org/web/20260916062507/https://www.floridastateparks.org/parks-and-trails/curry-hammock-state-park/experiences-amenities"}
+  sg2: {name: "Long Key State Park, activities", date: 2026-03-05, end: "none stated", url: "https://web.archive.org/web/20260305111516/https://www.floridastateparks.org/parks-and-trails/long-key-state-park/experiences-amenities"}
+  sh2: {name: "Bahia Honda State Park, activities", date: 2026-07-11, end: "none stated", url: "https://web.archive.org/web/20260711170712/https://www.floridastateparks.org/parks-and-trails/bahia-honda-state-park/experiences-amenities"}
+  sb1: {name: "Page of Bill Baggs Cape Florida State Park", date: 2026-12-20, end: "none stated", url: "https://web.archive.org/web/20261220025449/https://www.floridastateparks.org/parks-and-trails/bill-baggs-cape-florida-state-park"}
+  si1: {name: "Management plan of Indian Key Historic State Park", date: 2012-03-01, end: "none stated", url: "https://floridadep.gov/sites/default/files/03.01.2012_IKHSP_%20AP.pdf"}
+  she: {name: "State map of the Overseas Heritage Trail, building stages", date: 2024-03-07, end: "none stated", url: "https://floridadep.gov/sites/default/files/Status%20of%20Florida%20Keys%20Overseas%20Heritage_3_7_24_0.pdf"}
+  sr3: {name: "Florida Administrative Code 5I-4.003 (state forests, vehicles and horses)", date: 2026-10-20, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=5I-4.003"}
+  sr5: {name: "Florida Administrative Code 5I-4.005 (state forests, protection)", date: 2026-10-20, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=5I-4.005"}
+  sr6: {name: "Florida Administrative Code 5I-4.006 (state forests, camping, bicycles, pets)", date: 2026-10-20, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=5I-4.006"}
+  srw: {name: "State wildlife commission, page of Picayune Strand", date: 2026-12-28, end: "none stated", url: "https://myfwc.com/recreation/cooperative/picayune-strand/"}
+  sbp: {name: "Florida Administrative Code 18-23.007 (buffer preserves, Rookery Bay)", date: 2003-07-01, end: "none stated", url: "https://flrules.org/gateway/RuleNo.asp?id=18-23.007"}
+  sbr: {name: "Rookery Bay Research Reserve, page Explore the Reserve", date: 2026-12-28, end: "none stated", url: "https://rookerybay.org/visit/explore-the-reserve/"}
+  sbc: {name: "Rookery Bay Research Reserve, contact page", date: 2026-12-28, end: "none stated", url: "https://rookerybay.org/contact/"}
+  ssp: {name: "Florida Trail Association, permit form for the Big Cypress Seminole Reservation", date: 2022-08-30, end: "none stated", url: "https://floridatrail.org/wp-content/uploads/2022/02/Seminole-Reservation-Permit.pdf"}
+  ssc: {name: "Seminole Tribe of Florida, contact page", date: 2026-12-28, end: "none stated", url: "https://www.semtribe.com/contact-us"}
+  smc: {name: "Miccosukee Tribe, contact page on a federal site", date: 2026-12-28, end: "none stated", url: "https://miccosukeetribe.nsopw.gov/Contact"}
+  smr: {name: "Miccosukee Reserved Area Act (note to 16 U.S.C. 410)", date: 1998-10-30, end: "none stated", url: "https://www.law.cornell.edu/uscode/text/16/410"}
+  sms: {name: "Florida Statutes 285.09 (land leased to the Miccosukee Tribe), 2026", date: 2026-12-28, end: "none stated", url: "https://www.flsenate.gov/Laws/Statutes/2026/Chapter285/All"}
+  sus: {name: "18 U.S.C. 1165 (hunting and fishing on tribal land)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/uscode/text/18/1165"}
+  sum: {name: "18 U.S.C. 1382 (entering military and Coast Guard property)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/uscode/text/18/1382"}
+  st1: {name: "Florida Statutes 810.011 (posted, fenced and cultivated land), 2026", date: 2026-12-28, end: "none stated", url: "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0800-0899/0810/Sections/0810.011.html"}
+  st2: {name: "Florida Statutes 810.09 (trespass on land), 2026", date: 2026-12-28, end: "none stated", url: "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0800-0899/0810/Sections/0810.09.html"}
+  st3: {name: "Florida Statutes 316.2123 (all-terrain vehicles on roads), 2026", date: 2026-12-28, end: "none stated", url: "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0300-0399/0316/Sections/0316.2123.html"}
+  st4: {name: "Florida Constitution, article X, section 11 (beaches below the high-water line)", date: 1970-11-03, end: "none stated", url: "https://www.leg.state.fl.us/statutes/index.cfm?Mode=Constitution&Submenu=3&Tab=statutes"}
+  st5: {name: "Laws of Florida 2025-178 (customary use of beaches, section 163.035 repealed)", date: 2025-06-24, end: "none stated", url: "https://www.flsenate.gov/Session/Bill/2025/1622"}
+  shw: {name: "Florida Statutes 337.406 (no camping beside state highways), 2026", date: 2026-12-28, end: "none stated", url: "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0300-0399/0337/Sections/0337.406.html"}
+  scr: {name: "Iron Bar Holdings v. Cape, 10th Circuit (corner crossing on foot, Wyoming)", date: 2025-03-18, end: "none stated", url: "https://www.govinfo.gov/content/pkg/USCOURTS-ca10-23-08043/pdf/USCOURTS-ca10-23-08043-0.pdf"}
+  spd: {name: "Record of public land, PAD-US 4.1", date: 2025-06-04, end: "none stated", url: "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview"}
+  sl2: {name: "Lignumvitae Key, activities", date: 2026-10-03, end: "none stated", url: "https://web.archive.org/web/20261003142936/https://www.floridastateparks.org/parks-and-trails/lignumvitae-key-botanical-state-park/experiences-amenities"}
+  pad: {name: "Record of public land, PAD-US 4.1 (parks of 2022, refuges of 2021 to 2025, state and district land of 2013 to 2025)", date: 2025-06-04, end: "none stated", url: "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview"}
+
+labels: {also: Also, bike: Bicycles}      # rows of this region beside those of landrules.yaml
+
+match:         # the first line that fits; where two records overlap the earlier line counts (stricter first)
+  - {feat_class: reservation, name: "Big Cypress", k: res-bigcypress}
+  - {feat_class: reservation, name: Hollywood, k: res-hollywood}
+  - {feat_class: reservation, name: Miccosukee, k: res-miccosukee}
+  - {feat_class: reservation, k: reservation}
+  - {manager: NPS, name: "^Everglades National Park Expansion", k: everx}
+  - {manager: NPS, name: "^(Everglades|Marjory)", k: ever}
+  - {manager: NPS, name: "^Big Cypress National Preserve Addition", k: bicyadd}
+  - {manager: NPS, name: "^Big Cypress", k: bicy}
+  - {manager: NPS, name: "^Biscayne", k: bisc}
+  - {manager: NPS, name: "^Dry Tortugas", k: drto}
+  - {manager: FWS, name: "^Florida Panther", k: panther}
+  - {manager: FWS, name: "^Crocodile Lake", k: croclake}
+  - {manager: FWS, name: "^National Key Deer", k: keydeer}
+  - {manager: FWS, name: "^Great White Heron", k: heron}
+  - {manager: FWS, name: "^Key West", k: keywest}
+  - {manager: FWS, name: "^Ten Thousand", k: tenthousand}
+  - {manager: FWS, k: refuge}
+  - {manager: RWD, name: "^Miccosukee", k: wca-miccosukee}
+  - {manager: UNK, name: "^Water Conservation ?Area", k: wma-everglades}
+  - {manager: SFW, name: "^Everglades", k: wma-everglades}
+  - {manager: SFW, name: "^Holey", k: wma-holeyland}
+  - {manager: SFW, name: "^Rotenberger", k: wma-rotenberger}
+  - {manager: SFW, name: "^Florida Keys", k: wma-keys}
+  - {manager: OTHS, name: "^Picayune", k: picayune}
+  - {manager: SDC, name: "^Rookery", k: rookery}
+  - {manager: SPR, name: "^Fakahatchee", k: sp-fakahatchee}
+  - {manager: SPR, name: "^John Pennekamp", k: sp-pennekamp}
+  - {manager: SPR, name: "^Collier-Seminole", k: sp-collier}
+  - {manager: SPR, name: "^Dagny", k: sp-dagny}
+  - {manager: SPR, name: "^Lignumvitae", k: sp-lignumvitae}
+  - {manager: SPR, name: "^Oleta", k: sp-oleta}
+  - {manager: SPR, name: "^Curry", k: sp-curry}
+  - {manager: SPR, name: "^Long Key", k: sp-longkey}
+  - {manager: SPR, name: "^Bahia", k: sp-bahiahonda}
+  - {manager: SPR, name: "^Bill Baggs", k: sp-billbaggs}
+  - {manager: SPR, name: "^Windley", k: sp-windley}
+  - {manager: SPR, name: "^John U", k: sp-mizell}
+  - {manager: SPR, name: "^Delnor", k: sp-delnor}
+  - {manager: SPR, name: "^Fort Zachary", k: sp-taylor}
+  - {manager: SPR, name: "^Indian Key", k: sp-indiankey}
+  - {manager: [SPR, OTHS], name: "Overseas Heritage", k: sp-heritage}
+  - {manager: SDOL, name: "^Hugh Taylor", k: sp-birch}
+  - {manager: SPR, k: fl-park}
+  - {manager: [RWD, NRCS, OTHS, SFW, NGO, UNKL], name: "Easement|Mitigation Area|^Water Preserve Areas|\\((ACEP|FRPP|WRP)\\)|^Farm and Ranch|^Wetlands Reserve|^Agricultural Conservation", k: easement}
+  - {manager: RWD, name: "^Southern Glades", k: sfwmd-glades}
+  - {manager: RWD, name: "^Corkscrew", k: sfwmd-crew}
+  - {manager: RWD, name: "^Stormwater", k: sfwmd-sta}
+  - {manager: RWD, k: sfwmd}
+  - {manager: UNK, name: "^Everglades Mitigation Bank", k: mitigationbank}
+  - {manager: PVT, name: "^Big Cypress Mitigation", k: mitigationbank}
+  - {manager: OTHF, name: "Coast Guard", k: military}
+  - {manager: [NGO, PVT], name: "(Park|Center|Parcours|Wood)$", k: local}
+  - {manager: [NGO, PVT, JNT], k: preserve}
+  - {manager: [CITY, CNTY, REG, UNK, UNKL, OTHS, OTHF, SDOL, BLM], k: local}
+
+units:
+  EVER: {phone: "305-242-7700", office: "Everglades National Park", s: nevh}
+  BICY: {phone: "239-695-2000", office: "Big Cypress National Preserve", s: nbc}
+  BISC: {phone: "786-335-3620", office: "Biscayne National Park", s: ni}
+  DRTO: {phone: "305-242-7700", office: "Dry Tortugas National Park", s: nd}
+  nwpanther: {phone: "239-657-8001", office: "Florida Panther refuge office, which also runs Ten Thousand Islands", s: nwpm}
+  nwkeys: {phone: "305-872-0774", office: "Florida Keys refuges office", s: nwdm}
+  nwcroc: {phone: "305-451-4223", office: "Crocodile Lake refuge office", s: nwc}
+  fwc-south: {name: "State wildlife commission, South Region", phone: "561-625-5122", s: sft}
+  sfwmd: {name: "South Florida Water Management District, recreation line", phone: "866-433-6312", s: swf}
+  statepark: {name: "Florida State Parks, information line", phone: "850-245-2157", s: spb}
+  sp-fakahatchee: {name: "Fakahatchee Strand Preserve State Park", phone: "239-961-1925", s: sf1}
+  sp-pennekamp: {name: "John Pennekamp Coral Reef State Park", phone: "305-676-3777", s: sj1}
+  sp-collier: {name: "Collier-Seminole State Park", phone: "239-393-7306", s: sc1}
+  sp-dagny: {name: "Dagny Johnson Key Largo Hammock Botanical State Park", phone: "305-676-3777", s: sd1}
+  sp-lignumvitae: {name: "Lignumvitae Key Botanical State Park", phone: "305-664-2540", s: sl1}
+  sp-curry: {name: "Curry Hammock State Park", phone: "305-289-2690", s: sk1}
+  sp-billbaggs: {name: "Bill Baggs Cape Florida State Park", phone: "786-582-2673", s: sb1}
+  rookery: {name: "Rookery Bay Research Reserve", phone: "239-530-5972", s: sbc}
+  seminole: {name: "Seminole Tribe of Florida", phone: "954-966-6300", s: ssc}
+  miccosukee: {name: "Miccosukee Tribe of Indians of Florida", phone: "305-223-8380", s: smc}
+
+entries:
+  ever:
+    title: "Everglades National Park"
+    kind: "National park"
+    unit: EVER
+    sure: true
+    rows:
+      enter: {a: l, t: "Entrance fee for 7 days: 35 dollars a car or motor boat, 30 a motorcycle, 20 a person on foot, by bicycle or in a canoe. Visitors from other countries aged 16 and over pay 100 dollars more each, unless they hold a year pass. No cash. Shark Valley: cars only from 8:30 am to 6 pm.", s: [nevf, nevh, nev], more: "Closed to the public: Cuthbert Lake, the old missile base except on a ranger tour, Frog City, the whole Chekika area, Hidden Lake and Loop Road education centres. Drones are not allowed."}
+      wild:
+        - {d: "1101-0601", a: "n", t: "Closed from 1 November to 1 June: the bird colonies on East River and Lane River. Closed all year: Rogers River Bay colony, the Lane Cove islands south-east of Everglades City, the middle of Pavilion Key, the middle and west shore of Hog Key. This map does not draw these: ask. Paurotis Pond closes from about 1 January, as posted.", s: [nev, nevc]}
+        - {a: "n", t: "Closed all year: Rogers River Bay bird colony, the Lane Cove islands south-east of Everglades City, the middle of Pavilion Key, the middle and west shore of Hog Key. Closed from 1 November to 1 June: the colonies on East River and Lane River. This map does not draw these: ask the office.", s: [nev, nevc]}
+      motor: {t: "On public park roads only; most of the park is wilderness. No ATVs in the whole park. Closed to motor vehicles: Shark Valley Tram Road, Old Highway 41, all unpaved roads of the East Everglades, SW 280th Street, SW 235th Avenue. Bear Lake Road is closed from 1 June to 31 October or as posted.", s: nev}
+      camp: {a: "y", t: "At Long Pine Key and Flamingo campgrounds, or at the marked wilderness sites (beaches, ground sites, chickees over the water) with a wilderness permit, booked on recreation.gov. A chickee: 1 night. No permit is needed to sleep on an anchored boat out of sight of chickees and a quarter mile from camps in use.", more: "Closed for repair (page of 9 September 2026): the chickees Johnson Key and Shark Point and the ground site on Little Rabbit Key.", s: [nev, nevk, nevc]}
+      days: {t: "At most 30 days a year in the whole park, and at most 14 days in a row from 1 November to 30 April. A site takes 8 people, a group site 15.", s: nev}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Only in the grills of Long Pine Key and Flamingo, and on the sand below the storm line at 15 beach camps, such as Cape Sable East and Middle, Highland Beach, Pavilion, Rabbit and Tiger Key. No wood or charcoal fire anywhere else.", s: nev}
+      food: {t: "Food, rubbish and cooking gear must be stored so that animals cannot reach them: in campgrounds, picnic areas and car parks, at Flamingo marina and on boats. No food on the nature trails and boardwalks.", s: nev}
+      dog: {a: "?", t: "On a leash (6 feet) only on roads open to cars, in roadside campgrounds and picnic areas, on the lawns round park buildings and on boats. On no trail, no unpaved road and not on Shark Valley Tram Road.", s: [nev, nevp]}
+      stock: {a: "?", t: "Horses only on Coastal Prairie Trail, Old Ingraham Highway, the Long Pine Key fire roads (not the spurs to Mosier Hammock), Context Road and the edge of Research Road up to gate 2.", s: nev}
+  everx:
+    title: "Everglades National Park, East Everglades"
+    kind: "National park and private land"
+    unit: EVER
+    rows:
+      enter: {a: "?", t: "Land of the park and private land lie side by side here. Private land: ask the owner. The area reached by SW 168th Street and SW 237th Avenue is closed every day from 6 pm to 6 am, and closed to everyone while the road works last (page of 9 September 2026).", s: [nev, nevc]}
+      motor: {a: "n", t: "On park land all unpaved roads and trails of the East Everglades are closed to motor vehicles. No ATVs. Airboats only with a park permit, in the marked area.", s: nev}
+      camp: {a: "n", t: "No camping on park land here: the park has no camp in this part.", s: nev}
+      fire: {a: "n", t: "Not allowed on park land.", s: nev}
+      dog: {a: "?", t: "On park land only on roads open to cars, on a leash (6 feet). Not on trails and unpaved roads.", s: [nev, nevp]}
+      stock: {a: "?", t: "On park land horses are allowed on Context Road only.", s: nev}
+  bicy:
+    title: "Big Cypress National Preserve"
+    kind: "National preserve"
+    unit: BICY
+    sure: true
+    rows:
+      enter: {a: "y", t: "Free, day and night. A hike into the backcountry needs a free permit: online, at trailheads or at the visitor centres. Car parks, boardwalks and trails next to them close from an hour after sunset to an hour before sunrise. There is private land inside: keep off.", s: [nbc, nbi, nbk, nbh, nbn], more: "After the fires of spring 2026 Bear Island and Fire Prairie Trail were closed. No paper that ends this was found, but the rules of July 2026 name Bear Island as in use: ask. Eleven Mile Road and the sacred sites of the Miccosukee and Seminole are closed."}
+      motor: {a: "?", t: "Off the public roads only with a permit (100 dollars a year, vehicle inspected), only on the marked designated trails, from 5 am to 10 pm. Every driver carries a licence or learner's permit and proof of the preserve's course. No motorcycles. Side trails, the Loop Unit and Stairsteps Zone 1 are closed.", s: [nbc, nbo, nbg, nbt, nb7], more: "Swamp buggies, ATVs, side-by-sides; road-legal 4x4s in Bear Island only; airboats in Stairsteps Zone 4 only. Trails can close in summer and in high water: ask 239-631-9988. Permits of 2026 end on 31 January 2027."}
+      camp: {a: "y", t: "At the campgrounds, booked ahead, or in the backcountry with a free permit, at least half a mile from any road. In the Bear Island Unit only at its campgrounds, in Stairsteps Zone 4 only for airboat users at the numbered camps.", s: [nbk, nbc, nbe]}
+      days: {t: "At most 14 days in a row in a campground, 10 from 1 January to 30 April. Backcountry: 14 days in any 30, except in the hunting seasons, and at most 30 days a year (park page). Whole preserve: at most 120 days a year (rules). A site takes 6 people and 2 vehicles.", s: [nbc, nbe]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. In campgrounds only in the fire rings. In the backcountry one small fire at a camp, never left alone. Only dead wood from the ground.", s: nbc}
+      food: {t: "Food, rubbish and cooking gear in a closed vehicle or hard-sided camper, in a bear locker or an approved bear can, or hung 10 feet up and 4 feet out.", s: nbc}
+      dog: {a: "?", t: "On a leash (6 feet) in campgrounds, picnic areas, car parks and pull-outs of the scenic drives. Not on trails or boardwalks and not in the backcountry, except hunting dogs in season.", s: [nbc, nbp]}
+      stock: {a: "y", t: "Horses, mules and burros are allowed, but not on the Florida Trail, in campgrounds, picnic areas and visitor car parks. Weed-free feed only.", s: nbc}
+  bicyadd:
+    title: "Big Cypress National Preserve, Addition"
+    kind: "National preserve"
+    unit: BICY
+    sure: true
+    rows:
+      enter: {a: "y", t: "Free, on foot, day and night. A hike into the backcountry needs a free permit. From Interstate 75 there is a walk-in point at mile 63. There is private land inside: keep off.", s: [nbc, nbi, nbk, nbm]}
+      motor: {a: "n", t: "Closed to all motor vehicles except on public roads. Off-road vehicles are not allowed in the Addition, with a permit neither: no trail here is open to them. A new rule was proposed on 2 October 2026; it is not in force. Bicycles and e-bikes only on Bear Island Grade and Noble's Grade Trail.", s: [nbc, nbr]}
+      camp: {a: "y", t: "In the backcountry with a free permit, at least half a mile from any road.", s: [nbk, nbc]}
+      days: {t: "Backcountry: 14 days in any 30, except in the hunting seasons, and at most 30 days a year (park page). Whole preserve: at most 120 days a year (rules).", s: [nbc, nbe]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. One small fire at a camp, never left alone. Only dead wood from the ground.", s: nbc}
+      food: {t: "Food, rubbish and cooking gear in a bear locker or an approved bear can, or hung 10 feet up and 4 feet out.", s: nbc}
+      dog: {a: "n", t: "Not on trails and not in the backcountry, except hunting dogs in season.", s: [nbc, nbp]}
+      stock: {a: "y", t: "Horses, mules and burros are allowed, but not on the Florida Trail. Weed-free feed only.", s: nbc}
+  bisc:
+    title: "Biscayne National Park"
+    kind: "National park"
+    unit: BISC
+    sure: true
+    rows:
+      enter: {a: "y", t: "No entrance fee. Convoy Point is open from 7 am to 5:30 pm. Adams Key and University Dock: by day only. Docking at Boca Chita or Elliott Key: 25 dollars a day from Friday to Monday and on holidays, 60 dollars a night with camping.", s: [ni, nif], more: "Closed: Fowey Rocks Lighthouse, the houses of Stiltsville (permit only). Drones are not allowed."}
+      wild: {a: "n", t: "Closed all year for birds: Soldier Key, Arsenicker Key, West Arsenicker Key and Mangrove Key with the water close around them, Swan Key, the small nesting islands in Jones Lagoon, the bird area past the jetty at Convoy Point. No boat may be run onto the shore of Soldier, Boca Chita, Elliott and Ragged Keys: use the docks. This map does not draw it: ask the office.", s: ni}
+      motor: {t: "On the mainland on park roads only. The islands have no public roads. No motor boats in Jones Lagoon.", s: [nf, ni]}
+      camp: {a: "y", t: "Only at the campgrounds of Elliott Key and Boca Chita Key, first come, first served, 60 dollars a night with the dock. You need a boat. No camping anywhere else.", s: [ni, nif, nik]}
+      days: {t: "At most 14 days in a row and 30 days a year. A site takes 6 people and 2 tents.", s: [ni, nif, nik]}
+      fire: {a: "?", t: "Only when no fire order is in force: ask. No fires on the ground: only in the grills or the fire ring, with charcoal or natural firewood. Dead wood may be gathered only near the fire ring on the ocean side of Elliott Key and on Adams Key.", s: [ni, nik]}
+      food: {t: "Food and rubbish in latched containers of solid material.", s: ni}
+      dog: {a: "?", t: "On a leash (6 feet) at Convoy Point and in the developed area of Elliott Key only, not on the trails. Not on Boca Chita Key, nor on a boat tied up there.", s: [ni, nip, nik]}
+      stock: {a: "n", t: "No route is open to horses.", s: nf}
+  drto:
+    title: "Dry Tortugas National Park"
+    kind: "National park"
+    unit: DRTO
+    sure: true
+    rows:
+      enter: {a: l, t: "Entrance fee 15 dollars a person for 7 days, free under 16. Only by ferry, seaplane or own boat; own boats need a permit from Garden Key. Fort: sunrise to sunset. Loggerhead Key: by day only, with a permit from Garden Key, at most 25 visitors a day, on the paths and the beach.", s: [ndf, nd]}
+      wild:
+        - {d: "0115-1015", a: "n", t: "Bush Key is closed for nesting birds from about mid-January (one passage of the rules says mid-February) to mid-October: keep 100 feet away. Closed all year: East, Middle, Hospital and Long Keys. The shark zone on the water is closed from 1 June to 1 October, the coral zones all year. This map does not draw it: ask the office.", s: nd}
+        - {a: "?", t: "Bush Key is open from about mid-October to mid-January, from sunrise to sunset, on the beach below the plants only. Reach it only from the beaches or docks of Garden Key: no boat, kayak or paddleboard may land there. Closed all year: East, Middle, Hospital and Long Keys. This map does not draw it: ask the office.", s: nd}
+      camp: {a: "y", t: "Only at the campground on Garden Key, first come, first served, or on your boat in the anchorage. Groups of 10 to 20 must book.", s: [nd, ndk]}
+      days: {t: "At most 14 nights in a row and 30 nights in 12 months. A site takes 6 people and 3 tents.", s: [nd, ndk]}
+      fire: {a: "n", t: "No wood fires and no fires on the ground. Charcoal or gas only, in the campground grills.", s: nd}
+      food: {t: "Food and rubbish in a hard-sided box or hung on the posts of the campground.", s: nd}
+      dog: {a: "?", t: "On a leash on Garden Key only, outside the fort, on the walkways and on the beach below the plants. On no other key. The ferry and the seaplane take no pets.", s: [nd, ndp]}
+  refuge:
+    title: "National wildlife refuge"
+    kind: "Fish and Wildlife Service"
+    own_name: true
+    rows:
+      enter: {a: "?", t: "A refuge is closed unless the office has opened it. Look for signs or ask. Easements are private land: ask the owner.", s: nw}
+      motor: {t: "Only on routes marked by signs.", s: nw}
+      camp: {a: "?", t: "Only where the office has opened a place.", s: nw}
+      fire: {a: "n", t: "Not allowed, except at places the office has marked for it.", s: nw}
+      dog: {a: "?", t: "Never loose. Ask whether dogs are allowed at all.", s: nw}
+    ask: "Refuge offices: Florida Panther and Ten Thousand Islands 239-657-8001, Florida Keys 305-872-0774, Crocodile Lake 305-451-4223."
+  panther:
+    title: "Florida Panther National Wildlife Refuge"
+    kind: "National wildlife refuge"
+    unit: nwpanther
+    sure: true
+    rows:
+      enter: {a: "n", t: "Closed to the public, except two short hiking trails on State Road 29, a quarter mile north of Interstate 75. They are free and open from sunrise to sunset. Turkey hunting only with a quota permit.", s: nwp}
+      motor: {a: "n", t: "No off-road vehicles. No motor vehicles and no bicycles on the trails.", s: nwp}
+      camp: {a: "n", t: "No stay at night.", s: nwp}
+      fire: {a: "n", t: "Not allowed.", s: nw}
+      dog: {a: "n", t: "No pets.", s: nwp}
+  croclake:
+    title: "Crocodile Lake National Wildlife Refuge"
+    kind: "National wildlife refuge"
+    unit: nwcroc
+    sure: true
+    rows:
+      enter: {a: "n", t: "Land and water are closed to the public. Only the butterfly garden and the notice board at the office on County Road 905 are open, in daylight.", s: nwc}
+      motor: {a: "n", t: "Closed. County Road 905 and Card Sound Road are public roads.", s: nwc}
+      camp: {a: "n", t: "No camping: the refuge is closed.", s: nwc}
+      fire: {a: "n", t: "Not allowed.", s: nw}
+  keydeer:
+    title: "National Key Deer Refuge"
+    kind: "National wildlife refuge"
+    unit: nwkeys
+    sure: true
+    rows:
+      enter: {a: "y", t: "Free, from half an hour before sunrise to half an hour after sunset. Keep out where a sign says that the area beyond is closed. No swimming and no fishing at the Blue Hole. No hunting, no drones. Do not feed the deer.", s: [nwd, nwe]}
+      motor: {a: "n", t: "No motor vehicles on trails or any other refuge land: no motorcycles, ATVs or golf carts. Bicycles may use most fire roads and rough trails, but not the Blue Hole, the Watson and Mannillo trails and the beach part of Long Beach.", s: nwd}
+      camp: {a: "n", t: "No camping.", s: nwd}
+      fire: {a: "n", t: "No campfires.", s: nwd}
+      dog: {a: "?", t: "On a leash.", s: [nwd, nwe]}
+      stock: {a: "?", t: "Horses may use few places: ask the office first.", s: nwe}
+  heron:
+    title: "Great White Heron National Wildlife Refuge"
+    kind: "National wildlife refuge"
+    unit: nwkeys
+    sure: true
+    rows:
+      enter: {a: "?", t: "By boat only. The water is open day and night. On land only the islands with beaches, where signs allow it, from half an hour before sunrise to half an hour after sunset. The mangrove islands are not open to visitors.", s: [nwg, nwk]}
+      wild: {a: "n", t: "Closed all year for birds: Upper Harbor, Little Crane, Horseshoe and East Harbor Keys with the water close around them, and creeks or flats at Sawyer, Mud, West Content and Marvin Keys.", s: [nk, nkg]}
+      motor: {t: "No jet skis, airboats, hovercraft or water skiing. No aircraft may land. Some water is closed to motors or slow only.", s: [nwg, nk]}
+      camp: {a: "n", t: "No camping on the islands.", s: nwg}
+      fire: {a: "n", t: "No open fires.", s: nwk}
+      dog: {a: "n", t: "No pets on the islands and beaches.", s: [nwg, nwk]}
+  keywest:
+    title: "Key West National Wildlife Refuge"
+    kind: "National wildlife refuge"
+    unit: nwkeys
+    sure: true
+    rows:
+      enter: {a: "?", t: "By boat only. The water is open day and night. On land only the islands with beaches, where signs allow it, from half an hour before sunrise to half an hour after sunset. The mangrove islands are not open to visitors.", s: [nww, nwk]}
+      wild: {a: "n", t: "Closed all year: the south half of the beach of Boca Grande Key, the south-east half of the beach and the sand spit of Woman Key, Little Mullet Key, and one island on the west side of the Marquesas Keys.", s: [nk, nkg]}
+      motor: {a: "n", t: "The islands are wilderness: no motors on land. On the water no jet skis, airboats, hovercraft or water skiing. No aircraft may land.", s: [nwk, nww]}
+      camp: {a: "n", t: "No camping on the islands.", s: nwk}
+      fire: {a: "n", t: "No open fires.", s: nwk}
+      dog: {a: "n", t: "No pets on the islands.", s: nwk}
+  tenthousand:
+    title: "Ten Thousand Islands National Wildlife Refuge"
+    kind: "National wildlife refuge"
+    unit: nwpanther
+    sure: true
+    rows:
+      enter: {a: "y", t: "Free. Marsh Trail on US 41 is open from sunrise to sunset for walking and cycling. The rest is reached by boat. Drones are not allowed.", s: [nwt, nwth]}
+      motor: {a: "n", t: "No off-road vehicles.", s: nwt}
+      camp:
+        - {d: "0501-0930", a: "n", t: "The beaches of the outer islands are closed to camping from 1 May to 30 September, for nesting birds and sea turtles.", s: nwtc}
+        - {a: "y", t: "On the outer barrier islands only, from 1 October to 30 April. No permit and no booking.", s: nwtc}
+      fire: {a: "?", t: "Allowed at beach camps when no fire order is in force: ask. Only dead branches.", s: nwtc}
+      dog: {a: "?", t: "On a leash (6 feet).", s: nwt}
+  wma-everglades:
+    title: "Everglades and Francis S. Taylor Wildlife Management Area"
+    kind: "Marsh and levees, managed by the state wildlife commission"
+    unit: fwc-south
+    rows:
+      enter: {a: "?", t: "Ask first: since 5 November 2026 the north part of area 3A and the L-5 South levee road are closed to everybody, on foot too, because of high water. Areas 2A, 2B, 3A South and 3B stay open. No daily permit is needed.", s: [sfe, sfn, sfp, swl], more: "3A North is what lies north of Interstate 75 and west of US 27; this map does not draw it. The boat ramps stay open. The canals L-29, L-67A and L-67C near the Tamiami Trail and their banks are closed too; the water district expects to open them in March 2027."}
+      wild: {t: "The high-water order keeps boats at least 100 yards away from every tree island in area 3A North, where the animals stand. No airboats there at all. It holds until the state lifts it. This map does not draw it: ask the office.", s: sfe}
+      motor:
+        - {d: "1213-0723", t: "Street-legal vehicles only on the levees L-4, L-5 and L-6; on the others no motors. L-5 South is closed by order; L-4 borders the closed part: ask first. No airboats in area 3A North. No all-terrain vehicles or side-by-sides now. Never with a motor on tree islands.", s: [sfr, sfe]}
+        - {t: "Street-legal vehicles only on the levees L-4, L-5 and L-6; on the others no motors. L-5 South is closed by order; L-4 borders the closed part: ask first. No airboats in area 3A North. All-terrain vehicles and side-by-sides only to hunt or scout, from two weeks before the archery season to the day before the vehicle hunt in November. Never with a motor on tree islands.", s: [sfr, sfe]}
+      camp:
+        - {d: "1213-0730", a: "?", t: "Now only on Fridays, Saturdays and Sundays, in a tent, trailer or camper. Not where a sign closes a place to camping, and not in the closed part of area 3A. A camp may not stand alone for more than 24 hours.", s: [sfr, sfe]}
+        - {a: "?", t: "From 7 days before the archery season (31 July 2027) to 7 days after the last gun hunt in December on every day of the week, in a tent, trailer or camper. Not where a sign closes a place to camping, and not in the closed part of area 3A.", s: [sfr, sfe]}
+      fire: {a: "?", t: "Only campfires, no other fires. Allowed when no fire order is in force: ask.", s: sfr}
+      dog: {t: "Allowed, but always held: on a leash or another restraint. Hunting dogs have their own rules and seasons.", s: [sfp, sfg]}
+      also: {t: "Hunting runs from August to early March, on set days. E-bikes of class 1 count as bicycles; class 2 and 3 only on named or numbered roads.", s: [sfr, sfg]}
+  wma-holeyland:
+    title: "Holey Land Wildlife Management Area"
+    kind: "Marsh, managed by the state wildlife commission"
+    unit: fwc-south
+    rows:
+      enter: {a: "y", t: "You may enter on foot, but only from the L-5 levee or the Miami Canal levee. No daily permit is needed.", s: [sfr, sfh, sfn, swn], more: "No closure was listed on 28 December 2026. In high water the state has closed this area before: ask. The whole L-5 Remnant Canal beside it is a building site and closed."}
+      motor: {t: "Street-legal vehicles only on the levees L-5 and Miami Canal; no motors on other levees or on tree islands. All-terrain vehicles and side-by-sides only to hunt or scout, from two weeks before the archery season to the day before the vehicle hunt in November.", s: sfr}
+      camp:
+        - {d: "1213-0730", a: "?", t: "Now only on Fridays, Saturdays and Sundays, and only on the levees L-5 and Miami Canal, in a tent, trailer or camper. A camp may not stand alone for more than 24 hours.", s: sfr}
+        - {a: "y", t: "Only on the levees L-5 and Miami Canal, in a tent, trailer or camper. From 7 days before the archery season (31 July 2027) to 7 days after the last gun hunt in December on every day of the week.", s: sfr}
+      fire: {a: "?", t: "Only campfires, no other fires. Allowed when no fire order is in force: ask.", s: sfr}
+      dog: {t: "Allowed, but always held: on a leash or another restraint. Hunting dogs have their own rules and seasons.", s: [sfh, sfg]}
+      also: {t: "Hunting runs from August to early March, on set days. E-bikes of class 1 count as bicycles; class 2 and 3 only on named or numbered roads.", s: [sfr, sfg]}
+  wma-rotenberger:
+    like: wma-holeyland
+    title: "Rotenberger Wildlife Management Area"
+    rows:
+      enter: {a: "y", t: "You may enter on foot, but only from the levees L-4, Powerline, Miami Canal and Manley Ditch. No daily permit is needed.", s: [sfr, sfo, sfn], more: "No closure was listed on 28 December 2026. In high water the state has closed this area before: ask."}
+      motor: {t: "Street-legal vehicles only on the levees L-4, Manley Ditch, Miami Canal and Powerline; no motors on other levees or on tree islands. All-terrain vehicles and side-by-sides only to hunt or scout, from two weeks before the archery season to the day before the vehicle hunt in November.", s: sfr}
+      camp:
+        - {d: "1213-0730", a: "?", t: "Now only on Fridays, Saturdays and Sundays, and only on the levees Miami Canal, Manley Ditch and Powerline, in a tent, trailer or camper. A camp may not stand alone for more than 24 hours.", s: sfr}
+        - {a: "y", t: "Only on the levees Miami Canal, Manley Ditch and Powerline, in a tent, trailer or camper. From 7 days before the archery season (31 July 2027) to 7 days after the last gun hunt in December on every day of the week.", s: sfr}
+      dog: {t: "Allowed, but always held: on a leash or another restraint. Hunting dogs have their own rules and seasons.", s: [sfo, sfg]}
+  wma-keys:
+    title: "Florida Keys Wildlife and Environmental Area"
+    kind: "Small pieces of woods and shore, managed by the state wildlife commission"
+    unit: fwc-south
+    rows:
+      enter: {a: "y", t: "You may enter on foot in daylight, from half an hour before sunrise. No daily permit is needed. Not where a sign says Restricted or Closed to Public Access. The page gives half an hour after sunrise as the end, most likely a slip for sunset.", s: [sfy, sfw, sfx]}
+      wild:
+        - {d: "1116-0831", t: "Channel Key is closed to everybody from 16 November 2026 to 31 August 2027, for nests of rare birds. This map does not draw it: ask the office.", s: sfk}
+        - {t: "Channel Key was closed to everybody from 16 November 2026 to 31 August 2027, for nests of rare birds. Ask whether it closes again.", s: sfk}
+      motor: {t: "Only on named or numbered roads. No all-terrain vehicles, no tracked vehicles, no motorcycles without plates. Boats may be launched only at the marked ramps.", s: sfw}
+      camp: {a: "n", t: "No camping.", s: sfw}
+      fire: {a: "n", t: "No fires at all.", s: sfw}
+      dog: {t: "Allowed, but always held: on a leash or another restraint. No hunting dogs.", s: [sfw, sfy]}
+  picayune:
+    title: "Picayune Strand State Forest"
+    kind: "State forest and wildlife management area"
+    unit: fwc-south
+    rows:
+      enter: {a: "y", t: "By day, through the marked entrances. Closed from one and a half hours after sunset to one and a half hours before sunrise, except for campers with a permit and for hunters in season.", s: [sfr, sr5, srw, sr3], more: "Parts close at times while the old canals are filled. Some places ask for a day fee. Hiking and nature trails are for walkers only unless a sign says otherwise."}
+      motor: {t: "Only vehicles with plates, and only on named or numbered roads that are open. No airboats. Off-highway vehicles only with a forest permit; swamp buggies and side-by-sides only for hunters on some roads. Part of Miller Boulevard, from about 64th to 80th Avenue SE, is closed for good.", s: [sfr, sr3, sfn]}
+      camp: {a: "?", t: "Only at the forest's own campsites, booked before you come. Nowhere else.", s: [sfr, sr6]}
+      days: {t: "At most 14 nights in a row, then at least 3 nights away. At most 56 nights in half a year (October to March, April to September).", s: sr6}
+      fire: {a: "?", t: "Only campfires, and only at campsites and day-use places. Dead wood may be gathered only to burn there. Allowed when no fire order is in force: ask.", s: [sfr, sr5]}
+      dog: {t: "On a leash of at most 10 feet. Not in swimming places, nor where a sign forbids it.", s: sr6}
+      stock: {t: "Only on marked horse trails, such as the 22-mile trail in the Belle Meade part. Carry the paper of a negative Coggins test. Not in campsites, unless the site is for horses.", s: [sr3, srw]}
+      bike: {t: "Bicycles on named or numbered roads, bicycle trails and shared trails. E-bikes of class 1 the same; class 2 and 3 only on roads open to cars. Groups of 9 or more need a booking.", s: sr6}
+  rookery:
+    title: "Rookery Bay Research Reserve"
+    kind: "State land and water, Keewaydin Island among it"
+    unit: rookery
+    rows:
+      enter: {a: "y", t: "From sunrise to sunset; the natural islands, such as Keewaydin, at all hours. Walk, ride and cycle only on the trails and roads marked for it.", s: sbp, more: "Bird areas behind signs are closed. No glass bottles on the beach."}
+      wild:
+        - {d: "0301-0831", t: "From 1 March to 31 August nesting birds have parts of Keewaydin Island, Morgan Beach and New Beach: stay out where signs stand. Second Chance (Shell Island) is closed to everybody on these days. This map draws Second Chance and the bird islands, not the rest: ask the office.", s: [sbr, sfc]}
+        - {t: "Some small bird islands are closed all year. From 1 March to 31 August signs also close parts of Keewaydin Island, Morgan Beach and New Beach, and all of Second Chance (Shell Island). The state's map data closes Second Chance until 30 September: ask in September.", s: [sbr, sfc, sfm]}
+      motor: {t: "Only on roads marked for public access. Shell Island Road is open from dawn to dusk.", s: [sbp, sbr]}
+      camp:
+        - {d: "0401-1031", a: "?", t: "Only at the marked places north of San Marco Road, Keewaydin Island among them. South of that road closed from 1 April to 31 October: Dickmans, Kice, Blind Pass, Morgan Beach, Cape Romano, Gullivan, Whitehorse, Hog Key, Camp Lulu. Never on Second Chance.", s: [sbr, sbp]}
+        - {a: "y", t: "Only at the places marked for camping; no permit and no booking. South of San Marco Road only from 1 November to 31 March. Never on Second Chance.", s: [sbr, sbp]}
+      fire: {a: "?", t: "Only at the marked camping places, and never left alone. Allowed when no fire order is in force: ask.", s: [sbr, sbp]}
+      dog: {t: "On a leash.", s: sbp}
+      stock: {t: "Horses only on trails or roads marked for riding.", s: sbp}
+  fl-park:
+    title: "Florida state park"
+    kind: "State park"
+    own_name: true
+    unit: statepark
+    rows:
+      enter: {a: l, t: "In the hours on the sign, often 8 am to sunset, with the entrance fee where there is one. Go in only through the marked entrance. After closing only campers and people with a permit may stay.", s: [spa, spq]}
+      motor: {t: "Only on park roads and in the marked parking areas.", s: spa}
+      camp: {t: "Only at the park's own campsites, with a booking. Not every park has them.", s: [spa, spq]}
+      fire: {a: "n", t: "Only in the park's own fire rings and grills. No wood may be gathered.", s: [spp, spq]}
+      dog: {t: "On a leash of at most 6 feet. Not on beaches, in swimming places, playgrounds, buildings, cabins or eating places, nor where a sign forbids it. In a campground only where the park allows it.", s: [spa, spq]}
+      bike: {t: "Bicycles and e-bikes on paved park roads and on trails marked for bicycles or for shared use. Not on trails for walkers or riders only. No hunting, no drones, no alcohol outside the few places that allow it.", s: [spb, spq, spa]}
+    ask: "The state park named above."
+  sp-fakahatchee:
+    like: fl-park
+    title: "Fakahatchee Strand Preserve State Park"
+    own_name: false
+    unit: sp-fakahatchee
+    rows:
+      enter: {a: l, t: "From 8 am to sunset. Fee: 3 dollars a car, 2 dollars on foot or by bicycle.", s: [sf1, spa]}
+      motor: {t: "On Janes Memorial Scenic Drive, a dirt road, for the first 6 miles from State Road 29. The last 4.5 miles to the state forest are closed to cars.", s: sf1}
+      dog: {t: "On a leash of at most 6 feet, never left alone. Not on the Big Cypress Bend Boardwalk.", s: sf2}
+      bike: {t: "Bicycles on all trails except the Big Cypress Bend Boardwalk and the Uplands Hiking Trail, a part of the Florida Trail.", s: sf2}
+  sp-pennekamp:
+    like: fl-park
+    title: "John Pennekamp Coral Reef State Park"
+    own_name: false
+    unit: sp-pennekamp
+    rows:
+      enter: {a: l, t: "From 8 am to sunset. Fee: 8 dollars a car and 50 cents a person. Building work since July 2026: one of the two boat ramps is closed and there is little room for boat trailers.", s: [sj1, spa]}
+      fire: {a: "n", t: "Campfires only at the campfire circle and in the group camp. Nowhere else.", s: sj2}
+  sp-collier:
+    like: fl-park
+    title: "Collier-Seminole State Park"
+    own_name: false
+    unit: sp-collier
+    rows:
+      enter: {a: l, t: "From 8 am to sunset. Fee: 5 dollars a car. The Royal Palm Hammock Nature Trail and the Blockhouse are closed since 27 May 2026.", s: [sc1, spa], more: "The ranger station is open only from Friday to Sunday, 8 am to 5 pm. On other days call first."}
+      camp: {t: "In the campground; one simple site 3 miles along the Strand Swamp Trail and one for canoes at Grocery Place. Book first.", s: sc2}
+      fire: {a: "n", t: "Only in the park's own fire rings and grills. Fallen wood may be gathered only at the two simple sites, on the Strand Swamp Trail and at Grocery Place.", s: [spp, sc2]}
+      bike: {t: "The Prairie Hammock Trail is for bicycles and walkers. This trail and the Strand Swamp and Flatwoods trails: 8 am to 4 pm in winter, to 5 pm in summer time. Sign in at the ranger station first; it is shut from Monday to Thursday, so call.", s: [sc1, sc2]}
+  sp-dagny:
+    like: fl-park
+    title: "Dagny Johnson Key Largo Hammock Botanical State Park"
+    own_name: false
+    unit: sp-dagny
+    rows:
+      enter: {a: l, t: "From sunrise to sunset. Fee: 2.50 dollars a person, in the box at the entrance.", s: [sd1, spa]}
+      camp: {t: "The park's pages name no campsite.", s: [sd1, sd2]}
+      bike: {t: "Bicycles on the paved main path and on the Port Bougainville trail. For the other trails ask the park.", s: sd2}
+  sp-lignumvitae:
+    like: fl-park
+    title: "Lignumvitae Key Botanical State Park"
+    own_name: false
+    unit: sp-lignumvitae
+    rows:
+      enter: {a: l, t: "An island, reached only by boat or kayak. Open from Thursday to Monday, 8 am to 4 pm. Fee: 2.50 dollars a person. The nature trails are open only with a ranger, and there were no ranger tours in October 2026: ask.", s: [sl1, sl2, spa]}
+      motor: {t: "No road leads there.", s: sl1}
+      camp: {t: "The park's page names no campsite.", s: sl1}
+      dog: {a: "n", t: "No pets in this park.", s: spq}
+  sp-oleta:
+    like: fl-park
+    title: "Oleta River State Park"
+    own_name: false
+    rows:
+      camp: {t: "The cabins cannot be booked at present (page of 17 December 2026). The simple group camp is for youth groups only.", s: so2}
+      bike: {t: "Bicycles on the paved trail and on the mountain bike trails. For e-bikes on the mountain bike trails ask the park.", s: [so2, spb]}
+  sp-curry:
+    like: fl-park
+    title: "Curry Hammock State Park"
+    own_name: false
+    unit: sp-curry
+    rows:
+      enter: {a: l, t: "From 8 am to sunset. Fee: 4.50 dollars for one person, 6 dollars for two, 50 cents for each more.", s: [sk1, spa]}
+      fire: {a: "n", t: "No open flame on the campsites. Campers may use the one fire pit at the west end of the beach.", s: sk2}
+      dog: {t: "On a leash of at most 6 feet, held in the hand. Not on the beach, in the water or in the bathhouses.", s: sk2}
+  sp-longkey:
+    like: fl-park
+    title: "Long Key State Park"
+    own_name: false
+    rows:
+      camp: {t: "Only at the tent sites by the ocean, reached on foot, with a booking.", s: sg2}
+      dog: {t: "On a leash of at most 6 feet, held in the hand. Not on beaches, along the natural shore, in picnic shelters or restrooms. For the campground call the park.", s: sg2}
+  sp-bahiahonda:
+    like: fl-park
+    title: "Bahia Honda State Park"
+    own_name: false
+    rows:
+      dog: {t: "On a leash of at most 6 feet, and only in a few places. Not on beaches, in the water, in cabins, pavilions or bathhouses.", s: sh2}
+      bike: {t: "Bicycles on the paved road only. Not on footpaths, boardwalks or the trail up to the Old Bahia Honda Bridge.", s: sh2}
+  sp-billbaggs:
+    like: fl-park
+    title: "Bill Baggs Cape Florida State Park"
+    own_name: false
+    unit: sp-billbaggs
+    rows:
+      enter: {a: l, t: "From 8 am to sunset. Fee: 8 dollars a car. The fishing piers and beach access 3 are closed for repairs.", s: [sb1, spa]}
+  sp-windley:
+    like: fl-park
+    title: "Windley Key Fossil Reef Geological State Park"
+    own_name: false
+  sp-mizell:
+    like: fl-park
+    title: "Dr. Von D. Mizell-Eula Johnson State Park"
+    own_name: false
+  sp-delnor:
+    like: fl-park
+    title: "Delnor-Wiggins Pass State Park"
+    own_name: false
+  sp-taylor:
+    like: fl-park
+    title: "Fort Zachary Taylor Historic State Park"
+    own_name: false
+  sp-birch:
+    like: fl-park
+    title: "Hugh Taylor Birch State Park"
+    own_name: false
+  sp-indiankey:
+    like: fl-park
+    title: "Indian Key Historic State Park"
+    own_name: false
+    rows:
+      enter: {a: l, t: "An island, reached only by boat. For the hours and the fee ask before you go.", s: [si1, spa]}
+      motor: {t: "No road leads there.", s: si1}
+  sp-heritage:
+    like: fl-park
+    title: "Florida Keys Overseas Heritage Trail"
+    kind: "State trail beside the Overseas Highway"
+    own_name: false
+    rows:
+      enter: {a: "y", t: "Open on foot and by bicycle. Parts are not built, and parts are building sites: the state planned work between Long Key and Toms Harbor and near Big Coppitt for 2026.", s: [sk2, she]}
+      motor: {a: "n", t: "No motor vehicles on the trail.", s: [spa, spb]}
+      camp: {a: "n", t: "Not on the trail, and not beside the highway.", s: [spa, shw]}
+      dog: {t: "On a leash of at most 6 feet.", s: spa}
+      bike: {t: "Bicycles and e-bikes are allowed. No bicycles with a petrol motor.", s: [spb, spq]}
+  sfwmd:
+    title: "Land of the South Florida Water Management District"
+    kind: "Marsh, canals and levees, owned by the water district"
+    own_name: true
+    unit: sfwmd
+    rows:
+      enter: {a: "y", t: "You may enter on foot, unless a sign closes the place. Where entrances are marked, use only those.", s: [swr, swn], more: "The Green Heart of the Everglades, west of State Road 29, is closed south of the Tamiami Trail for building work since November 2026. Land without a name or a project is closed from half an hour after sunset to half an hour before sunrise. Land let to farmers or run by others has its own rules. Keep off pump stations and water gates."}
+      motor: {t: "Only vehicles with plates, and only on roads the district has opened. No all-terrain vehicles, swamp buggies or golf carts. A locked gate needs a licence from the district.", s: swr}
+      camp: {a: "?", t: "Only at marked campsites in the managed areas; some need a free booking or licence from the district. Never on levees, canal banks, reservoirs or treatment marshes.", s: swr}
+      days: {t: "At most 8 days in a row and 30 days a year.", s: swr}
+      fire: {a: "n", t: "Only in a grill, fireplace or ring set up by the district, or in your own camp stove or grill.", s: swr}
+      dog: {t: "Always held: on a leash or another restraint.", s: swr}
+      stock: {t: "On canal banks and levee tops; elsewhere only on trails and roads with a sign for horses. Not in wet ground. Carry the paper of a negative Coggins test.", s: swr}
+      bike: {t: "Bicycles on canal banks and levee tops, and elsewhere unless a sign forbids it. The rule does not speak of e-bikes: ask.", s: swr}
+  sfwmd-glades:
+    like: sfwmd
+    title: "Southern Glades Wildlife and Environmental Area"
+    own_name: false
+    rows:
+      enter: {a: "y", t: "You may enter on foot. Not where a sign says Closed to Public Access.", s: [swr, swg, sfx], more: "Hunting runs from August to winter, on set days."}
+      motor: {t: "Only on named or numbered roads that are open. No all-terrain vehicles, buggies, tracked vehicles or motorcycles without plates. Airboats only in two units, from the end of the gun season to 1 March. Do not block roads, gates or trails.", s: sfw}
+      camp: {a: "n", t: "No camping.", s: [sfx, sfw]}
+      fire: {a: "n", t: "No fires.", s: sfx}
+      bike: {t: "Bicycles on the trails and levees. E-bikes of class 1 count as bicycles; class 2 and 3 only on named or numbered roads.", s: [swg, sfx]}
+      days: {t: "No camping.", s: sfx}
+  sfwmd-crew:
+    like: sfwmd
+    title: "Corkscrew Regional Ecosystem Watershed (CREW)"
+    own_name: false
+    rows:
+      enter: {a: "y", t: "From 2 hours before sunrise to 2 hours after sunset, through the marked entrances only. The entrance Marsh Trails, Gate 3, is closed for wet ground since 16 September 2026.", s: [sfw, swc], more: "Bird Rookery Swamp is open again since December 2026. The entrance at Sand and Vincent roads is for hunters with a permit only."}
+      motor: {t: "Only on named or numbered roads marked for vehicles. No all-terrain vehicles or motorcycles without plates; buggies only for hunters.", s: sfw}
+      camp: {a: "?", t: "Only at the marked sites, with a licence from the water district. Ask about the site by Gate 3, which is closed.", s: [sfw, swc]}
+      fire: {a: "?", t: "Only campfires at the approved campsites. Allowed when no fire order is in force: ask.", s: sfw}
+      dog: {t: "On a leash.", s: [swc, swr]}
+      stock: {a: "?", t: "Horses only with written permission of the water district, on the marked trails.", s: [sfw, swc]}
+      bike: {t: "Bicycles at the Cypress Dome Trails and in Bird Rookery Swamp. E-bikes of class 1 count as bicycles; class 2 and 3 only on named or numbered roads.", s: [swc, sfx]}
+  sfwmd-sta:
+    like: sfwmd
+    title: "Stormwater treatment area"
+    kind: "Marsh that cleans water, run by the water district"
+    own_name: false
+    rows:
+      enter: {a: "?", t: "Only through the marked entrances, on the days, in the hours and in the parts the signs name. Never into the water inside.", s: [swr, swn], more: "Building work closes the L-5 canal beside area 3/4; its public place and the L-5 North levee stay open."}
+      camp: {a: "n", t: "No camping. One night at a site on the Florida Trail, only with a licence from the district.", s: swr}
+      dog: {t: "Only where a sign allows dogs, and always held.", s: swr}
+      bike: {t: "Bicycles on levee tops unless a sign forbids it. The rule does not speak of e-bikes: ask.", s: swr}
+      days: {t: "One night per site on the Florida Trail, with a licence.", s: swr}
+      stock: {a: "?", t: "Horses only where a sign allows them. Carry the paper of a negative Coggins test.", s: swr}
+  wca-miccosukee:
+    title: "Water area recorded for the Miccosukee Tribe"
+    kind: "Marsh; the state lets land in water area 3A to the tribe"
+    unit: miccosukee
+    rows:
+      enter: {a: "?", t: "Ask first. The state wildlife rules count in the part of area 3A South that is let to the tribe, and the state's order of November 2026 leaves it open. The record does not say whether this piece is that land.", s: [sfr, sfe, spd]}
+      motor: {t: "Ask the tribe. In the land let to the tribe only the tribe may allow airboat tours and guides.", s: sfr}
+      camp: {a: "?", t: "Not known for this piece: ask the tribe and the state office, 561-625-5122.", s: [sfr, sft]}
+      also: {t: "In the land let to the tribe, its members may hunt, fish and take frogs for their own food at any time.", s: sms}
+  reservation:
+    title: "Tribal land"
+    kind: Reservation
+    own_name: true
+    rows:
+      enter: {a: "?", t: "The tribe decides who may enter. Ask the tribe before you leave the public roads.", s: spd}
+      camp: {a: "n", t: "Only with the tribe's permission.", s: spd}
+      also: {t: "Hunting, trapping and fishing without the tribe's permission is a federal offence.", s: sus}
+      corner: {a: "?", t: "Never step over a corner of tribal land without the tribe's permission.", s: spd}
+    ask: "The tribe's office."
+  res-bigcypress:
+    like: reservation
+    title: "Big Cypress Reservation, Seminole Tribe of Florida"
+    own_name: false
+    unit: seminole
+    rows:
+      enter: {a: "?", t: "Ask the tribe before you leave the public roads and the places for visitors, such as Billie Swamp Safari and the museum. Hikers on the Florida Trail need the tribe's permit, a form for members of the Florida Trail Association, signed before a notary. They must stay on the trail.", s: ssp}
+      camp: {a: "n", t: "Only at the Big Cypress Campground. Nowhere else.", s: ssp}
+      fire: {a: "n", t: "No open fires.", s: ssp}
+      also: {t: "Without the tribe's permission no hunting and no fishing. Hikers may carry no weapon and no alcohol.", s: [ssp, sus]}
+  res-hollywood:
+    like: reservation
+    title: "Hollywood Reservation, Seminole Tribe of Florida"
+    own_name: false
+    unit: seminole
+    rows:
+      enter: {a: "?", t: "A built-up area. No written rule for visitors was found: keep to the public roads and businesses, and ask the tribe for anything else.", s: ssc}
+  res-miccosukee:
+    like: reservation
+    title: "Miccosukee land"
+    own_name: false
+    unit: miccosukee
+    rows:
+      enter: {a: "?", t: "Ask the tribe before you leave the public roads. In its area on the Tamiami Trail, inside the national park, the law says the tribe need not let visitors in.", s: smr, more: "The tribe may not block the way to the rest of the park or to Big Cypress."}
+  easement:
+    title: "Land under a conservation agreement"
+    kind: "Private or closed land with an easement, or a mitigation area"
+    own_name: true
+    rows:
+      enter: {a: "?", t: "Treat as private: ask the owner. The agreement protects the land and does not open it to the public.", s: spd}
+      camp: {a: "n", t: "Only with the owner's permission.", s: st2}
+    ask: "The owner. The county property appraiser's office can say who that is."
+  mitigationbank:
+    title: "Mitigation bank"
+    kind: "Private land, wetland restored for credits"
+    own_name: true
+    rows:
+      enter: {a: "?", t: "Treat as private: ask the owner. No rule that lets the public in was found.", s: spd}
+      camp: {a: "n", t: "Only with the owner's permission.", s: st2}
+    ask: "The owner. The county property appraiser's office can say who that is."
+  military:
+    title: "Coast Guard station"
+    kind: "Federal property"
+    own_name: true
+    rows:
+      enter: {a: "n", t: "Treat as closed. Entry only with the permission of the station.", s: sum}
+      camp: {a: "n", t: "Closed to visitors.", s: sum}
+  private:
+    title: "Not recorded as public land"
+    kind: "The record names no public owner here"
+    rows:
+      enter: {a: "?", t: "Treat as private: ask the owner before you enter.", s: spd, more: "The record of public land has no entry for this place."}
+      sign: {t: "Florida: fenced land, crops, groves, pasture and planted trees are closed without a sign. Other land is closed by No Trespassing signs at most 500 feet apart; farm land needs them only at entrances and corners. Orange paint with these words counts too. No sign does not mean allowed.", s: [st1, st2]}
+      motor: {t: "A road on the map is no proof that you may use it. The owner may close a private road. All-terrain vehicles on public roads only by day, on unpaved roads with a limit under 35 miles an hour, and only where the county has not decided otherwise.", s: [st2, st3]}
+      camp: {a: "n", t: "Only with the owner's permission.", s: st2}
+      corner: {a: "?", t: "Not settled in Florida. The ruling of 2025 on stepping from one federal plot to the next at a shared corner comes from a court that does not cover this state. This map is not exact enough to find a corner.", s: scr}
+      also: {t: "Beaches: the state holds the sand below the mean high-water line for everyone. The dry sand above it may be private. A state law on old public use of dry sand was repealed on 24 June 2025; the courts decide. Follow the signs, and do not cross private land to reach the water.", s: [st4, st5, st2]}
+    ask: "The owner. The county property appraiser's office can say who that is."
+
+closures:
+  ever-keys:
+    title: "Keys of Florida Bay and the crocodile sanctuary"
+    why: "Nesting birds and crocodiles, Everglades"
+    who: all
+    cal: "n@nev!nevg"
+    now: "No entry"
+    t: "Closed all year: no landing on these keys and no way into their inner creeks and lakes. The mainland shore from Terrapin Point to US 1 is closed to landing too, with its inland bays and the creeks from Taylor River on."
+    note: "Open keys: Little Rabbit (its camp is closed for repair), North Nest, Bradley (by day) and Carl Ross (by day, 1 April to 15 October). Joe Bay and Snag Bay are open to boats without a motor."
+    s: [nev, nev7, nevg]
+    unit: EVER
+    outline: [{layer: "nps-arcgis/ever_zones", where: {Zone: "^Special Protection Zone$"}}]
+  ever-madeira:
+    title: "Little Madeira Bay"
+    why: "Crocodile sanctuary, Everglades"
+    who: all
+    cal: "n@nev!nevg"
+    now: "No entry"
+    t: "Closed to everyone all year, with Taylor River, East Creek, Mud Creek, Mud Bay and Davis Creek."
+    s: [nev, nevg]
+    unit: EVER
+    outline: [{layer: "nps-arcgis/ever_zones", where: {Name: "^Little Madeira Bay$", Zone: "^Closed to Public Entry$"}}]
+  ever-cuthbert:
+    title: "Cuthbert Lake"
+    why: "Bird colony, Everglades"
+    who: all
+    cal: "n@nev!nevg"
+    now: "No entry"
+    t: "The lake and its bird colony are closed to everyone all year."
+    s: [nev, nevg]
+    unit: EVER
+    outline: [{layer: "nps-arcgis/ever_zones", where: {Name: "^Cuthbert Lake$", Zone: "^Closed to Public Entry$"}}]
+  ever-paurotis:
+    title: "Paurotis Pond"
+    why: "Nesting wood storks and other wading birds, Everglades"
+    who: all
+    cal: "?@nev!nevg"
+    now: "Closed while birds nest"
+    t: "Closed from about 1 January until the birds have left, as signs say. The park gives no fixed end: ask."
+    s: [nev, nevg]
+    unit: EVER
+    outline: [{layer: "nps-arcgis/ever_zones", where: {Name: "^Paurotis Pond$"}}]
+  ever-carlross:
+    title: "Carl Ross Key"
+    why: "Birds, Everglades"
+    who: all
+    cal: "n1016-0331@nev!nevg"
+    now: "No entry"
+    t: "Closed from 16 October to 31 March. From 1 April to 15 October open from sunrise to sunset, no camping."
+    s: [nev, nevg]
+    unit: EVER
+    outline: [{layer: "nps-arcgis/ever_zones", where: {Name: "^Carl Ross Key$"}}]
+  keys-heron:
+    title: "Bird islands and creeks, Great White Heron refuge"
+    why: "Birds, Florida Keys"
+    who: all
+    cal: "n@nk!nkg"
+    now: "No entry"
+    t: "Closed all year, on the water too: around Upper Harbor, Little Crane, Horseshoe and East Harbor Keys, the flat south of Marvin Key, a cove of the West Content Keys, two creeks of the Mud Keys and the creeks on the south side of the Sawyer Keys."
+    note: "A rule of January 2025 widens these zones; no notice that it is in force was found on 28 December 2026: ask 305-872-0774."
+    s: [nk, nkg]
+    unit: nwkeys
+    outline: [{layer: "noaa-fknms/wma", where: {Zone_Name: "^(Upper Harbor Key|Little Crane Key|Horseshoe Key|East Harbor Key|Tidal Flat South Marvin Key|Sawyer Keys) Wildlife|^West Content Keys .* No Access|^Mud Keys .* Closed"}}]
+  keys-keywest:
+    title: "Closed beaches and islands, Key West refuge"
+    why: "Birds and sea turtles, Florida Keys"
+    who: all
+    cal: "n@nk!nkg"
+    now: "No entry"
+    t: "Closed all year: the south half of the beach of Boca Grande Key, half of the beach and the sand spit of Woman Key, the water around Little Mullet Key and around one island on the west side of the Marquesas Keys."
+    note: "A rule of January 2025 widens these zones; no notice that it is in force was found on 28 December 2026: ask 305-872-0774."
+    s: [nk, nkg]
+    unit: nwkeys
+    outline: [{layer: "noaa-fknms/wma", where: {Zone_Name: "^(Boca Grande Key|Woman Key|Little Mullet Key) Wildlife|^Marquesas Keys .* No Access"}}]
+  keys-pelican:
+    title: "Pelican Shoal"
+    why: "Nesting terns, Florida Keys"
+    who: all
+    cal: "n0401-0831@nk!nkg"
+    now: "No entry"
+    t: "The shoal and the water close around it are closed from 1 April to 31 August."
+    note: "A rule of January 2025 widens these zones; no notice that it is in force was found on 28 December 2026: ask 305-872-0774."
+    s: [nk, nkg]
+    unit: nwkeys
+    outline: [{layer: "noaa-fknms/wma", where: {Zone_Name: "^Pelican Shoal"}}]
+  keys-croclake:
+    title: "Shore of Crocodile Lake"
+    why: "Crocodile nests, Key Largo"
+    who: all
+    cal: "n0301-1001@nk!nkg"
+    now: "No entry"
+    t: "The water along the shore is closed from 1 March to 1 October. The land is closed all year. Steamboat Creek is open."
+    note: "A rule of January 2025 widens these zones; no notice that it is in force was found on 28 December 2026: ask 305-872-0774."
+    s: [nk, nkg, nwc]
+    unit: nwcroc
+    outline: [{layer: "noaa-fknms/wma", where: {Zone_Name: "^Crocodile Lake"}}]
+  cwa-abc:
+    title: "ABC Islands"
+    why: "Critical Wildlife Area, nests of herons and pelicans"
+    who: all
+    cal: "n@sfc!sfl"
+    now: Closed
+    t: "Three mangrove islands by Marco Island and the water around them are closed to everybody all year."
+    s: [sfc, sfl]
+    unit: fwc-south
+    outline: [{layer: "fwc-cwa/cwa", where: {Name: "^ABC Islands$"}}]
+  cwa-bigmarco:
+    title: "Big Marco Pass (Sand Dollar Island)"
+    why: "Critical Wildlife Area, nests of terns, skimmers and plovers"
+    who: all
+    cal: "n0215-0831,?@sfc!sfl"
+    now: "Closed where signs stand"
+    t: "From 15 February to 31 August signs close the nesting ground to everybody. The mudflats and everything below the high-water line are closed all year."
+    s: [sfc, sfl, sfm]
+    unit: fwc-south
+    outline: [{layer: "fwc-cwa/cwa", where: {Name: "^Big Marco Pass$"}}]
+  cwa-sadowski:
+    title: "Bill Sadowski"
+    why: "Critical Wildlife Area, shorebirds, wading birds and manatees"
+    who: all
+    cal: "n@sfm!sfl"
+    now: Closed
+    t: "The lagoon and mangroves on the northwest side of Virginia Key are closed to everybody and to all boats, all year."
+    s: [sfm, sfl, sfc]
+    unit: fwc-south
+    outline: [{layer: "fwc-cwa/cwa", where: {Name: "^Bill Sadowski$"}}]
+  cwa-caxambas:
+    title: "Caxambas Pass"
+    why: "Critical Wildlife Area, nests of terns, skimmers and plovers"
+    who: all
+    cal: "n0401-0831@sfc!sfl"
+    now: Closed
+    t: "From 1 April to 31 August the sandbar is closed to everybody; no boat may land."
+    s: [sfc, sfl]
+    unit: fwc-south
+    outline: [{layer: "fwc-cwa/cwa", where: {Name: "^Caxambas Pass$"}}]
+  cwa-secondchance:
+    title: "Second Chance (Shell Island)"
+    why: "Critical Wildlife Area, nests of terns, skimmers and plovers"
+    who: all
+    cal: "n0301-0831,?0901-0930@sfc!sbr!sfm"
+    now: Closed
+    t: "From 1 March to 31 August the sandbar is closed to everybody; no boat may land. The state's map data names 30 September as the end: in September ask. Camping never."
+    s: [sfc, sbr, sfm]
+    unit: rookery
+    outline: [{layer: "fwc-cwa/cwa", where: {Name: "^Second Chance$"}}]
+  cwa-rookery:
+    title: "Rookery Islands"
+    why: "Critical Wildlife Area, sleeping place and nests of herons and pelicans"
+    who: all
+    cal: "n@sfc!sfl"
+    now: Closed
+    t: "The small mangrove island and the water around it are closed to everybody all year."
+    s: [sfc, sfl]
+    unit: fwc-south
+    outline: [{layer: "fwc-cwa/cwa", where: {Name: "^Rookery Islands$", Class: "^Closure$"}}]
+  cwa-pelicanshoal:
+    title: "Pelican Shoal"
+    why: "Critical Wildlife Area, nests of roseate terns"
+    who: all
+    cal: "n0401-0831@sfc!sfl"
+    now: Closed
+    t: "From 1 April to 31 August the shoal is closed to everybody when enough of it stands above the water and signs are up."
+    s: [sfc, sfl]
+    unit: fwc-south
+    outline: [{layer: "fwc-cwa/cwa", where: {Name: "^Pelican Shoals?$"}}]
+  cwa-deerfield:
+    title: "Deerfield Island Park"
+    why: "Critical Wildlife Area, gopher tortoises"
+    who: part
+    cal: "?@sfc!sfl"
+    now: "Closed where signs stand"
+    t: "The dry ground where the tortoises live is closed all year by signs. The other parts of the park are open."
+    s: [sfc, sfl]
+    unit: fwc-south
+    outline: [{layer: "fwc-cwa/cwa", where: {Name: "^Deerfield Island Park$"}}]
