@@ -1,0 +1,1587 @@
+# Written rules for land and for closures, Salish-Cascades (decision 0067; form and rules of writing: head of landrules.yaml, which also
+# holds the sources fe fp fd ff fg wa bg bi bo bl bz, the labels and the entries preserve, local, other). Read on 28 December 2026.
+# Codes: n.. parks, refuges, BLM islands, u.. forests, s.. state, tribes, cities, private land, British Columbia.
+
+dry: true
+abroad: bc
+
+sources:
+  nns: {name: "Nisqually refuge story on the new boardwalk (closed at its end in the duck season)", date: 2011-01-15, end: "none stated", url: "https://www.fws.gov/story/2011-01/new-boardwalk-trail-open-nisqually-national-wildlife-refuge"}
+  npm: {name: "Washington State Parks page Matia Island", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/matia-island-marine-state-park"}
+  npp: {name: "Washington State Parks page Patos Island", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/patos-island-marine-state-park"}
+  nld: {name: "Leavenworth hatchery dog walking page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/locations/leavenworth-national-fish-hatchery/dog-walking"}
+  nfk: {name: "Forest order 06-17-03-25-05, Lake Keechelus", date: 2025-07-01, end: 2027-06-30, url: "https://web.archive.org/web/2026/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/lake-keechelus-motorized-use-closure-cle-elum-ranger-district"}
+  nfo: {name: "Forest order 06-17-00-25-01, camping, Okanogan-Wenatchee", date: 2026-04-08, end: "none stated", url: "https://web.archive.org/web/2026/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/occupancy-and-use-camping-restrictions-forestwide"}
+  nco: {name: "Olympic Superintendent's Compendium, amended January 2026", date: 2026-01-21, end: "none stated", url: "https://www.nps.gov/olym/learn/management/superintendent-s-compendium.htm"}
+  nor: {name: "Olympic road conditions page", date: 2026-12-19, end: "none stated", url: "https://www.nps.gov/olym/planyourvisit/current-road-conditions.htm"}
+  noc: {name: "Olympic current conditions page", date: 2026-12-20, end: "none stated", url: "https://web.archive.org/web/2026/https://www.nps.gov/olym/planyourvisit/conditions.htm"}
+  not: {name: "Olympic wilderness trail conditions page", date: 2026-12-17, end: "none stated", url: "https://www.nps.gov/olym/planyourvisit/wilderness-trail-conditions.htm"}
+  now: {name: "Olympic wilderness regulations page", date: 2026-11-24, end: "none stated", url: "https://www.nps.gov/olym/planyourvisit/wilderness-regulations.htm"}
+  nop: {name: "Olympic pets page", date: 2026-09-22, end: "none stated", url: "https://www.nps.gov/olym/planyourvisit/pets.htm"}
+  nos: {name: "Olympic stock page", date: 2026-11-24, end: "none stated", url: "https://www.nps.gov/olym/planyourvisit/stock-use.htm"}
+  noh: {name: "Hurricane Ridge in winter page", date: 2026-11-23, end: "none stated", url: "https://www.nps.gov/olym/planyourvisit/hurricane-ridge-in-winter.htm"}
+  nol: {name: "Olympic laws and policies page (closures)", date: 2026-12-17, end: "none stated", url: "https://www.nps.gov/olym/learn/management/lawsandpolicies.htm"}
+  nob: {name: "Olympic basic information page (fees, phone)", date: 2024-10-08, end: "none stated", url: "https://www.nps.gov/olym/planyourvisit/basicinfo.htm"}
+  nn: {name: "North Cascades Superintendent's Compendium 2026", date: 2026-07-14, end: "none stated", url: "https://www.nps.gov/noca/learn/management/superintendent-compendium.htm"}
+  nnr: {name: "North Cascades road conditions page", date: 2026-11-30, end: "none stated", url: "https://www.nps.gov/noca/planyourvisit/road-conditions.htm"}
+  nnt: {name: "North Cascades trail conditions page", date: 2026-11-03, end: "none stated", url: "https://www.nps.gov/noca/planyourvisit/trail-conditions.htm"}
+  nnf: {name: "North Cascades fire closures page", date: 2026-10-06, end: "none stated", url: "https://www.nps.gov/noca/planyourvisit/fire-closures.htm"}
+  nnp: {name: "North Cascades pets page", date: 2026-04-14, end: "none stated", url: "https://www.nps.gov/noca/planyourvisit/pets.htm"}
+  nnw: {name: "North Cascades backcountry permits page", date: 2026-10-15, end: "none stated", url: "https://www.nps.gov/noca/planyourvisit/permits.htm"}
+  nnc: {name: "Cascade River Road page", date: 2026-05-04, end: "none stated", url: "https://www.nps.gov/noca/planyourvisit/cascade-river-road.htm"}
+  nnb: {name: "Stehekin flood updates page", date: 2026-09-09, end: "none stated", url: "https://www.nps.gov/noca/planyourvisit/stehekin-flood-updates.htm"}
+  nm: {name: "Mount Rainier Superintendent's Compendium 2026", date: 2026-12-18, end: 2027-12-17, url: "https://www.nps.gov/mora/learn/management/upload/MORA-2026-Superintendent-s-Compendium_508-signed.pdf"}
+  nmr: {name: "Mount Rainier road status page", date: 2026-12-14, end: "none stated", url: "https://www.nps.gov/mora/planyourvisit/road-status.htm"}
+  nmg: {name: "Mount Rainier road status map (usual opening and closing months)", date: 2026-11-18, end: "none stated", url: "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/MORA_Road_Status_v/FeatureServer/2"}
+  nmp: {name: "Mount Rainier pets page", date: 2025-01-24, end: "none stated", url: "https://www.nps.gov/mora/planyourvisit/pets.htm"}
+  nmw: {name: "Mount Rainier wilderness regulations page", date: 2024-12-13, end: "none stated", url: "https://www.nps.gov/mora/planyourvisit/wilderness-guidelines-and-regulations.htm"}
+  nmt: {name: "Mount Rainier trail conditions page", date: 2026-10-16, end: "none stated", url: "https://web.archive.org/web/2026/https://www.nps.gov/mora/planyourvisit/trails-and-backcountry-camp-conditions.htm"}
+  nms: {name: "Mount Rainier closure order, Sunrise area (fires of 2026)", date: 2026-09-03, end: "none stated", url: "https://www.nps.gov/mora/planyourvisit/upload/Administrative-Closure-Sunrise-and-White-River-v-09-5-2026_wMaps_508_signed.pdf"}
+  nmv: {name: "Mount Rainier closure order, Grove of the Patriarchs", date: 2026-09-15, end: "none stated", url: "https://www.nps.gov/mora/planyourvisit/upload/Grove-Closure-Update-9-14-26_508_signed.pdf"}
+  nmy: {name: "Mount Rainier closure order, Fryingpan Creek bridge", date: 2026-10-19, end: "none stated", url: "https://www.nps.gov/mora/planyourvisit/upload/Frying-Pan-Creek-Construction_ClosureOrder_wMap_Oct2026_508-signed.pdf"}
+  nmk: {name: "Mount Rainier park construction page (Ohanapecosh, bridges)", date: 2026-10-19, end: 2027-02-28, url: "https://www.nps.gov/mora/planyourvisit/park-construction.htm"}
+  nmh: {name: "Mount Rainier operating hours page", date: 2026-11-30, end: "none stated", url: "https://www.nps.gov/mora/planyourvisit/hours.htm"}
+  ns: {name: "San Juan Island park Superintendent's Compendium", date: 2026-04-09, end: "none stated", url: "https://www.nps.gov/sajh/learn/management/superintendent-s-compendium.htm"}
+  nsp: {name: "San Juan Island park pets page", date: 2024-12-09, end: "none stated", url: "https://www.nps.gov/sajh/planyourvisit/pets.htm"}
+  ne: {name: "Ebey's Landing basic information page", date: 2026-05-15, end: "none stated", url: "https://web.archive.org/web/2026/https://www.nps.gov/ebla/planyourvisit/basicinfo.htm"}
+  nep: {name: "Ebey's Landing pets page", date: 2024-11-20, end: "none stated", url: "https://www.nps.gov/ebla/planyourvisit/pets.htm"}
+  nem: {name: "Ebey's Landing management page", date: 2026-07-17, end: "none stated", url: "https://www.nps.gov/ebla/learn/management/index.htm"}
+  nf: {name: "36 CFR 2.15, 2.16, 4.10, 4.30 (parks: only where designated)", date: 2026-12-01, end: "none stated", url: "https://www.ecfr.gov/current/title-36/chapter-I"}
+  nd: {name: "50 CFR 26.21, 27.31, 27.95 (refuges: closed unless opened)", date: 2026-12-01, end: "none stated", url: "https://www.ecfr.gov/current/title-50/chapter-I/subchapter-C"}
+  ndu: {name: "Dungeness refuge rules page", date: 2026-05-04, end: "none stated", url: "https://www.fws.gov/locations/dungeness-national-wildlife-refuge/rules-and-policies"}
+  ndv: {name: "Dungeness refuge page (hours, fee, phone)", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/dungeness"}
+  nni: {name: "Nisqually refuge rules page", date: 2026-05-04, end: "none stated", url: "https://www.fws.gov/locations/billy-frank-jr-nisqually-national-wildlife-refuge/rules-and-policies"}
+  nnv: {name: "Nisqually refuge page (hours, fee, phone)", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/billy-frank-jr-nisqually"}
+  nnk: {name: "Nisqually refuge, Black River Unit page", date: 2026-12-23, end: "none stated", url: "https://www.fws.gov/locations/billy-frank-jr-nisqually-national-wildlife-refuge/black-river-unit"}
+  nnx: {name: "Hikers' report on the Nisqually boardwalk (not official)", date: 2026-01-04, end: "none stated", url: "https://www.wta.org/go-hiking/trip-reports/trip_report-2026-01-04.164818640000"}
+  ngh: {name: "Grays Harbor refuge laws and regulations page", date: 2026-05-07, end: "none stated", url: "https://www.fws.gov/locations/grays-harbor-national-wildlife-refuge/laws-and-regulations"}
+  ngv: {name: "Grays Harbor refuge page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/grays-harbor"}
+  nsj: {name: "San Juan Islands refuge page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/san-juan-islands"}
+  npi: {name: "Protection Island refuge page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/protection-island"}
+  nwi: {name: "Flattery Rocks refuge page (also for Quillayute Needles and Copalis)", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/refuge/flattery-rocks"}
+  nlh: {name: "Leavenworth hatchery page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/fish-hatchery/leavenworth"}
+  nlr: {name: "Leavenworth hatchery rules page", date: 2026-10-15, end: "none stated", url: "https://www.fws.gov/locations/leavenworth-national-fish-hatchery/rules-and-policies"}
+  nlb: {name: "Leavenworth hatchery biking and horseback riding pages", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/locations/leavenworth-national-fish-hatchery/biking"}
+  nuh: {name: "Quinault hatchery page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/fish-hatchery/quinault"}
+  nqh: {name: "Quilcene hatchery page", date: 2026-12-28, end: "none stated", url: "https://www.fws.gov/fish-hatchery/quilcene"}
+  nbr: {name: "Federal Register 2023-01971 (San Juan Islands National Monument plan)", date: 2023-01-31, end: "none stated", url: "https://public-inspection.federalregister.gov/2023-01971.pdf"}
+  nbi: {name: "BLM map of Iceberg Point", date: 2025-12-01, end: "none stated", url: "https://www.blm.gov/sites/default/files/docs/2025-12/spo-iceberg-point-map.pdf"}
+  nbm: {name: "San Juan Islands National Monument page", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/programs/national-conservation-lands/oregon-washington/san-juan-islands"}
+  nbk: {name: "San Juan Islands National Monument site catalog, June 2017, with Proclamation 8947", date: 2017-06-01, end: "none stated", url: "https://www.blm.gov/sites/default/files/docs/2026-02/orwa-san-juan-site-catalog.pdf"}
+  nbc: {name: "BLM camping page", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/programs/recreation/camping"}
+  nbo: {name: "43 CFR 8364.1, 8365 (BLM land)", date: 2026-12-01, end: "none stated", url: "https://www.ecfr.gov/current/title-43/subtitle-B/chapter-II/subchapter-H/part-8360"}
+  nbl: {name: "BLM page on Liberty Recreation Site (Wenatchee office phone)", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/visit/liberty-recreation-site"}
+  nur: {name: "43 CFR 423 (land of the Bureau of Reclamation)", date: 2026-12-01, end: "none stated", url: "https://www.ecfr.gov/current/title-43/subtitle-B/chapter-I/part-423"}
+  nuf: {name: "Okanogan-Wenatchee National Forest offices page", date: 2026-12-28, end: "none stated", url: "https://web.archive.org/web/2026/https://www.fs.usda.gov/r06/okanogan-wenatchee/offices"}
+  nws: {name: "WSDOT news: Chinook and Cayuse passes closed", date: 2026-11-17, end: "none stated", url: "https://wsdot.wa.gov/about/news/2026/sr-410-chinook-pass-and-sr-123-cayuse-pass-close-season-wednesday-nov-18"}
+  nwd: {name: "WSDOT table of pass openings and closings", date: 2026-12-28, end: "none stated", url: "https://wsdot.wa.gov/travel/roads-bridges/mountain-pass-closure-and-opening-dates"}
+  sdp: {name: "Revised Code of Washington 79A.80 (Discover Pass)", date: 2025-10-01, end: "none stated", url: "https://app.leg.wa.gov/RCW/default.aspx?cite=79A.80&full=true"}
+  sdw: {name: "Washington Administrative Code 332-52 (use of DNR land)", date: 2009-03-14, end: "none stated", url: "https://app.leg.wa.gov/wac/default.aspx?cite=332-52&full=true"}
+  sdg: {name: "DNR page Where to go", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/recreation/where-go-what-do"}
+  sde: {name: "DNR page on e-bikes", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/ebikes"}
+  sdr: {name: "DNR regions and districts (phones)", date: 2026-12-28, end: "none stated", url: "https://www.dnr.wa.gov/about/dnr-regions-and-districts"}
+  sdo: {name: "DNR page Olympic Peninsula forests", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/olympicpeninsula"}
+  sdk: {name: "DNR page Capitol State Forest", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/capitol"}
+  sdl: {name: "DNR page Elbe Hills and Tahoma State Forests", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/forest-and-trust-lands/elbe-hills-and-tahoma-state-forests"}
+  sdb: {name: "DNR page Blanchard, Whatcom County and nearby islands", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/forest-and-trust-lands/blanchard-whatcom-county-and-nearby-islands"}
+  sdh: {name: "DNR page Green Mountain and Tahuya State Forest", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/forest-and-trust-lands/green-mountain-and-tahuya-state-forest"}
+  sdi: {name: "DNR page Tiger Mountain and Raging River State Forests", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/forest-and-trust-lands/tiger-mountain-and-raging-river-state-forests"}
+  sdj: {name: "DNR page Reiter Foothills and Walker Valley", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/forest-and-trust-lands/reiter-foothills-and-walker-valley"}
+  sda: {name: "DNR page Ahtanum State Forest", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/ahtanum"}
+  sdt: {name: "DNR page Teanaway Community Forest", date: 2026-12-28, end: "none stated", url: "https://www.dnr.wa.gov/Teanaway"}
+  sdc: {name: "Revised Code of Washington 79.71 (natural resources conservation areas)", date: 2026-12-28, end: "none stated", url: "https://app.leg.wa.gov/RCW/default.aspx?cite=79.71&full=true"}
+  sdv: {name: "Revised Code of Washington 79.70 (natural area preserves)", date: 2026-12-28, end: "none stated", url: "https://app.leg.wa.gov/RCW/default.aspx?cite=79.70&full=true"}
+  sn1: {name: "DNR page Morning Star conservation area", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/morning-star-natural-resources-conservation-area"}
+  sn2: {name: "DNR page Mount Si conservation area", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/mount-si-natural-resources-conservation-area"}
+  sn3: {name: "DNR page Middle Fork Snoqualmie conservation area", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/middle-fork-snoqualmie-natural-resources-conservation-area"}
+  sn4: {name: "DNR page West Tiger Mountain conservation area", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/west-tiger-mountain-natural-resources-conservation-area"}
+  sn5: {name: "DNR page Cypress Island conservation area", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/cypress-island-natural-resources-conservation-area"}
+  sn6: {name: "DNR page Lummi Island conservation area", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/lummi-island-natural-resources-conservation-area"}
+  sn7: {name: "DNR page Mima Mounds preserve", date: 2026-12-28, end: "none stated", url: "https://dnr.wa.gov/natural-areas/natural-area-preserves/mima-mounds-natural-area-preserve"}
+  sww: {name: "Washington Administrative Code 220-500 (use of wildlife department land)", date: 2024-11-08, end: "none stated", url: "https://app.leg.wa.gov/wac/default.aspx?cite=220-500&full=true"}
+  swc: {name: "Wildlife department, winter closures 2026-27 in the South Central Region", date: 2026-12-28, end: 2027-05-01, url: "https://wdfw.wa.gov/places-to-go/alerts/seasonal-closures-portions-south-central-region-wildlife-areas-protect-wintering-wildlife"}
+  swg: {name: "Wildlife department page Green Dot maps", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/about/wdfw-lands/green-dot"}
+  swe: {name: "Wildlife department, hunting prospects 2026, district 12 (e-bikes)", date: 2026-09-01, end: "none stated", url: "https://wdfw.wa.gov/sites/default/files/publications/02737/Prospects_2026_Region%204_District%2012.pdf"}
+  swo: {name: "Page of the Oak Creek Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/oak-creek-wildlife-area-unit"}
+  swi: {name: "Page of the Cowiche Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/cowiche-wildlife-area-unit"}
+  swn: {name: "Page of the Wenas Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/wenas-wildlife-area-unit"}
+  swl: {name: "Page of the L.T. Murray Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/lt-murray-wildlife-area-unit"}
+  swy: {name: "Page of the Yakima River Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/yakima-river-wildlife-area-unit"}
+  swh: {name: "Page of the Skagit Headquarters Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/skagit-headquarters-wildlife-area-unit"}
+  swq: {name: "Page of the Island Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/island-wildlife-area-unit"}
+  swf: {name: "Page of the Fir Island Farm Reserve", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/fir-island-farm-reserve-wildlife-area-unit"}
+  swd: {name: "Page of the DeBay's Slough Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/debays-slough-wildlife-area-unit"}
+  swb: {name: "Page of the Ebey Island Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/ebey-island-wildlife-area-unit"}
+  sws: {name: "Page of the Spencer Island Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/spencer-island-wildlife-area-unit"}
+  swk: {name: "Page of the Nooksack Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/nooksack-wildlife-area-unit"}
+  swt: {name: "Page of the Lake Terrell Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/lake-terrell-wildlife-area-unit"}
+  swa: {name: "Page of the Intalco Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/intalco-wildlife-area-unit"}
+  swr: {name: "Page of the Scatter Creek Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/scatter-creek-wildlife-area-unit"}
+  swu: {name: "Page of the Oyhut Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/oyhut-wildlife-area-unit"}
+  swv: {name: "Page of the Samish Unit", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/samish-wildlife-area-unit"}
+  swp: {name: "Wildlife department, regional offices", date: 2026-12-28, end: "none stated", url: "https://wdfw.wa.gov/about/regional-offices"}
+  spr: {name: "Washington Administrative Code 352-32 (state parks)", date: 2026-06-24, end: "none stated", url: "https://app.leg.wa.gov/wac/default.aspx?cite=352-32&full=true"}
+  spv: {name: "Washington Administrative Code 352-20 (vehicles in state parks)", date: 2019-02-01, end: "none stated", url: "https://app.leg.wa.gov/wac/default.aspx?cite=352-20&full=true"}
+  spb: {name: "Washington Administrative Code 352-37 (ocean beaches)", date: 2021-04-23, end: "none stated", url: "https://app.leg.wa.gov/wac/default.aspx?cite=352-37&full=true"}
+  spg: {name: "State parks, rules page", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/about/rules-regulations"}
+  spe: {name: "State parks, information sheet on e-bikes", date: 2024-07-01, end: "none stated", url: "https://parks.wa.gov/sites/default/files/2024-07/E-Bike%20Information%20Sheet.pdf"}
+  spc: {name: "State parks, contact page", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/about/contact-us"}
+  spn: {name: "State parks, page on snowy plovers", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/about/news-center/field-guide-blog/how-protect-snowy-plovers"}
+  spm: {name: "Page of Moran State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/moran-state-park"}
+  spt: {name: "Trailforks page of Moran State Park (private site)", date: 2019-10-14, end: "none stated", url: "https://web.archive.org/web/20191014175153/https://www.trailforks.com/region/moran-state-park/"}
+  spd: {name: "Page of Deception Pass State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/deception-pass-state-park"}
+  spl: {name: "Page of Larrabee State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/larrabee-state-park"}
+  spo: {name: "Page of Olallie State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/olallie-state-park"}
+  spq: {name: "Page of Squak Mountain State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/squak-mountain-state-park"}
+  spp: {name: "Page of the Palouse to Cascades State Park Trail", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/palouse-cascades-state-park-trail"}
+  spw: {name: "Page of Wallace Falls State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/wallace-falls-state-park"}
+  sph: {name: "Page of Mount Pilchuck State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/mount-pilchuck-state-park"}
+  spa: {name: "Page of Lake Easton State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/lake-easton-state-park"}
+  sps: {name: "Page of Sucia Island Marine State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/sucia-island-marine-state-park"}
+  spi: {name: "Page of Patos Island Marine State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/patos-island-marine-state-park"}
+  spu: {name: "Page of Stuart Island Marine State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/stuart-island-marine-state-park"}
+  spk: {name: "Page of Blake Island Marine State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/blake-island-marine-state-park"}
+  spf: {name: "Page of Griffiths-Priday State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/griffiths-priday-state-park"}
+  spx: {name: "Page of Westport Light State Park", date: 2026-12-28, end: "none stated", url: "https://parks.wa.gov/find-parks/state-parks/westport-light-state-park"}
+  scs: {name: "Seattle Public Utilities policy WTR-610 (watersheds)", date: 2006-12-13, end: "none stated", url: "https://seattle.gov/documents/Departments/SPU/Documents/WTR-610.pdf"}
+  sct: {name: "Seattle Public Utilities, page on its property", date: 2026-12-28, end: "none stated", url: "https://www.seattle.gov/utilities/your-services/real-property-services"}
+  scg: {name: "Tacoma Water, Green River Watershed Management Plan", date: 2018-02-01, end: "none stated", url: "https://www.mytpu.org/wp-content/uploads/tacomawatershedmanagementplan0219.pdf"}
+  sch: {name: "Tacoma Water page on the Green River Watershed", date: 2026-12-28, end: "none stated", url: "https://www.mytpu.org/about-tpu/services/water/water-source/green-river-watershed/"}
+  scb: {name: "SummitPost page Gold Mountain (private site, on the Bremerton watershed)", date: 2026-12-28, end: "none stated", url: "https://www.summitpost.org/mountain/rock/508799/gold-mountain.html"}
+  scm: {name: "Montesano city code 8.36 (city forest), archive copy from before the change of 2020", date: 1978-01-01, end: "none stated", url: "https://web.archive.org/web/2025/https://www.codepublishing.com/WA/Montesano/html/Montesano08/Montesano0836.html"}
+  scy: {name: "Grays Harbor County page on its forest roads", date: 2026-12-28, end: "none stated", url: "https://www.graysharbor.gov/departments/foresty-tax-title/public-access-to-county-forest-roads/"}
+  sck: {name: "King County Parks, rules page", date: 2026-12-28, end: "none stated", url: "https://kingcounty.gov/en/dept/dnrp/nature-recreation/parks-recreation/king-county-parks/about-us/parks-rules"}
+  scp: {name: "Washington Trails Association page on Pack Forest (quotes the forest's own page)", date: 2026-12-28, end: "none stated", url: "https://www.wta.org/go-hiking/hikes/pack-forest-hugo-peak-loop-and-windy-ridge"}
+  sca: {name: "Joint Base Lewis-McChord Regulation 215-1", date: 2024-09-16, end: "none stated", url: "https://jblm.isportsman.net/files/JBLM%20Reg%20215-1%20Wildlife%20Management%20and%20Recreation%202024-09-16.pdf"}
+  scj: {name: "Joint Base Lewis-McChord page for recreation permits", date: 2026-12-28, end: "none stated", url: "https://jblm.isportsman.net/"}
+  stl: {name: "18 USC 1165 (hunting, trapping and fishing on Indian land)", date: 1994-09-13, end: "none stated", url: "https://www.law.cornell.edu/uscode/text/18/1165"}
+  std: {name: "Washington State Tribal Directory (phones)", date: 2026-12-28, end: "none stated", url: "https://goia.wa.gov/tribal-directory/federally-recognized-tribes-washington-state"}
+  stm: {name: "Makah Tribe, recreation permits", date: 2025-07-07, end: "none stated", url: "https://www.makah.com/recreation"}
+  stb: {name: "Makah Tribe, beaches page (Shi Shi, Hobuck)", date: 2025-05-09, end: "none stated", url: "https://makah.com/activities/beaches/"}
+  stf: {name: "Makah Tribe, Cape Flattery Trail", date: 2026-08-04, end: "none stated", url: "https://makah.com/activities/cape-flattery-trail/"}
+  stn: {name: "Makah Tribe, public notices for visitors", date: 2025-04-29, end: "none stated", url: "https://makah.com/makah-tribal-info/legal-notices/"}
+  sto: {name: "Makah Tribe, notice on opening again to visitors", date: 2022-03-09, end: "none stated", url: "https://makah.com/wp-content/uploads/2022/03/Public-Notice-for-Visitors-Reservation-Re-opening_Final-2.pdf"}
+  stq: {name: "Quileute Tribe, etiquette for visitors", date: 2026-12-28, end: "none stated", url: "https://quileutetribe.com/indian-country-etiquette/"}
+  stp: {name: "Quileute Tribal Enterprises, visitor parking in La Push", date: 2026-04-22, end: "none stated", url: "https://quileutetribe.com/wp-content/uploads/2026/04/QTE-Parking-Press-Release-4.2026.pdf"}
+  stu: {name: "The Columbian (AP): Quinault tribe closes ocean beaches", date: 2012-02-08, end: "none stated", url: "https://www.columbian.com/news/2012/feb/08/quinault-tribe-closes-ocean-beaches-on-reservation/"}
+  sl1: {name: "Revised Code of Washington 9A.52 (trespass)", date: 2026-12-28, end: "none stated", url: "https://app.leg.wa.gov/RCW/default.aspx?cite=9A.52&full=true"}
+  sl2: {name: "Revised Code of Washington 77.15.435 (hunting on another's land)", date: 2026-12-28, end: "none stated", url: "https://app.leg.wa.gov/RCW/default.aspx?cite=77.15.435"}
+  sl3: {name: "Revised Code of Washington 46.09 (off-road vehicles)", date: 2026-12-28, end: "none stated", url: "https://app.leg.wa.gov/RCW/default.aspx?cite=46.09&full=true"}
+  sl4: {name: "Department of Ecology page on the public trust doctrine", date: 2026-12-28, end: "none stated", url: "https://ecology.wa.gov/water-shorelines/shoreline-coastal-management/shoreline-coastal-planning/shoreline-laws-rules-and-cases/public-trust-doctrine"}
+  sl5: {name: "Weyerhaeuser, terms of the recreation permit", date: 2026-12-28, end: "none stated", url: "https://weyerhaeuser.com/download_file/2152/0"}
+  sl6: {name: "Green Diamond, questions and answers on its permits", date: 2026-12-28, end: "none stated", url: "https://nwpermits.greendiamond.com/faq/"}
+  sl7: {name: "Iron Bar Holdings v. Cape, 10th Circuit (corner crossing on foot, Wyoming)", date: 2025-03-18, end: "none stated", url: "https://www.govinfo.gov/content/pkg/USCOURTS-ca10-23-08043/pdf/USCOURTS-ca10-23-08043-0.pdf"}
+  sb1: {name: "British Columbia Trespass Act, RSBC 2018 c. 3", date: 2026-12-15, end: "none stated", url: "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/18003"}
+  sb2: {name: "British Columbia land use policy Permission (Crown land)", date: 2023-12-01, end: "none stated", url: "https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/natural-resource-use/land-water-use/crown-land/permissions.pdf"}
+  sb3: {name: "British Columbia Park, Conservancy and Recreation Area Regulation, section 19", date: 2026-12-22, end: "none stated", url: "https://free.bcpublications.ca/civix/document/id/complete/statreg/180_90_01"}
+  sb4: {name: "British Columbia page on driving forest service roads", date: 2026-08-11, end: "none stated", url: "https://www2.gov.bc.ca/gov/content/industry/natural-resource-use/resource-roads/local-road-safety-information"}
+  sb5: {name: "Mosaic Forest Management, public access", date: 2026-12-28, end: "none stated", url: "https://www.mosaicforests.com/access"}
+  sb6: {name: "Customs Act (Canada), section 11, archive copy", date: 2025-07-24, end: "none stated", url: "https://web.archive.org/web/2025/https://laws-lois.justice.gc.ca/eng/acts/c-52.6/section-11.html"}
+  sb7: {name: "8 CFR 235.1 (entry to the United States only at an open port of entry)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/cfr/text/8/235.1"}
+  sb8: {name: "19 US Code 1459 (reporting at the border)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/uscode/text/19/1459"}
+  uol: {name: "Okanogan-Wenatchee, list of alerts and orders", date: 2026-12-07, end: "none stated", url: "https://web.archive.org/web/20261207091009/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts"}
+  uop: {name: "Office page of Okanogan-Wenatchee", date: 2026-12-11, end: "none stated", url: "https://web.archive.org/web/20261211053644/https://www.fs.usda.gov/r06/okanogan-wenatchee/offices"}
+  uoc: {name: "Okanogan-Wenatchee, page of current conditions", date: 2026-04-03, end: "none stated", url: "https://web.archive.org/web/20260411062447/https://www.fs.usda.gov/r06/okanogan-wenatchee/conditions"}
+  uom: {name: "Okanogan-Wenatchee, page of maps (lists no motor vehicle use map)", date: 2026-04-01, end: "none stated", url: "https://web.archive.org/web/20260407233459/https://www.fs.usda.gov/r06/okanogan-wenatchee/maps-guides"}
+  uor: {name: "Okanogan-Wenatchee, draft recreation report on motor travel", date: 2016-04-30, end: "none stated", url: "https://web.archive.org/web/20170627072528/https://www.fs.usda.gov/Internet/FSE_DOCUMENTS/fseprd508380.pdf"}
+  uot: {name: "Forest Service notice on motor travel, Okanogan-Wenatchee, FR document E9-6385", date: 2009-03-24, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-2009-03-24/pdf/E9-6385.pdf"}
+  uos: {name: "Forest Service order 06-17-00-25-01 (length of stay)", date: 2025-05-19, end: 2027-05-18, url: "https://web.archive.org/web/20260408084413/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/occupancy-and-use-camping-restrictions-forestwide"}
+  uof: {name: "Forest Service order 06-17-00-24-01 (food storage)", date: 2024-09-16, end: 2029-06-30, url: "https://web.archive.org/web/20260408084155/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/safe-storage-possession-and-handling-food-and-refuse-forestwide"}
+  uow: {name: "Forest Service order 06-17-1993-141 (wilderness use)", date: 1993-05-06, end: "none stated", url: "https://web.archive.org/web/20260408084200/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/wilderness-use-restrictions-forestwide"}
+  uoq: {name: "Forest Service order R-93-007 (wilderness permits)", date: 1993-05-06, end: "none stated", url: "https://web.archive.org/web/20260429203706/https://www.fs.usda.gov/r06/giffordpinchot/alerts/wilderness-permit-requirements"}
+  uoa: {name: "Forest Service order 06-17-1994-001 (Alpine Lakes Wilderness)", date: 1994-05-25, end: "none stated", url: "https://web.archive.org/web/20260408084511/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/alpine-lakes-wilderness-restrictions-forestwide-or-multi-district"}
+  uoe: {name: "Forest page The Enchantments", date: 2026-04-08, end: "none stated", url: "https://web.archive.org/web/20260408044929/https://www.fs.usda.gov/r06/okanogan-wenatchee/recreation/enchantments"}
+  uoo: {name: "Forest page Enchantments overnight permits", date: 2026-04-09, end: "none stated", url: "https://web.archive.org/web/20260409205034/https://www.fs.usda.gov/r06/okanogan-wenatchee/recreation/enchantments-overnight-permits"}
+  uoj: {name: "Forest Service order 06-17-1995-289 (Henry M. Jackson Wilderness)", date: 1995-03-27, end: "none stated", url: "https://web.archive.org/web/20260408084315/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/campfire-and-camping-restrictions-henry-m-jackson-wilderness"}
+  uon: {name: "Forest Service order 302 (Norse Peak and Clearwater Wildernesses)", date: 1996-05-08, end: "none stated", url: "https://web.archive.org/web/20260408084254/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/norse-peak-and-clearwater-wilderness-use-restrictions-naches-ranger"}
+  uoy: {name: "Forest Service order 353 (pack animals, Pasayten Wilderness)", date: 2001-07-31, end: "none stated", url: "https://web.archive.org/web/20260408084438/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/pack-and-saddle-animal-restrictions-pasayten-wilderness-methow-valley"}
+  uok: {name: "Forest Service order 545 (Black Lake, Pasayten Wilderness)", date: 2005-07-25, end: "none stated", url: "https://web.archive.org/web/20260408084331/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/pack-and-saddle-animal-restrictions-black-lake-methow-valley-ranger"}
+  uoh: {name: "Forest Service order 08-04-74 (tying pack animals, Lake Chelan-Sawtooth)", date: 1992-04-06, end: "none stated", url: "https://web.archive.org/web/20260408084251/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/hitching-and-tying-packsaddle-animals-forestwide-or-multi-district"}
+  upc: {name: "Forest Service order 88-4 (Pacific Crest Trail, no bicycles)", date: 1988-08-31, end: "none stated", url: "https://web.archive.org/web/20260408084530/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/pacific-crest-trail-bicycle-restrictions-forestwide-or-multi-district"}
+  uoi: {name: "Forest Service order 06-17-1995-285 (camping along Icicle Road)", date: 1995-03-30, end: "none stated", url: "https://web.archive.org/web/20260408084433/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/icicle-road-camping-restriction-wenatchee-river-ranger-district"}
+  uob: {name: "Forest Service order 06-17-03-02-405 (Box Canyon)", date: 2002-08-19, end: "none stated", url: "https://web.archive.org/web/20260408084242/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/box-canyon-area-closure-cle-elum-ranger-district"}
+  uox: {name: "Forest Service order 817 (Echo Ridge)", date: 2013-07-25, end: "none stated", url: "https://web.archive.org/web/20260408084257/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/echo-ridge-camping-fire-restrictions-chelan-ranger-district"}
+  uod: {name: "Forest Service order 06-17-03-94-274 (Table Mountain, winter)", date: 1994-10-13, end: "none stated", url: "https://web.archive.org/web/20260408084416/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/table-mountain-area-closure-cle-elum-ranger-district"}
+  uou: {name: "Forest Service order 252 (spring closing of roads, Cle Elum)", date: 1994-03-31, end: "none stated", url: "https://web.archive.org/web/20260408084343/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/motorized-vehicle-restriction-spring-road-closures-cle-elum-ranger"}
+  uov: {name: "Forest Service order 255 (winter closing of roads, Cle Elum)", date: 1994-03-31, end: "none stated", url: "https://web.archive.org/web/20260408084323/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/winter-motorized-use-road-restrictions-cle-elum-ranger-district"}
+  uoz: {name: "Forest Service order 257 (roads for snowmobiles only, when posted)", date: 1994-03-31, end: "none stated", url: "https://web.archive.org/web/20260408084150/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/winter-motorized-use-restriction-roads-forestwide-or-multi-district"}
+  uo2: {name: "Forest Service order 06-17-1991-212 (trails closed to motors, stock or bicycles)", date: 1991-09-05, end: "none stated", url: "https://web.archive.org/web/20260408084229/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/motorized-stock-bicycle-and-seasonal-trail-closures-forestwide-or"}
+  uo3: {name: "Forest Service map of the Devils Gulch and Mission Ridge trails", date: 2026-04-09, end: "none stated", url: "https://web.archive.org/web/20260409205304/https://www.fs.usda.gov/sites/nfs/files/r06/okanogan-wenatchee/publication/Devils%20Gulch%20Mission%20Ridge%20area%20trails%20map%20portal%20brochure.pdf"}
+  ulg: {name: "Forest Service order 06-17-07-2026-48 (Little Giant Fire), dates from the closure map data", date: 2026-11-01, end: 2027-04-30, url: "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/R06_FireClosureOrders_PublicView/FeatureServer/2"}
+  utq: {name: "Forest Service order 06-17-03-2026-47 (Three Queens Fire)", date: 2026-10-28, end: 2027-04-30, url: "https://inciweb.wildfire.gov/incident-publication/waowf-three-queens/three-queens-fire-closure-11-01-2026"}
+  usi: {name: "Forest Service order 06-17-02-2026-35 (Sisi Fire, trails)", date: 2026-08-22, end: 2026-12-31, url: "https://web.archive.org/web/20260905194820/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/sisi-fire-trails-closure"}
+  urr: {name: "Forest Service order 06-17-05-26-04 (Railroad Creek and Preston Creek roads)", date: 2026-01-28, end: 2027-12-31, url: "https://web.archive.org/web/20260407233437/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/railroad-and-preston-creek-road-closures-chelan-and-entiat-ranger"}
+  ugs: {name: "Forest Service order 06-17-03-2026-12 (Gold Creek, 1 April to 30 November)", date: 2026-06-23, end: 2028-06-22, url: "https://web.archive.org/web/20260822122543/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/gold-creek-restoration-project-area-closure-cle-elum-ranger-district"}
+  ugw: {name: "Forest Service order 06-17-03-2026-49 (Gold Creek, winter), news release", date: 2026-12-01, end: 2027-03-31, url: "https://web.archive.org/web/20261211043945/https://www.fs.usda.gov/r06/okanogan-wenatchee/newsroom/releases/hidden-winter-hazards-prompt-seasonal-closure-gold-creek"}
+  uml: {name: "Mt. Baker-Snoqualmie, list of alerts and orders", date: 2026-12-11, end: "none stated", url: "https://web.archive.org/web/20261211054857/https://www.fs.usda.gov/r06/mbs/alerts"}
+  ump: {name: "Office page of Mt. Baker-Snoqualmie", date: 2026-04-08, end: "none stated", url: "https://web.archive.org/web/20260408024929/https://www.fs.usda.gov/r06/mbs/offices"}
+  umm: {name: "Mt. Baker-Snoqualmie, page of the vehicle maps", date: 2026-05-11, end: "none stated", url: "https://web.archive.org/web/20260617122657/https://www.fs.usda.gov/r06/mbs/maps-guides/motor-vehicle-use-maps"}
+  umc: {name: "Forest Service order 06-05-24-02 (length of stay)", date: 2024-05-16, end: 2026-05-16, url: "https://web.archive.org/web/20260410070858/https://www.fs.usda.gov/r06/mbs/alerts/camping-restrictions"}
+  umd: {name: "Mt. Baker-Snoqualmie page Dispersed Camping", date: 2026-07-31, end: "none stated", url: "https://web.archive.org/web/20260808180924/https://www.fs.usda.gov/r06/mbs/recreation/dispersed-camping"}
+  umf: {name: "Forest Service order 06-05-25-01 (food storage)", date: 2025-03-03, end: 2027-04-15, url: "https://web.archive.org/web/20260906191423/https://www.fs.usda.gov/r06/mbs/alerts/food-storage-order-place-mt-baker-snoqualmie-national-forest"}
+  umk: {name: "Forest Service order 06-05-24-04 (Middle Fork, no camping)", date: 2024-06-01, end: 2026-12-31, url: "https://web.archive.org/web/20260410070903/https://www.fs.usda.gov/r06/mbs/alerts/middle-fork-camping-closure"}
+  umi: {name: "Forest Service order 06-05-26-17 (Miners Fire)", date: 2026-08-15, end: 2026-12-31, url: "https://web.archive.org/web/20260820000608/https://www.fs.usda.gov/r06/mbs/alerts/miners-fire-closure-order"}
+  ums: {name: "Alert on damaged roads, Skykomish", date: 2026-06-30, end: "none stated", url: "https://web.archive.org/web/20260803123156/https://www.fs.usda.gov/r06/mbs/alerts/road-damages-closures-skykomish-district"}
+  ume: {name: "Alert on damaged roads, Enumclaw area", date: 2026-06-30, end: "none stated", url: "https://web.archive.org/web/20260803123202/https://www.fs.usda.gov/r06/mbs/alerts/road-damages-closures-snoqualmie-district-enumclaw-area"}
+  uyl: {name: "Olympic National Forest, list of alerts and orders", date: 2026-10-08, end: "none stated", url: "https://web.archive.org/web/20261008184459/https://www.fs.usda.gov/r06/olympic/alerts"}
+  uyp: {name: "Office page of Olympic National Forest", date: 2026-04-21, end: "none stated", url: "https://web.archive.org/web/20260421054458/https://www.fs.usda.gov/r06/olympic/offices"}
+  uym: {name: "Vehicle maps of Olympic National Forest, 2024", date: 2026-04-07, end: "none stated", url: "https://web.archive.org/web/20260407063920/https://www.fs.usda.gov/r06/olympic/maps-guides/motor-vehicle-use-maps"}
+  uys: {name: "Forest Service order 06-09-26-08 (length of stay), text in the list of alerts", date: 2026-06-05, end: "none stated", url: "https://web.archive.org/web/20261008184459/https://www.fs.usda.gov/r06/olympic/alerts"}
+  uyc: {name: "Forest Service order 06-09-25-01 (Lake Cushman corridor)", date: 2025-05-21, end: 2027-04-30, url: "https://web.archive.org/web/20260410044302/https://www.fs.usda.gov/r06/olympic/alerts/alcohol-ban-effect-along-lake-cushman-corridor"}
+  uyb: {name: "Forest Service order 06-09-26-10 (Road 2451 and Copper Creek Trail)", date: 2026-07-08, end: 2027-04-30, url: "https://web.archive.org/web/20260803083011/https://www.fs.usda.gov/r06/olympic/alerts/fs-2451-and-copper-creek-trail-closure"}
+  uyg: {name: "Olympic National Forest alert: roads closed for wildlife from 1 October 2026", date: 2026-09-25, end: 2027-04-30, url: "https://web.archive.org/web/20261002001209/https://www.fs.usda.gov/r06/olympic/alerts/roads-be-closed-wildlife-october-1-2026"}
+  uyh: {name: "Forest Service order 06-09-24-08 (High Steel Bridge)", date: 2024-11-04, end: 2026-11-04, url: "https://web.archive.org/web/20260410044253/https://www.fs.usda.gov/r06/olympic/alerts/high-steel-bridge-and-surrounding-area-closed-pedestriansoff-trail-hiking"}
+  uyw: {name: "Olympic National Forest page on wilderness (orders 900-017, 018, 024)", date: 2026-04-08, end: "none stated", url: "https://web.archive.org/web/20260408014801/https://www.fs.usda.gov/r06/olympic/wilderness"}
+  uye: {name: "Olympic National Forest page of the Mount Ellinor upper trailhead", date: 2026-04-14, end: "none stated", url: "https://web.archive.org/web/20260414151104/https://www.fs.usda.gov/r06/olympic/recreation/mt-ellinor-upper-trailhead"}
+  upl: {name: "Gifford Pinchot, list of alerts and orders", date: 2026-04-09, end: "none stated", url: "https://web.archive.org/web/20260409151016/https://www.fs.usda.gov/r06/giffordpinchot/alerts"}
+  upp: {name: "Office page of Gifford Pinchot", date: 2026-04-07, end: "none stated", url: "https://web.archive.org/web/20260407213315/https://www.fs.usda.gov/r06/giffordpinchot/offices"}
+  upm: {name: "Gifford Pinchot, page of the vehicle map", date: 2026-04-07, end: "none stated", url: "https://web.archive.org/web/20260407063910/https://www.fs.usda.gov/r06/giffordpinchot/maps-guides/motor-vehicle-use-map-mvum"}
+  ups: {name: "Forest Service order 06-03-00-24-03 (length of stay)", date: 2024-09-30, end: 2027-09-30, url: "https://web.archive.org/web/20260429203646/https://www.fs.usda.gov/r06/giffordpinchot/alerts/camping-restrictions"}
+  upw: {name: "Forest Service order R-92-06, 139-B (Tatoosh, William O. Douglas, Glacier View)", date: 1992-05-18, end: "none stated", url: "https://web.archive.org/web/20260429203649/https://www.fs.usda.gov/r06/giffordpinchot/alerts/wilderness-restrictions"}
+  urw: {name: "Forest Service order 06-00-00-21-02 (weed-free feed, Oregon and Washington)", date: 2021-07-01, end: 2026-07-01, url: "https://web.archive.org/web/20260408084337/https://www.fs.usda.gov/r06/alerts/restrictions-use-forage-and-mulch-products"}
+  uwp: {name: "RCW 46.61.585 (winter recreation parking permit)", date: 2026-12-28, end: "none stated", url: "https://app.leg.wa.gov/RCW/default.aspx?cite=46.61.585"}
+  uwt: {name: "Washington Trails Association, news of 23 April 2026", date: 2026-04-23, end: "none stated", url: "https://www.wta.org/news/signpost/hiker-headlines-harts-pass-road-graves-creek-road-permits-release-4-23-26"}
+  umw: {name: "Mt. Baker-Snoqualmie page on wilderness (July 2025)", date: 2026-04-08, end: "none stated", url: "https://web.archive.org/web/20260408024802/https://www.fs.usda.gov/r06/mbs/wilderness"}
+  pad: {name: "Record of public land, PAD-US 4.1 (national forests of 2024, BLM and parks of 2022, state land of 2012 to 2022)", date: 2025-06-04, end: "none stated", url: "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview"}
+
+records:
+  - {layer: "usgs-padus/areas", name: Unit_Nm, where: {Unit_Nm: "^Seattle Public Utilities Watersheds", FeatClass: "^Designation$"}, fields: {manager: CITY, state: WA}}
+  - {layer: "usgs-padus/areas", name: Unit_Nm, where: {Unit_Nm: "^Teanaway$", FeatClass: "^Easement$"}, fields: {manager: SFW, state: WA}}
+
+labels: {also: Also, timber: Timber land}      # rows of this region beside those of landrules.yaml
+
+match:         # the first line that fits; where two records overlap the earlier line counts (stricter first)
+  - {feat_class: reservation, name: "^Makah", k: res-makah}
+  - {feat_class: reservation, name: "^Quileute", k: res-quileute}
+  - {feat_class: reservation, name: "^Quinault", k: res-quinault}
+  - {feat_class: reservation, name: "^Swinomish", k: res-swinomish}
+  - {feat_class: reservation, name: "^Chehalis", k: res-chehalis}
+  - {feat_class: reservation, name: "^Hoh", k: res-hoh}
+  - {feat_class: reservation, name: "^Jamestown", k: res-jamestown}
+  - {feat_class: reservation, name: "^Lower Elwha", k: res-elwha}
+  - {feat_class: reservation, name: "^Lummi", k: res-lummi}
+  - {feat_class: reservation, name: "^Muckleshoot", k: res-muckleshoot}
+  - {feat_class: reservation, name: "^Nisqually", k: res-nisqually}
+  - {feat_class: reservation, name: "^Nooksack", k: res-nooksack}
+  - {feat_class: reservation, name: "^Port Gamble", k: res-gamble}
+  - {feat_class: reservation, name: "^Port Madison", k: res-madison}
+  - {feat_class: reservation, name: "^Puyallup", k: res-puyallup}
+  - {feat_class: reservation, name: "^Sauk", k: res-sauk}
+  - {feat_class: reservation, name: "^Shoalwater", k: res-shoalwater}
+  - {feat_class: reservation, name: "^Skokomish", k: res-skokomish}
+  - {feat_class: reservation, name: "^Squaxin", k: res-squaxin}
+  - {feat_class: reservation, name: "^Stillaguamish", k: res-stillaguamish}
+  - {feat_class: reservation, name: "^Tulalip", k: res-tulalip}
+  - {feat_class: reservation, name: "^Upper Skagit", k: res-upperskagit}
+  - {feat_class: reservation, k: reservation}
+  - {manager: NPS, name: "^Olympic National Park", k: olym}
+  - {manager: NPS, name: "^North Cascades National Park", k: noca}
+  - {manager: NPS, name: "^Ross Lake National Rec", k: rola}
+  - {manager: NPS, name: "^Lake Chelan National Rec", k: lach}
+  - {manager: NPS, name: "^Mount Rainier National Park", k: mora}
+  - {manager: NPS, name: "^San Juan Island National Hist", k: sajh}
+  - {manager: NPS, name: "^Ebey", k: ebla}
+  - {manager: [FWS, SPR, BLM], name: "^(Turn|Matia) Island", k: turnmatia}
+  - {manager: FWS, name: "^Dungeness", k: dungeness}
+  - {manager: FWS, name: "^(Billy Frank|Nisqually (Delta|National)|Medicine Creek)", k: nisqually}
+  - {manager: FWS, name: "^Grays Harbor", k: graysharbor}
+  - {manager: FWS, name: "^San Juan Islands (National Wildlife|Wilderness)", k: sjrefuge}
+  - {manager: FWS, name: "^Protection Island", k: protection}
+  - {manager: FWS, name: "^(Flattery Rocks|Quillayute Needles|Copalis|Washington Islands)", k: waislands}
+  - {manager: FWS, name: "^Leavenworth", k: leavenworth}
+  - {manager: FWS, name: "^Quinault National Fish", k: quinaulthatch}
+  - {manager: FWS, name: "^Quilcene", k: quilcene}
+  - {manager: FWS, k: refuge}
+  - {manager: CITY, name: "^(Chester Morse|Fort Tilton|Seattle Public Utilities Watersheds)", k: w-seattle}
+  - {manager: CITY, name: "^City Of Tacoma Watershed", k: w-tacoma}
+  - {manager: CITY, name: "^Bremerton Watershed", k: w-bremerton}
+  - {manager: CITY, name: "^(Montesano City Forest|Loth96)$", k: w-montesano}
+  - {manager: CITY, name: "^(Everett Water Works|Loth52|Loth64|Davis Creek Dam|Wishkah Reservoir.*|Friday Harbor Watershed)$", k: watershed}
+  - {manager: CNTY, name: "^Aberdeen Reservoir", k: watershed}
+  - {manager: CNTY, name: "^Loth203$", k: gh-forest}
+  - {manager: CNTY, name: "^(Loth210|Cougar Mountain)", k: kc-park}
+  - {manager: SDNR, name: "^Morning Star", k: dnr-morningstar}
+  - {manager: SDNR, name: "^(Mount Si|Middle Fork Snoqualmie|West Tiger Mountain) Natural", k: dnr-daynrca}
+  - {manager: SDNR, name: "^Cypress (Island|Highlands)", k: dnr-cypress}
+  - {manager: SDNR, name: "^Lummi Island", k: dnr-lummi}
+  - {manager: SDNR, name: "^Mima Mounds", k: dnr-mima}
+  - {manager: SDNR, name: "(Natural Resources Conservation Area|Rattlesnake Mountain Scenic)", k: dnr-nrca}
+  - {manager: SDNR, name: "Natural Area Preserve", k: dnr-nap}
+  - {manager: SFW, name: "^Teanaway", k: teanaway}
+  - {manager: SFW, name: "^Yakima River$", k: wdfw-yakima}
+  - {manager: SFW, name: "^Debay", k: wdfw-debay}
+  - {manager: SFW, name: "^Fir Island", k: wdfw-fir}
+  - {manager: SFW, name: "^Island$", k: wdfw-island}
+  - {manager: SFW, name: "^Ebey Island", k: wdfw-ebey}
+  - {manager: SFW, name: "^Spencer Island", k: wdfw-spencer}
+  - {manager: SFW, name: "^Nooksack$", k: wdfw-nooksack}
+  - {manager: SFW, name: "^Lake Terrell", k: wdfw-terrell}
+  - {manager: SFW, name: "^(Intalco|British Petroleum)", k: wdfw-intalco}
+  - {manager: SFW, name: "^Scatter Creek", k: wdfw-scatter}
+  - {manager: SFW, name: "^Oyhut", k: wdfw-oyhut}
+  - {manager: SFW, name: "^Oak Creek", k: wdfw-oak}
+  - {manager: SFW, name: "^(L\\.T\\.|Lt) Murray", k: wdfw-ltm}
+  - {manager: SFW, name: "^Wenas", k: wdfw-wenas}
+  - {manager: SFW, name: "^(Leque Island|Samish|Cherry Valley|Milltown Island|South Padilla)", k: wdfw-dark}
+  - {manager: SFW, name: "Trust Land$", k: wdfw-trust}
+  - {manager: SFW, name: "^Skagit-Snoqualmie Wildlife", k: wdfw-dark}
+  - {manager: SFW, k: wdfw}
+  - {manager: SPR, name: "^San Juan Islands National Wildlife", k: sjrefuge}
+  - {manager: SPR, name: "^Moran$", k: sp-moran}
+  - {manager: SPR, name: "^Griffi", k: sp-griffiths}
+  - {manager: SPR, name: "^(Westhaven|Westport Light)", k: sp-westport}
+  - {manager: SPR, name: "^(Seashore Conservation|Twin Harbors Beach|North Jetty|Chance A La Mer|Oyhut|Pacific Beach|Moclips)", k: seashore}
+  - {manager: SPR, name: "^Iron Horse", k: sp-p2c}
+  - {manager: SPR, name: "^(Deception Pass|Kukutali)", k: sp-deception}
+  - {manager: SPR, name: "^Larrabee", k: sp-larrabee}
+  - {manager: SPR, name: "^Olallie", k: sp-olallie}
+  - {manager: SPR, name: "^Squak", k: sp-squak}
+  - {manager: SPR, name: "^Wallace Falls", k: sp-wallace}
+  - {manager: SPR, name: "^Mount Pilchuck", k: sp-pilchuck}
+  - {manager: SPR, name: "^Lake Easton", k: sp-easton}
+  - {manager: SPR, name: "^Sucia", k: sp-sucia}
+  - {manager: SPR, name: "^Patos", k: sp-patos}
+  - {manager: SPR, name: "^Stuart Island", k: sp-stuart}
+  - {manager: SPR, name: "^Blake Island", k: sp-blake}
+  - {manager: SPR, name: "^(Anderson Lake|Auburn |Bay View|Belfair|Ben Ure|Birch Bay|Blake Is|Blind Is|Bogachiel|Bottle Beach|Bridle Trails|Burrows Is|Cama Beach|Camano Is|Cascade Island|Chance A La|Clallam Bay|Clark Island|Cone Island|Cutts Is|Dash Point|Deception Pass|Doe Island|Dosewallips|Dugualla|Eagle Island|Ebey|Elbow Lake|Everett Property|Federation|Flaming Geyser|Fort |GRG|Grayland|Griffi|H J Carroll|Haley|Harstine|Hoko|Hope Island|Iceberg|Illahee|Iron Horse|James Island|Jarrell|Joemma|Jones Island|Joseph Whidbey|Kanaskat|Kinney|Kitsap Mem|Kopachuck|Kukutali|Lake (Easton|Isabella|Sammamish|Sylvia|Wenatchee)|Larrabee|Lilliwaup|Lime Kiln|Lopez|Lower Green River|Manchester|Maple Street Beach|Beach Access$|Matia|McMicken|Miller Pen|Millersylvania|Moclips|Moran$|Mount Pilchuck|Mud Bay|Mystery Bay|Nisqually|Nolte|North Jetty|O'Brien|Obstruction|Ocean City|Olallie|Olga|Oyhut|Pacific Beach|Patos|Peace Arch|Penrose|Pleasant Harbor|Point (Hannon|of Arches)|Pope$|Posey|Possession|Potlatch|Rasar|Right Smart|Rockport|Rothschild|Saddlebag|Saint Edward|Saltwater|Scenic Beach|Schafer|Seashore|Sequim Bay|Shine|Skagit Island|Skull|Sol Duc|South Whidbey|Spencer Spit|Squak|Square Lake|Squaxin|Strawberry|Stretch|Stuart|Sucia|Toandos|Tolmie|Triton|Twanoh|Twin Harbors|Useless Bay|Victim|WA State Parks|Wallace Falls|Westhaven|Westport|Wolfe Prop)", k: wa-park}
+  - {manager: OTHS, name: "Pack Experimental", k: packforest}
+  - {manager: PVT, name: "^Kapowsin", k: private}
+  - {manager: USBR, k: usbrlake}
+  - {manager: SDNR, k: dnr}
+  - {manager: [NGO, PVT, TRIB], k: preserve}
+  - {manager: [CITY, CNTY, REG, JNT, OTHS, OTHF, UNK, UNKL, SPR, USACE], k: local}
+  - {manager: BLM, k: blmspokane}
+  - {manager: USFS, name: "^(Mt\\.? Baker|Mount Baker|Snoqualmie)", k: mbs}
+  - {manager: USFS, name: "^Olympic", k: olympic}
+  - {manager: USFS, name: "^(Wenatchee|Okanogan)", k: okawen}
+  - {manager: USFS, name: "^Gifford Pinchot", k: gipi}
+  - {manager: USFS, k: forest}
+
+districts:
+  "060501": mbs-baker
+  "060502": mbs-darrington
+  "060505": mbs-snoqualmie
+  "060506": mbs-skykomish
+  "060901": olympic-hoodsport
+  "060902": olympic-quilcene
+  "060903": olympic-quinault
+  "060905": olympic-forks
+  "061702": okawen-chelan
+  "061703": okawen-cleelum
+  "061704": okawen-methow
+  "061705": okawen-entiat
+  "061707": okawen-wenatchee
+  "061708": okawen-naches
+  "060305": gipi-cowlitz
+
+units:
+  OLYM: {phone: "360-565-3130", office: "Olympic National Park", s: nob}
+  NOCA: {phone: "360-854-7200", office: "North Cascades National Park", s: nnt}
+  ROLA: {phone: "360-854-7200", office: "North Cascades National Park, which runs Ross Lake", s: nnt}
+  LACH: {phone: "360-854-7200", office: "North Cascades National Park, which runs Lake Chelan and Stehekin", s: nnt}
+  MORA: {phone: "360-569-2211", office: "Mount Rainier National Park", s: nmh}
+  SAJH: {phone: "360-378-2240", office: "San Juan Island National Historical Park", s: ns}
+  EBLA: {phone: "360-678-6084", office: "Trust Board of Ebey's Landing", s: nem}
+  nwmaritime: {phone: "360-457-8451", office: "Washington Maritime refuge office", s: ndv}
+  nwnisqually: {phone: "360-753-9467", office: "Nisqually refuge office", s: nnv}
+  nwleavenworth: {phone: "509-548-7641", office: "Leavenworth National Fish Hatchery", s: nlh}
+  nwquinault: {phone: "360-288-2508", office: "Quinault National Fish Hatchery", s: nuh}
+  nwquilcene: {phone: "360-765-3334", office: "Quilcene National Fish Hatchery", s: nqh}
+  nwmonument: {phone: "509-220-5976", office: "San Juan Islands National Monument", s: nbm}
+  nwblm: {phone: "509-665-2100", office: "BLM Wenatchee office", s: nbl}
+  nwcleelum: {phone: "509-852-1100", office: "Cle Elum Ranger District", s: nuf}
+  nwnaches: {phone: "509-653-1401", office: "Naches Ranger District", s: nuf}
+  dnr: {name: "Washington DNR, Olympia (natural areas)", phone: "360-902-1600", s: sdr}
+  dnr-olympic: {name: "Washington DNR, Olympic Region, Forks", phone: "360-374-2800", s: sdr}
+  dnr-south: {name: "Washington DNR, South Puget Sound Region, Enumclaw", phone: "360-825-1631", s: sdr}
+  dnr-northwest: {name: "Washington DNR, Northwest Region, Sedro-Woolley", phone: "360-856-3500", s: sdr}
+  dnr-southeast: {name: "Washington DNR, Southeast Region, Ellensburg", phone: "509-925-8510", s: sdr}
+  dnr-pacific: {name: "Washington DNR, Pacific Cascade Region, Castle Rock", phone: "360-577-2025", s: sdr}
+  wdfw-3: {name: "Washington Department of Fish and Wildlife, Yakima", phone: "509-575-2740", s: swp}
+  wdfw-4: {name: "Washington Department of Fish and Wildlife, Mill Creek", phone: "425-775-1311", s: swp}
+  wdfw-6: {name: "Washington Department of Fish and Wildlife, Montesano", phone: "360-249-4628", s: swp}
+  wdfw-oak: {name: "Oak Creek Wildlife Area", phone: "509-653-2390", s: swo}
+  wdfw-wenas: {name: "Wenas Wildlife Area", phone: "509-697-2082", s: swn}
+  wdfw-ltm: {name: "L.T. Murray Wildlife Area", phone: "509-656-6646", s: swl}
+  wa-park: {name: "Washington State Parks, information", phone: "360-902-8844", s: spc}
+  sp-moran: {phone: "360-376-2326", s: spm}
+  sp-deception: {phone: "360-675-3767", s: spd}
+  sp-larrabee: {phone: "360-676-2093", s: spl}
+  sp-olallie: {phone: "425-455-7010", s: spo}
+  sp-wallace: {phone: "360-793-0420", s: spw}
+  sp-easton: {phone: "509-656-2586", s: spa}
+  sp-sucia: {phone: "360-376-2073", s: sps}
+  sp-stuart: {phone: "360-378-2044", s: spu}
+  sp-blake: {phone: "360-731-8330", s: spk}
+  sp-griffiths: {phone: "360-289-3553", s: spf}
+  sp-westport: {phone: "360-268-9717", s: spx}
+  spu: {name: "Seattle Public Utilities", phone: "206-684-3000", s: sct}
+  gh-forest: {name: "Grays Harbor County Forestry", phone: "360-249-5071", s: scy}
+  kc-park: {name: "King County Parks", phone: "206-477-4527", s: sck}
+  bcfront: {name: "FrontCounter BC", phone: "1-877-855-3222", s: sb2}
+  "060501": {phone: "360-854-2553", office: "Mt. Baker Ranger District", s: ump}
+  "060502": {phone: "360-436-1155", office: "Darrington Ranger District", s: ump}
+  "060505": {phone: "425-888-1421", office: "Snoqualmie Ranger District, North Bend", s: ump}
+  "060506": {phone: "360-677-2414", office: "Skykomish Ranger District", s: ump}
+  "060901": {phone: "360-765-2200", office: "Hood Canal Ranger District", s: uyp}
+  "060902": {phone: "360-765-2200", office: "Hood Canal Ranger District", s: uyp}
+  "060903": {phone: "360-288-2525", office: "Pacific Ranger District, Quinault", s: uyp}
+  "060905": {phone: "360-374-6522", office: "Pacific Ranger District, Forks", s: uyp}
+  "061702": {phone: "509-682-4900", office: "Chelan Ranger District", s: uop}
+  "061703": {phone: "509-852-1100", office: "Cle Elum Ranger District", s: uop}
+  "061704": {phone: "509-996-4000", office: "Methow Valley Ranger District", s: uop}
+  "061705": {phone: "509-682-4900", office: "Entiat Ranger District", s: uop}
+  "061707": {phone: "509-548-2550", office: "Wenatchee River Ranger District", s: uop}
+  "061708": {phone: "509-653-1401", office: "Naches Ranger District", s: uop}
+  "060305": {phone: "360-497-1103", office: "Cowlitz Valley Ranger District", s: upp}
+
+overlays:
+  wild-alpine:
+    layer: wilderness
+    name: "Alpine Lakes"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter:
+        - {d: "0515-1031", a: l, t: "With a permit, from 15 May to 31 October. For a day it is free and you write it yourself at the trailhead. For a night in the Enchantments you need a permit from recreation.gov, drawn by lot.", s: [uoa, uoe, uoo]}
+        - {a: "y", t: "Without a permit from 1 November to 14 May, except where an area is closed. At the Enchantments trailheads write the free day permit all year: the forest's page names no season for it.", s: [uoa, uoe, uoo]}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "?", t: "Within half a mile of many lakes only at sites with an oak sign: Snow, Pratt, Melakwa, Talapus, Olallie, Mason, Rainbow, Surprise, Trout, Dorothy, Copper, Big Heart, Ingalls, Colchuck, Nada, Snow Lakes and others. Not within 200 feet of Cradle, Cup, Edna and Larch lakes. Ask for the whole list.", s: uoa}
+      fire: {a: "n", t: "No campfire above 5,000 feet on the Wenatchee side or 4,000 feet on the Snoqualmie side, nor within half a mile of many lower lakes. Elsewhere only when no fire order is in force: ask.", s: [uoa, ff]}
+      dog: {t: "Never in the Enchantments, at Colchuck, Stuart, Eightmile and Caroline lakes, nor at Ingalls Lake and Headlight Basin, except on Ingalls Creek Trail from mile 11.7 to 15.5. On a leash around Snoqualmie Pass and on Dorothy, Necklace Valley, Surprise Creek, Tonga Ridge, West Fork Foss, Rachel Lake, Gold Creek and Lake Lillian.", s: [uoa, uoe]}
+      stock: {t: "No stock on some trails, as Snow Lakes and Colchuck Lake. No stock camp within half a mile of many lakes. At Deception, Pete, Escondido, Waptus and others only at marked stock sites. Only processed feed. Never tie to a tree under 6 inches thick.", s: [uoa, uoe, uow]}
+      group: {t: "At most 12 people and animals together. In the Enchantments at most 8.", s: [uow, uoe]}
+  wild-jackson:
+    layer: wilderness
+    name: "Henry M\\.? Jackson"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: "?", t: "You may enter on foot. You may need a free day permit that you write yourself at the trailhead or ranger station: look there. For a night no permit was found.", s: umw}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "Without a permit, but not within 200 feet of Goat, Blanca, Pear and Janus lakes.", s: uoj}
+      fire: {a: "?", t: "Never within a quarter mile of Goat, Silver, Twin, Sally Ann, Minotaur, Theseus, Heather, Glasses and Valhalla lakes, nor along Glacier Basin Trail. Elsewhere only when no fire order is in force: ask.", s: [uoj, ff]}
+      stock: {t: "No grazing, tying or hobbling within 200 feet of a lake. Only processed feed.", s: uow}
+      group: {t: "At most 12 people and animals together.", s: uow}
+  wild-glacierpeak:
+    layer: wilderness
+    name: "Glacier Peak"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: "?", t: "You may enter on foot. You may need a free day permit that you write yourself at the trailhead or ranger station: look there. For a night no permit was found.", s: umw}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      stock: {t: "No grazing, tying or hobbling within 200 feet of a lake. Only processed feed.", s: uow}
+      group: {t: "At most 12 people and animals together.", s: uow}
+  wild-pasayten:
+    layer: wilderness
+    name: Pasayten
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "Without a permit, but not within 200 feet of Black Lake, with stock not within half a mile of it.", s: [uok, fe]}
+      stock: {t: "No animal tied to a tree overnight, nor within 8 feet of a tree. No grazing, tying or hobbling within 200 feet of a lake. Only processed feed.", s: [uoy, uow]}
+      group: {t: "At most 12 people and 18 animals.", s: uow}
+  wild-sawtooth:
+    layer: wilderness
+    name: "Lake Chelan.Sawtooth"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      stock: {t: "No animal tied to a tree overnight, nor within 8 feet of a tree. No grazing, tying or hobbling within 200 feet of a lake. Only processed feed.", s: [uoh, uow]}
+      group: {t: "At most 12 people and 18 animals.", s: uow}
+  wild-douglas:
+    layer: wilderness
+    name: "William O\\.? Douglas"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: l, t: "With a permit. It is free and you write it yourself at the trailhead.", s: uoq}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "Not within 100 feet of a lake or of the Pacific Crest Trail.", s: upw}
+      fire: {a: "?", t: "Never within a quarter mile of Dewey Lakes. Elsewhere only when no fire order is in force: ask.", s: [upw, ff]}
+      stock: {t: "No grazing, tying or hobbling within 200 feet of a lake. Only processed feed.", s: uow}
+      group: {t: "At most 12 people and animals together.", s: uow}
+  wild-glacierview:
+    layer: wilderness
+    name: "Glacier View"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: l, t: "With a permit. It is free and you write it yourself at the trailhead.", s: uoq}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "Not within 100 feet of a lake.", s: upw}
+      stock: {t: "No grazing, tying or hobbling within 200 feet of a lake. Only processed feed.", s: uow}
+      group: {t: "At most 12 people and animals together.", s: uow}
+  wild-tatoosh:
+    layer: wilderness
+    name: Tatoosh
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: l, t: "With a permit. It is free and you write it yourself at the trailhead.", s: uoq}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "Not within 100 feet of a lake.", s: upw}
+      fire: {a: "?", t: "Never in the Tatoosh Lakes Basin. Elsewhere only when no fire order is in force: ask.", s: [upw, ff]}
+      stock: {t: "No grazing, tying or hobbling within 200 feet of a lake. Only processed feed.", s: uow}
+      group: {t: "At most 12 people and animals together.", s: uow}
+  wild-norse:
+    layer: wilderness
+    name: "Norse Peak"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: "?", t: "You may enter on foot. You may need a free day permit that you write yourself at the trailhead or ranger station: look there. For a night no permit was found.", s: umw}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "Not within 100 feet of a lake or of the Pacific Crest Trail, except at Echo Lake and Lost Lake.", s: uon}
+      stock: {t: "No grazing, tying or hobbling within 200 feet of a lake. Only processed feed.", s: uow}
+      group: {t: "At most 12 people and animals together.", s: uow}
+  wild-clearwater:
+    layer: wilderness
+    name: Clearwater
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: "?", t: "You may enter on foot. You may need a free day permit that you write yourself at the trailhead or ranger station: look there. For a night no permit was found.", s: umw}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "Not within 100 feet of a lake.", s: uon}
+      fire: {a: "?", t: "Never in the Summit Lake basin. Elsewhere only when no fire order is in force: ask.", s: [uon, ff]}
+      stock: {t: "No grazing, tying or hobbling within 200 feet of a lake. Only processed feed.", s: uow}
+      group: {t: "At most 12 people and animals together.", s: uow}
+  wild-mbs:
+    layer: wilderness
+    name: "Mount Baker|Wild Sky|Boulder River|Noisy.Diobsud"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: "?", t: "You may enter on foot. You may need a free day permit that you write yourself at the trailhead or ranger station: look there. For a night no permit was found.", s: umw}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      stock: {t: "No grazing, tying or hobbling within 200 feet of a lake. Only processed feed.", s: uow}
+      group: {t: "At most 12 people and animals together.", s: uow}
+  wild-olympic:
+    layer: wilderness
+    name: "Buckhorn|The Brothers|Mount Skokomish|Colonel Bob|Wonder Mountain"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. No permit is needed in the forest part.", s: uyw}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      fire: {a: "?", t: "Never above 3,500 feet, and no gathering of wood there. Below that only when no fire order is in force: ask.", s: [uyw, ff]}
+      stock: {t: "Tie an animal to a tree for at most 30 minutes. Only pellets or feed with a weed-free certificate.", s: uyw}
+      group: {t: "At most 12 people and 8 animals.", s: uyw}
+  sjm:
+    layer: protected
+    name: "^San Juan Islands National Monument"
+    cuts: [BLM]
+    title: "San Juan Islands National Monument"
+    ask: "San Juan Islands National Monument, 509-220-5976."
+    rows:
+      enter: {a: "y", t: "On foot on the marked trails, or the paths that exist now, and on bare shore. Do not cross private land. The small rocks are closed, except with a permit for study or ceremony.", s: [nbi, nbr], more: "Iceberg Island and Iowa Rock, off Iceberg Point, are a refuge and closed."}
+      motor: {t: "Only on roads marked for it. The islands have few public roads.", s: nbk}
+      camp: {a: "n", t: "Only at the marked sites on Patos, Blind and Posey islands, which Washington State Parks runs for a fee. Blind and Posey: only if you came by paddle or sail.", s: [nbr, nbm, nbk]}
+      fire: {a: "?", t: "Only in the fire rings at the camp sites, never on a beach, and when no fire ban is in force: ask.", s: nbk}
+      dog: {a: "?", t: "On a leash on Patos and Blind islands (rule of Washington State Parks). For the rest we found no written leash rule: keep your dog under control and follow the signs.", s: [nbk, npp]}
+      stock: {a: "?", t: "Horses only on trails and roads open to them; ask which. Bicycles only on roads.", s: nbr}
+
+entries:
+  olym:
+    title: "Olympic National Park"
+    kind: "National park"
+    unit: OLYM
+    sure: true
+    rows:
+      enter: {a: l, t: "Entrance fee for 7 days: 30 dollars a car, 25 a motorcycle, 15 on foot or by bicycle. A night in the backcountry needs a wilderness permit.", s: [nob, nco, noc, not, nol], more: "Closed: Mora Road past the campground, the river flats of the Quillayute south of Mora Campground, most Staircase trails after the fire of 2025, Tskawahyah (Cannonball) Island. Drones are not allowed."}
+      wild: {t: "Stay 50 yards from bears, elk, goats, cougars and all other animals and nesting birds. Closed all year: Tskawahyah (Cannonball) Island. This map does not draw it: ask the office. The rock islands off the beach are refuges: no entry.", s: [nco, not, nwi]}
+      motor:
+        - {d: "1128-0328", t: "On park roads only. Hurricane Ridge Road: open Friday to Sunday and on some holidays, uphill 9 am to 4 pm, down by 5 pm, with chains in the car. Closed on 25 December. Many side roads are closed for winter or by storms. Closed to all motor vehicles all year: Dosewallips Road, Whiskey Bend Road and Olympic Hot Springs Road past Madison Falls.", s: [noh, nco, nor]}
+        - {t: "On park roads only. Deer Park Road closes from about mid-September to mid-June, Sol Duc Road from about late October to mid-March. Closed to cars all year since washouts: Olympic Hot Springs Road past Madison Falls, Whiskey Bend Road and Dosewallips Road.", s: [nco, nor]}
+      camp: {a: "y", t: "In campgrounds, or in the backcountry with a wilderness permit. Not within 1 mile of a trailhead, not at Rialto Beach south of Ellen Creek, Second Beach Trail, Scout Lake, Lake Mary and Lake Margaret, not on the Elwha project lands, not between Glacier Meadows and Cal Tech Rocks. At most lakes, at Royal Basin, along the Queets road and on the coast south of the Hoh Reservation only at marked sites.", s: nco}
+      days: {t: "At most 7 days in a row at Hoh, Kalaloch and Mora campgrounds, 14 at the others, and 21 days a year in the whole park. At most 8 people on a site.", s: nco}
+      fire: {a: "?", t: "Allowed when no fire ban is in force: ask. Never above 3,500 feet, from Wedding Rocks to Yellow Banks, at Olympic Hot Springs, at Elk Lake on the Hoh and above it, on the Skyline Trail, on the top of the Big Creek Trail, on the Elwha project lands. Only in fire rings: campgrounds, Low Divide, Rialto Beach to Ellen Creek.", s: [nco, now]}
+      food: {t: "Day and night in the car, a hard-sided camper, a park food locker or an approved animal-proof can. In the backcountry an approved bear can is required on every trip, on the coast too.", s: [nco, now, not]}
+      dog: {a: "?", t: "On a leash (6 feet) on park roads, in campgrounds and picnic areas, and on: Peabody Creek, Madison Falls, July Creek and Spruce Railroad trails, Rialto Beach to Ellen Creek, the Kalaloch beaches, the Elwha bypass. On no other trail or beach.", s: [nco, nop]}
+      stock: {a: "?", t: "Horses, mules, burros, llamas. Most trails are open, but not the nature trails, the beaches and the paths to them, the Hoh trail above Martin Creek camp, and about 30 named trails. Several more cannot be passed with stock now: ask. Above 3,500 feet stay on the trail and camp at stock camps. No loose hay or grain.", s: [nco, nos, not]}
+      group: {t: "Backcountry: at most 12 people and 8 stock animals. Groups of 7 to 12 camp only at the group sites in busy areas. Larger groups must split and stay a mile apart.", s: [nco, now]}
+  noca:
+    title: "North Cascades National Park"
+    kind: "National park"
+    unit: NOCA
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter. A night in the backcountry needs a permit. Roads close in winter.", s: [nn, nnt, nnf], more: "Pull-offs and spur roads close from sunset to sunrise. Closed after fires: Big Beaver Trail from Big Beaver Stock Camp to Stillwell Camp, Little Beaver Trail from the lake to that trail, Stetattle Creek Trail."}
+      wild:
+        - {d: "0301-0715", a: "n", t: "From 1 March to 15 July, or until the young falcons fly, some cliffs may be closed for nests; the named ones lie in the Ross Lake area. Signs show them. This map does not draw them: ask the office.", s: nn}
+        - {t: "From 1 March to 15 July some cliffs may be closed for falcon nests. Signs show them. This map does not draw them: ask the office.", s: nn}
+      motor: {t: "On park roads only: Cascade River Road and Stehekin Valley Road to Car Wash Falls. No trailers, camper vans or long vehicles on Cascade River Road.", s: [nn, nnr, nnc]}
+      camp: {a: "y", t: "At marked camps with a backcountry permit. None at Park Creek Pass, Easy Pass, Whatcom Pass or around Cascade Pass outside the camps, and none at trailheads. Off the trails: at least half a mile from a trail and 1 mile from a camp.", s: [nn, nnt]}
+      days: {t: "At most 30 nights a year in the park and its two recreation areas, and at most 14 of them from 1 July to 1 September.", s: nn}
+      fire: {a: "?", t: "Only in the fire rings of camps that allow it, when no fire ban is in force: ask. None off the trails, and none at Thunder Basin, Fourth of July, Heaton and Juanita Lake camps. Dead wood up to 10 inches, not from camps or mountain meadows.", s: [nn, nnw, nnt]}
+      food: {t: "In a food locker, an approved bear can, or hung 12 feet up and 5 feet out. The can is a must at Fisher, Monogram Lake, Pierce Mountain, Sourdough, Sahale Glacier, Thornton Lakes and Thunder Basin camps and in 7 zones off the trails.", s: [nn, nnw]}
+      dog: {a: "n", t: "Not in the park. Only on a leash along the Pacific Crest Trail, Cascade River Road and Stehekin Valley Road to Car Wash Falls.", s: [nn, nnp]}
+      stock: {a: "?", t: "Horses, mules and llamas on the trails open to stock; many are for hikers only. No grazing in the national park. Bring only feed certified free of weeds. Stock camps only at night.", s: [nn, nnt]}
+      group: {t: "At most 12 people, off the trails 6 in some zones. With stock at most 12 people and animals together.", s: nn}
+  rola:
+    title: "Ross Lake National Recreation Area"
+    kind: "National recreation area"
+    unit: ROLA
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter. A night in the backcountry needs a permit. Roads close in winter.", s: [nn, nnt, nnf], more: "Closed since the fires of 2026: the whole Hozomeen area with its campground, the trails to Willow Lake, Hozomeen Lake and Desolation, and parts of the Lightning Creek, Big Beaver, Little Beaver and Stetattle Creek trails. Nobody may walk or drive over the border at Hozomeen. Pull-offs and spur roads close from sunset to sunrise."}
+      wild:
+        - {d: "0401-0531", a: "n", t: "Hozomeen Lake: no entry to the trail and half a mile around the lake from 1 April to 31 May (loons). Newhalem Wall and Gorge Dam Wall: no entry from 1 March to 15 July, or until the falcons fly. This map does not draw it: ask the office.", s: nn}
+        - {d: ["0301-0331", "0601-0715"], a: "n", t: "Newhalem Wall (north of Newhalem) and Gorge Dam Wall (south side of Gorge Lake): no entry from 1 March to 15 July, or until the young falcons fly. This map does not draw it: ask the office.", s: nn}
+        - {t: "No entry in spring: Hozomeen Lake and half a mile around it from 1 April to 31 May, the cliffs Newhalem Wall and Gorge Dam Wall from 1 March to 15 July. This map does not draw it: ask the office.", s: nn}
+      motor:
+        - {d: "1126-0402", t: "On open roads only. State Route 20 is closed for winter east of the Ross Dam trailhead (milepost 134). Since 2015 it opened again between 3 April and 14 June.", s: [nnr, nwd]}
+        - {t: "On open roads only, not on the lake bed at Hozomeen or the road from the Environmental Center to Buster Brown. State Route 20 closes in winter east of the Ross Dam trailhead; the day changes every year.", s: [nn, nnr]}
+      camp: {a: "y", t: "In the campgrounds on State Route 20 with a campground permit, elsewhere only at marked camps with a backcountry permit. Not within a quarter mile of Ross and Diablo lakes outside the camps. At most 8 people, 3 tents and 2 vehicles on a site.", s: nn}
+      days: {t: "At most 30 nights a year in the park and its two recreation areas, and at most 14 of them from 1 July to 1 September.", s: nn}
+      fire: {a: "?", t: "Only in fire rings, when no fire ban is in force: ask. None off the trails and none at Pyramid Lake and Fourth of July camps. No wood gathering on Cat, Ten Mile and Cougar islands. Dead wood up to 10 inches, not from campgrounds.", s: [nn, nnw, nnt]}
+      food: {t: "In the car out of sight, in a food locker or in an approved bear can. In the backcountry a locker, a can, or hung 12 feet up and 5 feet out. The can is a must at Desolation camp.", s: [nn, nnw]}
+      dog: {a: "y", t: "On a leash (6 feet), on the trails too. Not over the line into the national park.", s: [nnp, nf]}
+      stock: {a: "?", t: "Horses, mules and llamas on Big Beaver, Thunder Creek, East Bank, Happy Panther, Ross Dam and Devils Dome trails; East Bank and a part of the Devils Dome loop cannot be passed with stock now: ask. Many others are for hikers only. Grazing only with a permit. Bring only feed certified free of weeds.", s: [nn, nnt]}
+      group: {t: "At most 12 people. With stock at most 12 people and animals together.", s: nn}
+  lach:
+    title: "Lake Chelan National Recreation Area"
+    kind: "National recreation area"
+    unit: LACH
+    sure: true
+    rows:
+      enter: {a: "y", t: "No road leads here: you come by boat, plane or on foot. A night in the backcountry needs a permit. There is private land in the Stehekin valley: respect signs.", s: [nn, nnb, nnf], more: "Closed since the fire of 2026: Agnes Gorge Trail, Pacific Crest Trail (Agnes Creek) Company Creek Trail, and land off the trails above Sun Creek. Flood repairs on Company Creek Road were planned until October 2026: ask."}
+      motor: {t: "On Stehekin Valley Road and its side roads only, as far as Car Wash Falls (mile 12.9). Not cleared of snow above mile 9. The road page still shows a closure for landslides: ask before you go.", s: [nn, nnr]}
+      camp: {a: "y", t: "At marked camps with a backcountry permit. No permit at Weaver Point, Flick Creek and Manly Wham, but boats need a dock permit from 1 May to 15 October. Not within a quarter mile of Lake Chelan outside the camps.", s: nn}
+      days: {t: "At most 30 nights a year in the park and its two recreation areas, and at most 14 of them from 1 July to 1 September.", s: nn}
+      fire: {a: "?", t: "Only in fire rings, when no fire ban is in force: ask. None off the trails and none at Heaton and Juanita Lake camps. No wood gathering within half a mile of Hidden Meadow Camp.", s: [nn, nnw, nnt]}
+      food: {t: "In a food locker, an approved bear can, or hung 12 feet up and 5 feet out. The can is a must at Hooter Camp.", s: [nn, nnw]}
+      dog: {a: "y", t: "On a leash (6 feet), on the trails too. In the national park next door only on the Pacific Crest Trail and Stehekin Valley Road.", s: [nnp, nn]}
+      stock: {a: "?", t: "The rules open most trails to horses, mules and llamas, but trees and washouts stop them now on Boulder Creek, Purple Creek, Rainbow Creek, Rainbow Loop and Lakeshore trails: ask. Never on Agnes Gorge, Devore Creek, Stehekin River and Imus Creek trails. Grazing only with a permit at a few places. Bring only feed certified free of weeds.", s: [nn, nnt]}
+      group: {t: "At most 12 people. With stock at most 12 people and animals together, along Boulder and Rainbow creeks at most 6 off the trail.", s: nn}
+  mora:
+    title: "Mount Rainier National Park"
+    kind: "National park"
+    unit: MORA
+    sure: true
+    rows:
+      enter: {a: l, t: "Entrance fee, but not to drive through on State Routes 410 and 123. A night in the backcountry needs a permit, glaciers and land above 10,000 feet a climbing permit.", s: [nm, nmw, nmt, nms, nmv, nmy, nmr, nmk], more: "Closed: Ohanapecosh with its campground, roads and trails (works to February 2027), Grove of the Patriarchs, the north side from Frozen Lake to the Carbon River suspension bridge with its trails and camps (fires of 2026), the Summerland trailhead (bridge works), Butter Creek research area, part of the South Tahoma Glacier. No way in at Carbon River and Mowich Lake: the bridge on State Route 165 is closed."}
+      wild: {t: "Stay on the trail when the snow is gone: the meadows at Paradise, Reflection Lakes, Sunrise and Tipsoo Lake, and Ohanapecosh Hot Springs. Butter Creek research area is closed all year. This map does not draw it: ask the office.", s: nm}
+      motor:
+        - {d: "1101-0501", t: "Only on open park roads; all-terrain and off-road vehicles never. Carry chains from 1 November to 1 May. Only the road from the Nisqually entrance is open. The gate at Longmire closes every night: up from 9 am to 3 pm, down until 4 pm.", s: [nm, nmr, nws]}
+        - {t: "Only on open park roads. All-terrain and off-road vehicles are not allowed, licensed ones neither. The high roads open between late May and July and close in October or November.", s: [nm, nmg]}
+      camp: {a: "y", t: "In campgrounds, or in the backcountry with a permit, at the camp named on it. Never at a trailhead, a pull-out or a picnic area, not in the car either. All campgrounds are closed for winter; Ohanapecosh opens again in summer 2027, White River without Loop A.", s: [nm, nmh]}
+      days: {t: "At most 14 days in a row in a campground, 5 in a row in the backcountry and 4 nights in one camp or zone. At most 28 days a year in the park.", s: [nm, nmw]}
+      fire: {a: "?", t: "Only in the rings and grills of campgrounds and picnic areas, when no fire ban is in force: ask. Never in the backcountry. Do not gather wood; bring wood from less than 50 miles away.", s: nm}
+      food: {t: "In a closed car or building, a hard-sided camper or a food locker. In the backcountry from April to October use the pole at the camp, an approved bear can, or hang it. The poles are taken down from early October: bring a bear can. Camping on snow at Paradise: a hard container.", s: [nm, nmt]}
+      dog: {a: "n", t: "On no trail and not on snow. On a leash in campgrounds, picnic areas and within 6 feet of roads open to cars. The only trail is the Pacific Crest Trail. Not on Westside Road, Carbon River Road or roads closed for winter.", s: [nm, nmp]}
+      stock: {a: "?", t: "Horses, mules, burros, alpacas and llamas only on the Pacific Crest Trail (12 people and animals together) and Laughingwater Creek Trail (5 animals). Camp only at Three Lakes. No grazing, only feed pellets.", s: nm}
+      group: {t: "At most 12 people in the backcountry. In summer a party of more than 5 needs a group site. In campgrounds 6 people and 2 tents on a site.", s: [nm, nmw]}
+  sajh:
+    title: "San Juan Island National Historical Park"
+    kind: "National historical park"
+    unit: SAJH
+    sure: true
+    rows:
+      enter: {a: "y", t: "Open day and night, all year, free. Stay on the trails.", s: ns, more: "Guss Island is closed."}
+      wild: {t: "Stay 25 yards from all animals and nesting birds. Guss Island in Garrison Bay is closed all year. This map does not draw it: ask the office.", s: ns}
+      motor: {t: "On park roads and in parking areas only.", s: nf}
+      camp: {a: "n", t: "Camping is not allowed anywhere in the park.", s: ns}
+      fire: {a: "?", t: "Only in the park's metal rings at South Beach, when no fire ban is in force: ask.", s: ns}
+      dog: {a: "y", t: "On a leash (6 feet) on all trails and beaches. Not in buildings.", s: [nsp, ns]}
+      stock: {a: "?", t: "Only on: American Camp Connector, Jakle's Lagoon Nature Trail, Jakle's Lower Segment, and in the Mitchell Hill area the Connector, Traverse, Inner Loop, South, Pipe Gate and Cady Mountain trails.", s: ns}
+  ebla:
+    title: "Ebey's Landing National Historical Reserve"
+    kind: "National reserve, mostly private land"
+    unit: EBLA
+    rows:
+      enter: {a: "?", t: "About 85 percent is private land. Stay on the public trails, beaches and roads. The reserve is free; its three state parks need a Discover Pass.", s: [ne, nem]}
+      dog: {a: "y", t: "On a leash on the trails of the reserve.", s: nep}
+  refuge:
+    title: "National wildlife refuge"
+    kind: "Fish and Wildlife Service"
+    own_name: true
+    rows:
+      enter: {a: "?", t: "A refuge is closed unless the office has opened it. Look for signs or ask. Easements are private land: ask the owner.", s: nd}
+      motor: {t: "Only on routes marked by signs.", s: nd}
+      camp: {a: "?", t: "Only where the office has opened a place.", s: nd}
+      fire: {a: "n", t: "Not allowed, except at places the office has marked for it.", s: nd}
+      dog: {a: "?", t: "Never loose. Ask whether dogs are allowed at all.", s: nd}
+    ask: "Refuge offices: Nisqually 360-753-9467, Washington Maritime (Sequim) 360-457-8451."
+  dungeness:
+    title: "Dungeness National Wildlife Refuge"
+    kind: "National wildlife refuge"
+    unit: nwmaritime
+    sure: true
+    rows:
+      enter: {a: l, t: "From sunrise to half an hour before sunset. 3 dollars a day for up to 4 adults; children under 16 free. On the Main and Primitive trails and the open beach only.", s: [ndu, ndv], more: "It is 5 miles along the beach to the lighthouse."}
+      wild: {a: "n", t: "Closed all year: Graveyard Spit, parts of Dungeness Spit, 100 yards around them, all bluffs, and the forest off the trails. The refuge waters are closed to boats from 1 October to 14 May. This map does not draw it: ask the office.", s: ndu}
+      motor: {t: "To the car park at the end of Voice of America Road only.", s: [ndv, nd]}
+      camp: {a: "n", t: "No camping. The county campground is next door.", s: ndu}
+      fire: {a: "n", t: "No fires.", s: ndu}
+      dog: {a: "n", t: "No pets, on a leash neither.", s: ndu}
+      stock: {a: "n", t: "No horses. The county recreation area next door has horse trails.", s: ndv}
+      also: {t: "No bicycles, kites, balls or drones. Jogging only on the beach below the bluffs west of the spit.", s: ndu}
+  nisqually:
+    title: "Billy Frank Jr. Nisqually National Wildlife Refuge"
+    kind: "National wildlife refuge"
+    unit: nwnisqually
+    sure: true
+    rows:
+      enter: {a: l, t: "From sunrise to sunset. 3 dollars a day for up to 4 adults; children under 16 free. On the marked trails only, on foot.", s: [nnv, nni, nnk], more: "The land of the Black River Unit (south-west of Olympia) is closed."}
+      wild:
+        - {d: "1001-0131", t: "Off the trails the refuge is closed all year. The end of the estuary boardwalk is closed in the duck season, October to January (hikers: the last 700 feet). This map does not draw it: ask the office.", s: [nns, nni, nnx]}
+        - {t: "Off the trails the refuge is closed all year. The end of the estuary boardwalk is closed in the duck season, October to January (hikers: the last 700 feet). This map does not draw it: ask the office.", s: [nns, nni, nnx]}
+      motor: {t: "On the entrance road and in the car park, from sunrise to sunset. The gate closes by itself.", s: nni}
+      camp: {a: "n", t: "No camping and no parking overnight.", s: nni}
+      fire: {a: "n", t: "No fires and no grills.", s: nni}
+      dog: {a: "n", t: "No pets at all, not in the car park and not left in the car.", s: nni}
+      stock: {a: "n", t: "The trails are for walking only.", s: nni}
+      also: {t: "No bicycles, e-bikes, scooters or running on the trails. You may come by bicycle on the road; there is a rack.", s: nni}
+  graysharbor:
+    title: "Grays Harbor National Wildlife Refuge"
+    kind: "National wildlife refuge"
+    unit: nwnisqually
+    sure: true
+    rows:
+      enter: {a: l, t: "Free, from sunrise to sunset. On the Sandpiper Trail only, on foot. Park on Airport Way and walk along the airfield road.", s: [ngv, ngh], more: "The airfield, its hangars and taxiways are closed."}
+      camp: {a: "n", t: "No camping and no parking overnight.", s: ngh}
+      fire: {a: "n", t: "No fires.", s: ngh}
+      dog: {a: "n", t: "No pets, from the entrance road on.", s: ngh}
+      stock: {a: "n", t: "The trail is for walking only.", s: ngh}
+      also: {t: "No bicycles, scooters or running. No boats, fishing, kites, balls or drones.", s: ngh}
+  sjrefuge:
+    title: "San Juan Islands National Wildlife Refuge"
+    kind: "National wildlife refuge"
+    unit: nwmaritime
+    sure: true
+    rows:
+      enter: {a: "n", t: "Closed all year: these rocks, reefs and islands. Stay 200 yards off in your boat. Only Turn Island and Matia Island are open.", s: nsj}
+      wild: {a: "n", t: "Seabirds nest and seals rest here. No landing, and stay 200 yards off, all year.", s: nsj}
+      camp: {a: "n", t: "Only on Turn and Matia islands.", s: nsj}
+      dog: {a: "n", t: "Not allowed, on Turn and Matia islands neither.", s: nsj}
+  turnmatia:
+    title: "Turn Island and Matia Island"
+    kind: "Refuge islands run by Washington State Parks"
+    unit: nwmaritime
+    sure: true
+    rows:
+      enter: {a: "y", t: "By boat only. By day from 6.30 am to dusk in summer and from 8 am to dusk in winter; campers may stay. Fees for camping and mooring. Stay on the trails and beaches and in the camp; all else is closed.", s: [nsj, npm]}
+      camp: {a: "y", t: "In the campgrounds of Washington State Parks only, all year, for a fee.", s: nsj}
+      fire: {a: "n", t: "No fires at any time, not in the campgrounds either.", s: npm}
+      dog: {a: "n", t: "No pets anywhere on the two islands.", s: nsj}
+  protection:
+    title: "Protection Island National Wildlife Refuge"
+    kind: "National wildlife refuge"
+    unit: nwmaritime
+    sure: true
+    rows:
+      enter: {a: "n", t: "Closed to the public all year. Stay 200 yards off in your boat.", s: npi}
+  waislands:
+    title: "Islands of the outer coast"
+    kind: "National wildlife refuge and wilderness"
+    own_name: true
+    unit: nwmaritime
+    sure: true
+    rows:
+      enter: {a: "n", t: "Closed all year: every rock and island. Boats stay 200 yards off.", s: nwi, more: "Flattery Rocks, Quillayute Needles and Copalis refuges."}
+      wild: {a: "n", t: "Seabirds nest and seals rest here. No landing, and stay 200 yards off, all year.", s: nwi}
+  leavenworth:
+    title: "Leavenworth National Fish Hatchery"
+    kind: "Fish and Wildlife Service"
+    unit: nwleavenworth
+    rows:
+      enter: {a: "y", t: "Free, by daylight, every day. The visitor centre is open from 10 am to 4 pm when there is staff.", s: nlh, more: "In winter the groomed ski trails need a pass of the Leavenworth Outdoor Sports Club."}
+      camp: {a: "n", t: "No camping and no parking overnight.", s: nlr}
+      dog: {a: "y", t: "On a leash. In winter not on the groomed ski trail and the sleigh ride area. Not in buildings.", s: [nlr, nld]}
+      stock: {a: "y", t: "Horses are welcome on the trails.", s: nlb}
+      also: {t: "Bicycles may use the trails. Large groups and paid events need a permit from the office.", s: [nlb, nlh]}
+  quinaulthatch:
+    title: "Quinault National Fish Hatchery"
+    kind: "Fish and Wildlife Service"
+    unit: nwquinault
+    rows:
+      enter: {a: "?", t: "Visitors are welcome at the hatchery; call for the hours. No marked trails.", s: nuh}
+  quilcene:
+    title: "Quilcene National Fish Hatchery"
+    kind: "Fish and Wildlife Service"
+    unit: nwquilcene
+    rows:
+      enter: {a: l, t: "On weekdays from 9 am to 3 pm. You may walk around the ponds and the river; no marked trails.", s: nqh}
+  sjmonument:
+    title: "San Juan Islands National Monument"
+    kind: "BLM national monument"
+    unit: nwmonument
+    sure: true
+    rows:
+      enter: {a: "y", t: "On foot on the marked trails, or the paths that exist now, and on bare shore. Do not cross private land. The small rocks are closed, except with a permit for study or ceremony.", s: [nbi, nbr], more: "Iceberg Island and Iowa Rock, off Iceberg Point, are a refuge and closed."}
+      motor: {t: "Only on roads marked for it. The islands have few public roads.", s: nbk}
+      camp: {a: "n", t: "Only at the marked sites on Patos, Blind and Posey islands, which Washington State Parks runs for a fee. Blind and Posey: only if you came by paddle or sail.", s: [nbr, nbm, nbk]}
+      fire: {a: "?", t: "Only in the fire rings at the camp sites, never on a beach, and when no fire ban is in force: ask.", s: nbk}
+      dog: {a: "?", t: "On a leash on Patos and Blind islands (rule of Washington State Parks). For the rest we found no written leash rule: keep your dog under control and follow the signs.", s: [nbk, npp]}
+      stock: {a: "?", t: "Horses only on trails and roads open to them; ask which. Bicycles only on roads.", s: nbr}
+  blmspokane:
+    title: "BLM land"
+    kind: "Public land, small pieces"
+    unit: nwblm
+    rows:
+      enter: {a: "y", t: "Public land: you may enter, unless an order or a sign closes it. Many pieces have no public way in: do not cross private land.", s: nbo}
+      motor: {t: "Only on roads open to vehicles. Do not make new tracks.", s: nbc}
+      camp: {a: "y", t: "Usually allowed, unless a sign closes the place. The BLM asks you to stay 200 feet from lakes and streams.", s: nbc}
+      days: {t: "At most 14 days in 28, then move, often at least 25 to 30 miles. Ask the office for the rule here.", s: nbc}
+      lease: {t: "A grazing lease is for the animals. Its holder may not shut you out or lock a gate on BLM land. The neighbour's own land needs the neighbour's permission.", s: bg}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask.", s: nbc}
+  usbrlake:
+    title: "Lake of the Bureau of Reclamation"
+    kind: "Run by Okanogan-Wenatchee National Forest"
+    own_name: true
+    rows:
+      enter: {a: "y", t: "Open to the public, except where a fence, a gate or a sign closes it.", s: nur, more: "Closed after the Three Queens Fire to 30 April 2027: Little Kachess, Mineral Creek and a part of the Kachess Ridge trails."}
+      motor: {t: "Only on roads open to cars; the forest has no vehicle map: ask. Lake Keechelus: no motor vehicles on the lake bed or the shore all year (order to 30 June 2027); the road to the boat ramp is closed when the water is low, about July to 1 May.", s: [nur, nfk]}
+      camp: {a: "y", t: "Allowed, unless a sign or the forest says no. Not at the Keechelus boat ramp (day use only).", s: [nur, nfk]}
+      days: {t: "At most 14 days in a row, then leave the forest for 30 days; at most 28 days a year (forest order). The bureau's own rule is 14 days in 30, then 10 miles away.", s: [nur, nfo]}
+      fire: {a: "?", t: "Allowed when no fire order of the forest is in force: ask.", s: nur}
+    ask: "The forest: Kachess, Keechelus and Cle Elum lakes 509-852-1100, Bumping Lake 509-653-1401."
+  dnr:
+    title: "Washington state forest land (DNR)"
+    kind: "Working forest of the state"
+    unit: dnr
+    rows:
+      enter: {a: "y", t: "On foot you need no pass. A motor vehicle needs a Discover Pass to park here.", s: [sdw, sdp], more: "Stay out where a sign, a gate notice or a timber sale closes the land. A few roads cross private land or are shared with timber companies; there the owner's signs count."}
+      sign: {t: "The state closes land and roads with signs, notices, maps and its web page. Follow what is posted.", s: sdw}
+      motor: {t: "Only on roads and trails, never across the land unless a sign opens it. A gate, berm, ditch or row of rocks closes the road to motors, unless a sign says otherwise. No rule says that every road without a gate is open. E-bikes count as motor vehicles.", s: [sdw, sde]}
+      camp: {a: "?", t: "Outside campgrounds only in some forests. Yes: Olympic Peninsula, Elbe Hills, Tahoma, Harry Osborne. No: Capitol, Green Mountain, Tahuya, Tiger Mountain, Raging River, Reiter, Blanchard. Elsewhere ask. Never within 500 feet of a campground, trailhead or other built site, or where a sign forbids it. At least 200 feet from water.", s: [sdg, sdo, sdl, sdk, sdh, sdi, sdj, sdb]}
+      days: {t: "At most 10 days in 30 on all DNR land together, unless a sign sets another limit. 7 in 30 on the Olympic Peninsula, at Blanchard and at Sahara Creek; 7 a year in Capitol Forest; 5 in a row and 15 a year at Tahuya and Green Mountain; 7 in 30 at the Elbe Hills ORV campground.", s: [sdw, sdo, sdb, sdl, sdk, sdh]}
+      fire: {a: "n", t: "Only in the fire pits of DNR campgrounds, and only when no burn ban is in force: ask. The state rule also names day-use sites; the department's pages do not. Anywhere else only with written permission.", s: [sdw, sdg]}
+      dog: {t: "On a leash. With a rider on horseback a dog may be loose if it obeys the voice.", s: [sdg, sdw]}
+      stock: {t: "Horses on roads and trails that are not posted against them; in Capitol Forest on trails only from 1 May to 30 November. Overnight in campgrounds only at sites for horses.", s: [sdw, sdk]}
+      wild:
+        - {d: "1201-0430", t: "In Yakima and Kittitas counties some DNR sections may lie inside the elk winter closures of the Wenas, Oak Creek and L.T. Murray wildlife areas: closed to everybody up to 30 April. This map does not draw it: ask the office, 509-925-8510. In Ahtanum the seasonal roads are closed to motors from 9 December to 1 May.", s: [swc, swg, sda]}
+        - {t: "In Yakima and Kittitas counties some DNR sections may close to everybody in winter for elk, from December to 30 April. This map does not draw it: ask the office, 509-925-8510.", s: [swc, swg]}
+      group: {t: "An organised event with more than 25 people needs a permit.", s: sdw}
+      timber: {t: "Timber is cut here. During a sale a road, trail or block can be closed; do not go past the signs. Give way to log trucks.", s: sdw}
+    ask: "DNR region offices: Forks 360-374-2800, Enumclaw 360-825-1631, Sedro-Woolley 360-856-3500, Ellensburg 509-925-8510, Castle Rock 360-577-2025."
+  dnr-nrca:
+    title: "Natural resources conservation area"
+    kind: "State land kept for nature (DNR)"
+    own_name: true
+    unit: dnr
+    rows:
+      enter: {a: "?", t: "Some of these areas are open for quiet use on the trails, some are closed to the public: ask, or look on the DNR page of the area. A motor vehicle needs a Discover Pass to park.", s: [sdg, sdc, sdp]}
+      motor: {t: "Only on roads that are open to cars. No motors and no e-bikes on trails.", s: [sdw, sde]}
+      camp: {a: "?", t: "Not known for this area. Several of these areas are for day use only: ask.", s: [sn2, sn3, sn4]}
+      fire: {a: "n", t: "Only in the fire rings of DNR campgrounds, and only when no burn ban is in force: ask.", s: [sdw, sdg]}
+      dog: {a: "n", t: "The department's general page allows no dogs in any conservation area. Pages of single areas say dogs on a leash. Ask before you bring one.", s: [sdg, sn2]}
+    ask: "DNR natural areas, 360-902-1600."
+  dnr-daynrca:
+    like: dnr-nrca
+    unit: dnr-south
+    rows:
+      enter: {a: "y", t: "Day use only. A motor vehicle needs a Discover Pass to park here.", s: [sn2, sn3, sn4, sdp], more: "In the Middle Fork Snoqualmie area the Granite Creek Connector Trail, the Bessemer Road and the way to the CCC trail are closed until further notice."}
+      camp: {a: "n", t: "No camping: day use only.", s: [sn2, sn3, sn4]}
+      dog: {a: "n", t: "The department's general page allows no dogs in any conservation area. The page of this area says dogs on a leash. Ask before you bring one.", s: [sn2, sn3, sn4, sdg]}
+    ask: "DNR in Enumclaw, 360-825-1631."
+  dnr-morningstar:
+    like: dnr-nrca
+    unit: dnr-northwest
+    rows:
+      camp: {a: "y", t: "At the backcountry campsites only, first come, first served. Greider Lakes not from 1 November to 15 June. The Twin Falls Lake campground and its trail are closed because of a failed bridge.", s: sn1}
+      fire: {a: "n", t: "Only in approved fire pits in designated campgrounds, and only when no burn ban is in force: ask.", s: sn1}
+      dog: {a: "n", t: "The department's general page allows no dogs in any conservation area. The page of this area says dogs on a leash. Ask before you bring one.", s: [sn1, sdg]}
+      enter: {a: "y", t: "For quiet use, on the trails. A motor vehicle needs a Discover Pass to park here.", s: [sn1, sdp], more: "Visitors to the Spada Lake valley must sign the register at Olney Pass."}
+    ask: "DNR in Sedro-Woolley, 360-856-3500."
+  dnr-cypress:
+    like: dnr-nrca
+    unit: dnr-northwest
+    rows:
+      enter: {a: "y", t: "By boat only.", s: sn5}
+      motor: {a: "n", t: "No public motor vehicles: the island is reached by boat only.", s: sn5}
+      camp: {a: "y", t: "At the Cypress Head and Pelican Beach campgrounds only, all year.", s: sn5}
+      dog: {a: "n", t: "The department's general page allows no dogs in any conservation area. The page of this area says dogs on a leash. Ask before you bring one.", s: [sn5, sdg]}
+    ask: "DNR in Sedro-Woolley, 360-856-3500."
+  dnr-lummi:
+    like: dnr-cypress
+    rows:
+      enter: {a: "y", t: "By boat only.", s: sn6}
+      motor: {a: "n", t: "No public motor vehicles: this area is reached by boat only.", s: sn6}
+      camp: {a: "y", t: "At the small campground of 5 sites only.", s: sn6}
+      dog: {a: "n", t: "The department's general page allows no dogs in any conservation area. The page of this area says dogs on a leash. Ask before you bring one.", s: [sn6, sdg]}
+  dnr-nap:
+    title: "Natural area preserve"
+    kind: "State land for rare plants and animals (DNR)"
+    own_name: true
+    unit: dnr
+    rows:
+      enter: {a: "?", t: "Access is limited, case by case. Only some preserves have a trail for visitors: ask before you go.", s: sdv}
+      motor: {a: "n", t: "No motors and no e-bikes off the roads that are open to cars.", s: [sdw, sde]}
+      camp: {a: "?", t: "Not known; none of the pages read offers camping. Ask.", s: sdv}
+      fire: {a: "n", t: "No campfires without written permission of the department.", s: sdw}
+      dog: {a: "n", t: "Not allowed. Service dogs may come.", s: sdg}
+      stock: {a: "?", t: "Not known: ask.", s: sdv}
+    ask: "DNR natural areas, 360-902-1600."
+  dnr-mima:
+    like: dnr-nap
+    rows:
+      enter: {a: "y", t: "On the trails. A motor vehicle needs a Discover Pass to park here.", s: [sn7, sdp], more: "The road was closed until 26 December 2026 because of its condition: ask whether it is open again."}
+      dog: {a: "n", t: "Not allowed. Service dogs may come.", s: sn7}
+  teanaway:
+    title: "Teanaway Community Forest"
+    kind: "Forest of the state, run by DNR and the wildlife department"
+    unit: dnr-southeast
+    rows:
+      enter: {a: "y", t: "On foot you need no pass. A motor vehicle needs a Discover Pass.", s: [sdt, sdp], more: "Parts of the West Fork valley with its trails, and the Forest Service's West Fork and Middle Fork trails inside this forest, are closed until further notice for restoration work. The Aspen Grove Trail is closed for the season. The Yellow Hill trail is open."}
+      motor: {t: "Only on roads that are open to cars; no off-road vehicles on gated roads. Middle Fork Road is closed beyond Indian Camp. E-bikes only where motors may go.", s: [sdt, sde]}
+      camp: {a: "n", t: "Only at the designated campgrounds. With horses only at Indian Camp and Teanaway Campground.", s: sdt}
+      days: {t: "At most 7 days in 30.", s: sdt}
+      fire: {a: "n", t: "Only in the fire rings of the campgrounds, and only when no burn ban is in force: ask. No firewood cutting.", s: [sdt, sdw]}
+      dog: {t: "On a leash.", s: sdg}
+    ask: "DNR in Ellensburg, 509-925-8510."
+  wdfw:
+    title: "State wildlife area"
+    kind: "Washington Department of Fish and Wildlife"
+    own_name: true
+    unit: wdfw-4
+    rows:
+      enter: {a: "y", t: "On foot you need no pass. A motor vehicle needs a Discover Pass, or the vehicle pass that comes with some hunting and fishing licences.", s: [sdp, sww], more: "Signs at the entrance can close parts, days or hours."}
+      sign: {t: "What is posted at the entrance counts. To enter a posted closure is an offence.", s: sww}
+      motor: {t: "Only on roads that are open to cars, as the signs say. E-bikes usually count as motor vehicles.", s: [sww, swe]}
+      camp: {a: "?", t: "Some areas allow it, others forbid it with a sign: ask.", s: sww}
+      days: {t: "Where camping is allowed: at most 21 days in 30.", s: sww}
+      fire: {a: "?", t: "Allowed when no fire order is in force and no sign forbids it; at most 3 feet wide and 3 feet high. Ask.", s: sww}
+      dog: {t: "On a leash from 1 April to 31 July, and all year at access sites and near campgrounds. Never leave a dog alone.", s: sww}
+      stock: {t: "Do not leave animals alone or let them graze.", s: sww}
+      group: {t: "An event with more than 30 people needs a permit.", s: sww}
+    ask: "Wildlife department: Mill Creek 425-775-1311 (north Sound), Montesano 360-249-4628 (south Sound and coast), Yakima 509-575-2740."
+  wdfw-dark:
+    like: wdfw
+    rows:
+      enter: {a: "y", t: "Closed when it is dark, except in the hunting seasons. A motor vehicle needs a Discover Pass or the vehicle pass of the department.", s: [swv, swh, sdp], more: "At Skagit Headquarters building work closes the road, parking area and boat launch from time to time until autumn 2028."}
+      camp: {a: "n", t: "Closed when it is dark, so no camping.", s: [swv, swh]}
+    ask: "Wildlife department in Mill Creek, 425-775-1311."
+  wdfw-oak:
+    like: wdfw
+    unit: wdfw-oak
+    rows:
+      enter:
+        - {d: "1201-0430", a: "?", t: "Large parts are closed to everybody up to 30 April for elk: ask which. This map does not draw it.", s: [swc, swo, swi], more: "The closure of this winter runs from 15 December; the unit pages say from the start of the feeding. Posts mark it. The Tieton River Nature Trail stays open."}
+        - {a: "y", t: "On foot you need no pass. A motor vehicle needs a Discover Pass, or the vehicle pass that comes with some hunting and fishing licences.", s: [sdp, sww]}
+      wild:
+        - {d: "1201-0430", t: "Closed to everybody for elk, 15 December to 30 April: large parts of the Oak Creek Unit, and the Cowiche Unit south of Cowiche Mill Road. Cleman Mountain and Sanford Pasture: no motors from 30 December to 30 April, walking allowed. Climbing near golden eagle nests is closed from 1 February to the end of nesting. This map does not draw it: ask the office.", s: [swc, swo, swi]}
+        - {t: "In winter large parts close to everybody for elk, 15 December to 30 April. Climbing near golden eagle nests is closed from 1 February to the end of nesting. This map does not draw it: ask the office.", s: [swc, swo]}
+      motor: {t: "Only on roads marked with a green dot on a white post. In the Cowiche Unit only on Cowiche Mill Road; the rest is for walkers and riders. In the feeding season Oak Creek Road and the Bethel Ridge Tie road are closed to motors.", s: [swo, swi, swg]}
+      stock: {t: "Horses allowed. No domestic goats or sheep in the Oak Creek, Cowiche and Rock Creek units.", s: [swi, sww]}
+    ask: "Oak Creek Wildlife Area, 509-653-2390."
+  wdfw-wenas:
+    like: wdfw
+    unit: wdfw-wenas
+    rows:
+      enter:
+        - {d: "1201-0430", a: "?", t: "Large parts south of Wenas Road are closed to everybody up to 30 April for elk: ask which. This map does not draw it.", s: [swc, swn], more: "This winter's closure runs from 15 December. The page of the unit says early December to 30 April, for 30,000 acres on Cleman Mountain."}
+        - {a: "y", t: "On foot you need no pass. A motor vehicle needs a Discover Pass, or the vehicle pass that comes with some hunting and fishing licences.", s: [sdp, sww]}
+      wild:
+        - {d: "1201-0430", t: "Closed to everybody for elk from 15 December to 30 April: large parts south of Wenas Road, with Cleman Mountain. It opens at 6 am on 1 May. This map does not draw it: ask the office.", s: [swc, swn]}
+        - {t: "In winter large parts south of Wenas Road close to everybody for elk, from December to 30 April. This map does not draw it: ask the office.", s: [swc, swn]}
+      motor: {t: "Only on roads marked with a green dot on a white post. Trails are closed to motors, also to e-bikes.", s: [swn, swg, swe]}
+      fire:
+        - {d: "0415-1015", a: "n", t: "No campfires from 15 April to 15 October.", s: swn}
+        - {a: "?", t: "Allowed when no fire order is in force; at most 3 feet wide and 3 feet high. Never from 15 April to 15 October. Ask.", s: [swn, sww]}
+      stock: {t: "Horses allowed. No domestic goats or sheep.", s: sww}
+    ask: "Wenas Wildlife Area, 509-697-2082."
+  wdfw-ltm:
+    like: wdfw
+    unit: wdfw-ltm
+    rows:
+      enter:
+        - {d: "1201-0430", a: "?", t: "Large parts of the L.T. Murray Unit are closed to everybody up to 30 April for elk: ask which. This map does not draw it.", s: [swc, swl], more: "This winter's closure runs from 15 December. The page of the unit says from early December to 1 May around the feeding places."}
+        - {a: "y", t: "On foot you need no pass. A motor vehicle needs a Discover Pass, or the vehicle pass that comes with some hunting and fishing licences.", s: [sdp, sww]}
+      wild:
+        - {d: "1201-0430", t: "Closed to everybody for elk from 15 December to 30 April: large parts of the L.T. Murray Unit. It opens at 6 am on 1 May. This map does not draw it: ask the office.", s: [swc, swl]}
+        - {t: "In winter large parts of the L.T. Murray Unit close to everybody for elk, from December to 30 April. This map does not draw it: ask the office.", s: [swc, swl]}
+      motor: {t: "Only on roads marked with a green dot on a white post. Every other road is closed to motors, also to e-bikes.", s: [swl, swg, swe]}
+      camp: {a: "y", t: "With a vehicle only close to an open road. No permanent camps. Not inside the winter closure.", s: [swl, swc]}
+      fire:
+        - {d: "0415-1015", a: "n", t: "No campfires from 15 April to 15 October.", s: swl}
+        - {a: "?", t: "Allowed when no fire order is in force; at most 3 feet wide and 3 feet high. Never from 15 April to 15 October. Ask.", s: [swl, sww]}
+      stock: {t: "Horses allowed. No domestic goats or sheep.", s: sww}
+    ask: "L.T. Murray Wildlife Area, 509-656-6646."
+  wdfw-trust:
+    like: wdfw
+    title: "State trust land in a wildlife area"
+    kind: "Owned by DNR, run by the wildlife department"
+    own_name: false
+    unit: wdfw-3
+    rows:
+      enter:
+        - {d: "1201-0430", a: "?", t: "Parts are closed to everybody up to 30 April for elk: ask which. This map does not draw it.", s: swc}
+        - {a: "y", t: "On foot you need no pass. A motor vehicle needs a Discover Pass, or the vehicle pass that comes with some hunting and fishing licences.", s: [sdp, sww]}
+      wild:
+        - {d: "1201-0430", t: "Large parts of the Oak Creek, Wenas and L.T. Murray wildlife areas are closed to everybody for elk from 15 December to 30 April. This map does not draw it: ask the office.", s: swc}
+        - {t: "In winter large parts of the wildlife areas around this land close to everybody for elk, from December to 30 April. This map does not draw it: ask the office.", s: swc}
+      motor: {t: "Only on roads marked with a green dot on a white post. Every other road is closed to motors.", s: swg}
+    ask: "Wildlife department in Yakima, 509-575-2740."
+  wdfw-yakima:
+    like: wdfw
+    unit: wdfw-ltm
+    rows:
+      camp: {a: "y", t: "Camping away from campgrounds is allowed in this unit.", s: swy}
+    ask: "L.T. Murray Wildlife Area, 509-656-6646."
+  wdfw-island:
+    like: wdfw-dark
+    title: "Skagit Wildlife Area, Island Unit"
+    own_name: false
+    rows:
+      enter: {a: "?", t: "By boat only. Open until March 2027, closed when it is dark except in the hunting seasons. From spring 2027 building work, up to summer or autumn 2028: ask whether the unit is open.", s: swq}
+      motor: {a: "n", t: "No roads for cars: the unit is reached by boat only.", s: swq}
+  wdfw-fir:
+    like: wdfw-dark
+    rows:
+      enter: {a: "y", t: "Only the entrance road, the parking area and the trail on the dike. Closed when it is dark. The rest is a game reserve.", s: swf}
+  wdfw-debay:
+    like: wdfw-dark
+    rows:
+      enter: {a: "y", t: "In the game reserve only the parking and viewing area and the mowed field. Closed when it is dark, except in the hunting seasons.", s: swd}
+      dog: {a: "n", t: "No dogs in the game reserve.", s: swd}
+  wdfw-ebey:
+    like: wdfw-dark
+    rows:
+      enter: {a: "?", t: "Much of the unit is closed outside the hunting seasons for nesting waterfowl: read the signs or ask. The dike trail on Ebey Slough is closed for good. Closed when it is dark.", s: swb}
+      wild: {t: "Outside the hunting seasons much of the unit is closed for nesting waterfowl. This map does not draw it: ask the office.", s: swb}
+  wdfw-spencer:
+    like: wdfw-dark
+    rows:
+      dog: {t: "On a leash on the state's part. Not allowed on the part of Snohomish County.", s: sws}
+      enter: {a: "y", t: "Closed when it is dark. A motor vehicle needs a Discover Pass or the vehicle pass of the department.", s: [sws, sdp]}
+  wdfw-nooksack:
+    like: wdfw-dark
+    rows:
+      enter: {a: "y", t: "Closed when it is dark. A motor vehicle needs a Discover Pass or the vehicle pass of the department.", s: [swk, sdp]}
+      dog: {t: "Only on the levee trail and only on a leash.", s: swk}
+  wdfw-terrell:
+    like: wdfw
+    rows:
+      dog: {t: "On a leash from 1 April to 31 July by the state rule; the sign of the unit says to 15 July.", s: [sww, swt]}
+      wild: {t: "No boats on Lake Terrell from 1 October to 31 January. A part of the unit is a game reserve.", s: swt}
+    ask: "Wildlife department in Mill Creek, 425-775-1311."
+  wdfw-intalco:
+    like: wdfw
+    kind: "Private industrial land, lent to the wildlife department"
+    rows:
+      enter: {a: "?", t: "Closed for a pipeline repair up to 31 December 2026: ask whether it is open again.", s: swa}
+      dog: {t: "On a leash from 1 April to 31 July by the state rule; the page of the unit allows dogs off the leash all year.", s: [sww, swa]}
+    ask: "Wildlife department in Mill Creek, 425-775-1311."
+  wdfw-scatter:
+    like: wdfw
+    unit: wdfw-6
+    rows:
+      motor: {a: "n", t: "No motor vehicles.", s: swr}
+      camp: {a: "n", t: "No camping and no overnight parking.", s: swr}
+      fire: {a: "n", t: "No open fires.", s: swr}
+      dog: {t: "On a leash from 1 April to 31 July.", s: swr}
+      stock: {t: "Horses only on the marked trail from the parking area at 16810 Case Road.", s: swr}
+    ask: "Wildlife department in Montesano, 360-249-4628."
+  wdfw-oyhut:
+    like: wdfw
+    unit: wdfw-6
+    rows:
+      enter: {a: "y", t: "Not in the nesting area of the snowy plover: signs mark it.", s: swu}
+      wild: {t: "No entry to the nesting area of the snowy plover. Signs mark it. This map does not draw it: ask the office.", s: swu}
+      camp: {a: "n", t: "No camping and no overnight parking.", s: swu}
+    ask: "Wildlife department in Montesano, 360-249-4628."
+  wa-park:
+    title: "Washington state park"
+    kind: "State park"
+    own_name: true
+    unit: wa-park
+    rows:
+      enter: {a: "y", t: "In the hours posted at the entrance; day-use areas close at dusk. On foot you need no pass. A motor vehicle needs a Discover Pass to park.", s: [spg, spr, sdp]}
+      motor: {t: "Only on the park's roads and in its parking areas. No parking after closing time unless you camp. E-bikes of class 1 and 3 may use trails that are open to bicycles; class 2 only the roads.", s: [spv, spe]}
+      camp: {a: "n", t: "Only at marked campsites, with the fee.", s: spr}
+      days: {t: "At most 10 nights in one park in 30 days, and 90 nights a year in all state parks.", s: spr}
+      fire: {a: "?", t: "Only in the fire rings the park provides, and when no burn ban is in force: ask.", s: spr}
+      dog: {t: "On a leash of at most 8 feet. Not on swimming beaches with a sign, in natural area preserves or on groomed ski tracks.", s: spr}
+      stock: {t: "Horses and bicycles only on trails that a sign opens to them.", s: spr}
+    ask: "Washington State Parks, 360-902-8844."
+  seashore:
+    title: "Seashore Conservation Area"
+    kind: "Ocean beach, run by Washington State Parks"
+    unit: wa-park
+    rows:
+      enter: {a: "y", t: "The beach is open to walkers.", s: spb, more: "The beaches of the Quinault Reservation, north of Moclips, are not part of it."}
+      motor:
+        - {d: "0415-0908", t: "Only on the hard sand, at most 25 mph, with road plates and a licence. Never in front of Westhaven State Park or between Benner Gap road and the Copalis River. Up to the day after Labor Day also closed to motors: Twin Harbors beach access road to the south jetty, Ocean Shores jetty to Marine View Drive, Pacific Way to Chance A La Mer, 1.8 miles north of Ocean City, and more: read the signs.", s: spb}
+        - {t: "Only on the hard sand, at most 25 mph, with road plates and a licence. Never in front of Westhaven State Park or between Benner Gap road and the Copalis River. More parts close from 15 April to the day after Labor Day; clam seasons can open some of them.", s: spb}
+      camp: {a: "n", t: "No camping and no overnight parking on the beach.", s: spb}
+      fire: {a: "?", t: "When no burn ban is in force: at least 100 feet from the dunes, at most 4 feet wide and 4 feet high, never on shellfish beds. Ask.", s: [spb, spr]}
+      dog: {a: "?", t: "Allowed, except where a sign forbids it. The state parks ask for a leash near nesting birds.", s: [spb, spn]}
+      stock: {t: "Horses all year, on the hard sand only. Walk your horse where there are many people.", s: spb}
+      wild: {t: "From March to September many nesting places of the snowy plover in the dry sand are closed; signs mark them. This map does not draw it: ask the office.", s: spn}
+    ask: "Washington State Parks, 360-902-8844."
+  sp-griffiths:
+    like: wa-park
+    unit: sp-griffiths
+    rows:
+      motor: {t: "Cars only on the park road and in the parking area. The way for cars to the beach is closed because of erosion. The beach between Benner Gap road and the Copalis River is closed to motors all year.", s: [spb, spv, spf]}
+      camp: {a: "n", t: "No camping: day use only.", s: spf}
+      wild: {t: "From March to September nesting places of the snowy plover are closed; signs mark them. This map does not draw it: ask the office.", s: spn}
+      fire: {a: "n", t: "No fires.", s: spf}
+      stock: {a: "n", t: "No horses in the park.", s: spf}
+    ask: "Griffiths-Priday State Park, 360-289-3553."
+  sp-westport:
+    like: wa-park
+    unit: sp-westport
+    rows:
+      motor: {t: "Cars only on the park roads. The beach in front is closed to motors from 15 April to the day after Labor Day; at Westhaven all year. Quads and other all-terrain vehicles never on the beach or dunes.", s: spb}
+      camp: {a: "n", t: "No camping: day use only.", s: spx}
+    ask: "Westport Light State Park, 360-268-9717."
+  sp-p2c:
+    title: "Palouse to Cascades State Park Trail"
+    kind: "State park on an old railway"
+    unit: wa-park
+    rows:
+      enter: {a: "y", t: "On foot, by bicycle or on horseback. Stay on the trail. The Snoqualmie Tunnel is closed from 1 November to about 1 May.", s: spp, more: "Near the Mount Washington trailhead a narrow bypass goes round storm damage: walk your bicycle there. From 1 December to 31 March a car needs a Sno-Park permit at the trail's Sno-Parks."}
+      motor: {a: "n", t: "No motor vehicles. Snowmobiles only between Stampede Pass Road and Cabin Creek. E-bikes of class 1 and 3 are allowed.", s: [spp, spe]}
+      camp: {a: "n", t: "Only at the marked campsites along the trail.", s: spr}
+      days: {t: "At most 10 nights in 30 days.", s: spr}
+      fire: {a: "n", t: "No fires at any time.", s: spp}
+      dog: {t: "On a leash of at most 8 feet.", s: [spp, spr]}
+    ask: "Washington State Parks, 360-902-8844."
+  sp-moran:
+    like: wa-park
+    unit: sp-moran
+    rows:
+      stock: {t: "Horses and bicycles only on trails that are open to them. Bicycles may not even be pushed on a closed trail. A private site (copy of 2019) says nearly all trails are closed to bicycles from 15 May to 15 September; the park's page gives no dates: ask.", s: [spm, spt]}
+    ask: "Moran State Park, 360-376-2326."
+  sp-deception:
+    like: wa-park
+    unit: sp-deception
+    rows:
+      dog: {t: "On a leash of at most 8 feet. None in the tide pools at Rosario. No pets in the Kukutali Preserve on Kiket Island.", s: [spd, spr]}
+      wild: {t: "Flagstaff Point in the Kukutali Preserve is closed to everybody.", s: spd}
+    ask: "Deception Pass State Park, 360-675-3767."
+  sp-larrabee:
+    like: wa-park
+    unit: sp-larrabee
+    rows:
+      enter: {a: "y", t: "Open in part. Closed for building work until 15 June 2027: the campground and the main day-use area. Open: Clayton Beach, the boat launch, Cleator Road, and the Lost Lake parking area with the trails next to it.", s: spl}
+      camp: {a: "n", t: "The campground is closed until 15 June 2027.", s: spl}
+      stock: {t: "Most trails are shared by walkers, bicycles and horses; 1.5 miles are for bicycles only and 2.7 miles for walkers only.", s: spl}
+    ask: "Larrabee State Park, 360-676-2093."
+  sp-olallie:
+    like: wa-park
+    unit: sp-olallie
+    rows:
+      enter: {a: "y", t: "Day use only. The Lower Falls viewpoint on the Twin Falls Trail is closed after storm damage.", s: spo}
+      camp: {a: "n", t: "No camping: day use only.", s: spo}
+    ask: "Olallie State Park, 425-455-7010."
+  sp-squak:
+    like: wa-park
+    unit: sp-olallie
+    rows:
+      enter: {a: "y", t: "Day use only. A motor vehicle needs a Discover Pass to park.", s: [spq, sdp]}
+      camp: {a: "n", t: "No camping: day use only.", s: spq}
+      stock: {t: "Horses on 6 miles of trail. In a part marked as natural area only walkers may go.", s: [spq, spr]}
+      fire: {a: "n", t: "No fires at any time.", s: spq}
+    ask: "Squak Mountain State Park, 425-455-7010."
+  sp-wallace:
+    like: wa-park
+    unit: sp-wallace
+    rows:
+      stock: {a: "n", t: "No horses.", s: spw}
+    ask: "Wallace Falls State Park, 360-793-0420."
+  sp-pilchuck:
+    like: wa-park
+    unit: sp-wallace
+    rows:
+      enter: {a: "y", t: "The trailhead lies on forest land and needs a Northwest Forest Pass or an America the Beautiful pass.", s: sph, more: "The Forest Service closed the gate at Heather Lake on 7 December 2026 and expects to open it in late May 2027. You may walk or cycle the 6 miles from there."}
+      fire: {a: "n", t: "No fires at any time.", s: sph}
+      camp: {a: "?", t: "The park's page says day use only, and also names a small camping area near the trailhead: ask.", s: sph}
+    ask: "Mount Pilchuck State Park, 360-793-0420."
+  sp-easton:
+    like: wa-park
+    unit: sp-easton
+    rows:
+      enter:
+        - {d: "1201-0331", a: "y", t: "A motor vehicle needs a Sno-Park permit from 1 December to 31 March, in place of the Discover Pass.", s: spa}
+        - {a: "y", t: "In the hours posted at the entrance; day-use areas close at dusk. A motor vehicle needs a Discover Pass to park.", s: [spg, sdp]}
+      camp:
+        - {d: "1101-0501", a: "n", t: "The campground is closed. Camping only in the parking areas of the day-use area and the boat launch.", s: spa}
+        - {a: "n", t: "Only at marked campsites, with the fee.", s: spr}
+    ask: "Lake Easton State Park, 509-656-2586."
+  sp-sucia:
+    like: wa-park
+    unit: sp-sucia
+    rows:
+      enter: {a: "y", t: "By boat only. Do not collect fossils.", s: sps}
+      motor: {a: "n", t: "No cars: the island is reached by boat only.", s: sps}
+    ask: "Sucia Island Marine State Park, 360-376-2073."
+  sp-patos:
+    like: sp-sucia
+    rows:
+      enter: {a: "y", t: "By boat only. There are 7 campsites.", s: spi}
+      motor: {a: "n", t: "No cars: the island is reached by boat only.", s: spi}
+      stock: {a: "n", t: "No horses.", s: spi}
+    ask: "Patos Island Marine State Park, 360-376-2073."
+  sp-stuart:
+    like: wa-park
+    unit: sp-stuart
+    rows:
+      enter: {a: "y", t: "By boat only. At Reid Harbor building work until February 2027: come by Prevost Harbor. Land next to the park is private.", s: spu}
+    ask: "Stuart Island Marine State Park, 360-378-2044."
+  sp-blake:
+    like: wa-park
+    unit: sp-blake
+    rows:
+      enter: {a: "y", t: "By boat only.", s: spk}
+      motor: {a: "n", t: "No cars: the island is reached by boat only.", s: spk}
+      stock: {a: "n", t: "No horses.", s: spk}
+    ask: "Blake Island Marine State Park, 360-731-8330."
+  watershed:
+    title: "Land of a city, near its water supply"
+    kind: "City or county"
+    own_name: true
+    rows:
+      enter: {a: "?", t: "Not known. The record points to a drinking water supply, and such land is often closed to the public. Read the signs or ask the city.", s: pad}
+      camp: {a: "?", t: "Not known: ask the city.", s: pad}
+      fire: {a: "?", t: "Not known: ask the city.", s: pad}
+    ask: "The water department of the city."
+  w-seattle:
+    title: "Seattle drinking water area"
+    kind: "Cedar River and South Fork Tolt watersheds"
+    unit: spu
+    rows:
+      enter: {a: "n", t: "No entry without the approval of Seattle Public Utilities, and no visit without an escort. No fishing and no public hunting.", s: [scs, sct], more: "Rattlesnake Lake and the Palouse to Cascades trail next to it are open."}
+      motor: {a: "n", t: "Closed to the public.", s: [scs, sct]}
+      camp: {a: "n", t: "Closed to the public.", s: [scs, sct]}
+      fire: {a: "n", t: "Closed to the public.", s: [scs, sct]}
+      dog: {a: "n", t: "Closed to the public.", s: [scs, sct]}
+    ask: "Seattle Public Utilities, 206-684-3000."
+  w-tacoma:
+    title: "Tacoma drinking water area"
+    kind: "Green River watershed"
+    rows:
+      enter: {a: "n", t: "No recreation on the land of Tacoma Water, and none anywhere west of the Friday Creek gate, whoever owns the land, except the special permit hunts each year. Gates and guards close the lower valley.", s: [scg, sch], more: "East of that gate the national forest is open. Other land there has its own owners: read the signs."}
+      motor: {a: "n", t: "Closed to the public. Off-road vehicles are not allowed anywhere in this watershed.", s: scg}
+      camp: {a: "n", t: "Not on the land of Tacoma Water and nowhere west of the Friday Creek gate.", s: scg}
+      fire: {a: "n", t: "Not on the land of Tacoma Water and nowhere west of the Friday Creek gate.", s: scg}
+    ask: "Tacoma Water."
+  w-bremerton:
+    title: "Bremerton drinking water area"
+    kind: "City of Bremerton"
+    rows:
+      enter: {a: "?", t: "Treat as closed. The city's own rule could not be read; a private climbing site says the public may not enter this watershed at all, and that it is patrolled.", s: scb}
+      camp: {a: "?", t: "Not known: ask the city.", s: scb}
+      fire: {a: "?", t: "Not known: ask the city.", s: scb}
+    ask: "The City of Bremerton, water utility."
+  w-montesano:
+    title: "Montesano City Forest"
+    kind: "City of Montesano"
+    rows:
+      enter: {a: "?", t: "Ask the city forester first. The older city code let people in only with permission; the code was changed in 2020 and the new text could not be read.", s: scm}
+      motor: {a: "?", t: "Not known: ask the city forester.", s: scm}
+      camp: {a: "?", t: "Not known: ask the city forester.", s: scm}
+    ask: "The City of Montesano, city forester."
+  gh-forest:
+    title: "Grays Harbor County forest"
+    kind: "County forest land"
+    unit: gh-forest
+    rows:
+      enter: {a: "?", t: "A vehicle needs the county's permit for the day. The county's page says nothing about walkers: ask.", s: scy}
+      motor: {a: "?", t: "Only with the county's permit, and only through gates that the county shows as open. Get the permit at 310 Spruce Avenue West in Montesano, with your licence, insurance and plate number.", s: scy, more: "The Johns River part is reached over private timber land: open in the hunting season only, without a permit."}
+      camp: {a: "n", t: "No camping.", s: scy}
+      fire: {a: "n", t: "No fires.", s: scy}
+    ask: "Grays Harbor County Forestry, 360-249-5071."
+  kc-park:
+    title: "King County park or forest"
+    kind: "County park"
+    own_name: true
+    unit: kc-park
+    rows:
+      enter: {a: "y", t: "Trails are open from 30 minutes before sunrise to 30 minutes after sunset.", s: sck}
+      motor: {a: "n", t: "No motor vehicles on trails. E-bikes of class 1 and 2 may use the regional trails, at most 15 mph; class 3 not. Other trails: ask.", s: sck}
+      dog: {t: "On a leash of at most 8 feet. Not where a sign forbids it.", s: sck}
+      camp: {a: "?", t: "The rules page does not say: ask.", s: sck}
+    ask: "King County Parks, 206-477-4527."
+  packforest:
+    title: "Pack Forest"
+    kind: "Teaching forest of the University of Washington"
+    rows:
+      enter: {a: "y", t: "In daylight only, on foot, by bicycle or on horseback. Cars left after dusk are towed.", s: scp, more: "The page of the forest itself could not be read; these rules come from a hiking club that quotes it."}
+      motor: {a: "n", t: "Private cars only up to the marked parking areas by the office. The forest roads beyond are closed to them.", s: scp}
+      camp: {a: "n", t: "Open in daylight only.", s: scp}
+      dog: {t: "On a leash.", s: scp}
+    ask: "Pack Forest, Eatonville."
+  jblm:
+    title: "Joint Base Lewis-McChord, training areas"
+    kind: "Army land"
+    rows:
+      enter: {a: l, t: "Only with an account and permit of the base, bought before you come, and only after you check in to an area that is open that day.", s: [sca, scj], more: "Other areas, the artillery impact area and the live-fire areas are closed: to enter is trespass."}
+      motor: {t: "Only on roads. Show the vehicle pass on the dashboard. No quads, off-road vehicles or motorcycles off the roads outside the off-road vehicle park.", s: sca}
+      camp: {a: "n", t: "No camping in the training areas.", s: sca}
+      fire: {a: "?", t: "Firewood only with a permit. Ask about fires.", s: sca}
+      dog: {t: "Allowed in the recreation areas.", s: sca}
+      stock: {t: "Horses need the permit too, and certified weed-free hay.", s: sca}
+    ask: "By e-mail through the base's permit page, jblm.isportsman.net. Check in and out by phone: 877-276-7020."
+  reservation:
+    title: "Tribal land"
+    kind: Reservation
+    own_name: true
+    rows:
+      enter: {a: "?", t: "The tribe decides who may enter. No written rule for visitors was found for this one: ask the tribe before you leave public roads.", s: [pad, std]}
+      also: {t: "Hunting, trapping and fishing without the tribe's permission is a federal offence. That can include clams and other shellfish.", s: stl}
+      camp: {a: "n", t: "Only with the tribe's permission.", s: pad}
+      corner: {a: "?", t: "Never step over a corner of tribal land without the tribe's permission.", s: pad}
+    ask: "The tribe's office."
+  res-makah:
+    like: reservation
+    title: "Makah Reservation"
+    own_name: false
+    unit: LAR0070
+    rows:
+      enter: {a: l, t: "With the tribe's recreation permit in the car window: 20 dollars for each car, good for the calendar year. It covers trails, beaches and sightseeing. Stay in the places meant for visitors.", s: [stm, stn, sto], more: "Sold at the Makah Marina, the museum, the Mini Mart and online. Some beaches are private. No alcohol or drugs, no drones, no gathering of driftwood or shells."}
+      motor: {t: "On public roads. Overnight parking for Shi Shi only at the private, paid places near Tsoo-Yess Beach, not at the trailhead. None at Cape Flattery.", s: [stb, stf]}
+      camp: {a: "?", t: "At the places that offer it, such as Hobuck Beach Resort. None at Cape Flattery. Shi Shi Beach itself lies in the national park, which needs its own overnight permit.", s: [stb, stf]}
+      fire: {a: "?", t: "Buy firewood; do not take wood from the beach. Ask whether a fire order is in force.", s: sto}
+      dog: {t: "On a leash and on the trail at Cape Flattery and on the Shi Shi trail. Not beyond the national park boundary on the way to Shi Shi Beach.", s: [stf, stb, sto]}
+    ask: "The Makah Tribe in Neah Bay, 360-645-2201."
+  res-quileute:
+    like: reservation
+    title: "Quileute Reservation"
+    own_name: false
+    unit: LAR0079
+    rows:
+      enter: {a: l, t: "Visitors are welcome in La Push. Parking costs 10 dollars at the tribe's side of Rialto Beach, the Marina and the Point; at Second Beach it was planned from about June 2026. Stay away from homes, burial grounds and closed places.", s: [stq, stp], more: "Do not take stones, shells, sand or driftwood. Ask before you photograph people or ceremonies."}
+      camp: {a: "?", t: "At the tribe's Oceanside Resort. Elsewhere only with the tribe's permission.", s: stq}
+    ask: "The Quileute Tribe in La Push, 360-374-6163."
+  res-quinault:
+    like: reservation
+    title: "Quinault Reservation"
+    own_name: false
+    unit: LAR0080
+    rows:
+      enter: {a: "?", t: "Ask first. In 2012 the nation closed all its ocean beaches, from Moclips to Queets, to everybody but its members. No newer rule was found.", s: stu}
+    ask: "The Quinault Indian Nation in Taholah, 360-276-8211."
+  res-swinomish:
+    like: reservation
+    title: "Swinomish Reservation"
+    own_name: false
+    unit: LAR0088
+    rows:
+      enter: {a: "?", t: "Ask before you leave public roads. The Kukutali Preserve on Kiket Island is open to walkers by day; no pets there, and Flagstaff Point is closed.", s: spd}
+    ask: "The Swinomish Tribe in La Conner, 360-466-3163."
+  res-chehalis:
+    like: reservation
+    unit: LAR0361
+    ask: "The Chehalis Tribe, 360-273-5911."
+  res-hoh:
+    like: reservation
+    unit: LAR0063
+    ask: "The Hoh Tribe, 360-374-6582."
+  res-jamestown:
+    like: reservation
+    unit: LAR0064
+    ask: "The Jamestown S'Klallam Tribe, 360-683-1109."
+  res-elwha:
+    like: reservation
+    unit: LAR0068
+    ask: "The Lower Elwha Klallam Tribe, 360-452-8471."
+  res-lummi:
+    like: reservation
+    unit: LAR0069
+    ask: "The Lummi Nation, 360-312-2000."
+  res-muckleshoot:
+    like: reservation
+    unit: LAR0071
+    ask: "The Muckleshoot Tribe, 253-939-3311."
+  res-nisqually:
+    like: reservation
+    unit: LAR0073
+    ask: "The Nisqually Tribe, 360-456-5221."
+  res-nooksack:
+    like: reservation
+    unit: LAR0074
+    ask: "The Nooksack Tribe, 360-592-5164."
+  res-gamble:
+    like: reservation
+    unit: LAR0076
+    ask: "The Port Gamble S'Klallam Tribe, 360-297-2646."
+  res-madison:
+    like: reservation
+    unit: LAR0077
+    ask: "The Suquamish Tribe, 360-598-3311."
+  res-puyallup:
+    like: reservation
+    unit: LAR0078
+    ask: "The Puyallup Tribe, 253-573-7800."
+  res-sauk:
+    like: reservation
+    unit: LAR0081
+    ask: "The Sauk-Suiattle Tribe, 360-436-0131."
+  res-shoalwater:
+    like: reservation
+    unit: LAR0082
+    ask: "The Shoalwater Bay Tribe, 360-267-6766."
+  res-skokomish:
+    like: reservation
+    unit: LAR0084
+    ask: "The Skokomish Tribe, 360-426-4232."
+  res-squaxin:
+    like: reservation
+    unit: LAR0086
+    ask: "The Squaxin Island Tribe, 360-426-9781."
+  res-stillaguamish:
+    like: reservation
+    unit: LAR0087
+    ask: "The Stillaguamish Tribe, 360-652-7362."
+  res-tulalip:
+    like: reservation
+    unit: LAR0090
+    ask: "The Tulalip Tribes, 360-716-4000."
+  res-upperskagit:
+    like: reservation
+    unit: LAR0092
+    ask: "The Upper Skagit Tribe, 360-854-7000."
+  private:
+    title: "Not recorded as public land"
+    kind: "The record names no public owner here"
+    rows:
+      enter: {a: "?", t: "Treat as private: ask the owner before you enter.", s: pad, more: "The record of public land has no entry for this place."}
+      sign: {t: "Washington: wild, unused land without a fence may be entered until the owner tells you or posts signs. Fenced land and land with a crop or signs of tilling count as closed without a sign. A forest is not a crop here.", s: sl1}
+      motor: {t: "A road on the map is no proof that you may use it. The owner may close a private road. Off-road vehicles need the owner's permission.", s: [sl1, sl3]}
+      camp: {a: "n", t: "Only with the owner's permission.", s: sl1}
+      fire: {a: "n", t: "Only with the owner's permission.", s: sl1}
+      timber: {t: "Timber companies own much of the forest. Green Diamond sells yearly permits for some tracts; nobody may enter those without one. Weyerhaeuser sells permits too. Read the sign at the gate.", s: [sl5, sl6]}
+      corner: {a: "?", t: "Not settled in Washington. The ruling of 2025 on stepping from one federal plot to the next at a shared corner comes from a court that does not cover this state. This map is not exact enough to find a corner.", s: sl7}
+      also: {t: "Many beaches between high and low water are private. No Washington court has decided whether you may walk on them. Never cross private land to reach a beach. Hunting on private land needs the owner's permission.", s: [sl4, sl2]}
+    ask: "The owner. The county assessor's office can say who that is."
+  bc:
+    title: "British Columbia, Canada"
+    kind: "Whose land this is, is not in this map"
+    unit: bcfront
+    rows:
+      enter: {a: "?", t: "Not known: the record of public land ends at the border. Private, First Nation or Crown land: look for signs or ask.", s: pad, more: "Do not walk over the border. Canada and the United States both let you in only at an open border post, unless you hold a special permit."}
+      sign: {t: "Land inside a fence, a natural boundary or no-trespass signs is closed without the owner's consent. A word from the owner closes any land.", s: sb1}
+      motor: {t: "Forest service roads can be closed to vehicles for safety or nature. Company forest roads have their own gates: Mosaic on Vancouver Island opens many only on weekends and holidays, 6 am to 6 pm.", s: [sb4, sb5]}
+      camp: {a: "?", t: "On open Crown land at most 14 days in a row. Not in parks, towns, leased land or where a sign forbids it. On Mosaic land only at its campgrounds.", s: [sb2, sb5]}
+      days: {t: "On Crown land at most 14 days in a row; the count starts again only after you and your things have been away for 72 hours.", s: sb2}
+      fire: {a: "?", t: "Only when no fire ban is in force: ask. On Mosaic land only at its campgrounds.", s: [sb2, sb5]}
+      dog: {t: "In provincial parks on a leash of at most 2 metres. Not on park beaches in campgrounds and day-use areas, unless a sign allows it.", s: sb3}
+      also: {t: "Crossing the border on foot outside a border post is an offence in both countries, also on a trail or a beach.", s: [sb6, sb7, sb8]}
+    ask: "FrontCounter BC, 1-877-855-3222."
+  forest:
+    title: "National forest"
+    kind: "Public land, Forest Service"
+    forest: true
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. A Northwest Forest Pass is for cars at marked trailheads, not for entry.", s: fe, more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Marked trailheads need a Northwest Forest Pass; winter lots with a Sno-Park sign need a Sno-Park permit.", s: [fp, uwp]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place.", s: fe}
+      fire: {a: "?", t: "Allowed when no fire order is in force. This map cannot know the order of the day: ask.", s: ff}
+      dog: {t: "No general leash rule on trails. On a leash in campgrounds, picnic areas and at trailheads.", s: fd}
+      stock: {a: "?", t: "Bring only feed with a weed-free certificate. The order for Oregon and Washington ended on 1 July 2026 and no new one was found: ask.", s: urw}
+      lease: {t: "A grazing permit is for the animals. Its holder may not shut you out or block a road, trail or gate. The neighbour's own land needs the neighbour's permission.", s: fg}
+  mbs:
+    like: forest
+    title: "Mt. Baker-Snoqualmie National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot in winter, that is from December to April, in the list of 11 December 2026, looked up on 28 December 2026. Ask the office.", s: uml}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Marked trailheads need a Northwest Forest Pass; winter lots with a Sno-Park sign need a Sno-Park permit.", s: [fp, umm, uwp]}
+      camp: {a: "y", t: "Without a permit. Not where a sign closes a place, and not along certain roads: ask.", s: [fe, umd]}
+      days: {t: "At most 14 days in a row in one place and 28 days in a year, says the forest's page of July 2026. The order itself ended on 16 May 2026 and no new one was found: ask.", s: [umc, umd]}
+      food: {t: "Food, rubbish, pet food and all that smells must be stored so that a bear cannot get it, in a hard-sided car, a bear-resistant box or hung up. At night always.", s: umf}
+  mbs-baker:
+    like: mbs
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot, also not for eagles on the Skagit River from December to February, in the list of 11 December 2026, looked up on 28 December 2026. Ask the office.", s: uml}
+      dog: {t: "No general leash rule on trails. On a leash in campgrounds, picnic areas and at trailheads. At Yellow Aster Butte the forest asks for a leash because of mountain goats.", s: [fd, uml]}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Closed by damage in part: roads 36, 37, 38, 1107 and 1540. Marked trailheads need a Northwest Forest Pass; winter lots with a Sno-Park sign need a Sno-Park permit.", s: [fp, umm, uml, uwp]}
+  mbs-darrington:
+    like: mbs
+    rows:
+      enter:
+        - {d: "1201-1231", a: "y", t: "Public land: you may enter on foot. Closed to everyone until 31 December 2026: Suiattle River Road beyond Downey Creek and the trails there, after the Miners Fire.", s: [fe, umi], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+        - {a: "y", t: "Public land: you may enter on foot. A Northwest Forest Pass is for cars at marked trailheads, not for entry.", s: fe, more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Closed by floods, no date for the opening: parts of Suiattle River, Tenas Creek, Grade Creek, White Chuck and Rat Trap Pass roads. Mountain Loop is shut in winter between Deer Creek and Bedal.", s: [fp, umm, uml]}
+  mbs-snoqualmie:
+    like: mbs
+    rows:
+      wild: {a: "?", t: "No order was found that closes forest land here to people on foot in winter, that is from December to April, in the list of 11 December 2026, looked up on 28 December 2026. Ask the office.", s: uml}
+      camp: {a: "y", t: "Without a permit. Until 31 December 2026 no camping in the Middle Fork valley outside the campgrounds: along the Middle Fork Road from the forest edge to Road 5640, and along Road 5640. No new order was found: ask.", s: [umk, fe]}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Closed by damage in part: roads 73, 74, 7550 and 5730. No car can reach Road 7810 (Summit Lake): the Fairfax Bridge is closed for good. Marked trailheads need a Northwest Forest Pass.", s: [fp, umm, ume, uml]}
+  mbs-skykomish:
+    like: mbs
+    rows:
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Closed by damage in part, no date for the opening: roads 63, 6334, 6412, 6420, 65, 6510, 6514, 6530, 6546, 6548 and 68.", s: [fp, umm, ums]}
+  olympic:
+    like: forest
+    title: "Olympic National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot in winter, that is from October to April, in the list of 8 October 2026, looked up on 28 December 2026. Ask the office.", s: uyl}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Marked trailheads need a Northwest Forest Pass; winter lots with a Sno-Park sign need a Sno-Park permit.", s: [fp, uym, uwp]}
+      days: {t: "At most 14 days in a row in a campground and 21 days in a year on the forest.", s: uys}
+      food: {a: "?", t: "No order on storing food was found in the forest's list of October 2026. Ask the office.", s: uyl}
+      stock: {t: "Bring only pellets or feed with a weed-free certificate. The order for Oregon and Washington ended on 1 July 2026, but the forest still asks for it in the wilderness.", s: [urw, uyw]}
+  olympic-hoodsport:
+    like: olympic
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone until 30 April 2027: Road 2451 from mile 0.7 and Copper Creek Trail. The area at High Steel Bridge was closed until 4 November 2026; no new order was found: ask.", s: [fe, uyb, uyh], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      wild:
+        - {d: "1001-0430", a: "y", t: "On foot and by ordinary bicycle you may go behind the wildlife gates. Cars, motorcycles and e-bikes may not, until 30 April: roads 2353, 2354, 2361 (South Fork Skokomish) and 2294 (Wynoochee) from 1 October, 2270 from 2 November 2026. Road 2451 is closed to everyone from mile 0.7 until 30 April 2027.", s: [uyg, uyb]}
+        - {a: "?", t: "No order was found that closes land here to people on foot, also not for mountain goats at Mount Ellinor, looked up on 28 December 2026. The wildlife gates shut roads to motors from 1 October to 30 April.", s: [uyl, uye, uyg]}
+      camp: {a: "y", t: "Without a permit. Until 30 April 2027 not along Lake Cushman: no camping between Road 24 and the shore from Highway 119 to the park, and along Road 2451. No alcohol there, and no parking from 10 pm to 6 am.", s: [fe, uyc]}
+      fire: {a: "?", t: "Until 30 April 2027 never along Lake Cushman on Roads 24 and 2451 (a gas stove is allowed). Elsewhere only when no fire order is in force. This map cannot know the order of the day: ask.", s: [uyc, ff]}
+  olympic-quilcene:
+    like: olympic
+  olympic-quinault:
+    like: olympic
+  olympic-forks:
+    like: olympic
+  okawen:
+    like: forest
+    title: "Okanogan-Wenatchee National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot in winter, that is from December to April, for wildlife, in the list of 7 December 2026, looked up on 28 December 2026. Ask the office.", s: uol}
+      motor: {a: "?", t: "No vehicle use map of this forest was found. Its papers of 2009 and 2016 say: roads are open to motors unless an order or a sign closes them. Many close in winter. Ask before you leave a road. Marked trailheads need a Northwest Forest Pass, winter lots a Sno-Park permit.", s: [uot, uor, uom, uwp]}
+      days: {t: "At most 14 days in a row in one place, that is within 5 miles, and 28 days in a year. After 14 days leave the forest and stay away for 30 days.", s: uos}
+      food: {t: "Keep food, rubbish and feed within 100 feet and in sight, or in a bear-resistant box, a hard-sided car, an electric fence, or hung 10 feet up and 4 feet from the trunk.", s: uof}
+  okawen-chelan:
+    like: okawen
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone: the Lucerne dock and Railroad Creek Road until 31 December 2027; the area of the Little Giant Fire until 30 April 2027; Agnes Gorge and other trails near Stehekin until 31 December 2026. This map does not draw these areas: ask.", s: [fe, urr, ulg, usi], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      camp: {a: "y", t: "Without a permit, but never at Echo Ridge. Not where a sign closes a place. Older orders limit camping at South Shore Road and Antilon Lake: ask.", s: [fe, uox, uol]}
+      fire: {a: "?", t: "Never at Echo Ridge, also no stove with a flame. Elsewhere only when no fire order is in force. This map cannot know the order of the day: ask.", s: [uox, ff]}
+  okawen-entiat:
+    like: okawen
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone: the area of the Little Giant Fire until 30 April 2027, and Road 5501 (Preston Creek) until 31 December 2027. This map does not draw the area: ask.", s: [fe, ulg, urr], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+  okawen-wenatchee:
+    like: okawen
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. The area of the Little Giant Fire (Chiwawa valley) is closed to everyone until 30 April 2027. This map does not draw it: ask.", s: [fe, ulg], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      camp: {a: "y", t: "Without a permit. Between Icicle Road and Icicle Creek only in campgrounds, from Snow Lakes trailhead to Rock Island Campground. Not where a sign closes a place.", s: [fe, uoi]}
+      dog: {t: "No general leash rule on trails. On a leash in campgrounds, picnic areas and at trailheads. No dogs on cross-country ski trails, and none in the Enchantments nor at Colchuck, Stuart, Eightmile and Caroline lakes.", s: [fd, uol, uoe]}
+  okawen-cleelum:
+    like: okawen
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. Closed to everyone: Gold Creek valley at Snoqualmie Pass, and until 30 April 2027 the area of the Three Queens Fire from Kachess and Cooper lakes north to the Pacific Crest Trail. This map does not draw the fire closure: ask.", s: [fe, ugw, ugs, utq], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      wild: {a: "?", t: "Land beside Interstate 90 at Snoqualmie Pass is closed for wildlife since 25 November 2026 (order 06-17-03-2026-03). Its text and last day could not be read. This map does not draw it: ask the office.", s: uol}
+      camp: {a: "y", t: "Without a permit. Not at Speelyi Beach, and not between Road 4930 and Box Canyon Creek. Not where a sign closes a place. No order on camping in the Teanaway part of the forest was found.", s: [fe, uob, uol]}
+      motor: {a: "?", t: "No vehicle use map of this forest was found; its papers say roads are open unless an order or a sign closes them. Closed in winter: many roads, some from 1 October to 30 April. Never on the lake bed of Keechelus. Table Mountain is shut from 15 October to 15 June.", s: [uot, uor, uov, uoz, uod, uol]}
+  okawen-methow:
+    like: okawen
+    rows:
+      motor: {a: "?", t: "No vehicle use map of this forest was found. Its papers of 2009 and 2016 say: roads are open to motors unless an order or a sign closes them. Harts Pass Road is not open to trailers; in April 2026 a hikers' group wrote that storm damage had closed it: ask.", s: [uot, uor, uoc, uwt]}
+  okawen-naches:
+    like: okawen
+    rows:
+      wild: {a: "?", t: "No order was found that closes forest land here to people on foot for elk from December to May, in the list of 7 December 2026, looked up on 28 December 2026. State land at Oak Creek next door has its own dates.", s: uol}
+      camp: {a: "y", t: "Without a permit. Not within 100 feet of Goat, Placer and Sheep lakes nor of the Pacific Crest Trail north of Chinook Pass. South Fork Tieton has sites with a fee. No order on Highway 410 was found: ask.", s: [fe, uon, uol]}
+      motor: {a: "?", t: "No vehicle use map of this forest was found; its papers say roads are open unless an order or a sign closes them. In winter Bumping River, Little Naches, South Fork Tieton and Oak Creek roads close to cars; days differ from year to year: ask.", s: [uot, uor, uoc]}
+  gipi:
+    like: forest
+    title: "Gifford Pinchot National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot in winter, that is from December to April, in the list of 9 April 2026, looked up on 28 December 2026. Ask the office.", s: upl}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Marked trailheads need a Northwest Forest Pass; winter lots with a Sno-Park sign need a Sno-Park permit.", s: [fp, upm, uwp]}
+      days: {t: "At most 14 days in one place and 28 days in a year.", s: ups}
+      food: {a: "?", t: "No order on storing food was found in the forest's list of April 2026. Ask the office.", s: upl}
+  gipi-cowlitz:
+    like: gipi

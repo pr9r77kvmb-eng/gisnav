@@ -1,0 +1,520 @@
+# Written rules for roads and trails, Salish-Cascades (decision 0067; form: landuse.yaml, which also holds the rules for any forest or
+# park). Read on 28 December 2026. Codes: n.. parks, u.. forest orders and highways, s.. state and tribes.
+
+sources:
+  nns: {name: "Nisqually refuge story on the new boardwalk (closed at its end in the duck season)", date: 2011-01-15, url: "https://www.fws.gov/story/2011-01/new-boardwalk-trail-open-nisqually-national-wildlife-refuge"}
+  nco: {name: "Olympic Superintendent's Compendium, amended January 2026", date: 2026-01-21, url: "https://www.nps.gov/olym/learn/management/superintendent-s-compendium.htm"}
+  nor: {name: "Olympic road conditions page", date: 2026-12-19, url: "https://www.nps.gov/olym/planyourvisit/current-road-conditions.htm"}
+  noc: {name: "Olympic current conditions page", date: 2026-12-20, url: "https://web.archive.org/web/2026/https://www.nps.gov/olym/planyourvisit/conditions.htm"}
+  not: {name: "Olympic wilderness trail conditions page", date: 2026-12-17, url: "https://www.nps.gov/olym/planyourvisit/wilderness-trail-conditions.htm"}
+  nos: {name: "Olympic stock page", date: 2026-11-24, url: "https://www.nps.gov/olym/planyourvisit/stock-use.htm"}
+  nop: {name: "Olympic pets page", date: 2026-09-22, url: "https://www.nps.gov/olym/planyourvisit/pets.htm"}
+  noh: {name: "Hurricane Ridge in winter page", date: 2026-11-23, url: "https://www.nps.gov/olym/planyourvisit/hurricane-ridge-in-winter.htm"}
+  nn: {name: "North Cascades Superintendent's Compendium 2026", date: 2026-07-14, url: "https://www.nps.gov/noca/learn/management/superintendent-compendium.htm"}
+  nnr: {name: "North Cascades road conditions page", date: 2026-11-30, url: "https://www.nps.gov/noca/planyourvisit/road-conditions.htm"}
+  nnt: {name: "North Cascades trail conditions page", date: 2026-11-03, url: "https://www.nps.gov/noca/planyourvisit/trail-conditions.htm"}
+  nnf: {name: "North Cascades fire closures page", date: 2026-10-06, url: "https://www.nps.gov/noca/planyourvisit/fire-closures.htm"}
+  nnp: {name: "North Cascades pets page", date: 2026-04-14, url: "https://www.nps.gov/noca/planyourvisit/pets.htm"}
+  nnc: {name: "Cascade River Road page", date: 2026-05-04, url: "https://www.nps.gov/noca/planyourvisit/cascade-river-road.htm"}
+  nm: {name: "Mount Rainier Superintendent's Compendium 2026", date: 2026-12-18, end: 2027-12-17, url: "https://www.nps.gov/mora/learn/management/upload/MORA-2026-Superintendent-s-Compendium_508-signed.pdf"}
+  nmr: {name: "Mount Rainier road status page", date: 2026-12-14, url: "https://www.nps.gov/mora/planyourvisit/road-status.htm"}
+  nmg: {name: "Mount Rainier road status map (usual opening and closing months)", date: 2026-11-18, url: "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/MORA_Road_Status_v/FeatureServer/2"}
+  nmp: {name: "Mount Rainier pets page", date: 2025-01-24, url: "https://www.nps.gov/mora/planyourvisit/pets.htm"}
+  nmt: {name: "Mount Rainier trail conditions page", date: 2026-10-16, url: "https://web.archive.org/web/2026/https://www.nps.gov/mora/planyourvisit/trails-and-backcountry-camp-conditions.htm"}
+  nms: {name: "Mount Rainier closure order, Sunrise area (until further notice)", date: 2026-09-03, url: "https://www.nps.gov/mora/planyourvisit/upload/Administrative-Closure-Sunrise-and-White-River-v-09-5-2026_wMaps_508_signed.pdf"}
+  nmv: {name: "Mount Rainier closure order, Grove of the Patriarchs (until further notice)", date: 2026-09-15, url: "https://www.nps.gov/mora/planyourvisit/upload/Grove-Closure-Update-9-14-26_508_signed.pdf"}
+  nmy: {name: "Mount Rainier closure order, Fryingpan Creek bridge", date: 2026-10-19, url: "https://www.nps.gov/mora/planyourvisit/upload/Frying-Pan-Creek-Construction_ClosureOrder_wMap_Oct2026_508-signed.pdf"}
+  nmk: {name: "Mount Rainier park construction page (Ohanapecosh, bridges)", date: 2026-10-19, url: "https://www.nps.gov/mora/planyourvisit/park-construction.htm"}
+  ns: {name: "San Juan Island park Superintendent's Compendium", date: 2026-04-09, url: "https://www.nps.gov/sajh/learn/management/superintendent-s-compendium.htm"}
+  nsp: {name: "San Juan Island park pets page", date: 2024-12-09, url: "https://www.nps.gov/sajh/planyourvisit/pets.htm"}
+  nep: {name: "Ebey's Landing pets page", date: 2024-11-20, url: "https://www.nps.gov/ebla/planyourvisit/pets.htm"}
+  nf: {name: "36 CFR 2.15, 2.16, 4.10, 4.30 (parks: only where designated)", date: 2026-12-01, url: "https://www.ecfr.gov/current/title-36/chapter-I"}
+  ndu: {name: "Dungeness refuge rules page", date: 2026-05-04, url: "https://www.fws.gov/locations/dungeness-national-wildlife-refuge/rules-and-policies"}
+  nni: {name: "Nisqually refuge rules page", date: 2026-05-04, url: "https://www.fws.gov/locations/billy-frank-jr-nisqually-national-wildlife-refuge/rules-and-policies"}
+  ngh: {name: "Grays Harbor refuge laws and regulations page", date: 2026-05-07, url: "https://www.fws.gov/locations/grays-harbor-national-wildlife-refuge/laws-and-regulations"}
+  nlr: {name: "Leavenworth hatchery rules page", date: 2026-10-15, url: "https://www.fws.gov/locations/leavenworth-national-fish-hatchery/rules-and-policies"}
+  nlb: {name: "Leavenworth hatchery biking and horseback riding pages", date: 2026-12-28, url: "https://www.fws.gov/locations/leavenworth-national-fish-hatchery/biking"}
+  nbr: {name: "Federal Register 2023-01971 (San Juan Islands National Monument plan)", date: 2023-01-31, url: "https://public-inspection.federalregister.gov/2023-01971.pdf"}
+  nws: {name: "WSDOT news: Chinook and Cayuse passes closed", date: 2026-11-17, url: "https://wsdot.wa.gov/about/news/2026/sr-410-chinook-pass-and-sr-123-cayuse-pass-close-season-wednesday-nov-18"}
+  sxf: {name: "Makah Tribe, Cape Flattery Trail", date: 2026-08-04, url: "https://makah.com/activities/cape-flattery-trail/"}
+  sxs: {name: "Makah Tribe, beaches page (Shi Shi)", date: 2025-05-09, url: "https://makah.com/activities/beaches/"}
+  sxm: {name: "Makah Tribe, recreation permits", date: 2025-07-07, url: "https://www.makah.com/recreation"}
+  sxq: {name: "The Columbian (AP): Quinault tribe closes ocean beaches", date: 2012-02-08, url: "https://www.columbian.com/news/2012/feb/08/quinault-tribe-closes-ocean-beaches-on-reservation/"}
+  sxp: {name: "Page of the Palouse to Cascades State Park Trail", date: 2026-12-28, url: "https://parks.wa.gov/find-parks/state-parks/palouse-cascades-state-park-trail"}
+  sxe: {name: "State parks, information sheet on e-bikes", date: 2024-07-01, url: "https://parks.wa.gov/sites/default/files/2024-07/E-Bike%20Information%20Sheet.pdf"}
+  sxr: {name: "Washington Administrative Code 352-32 (state parks)", date: 2026-06-24, url: "https://app.leg.wa.gov/wac/default.aspx?cite=352-32&full=true"}
+  sxo: {name: "Page of Moran State Park", date: 2026-12-28, url: "https://parks.wa.gov/find-parks/state-parks/moran-state-park"}
+  sxw: {name: "Page of Wallace Falls State Park", date: 2026-12-28, url: "https://parks.wa.gov/find-parks/state-parks/wallace-falls-state-park"}
+  sxl: {name: "Page of Olallie State Park", date: 2026-12-28, url: "https://parks.wa.gov/find-parks/state-parks/olallie-state-park"}
+  sxh: {name: "Page of Mount Pilchuck State Park", date: 2026-12-28, url: "https://parks.wa.gov/find-parks/state-parks/mount-pilchuck-state-park"}
+  sxb: {name: "DNR page Blanchard, Whatcom County and nearby islands", date: 2026-12-28, end: 2027-06-30, url: "https://dnr.wa.gov/forest-and-trust-lands/blanchard-whatcom-county-and-nearby-islands"}
+  sxg: {name: "DNR page Middle Fork Snoqualmie conservation area", date: 2026-12-28, url: "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/middle-fork-snoqualmie-natural-resources-conservation-area"}
+  sxt: {name: "DNR page Teanaway Community Forest", date: 2026-12-28, url: "https://www.dnr.wa.gov/Teanaway"}
+  sxc: {name: "DNR page Capitol State Forest", date: 2026-12-28, url: "https://dnr.wa.gov/capitol"}
+  sxi: {name: "DNR page Tiger Mountain and Raging River State Forests", date: 2026-12-28, url: "https://dnr.wa.gov/forest-and-trust-lands/tiger-mountain-and-raging-river-state-forests"}
+  sxn: {name: "DNR page Mima Mounds preserve", date: 2026-12-28, url: "https://dnr.wa.gov/natural-areas/natural-area-preserves/mima-mounds-natural-area-preserve"}
+  sxa: {name: "Wildlife department, winter closures 2026-27 in the South Central Region", date: 2026-12-28, end: 2027-05-01, url: "https://wdfw.wa.gov/places-to-go/alerts/seasonal-closures-portions-south-central-region-wildlife-areas-protect-wintering-wildlife"}
+  sxk: {name: "Page of the Oak Creek Unit", date: 2026-12-28, url: "https://wdfw.wa.gov/places-to-go/wildlife-areas/oak-creek-wildlife-area-unit"}
+  sxj: {name: "Page of Juan de Fuca Park, BC Parks", date: 2026-12-28, url: "https://bcparks.ca/juan-de-fuca-park/"}
+  sxv: {name: "Capital Regional District, Galloping Goose Regional Trail", date: 2026-12-28, url: "https://crd.bc.ca/parks-recreation-culture/parks-trails/find-park-trail/galloping-goose"}
+  sxu: {name: "Capital Regional District, rules on its regional trails", date: 2026-12-28, url: "https://www.crd.ca/news/share-trail-follow-these-top-five-safety-tips-crd-regional-trails"}
+  shw: {name: "Revised Code of Washington 46.61.560, .570, .575 and .590 (parking on highways); KPQ news, State Patrol on Stevens Pass", date: 2026-12-28, end: "none stated", url: "https://app.leg.wa.gov/RCW/default.aspx?cite=46.61&full=true"}
+  uom: {name: "Okanogan-Wenatchee, page of maps (lists no motor vehicle use map)", date: 2026-04-01, end: "none stated", url: "https://web.archive.org/web/20260407233459/https://www.fs.usda.gov/r06/okanogan-wenatchee/maps-guides"}
+  upc: {name: "Forest Service order 88-4 (Pacific Crest Trail, no bicycles)", date: 1988-08-31, end: "none stated", url: "https://web.archive.org/web/20260408084530/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/pacific-crest-trail-bicycle-restrictions-forestwide-or-multi-district"}
+  uoa: {name: "Forest Service order 06-17-1994-001 (Alpine Lakes Wilderness)", date: 1994-05-25, end: "none stated", url: "https://web.archive.org/web/20260408084511/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/alpine-lakes-wilderness-restrictions-forestwide-or-multi-district"}
+  uoe: {name: "Forest page The Enchantments", date: 2026-04-08, end: "none stated", url: "https://web.archive.org/web/20260408044929/https://www.fs.usda.gov/r06/okanogan-wenatchee/recreation/enchantments"}
+  uo2: {name: "Forest Service order 06-17-1991-212 (trails closed to motors, stock or bicycles)", date: 1991-09-05, end: "none stated", url: "https://web.archive.org/web/20260408084229/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/motorized-stock-bicycle-and-seasonal-trail-closures-forestwide-or"}
+  uo3: {name: "Forest Service map of the Devils Gulch and Mission Ridge trails", date: 2026-04-09, end: "none stated", url: "https://web.archive.org/web/20260409205304/https://www.fs.usda.gov/sites/nfs/files/r06/okanogan-wenatchee/publication/Devils%20Gulch%20Mission%20Ridge%20area%20trails%20map%20portal%20brochure.pdf"}
+  uou: {name: "Forest Service order 252 (spring closing of roads, Cle Elum)", date: 1994-03-31, end: "none stated", url: "https://web.archive.org/web/20260408084343/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/motorized-vehicle-restriction-spring-road-closures-cle-elum-ranger"}
+  uov: {name: "Forest Service order 255 (winter closing of roads, Cle Elum)", date: 1994-03-31, end: "none stated", url: "https://web.archive.org/web/20260408084323/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/winter-motorized-use-road-restrictions-cle-elum-ranger-district"}
+  uoc: {name: "Okanogan-Wenatchee, page of current conditions", date: 2026-04-03, end: "none stated", url: "https://web.archive.org/web/20260411062447/https://www.fs.usda.gov/r06/okanogan-wenatchee/conditions"}
+  uol: {name: "Okanogan-Wenatchee, list of alerts and orders", date: 2026-12-07, end: "none stated", url: "https://web.archive.org/web/20261207091009/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts"}
+  utq: {name: "Forest Service order 06-17-03-2026-47 (Three Queens Fire)", date: 2026-10-28, end: 2027-04-30, url: "https://inciweb.wildfire.gov/incident-publication/waowf-three-queens/three-queens-fire-closure-11-01-2026"}
+  ulg: {name: "Forest Service order 06-17-07-2026-48 (Little Giant Fire), closure map data", date: 2026-11-01, end: 2027-04-30, url: "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/R06_FireClosureOrders_PublicView/FeatureServer/1"}
+  usi: {name: "Forest Service order 06-17-02-2026-35 (Sisi Fire, trails)", date: 2026-08-22, end: 2026-12-31, url: "https://web.archive.org/web/20260905194820/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/sisi-fire-trails-closure"}
+  urr: {name: "Forest Service order 06-17-05-26-04 (Railroad Creek Road)", date: 2026-01-28, end: 2027-12-31, url: "https://web.archive.org/web/20260407233437/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/railroad-and-preston-creek-road-closures-chelan-and-entiat-ranger"}
+  ugs: {name: "Forest Service order 06-17-03-2026-12 (Gold Creek, 1 April to 30 November)", date: 2026-06-23, end: 2028-06-22, url: "https://web.archive.org/web/20260822122543/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/gold-creek-restoration-project-area-closure-cle-elum-ranger-district"}
+  ugw: {name: "Forest Service order 06-17-03-2026-49 (Gold Creek, winter), news release", date: 2026-12-01, end: 2027-03-31, url: "https://web.archive.org/web/20261211043945/https://www.fs.usda.gov/r06/okanogan-wenatchee/newsroom/releases/hidden-winter-hazards-prompt-seasonal-closure-gold-creek"}
+  uml: {name: "Mt. Baker-Snoqualmie, list of alerts and orders", date: 2026-12-11, end: "none stated", url: "https://web.archive.org/web/20261211054857/https://www.fs.usda.gov/r06/mbs/alerts"}
+  umi: {name: "Forest Service order 06-05-26-17 (Miners Fire)", date: 2026-08-15, end: 2026-12-31, url: "https://web.archive.org/web/20260820000608/https://www.fs.usda.gov/r06/mbs/alerts/miners-fire-closure-order"}
+  ums: {name: "Alert on damaged roads, Skykomish", date: 2026-06-30, end: "none stated", url: "https://web.archive.org/web/20260803123156/https://www.fs.usda.gov/r06/mbs/alerts/road-damages-closures-skykomish-district"}
+  ume: {name: "Alert on damaged roads, Enumclaw area", date: 2026-06-30, end: "none stated", url: "https://web.archive.org/web/20260803123202/https://www.fs.usda.gov/r06/mbs/alerts/road-damages-closures-snoqualmie-district-enumclaw-area"}
+  uhs: {name: "Snohomish County, road closures (Mountain Loop Highway)", date: 2026-12-28, end: "none stated", url: "https://snohomishcountywa.gov/518/Road-Closures"}
+  uyb: {name: "Forest Service order 06-09-26-10 (Road 2451 and Copper Creek Trail)", date: 2026-07-08, end: 2027-04-30, url: "https://web.archive.org/web/20260803083011/https://www.fs.usda.gov/r06/olympic/alerts/fs-2451-and-copper-creek-trail-closure"}
+  uyg: {name: "Olympic National Forest alert: roads closed for wildlife from 1 October 2026", date: 2026-09-25, end: 2027-04-30, url: "https://web.archive.org/web/20261002001209/https://www.fs.usda.gov/r06/olympic/alerts/roads-be-closed-wildlife-october-1-2026"}
+  uh2: {name: "Washington highway department: SR 20 closed for the season", date: 2026-11-30, end: "none stated", url: "https://wsdot.wa.gov/about/news/2026/sr-20-north-cascades-highway-closed-season"}
+  uh4: {name: "Washington highway department: SR 410 and SR 123 closed for the season", date: 2026-11-17, end: "none stated", url: "https://wsdot.wa.gov/about/news/2026/sr-410-chinook-pass-and-sr-123-cayuse-pass-close-season-wednesday-nov-18"}
+  ust: {name: "Forest Service order 06-17-07-2026-11 (storm damaged roads, Wenatchee River district)", date: 2026-05-20, end: 2027-12-31, url: "https://web.archive.org/web/20260719024949/https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/storm-damaged-roads-closure-wenatchee-river-district"}
+  ucd: {name: "Cascadia Daily News on Glacier Creek and Grouse Butte roads", date: 2026-08-20, end: "none stated", url: "https://www.cascadiadaily.com/2026/aug/20/glacier-creek-road-reopens-following-washout-repairs/"}
+  uwt: {name: "Washington Trails Association, news of 23 April 2026", date: 2026-04-23, end: "none stated", url: "https://www.wta.org/news/signpost/hiker-headlines-harts-pass-road-graves-creek-road-permits-release-4-23-26"}
+  uh6: {name: "Washington highway department, days of closing and opening of the passes", date: 2026-12-28, end: "none stated", url: "https://wsdot.wa.gov/travel/roads-bridges/mountain-pass-closure-and-opening-dates"}
+  uyl: {name: "Olympic National Forest, list of alerts and orders", date: 2026-10-08, end: "none stated", url: "https://web.archive.org/web/20261008184459/https://www.fs.usda.gov/r06/olympic/alerts"}
+
+units:
+  OLYM: {phone: "360-565-3130", office: "Olympic National Park", extra: "recorded road report 360-565-3131"}
+  NOCA: {phone: "360-854-7200", office: "North Cascades National Park"}
+  ROLA: {phone: "360-854-7200", office: "North Cascades National Park, which runs Ross Lake"}
+  LACH: {phone: "360-854-7200", office: "North Cascades National Park, which runs Lake Chelan and Stehekin"}
+  MORA: {phone: "360-569-2211", office: "Mount Rainier National Park"}
+  SAJH: {phone: "360-378-2240", office: "San Juan Island National Historical Park"}
+  EBLA: {phone: "360-678-6084", office: "Trust Board of Ebey's Landing"}
+  LAR0361: {name: "Chehalis Tribe", phone: "360-273-5911"}
+  LAR0063: {name: "Hoh Tribe", phone: "360-374-6582"}
+  LAR0064: {name: "Jamestown S'Klallam Tribe", phone: "360-683-1109"}
+  LAR0068: {name: "Lower Elwha Klallam Tribe", phone: "360-452-8471"}
+  LAR0069: {name: "Lummi Nation", phone: "360-312-2000"}
+  LAR0070: {name: "Makah Tribe", phone: "360-645-2201", note: [s_makah]}
+  LAR0071: {name: "Muckleshoot Tribe", phone: "253-939-3311"}
+  LAR0073: {name: "Nisqually Tribe", phone: "360-456-5221"}
+  LAR0074: {name: "Nooksack Tribe", phone: "360-592-5164"}
+  LAR0076: {name: "Port Gamble S'Klallam Tribe", phone: "360-297-2646"}
+  LAR0077: {name: "Suquamish Tribe", phone: "360-598-3311"}
+  LAR0078: {name: "Puyallup Tribe", phone: "253-573-7800"}
+  LAR0079: {name: "Quileute Tribe", phone: "360-374-6163"}
+  LAR0080: {name: "Quinault Indian Nation", phone: "360-276-8211", note: [s_quinault]}
+  LAR0081: {name: "Sauk-Suiattle Tribe", phone: "360-436-0131"}
+  LAR0082: {name: "Shoalwater Bay Tribe", phone: "360-267-6766"}
+  LAR0084: {name: "Skokomish Tribe", phone: "360-426-4232"}
+  LAR0086: {name: "Squaxin Island Tribe", phone: "360-426-9781"}
+  LAR0087: {name: "Stillaguamish Tribe", phone: "360-652-7362"}
+  LAR0088: {name: "Swinomish Tribe", phone: "360-466-3163"}
+  LAR0090: {name: "Tulalip Tribes", phone: "360-716-4000"}
+  LAR0092: {name: "Upper Skagit Tribe", phone: "360-854-7000"}
+  "060501": {phone: "360-854-2553", office: "Mt. Baker Ranger District"}
+  "060502": {phone: "360-436-1155", office: "Darrington Ranger District"}
+  "060505": {phone: "425-888-1421", office: "Snoqualmie Ranger District, North Bend"}
+  "060506": {phone: "360-677-2414", office: "Skykomish Ranger District"}
+  "060901": {phone: "360-765-2200", office: "Hood Canal Ranger District"}
+  "060902": {phone: "360-765-2200", office: "Hood Canal Ranger District"}
+  "060903": {phone: "360-288-2525", office: "Pacific Ranger District, Quinault"}
+  "060905": {phone: "360-374-6522", office: "Pacific Ranger District, Forks"}
+  "061702": {phone: "509-682-4900", office: "Chelan Ranger District", nomap: u_nomap}
+  "061703": {phone: "509-852-1100", office: "Cle Elum Ranger District", nomap: u_nomap}
+  "061704": {phone: "509-996-4000", office: "Methow Valley Ranger District", nomap: u_nomap}
+  "061705": {phone: "509-682-4900", office: "Entiat Ranger District", nomap: u_nomap}
+  "061707": {phone: "509-548-2550", office: "Wenatchee River Ranger District", nomap: u_nomap}
+  "061708": {phone: "509-653-1401", office: "Naches Ranger District", nomap: u_nomap}
+  "060305": {phone: "360-497-1103", office: "Cowlitz Valley Ranger District"}
+
+notes:
+  n_ofoot: {src: nos, text: "A foot path or route: the park does not close it to stock, but does not keep it up for stock. Ask first."}
+  n_ospruce: {src: nco, text: "E-bikes of class 3 (help up to 28 mph) are not allowed on this trail; class 2 (throttle) only with pedalling."}
+  n_obypass: {src: nco, text: "Path round the washout: get off and walk the bicycle."}
+  n_orialto: {src: nco, text: "Dogs only between the Rialto Beach car park and Ellen Creek, half a mile."}
+  n_ohoh: {src: nco, text: "Closed to stock above Martin Creek stock camp."}
+  n_ostock: {src: not, text: "Open to stock in the rules; the trail page says it cannot be passed with stock now: ask."}
+  n_ostair: {src: noc, text: "Closed since the Bear Gulch Fire of 2025, until further notice."}
+  n_osix: {src: not, text: "Closed from the junction with the Mount Olson way trail to the North Fork Skokomish trail (fire of 2025)."}
+  n_onfsk: {src: not, text: "Closed from Staircase to First Divide (fire of 2025). Only the Staircase Rapids loop is open."}
+  n_owinter: {src: nor, text: "The park gives no fixed day for the opening. Road report 360-565-3131."}
+  n_ohur: {src: noh, text: "Winter, from 28 November to 28 March: Friday to Sunday and some holidays only, uphill 9 am to 4 pm, down by 5 pm, chains in the car. Closed on 25 December, and in bad weather."}
+  n_ohurwalk: {src: nco, text: "In winter closed to people on foot, skis and bicycles above the tunnels while the snow is being cleared."}
+  n_odeer: {src: nco, text: "Closed to cars at the park boundary from about mid-September to mid-June."}
+  n_osol: {src: nco, text: "Closed to cars from about late October to mid-March; the park may open it earlier."}
+  n_oclosedbike: {src: nco, text: "Bicycles may use it when it is closed to cars and no snow is being cleared; e-bikes only with pedalling."}
+  n_oelwha: {src: nor, text: "Washed out: closed to cars past Madison Falls. Open to walkers, bicycles, stock and dogs on a leash. Bicycles end at the Boulder Creek trailhead."}
+  n_odose: {src: nco, text: "Washed out outside the park: closed to all motor vehicles, open to walkers, bicycles and stock."}
+  n_omora: {src: noc, text: "Closed to vehicles and pedestrians past Mora Campground since 19 December 2026. No opening day given."}
+  n_oshore: {src: noc, text: "Closed at mile marker 8 since 10 December 2026. The bridge to South Shore Road is taken out for winter."}
+  n_ostorm: {src: nor, text: "Closed in December 2026, no opening day given. The campground here is normally open all year."}
+  n_ograves: {src: nor, text: "Closed since 24 November 2026. No caravans, trailers or camper vans at any time. Open on foot and by bicycle."}
+  n_odirt: {src: nop, text: "The compendium allows dogs only near paved roads, the pets page on dirt roads too."}
+  n_ohsr: {src: nco, text: "Closed to stock from the Boulder Creek bridge to the hot springs."}
+  n_nfire: {src: nnf, text: "Closed after the fires of 2026, until further notice."}
+  n_nbig: {src: nnf, text: "Closed from Big Beaver Stock Camp to Stillwell Camp (Luna Fire), until further notice."}
+  n_nlight: {src: nnf, text: "Closed from Willow Lake Trail to Deerlick Camp (Border 2 Fire), until further notice."}
+  n_nlittle: {src: nnf, text: "Closed from Little Beaver Camp to the Big Beaver junction: dead trees after an older fire."}
+  n_nstet: {src: nnf, text: "Whole trail closed since the Sourdough Fire of 2023: dead trees may fall."}
+  n_nagnes: {src: nnf, text: "The Pacific Crest Trail (Agnes Creek) is closed from the park's south boundary to Stehekin Valley Road (Sisi Fire)."}
+  n_nhozo: {src: nn, text: "The whole Hozomeen area is closed after the fire of 2026. Every year closed from 1 April to 31 May, with half a mile around Hozomeen Lake (loons)."}
+  n_nstock2: {src: nnt, text: "The compendium allows stock, the newer trail page says hikers only. The stricter is shown."}
+  n_nchil: {src: nnt, text: "Open to stock only as far as US Cabin."}
+  n_nthunder: {src: nnt, text: "Open to stock in the rules; the trail page tells of trees and washouts: ask."}
+  n_nccr: {src: nnr, text: "Closed to cars at milepost 21, 2 miles before the trailhead, since 9 November 2026. It opens about the end of June. Open on foot and by bicycle. No trailers, nothing over 22 feet long or 8 feet wide."}
+  n_nccr2: {src: nnr, text: "Rough gravel, not for low cars. No trailers, nothing over 22 feet long or 8 feet wide."}
+  n_nsteh: {src: nnr, text: "The road page shows a closure for landslides with a text that seems to be of December 2025. Not cleared of snow above mile 9. Ask."}
+  n_nupper: {src: nn, text: "Closed to motor vehicles and bicycles for good above Car Wash Falls (mile 12.9)."}
+  n_n20: {src: nnr, text: "State Route 20 is closed for winter east of the Ross Dam trailhead (milepost 134) since 26 November 2026. Since 2015 it opened between 3 April and 14 June."}
+  n_nthorn: {src: nnr, text: "Very rough and steep: a high car is advised. Not cleared of snow."}
+  n_nintake: {src: nn, text: "Service road: closed to cars, open to bicycles."}
+  n_mnorth: {src: nms, text: "Closed since 5 September 2026 after the fires, until further notice."}
+  n_mwond: {src: nmt, text: "Fires of 2026. The order closes it from the Carbon River suspension bridge to Frozen Lake, the trail page from Ipsut Creek Campground to Summerland. The stricter is shown."}
+  n_mfry: {src: nmy, text: "The trailhead at Fryingpan Creek and the first tenth of a mile are closed until the new bridge is ready, expected before 2030."}
+  n_mgrove: {src: nmv, text: "Closed until further notice (flood damage and works)."}
+  n_msilver: {src: nmk, text: "The part at Ohanapecosh Campground is closed for works until February 2027. From the Grove of the Patriarchs you can walk down either bank and back."}
+  n_mohana: {src: nmk, text: "Ohanapecosh is closed to everyone for works until February 2027. The campground is to open again in summer 2027."}
+  n_mpct: {src: nmp, text: "Dogs on a leash only on the part that is the Pacific Crest Trail, not on the rest of the Naches Peak Loop."}
+  n_mpetroad: {src: nm, text: "Dogs: on a leash, within 6 feet of the road, and only while the road is open to cars."}
+  n_mohv: {src: nm, text: "All-terrain and off-road vehicles are not allowed in the park, licensed ones neither."}
+  n_mpass: {src: nws, text: "Closed for winter since 18 November 2026. Since 2015 it opened between 2 April and 11 June and closed between 24 October and 29 November."}
+  n_msun: {src: nms, text: "Closed to cars from the White River Campground junction to Sunrise since 5 September 2026, until further notice. Open on foot and by bicycle."}
+  n_mwhite: {src: nmr, text: "Closed for winter. No walking past Fryingpan Creek bridge while the works go on (page: through 2029); bicycles may pass if the crew lets them. In winter open to snowshoes and skis."}
+  n_mstevens: {src: nmr, text: "Closed for winter. It opens by parts between late May and June and closes about mid-October. Tunnel height 12 feet 6 inches."}
+  n_mpval: {src: nmr, text: "Closed for winter. It opens about late June and closes about mid-October. One way."}
+  n_mrick: {src: nmr, text: "Closed for winter. The park gives no opening day."}
+  n_mwest: {src: nmr, text: "Closed for winter. When it is open, cars stop at the barrier at Dry Creek; past it only on foot or by bicycle, to Klapatche Point."}
+  n_mpara: {src: nmr, text: "From 1 November to 1 May the gate at Longmire closes every night: up from 9 am to 3 pm, down until 4 pm. Chains in the car. In bad weather closed all day."}
+  n_mplow: {src: nm, text: "In winter the ploughed road is closed to walkers, snowshoes and skis, and to bicycles while snow is being cleared."}
+  n_mcarbon: {src: nmr, text: "No way in: the State Route 165 bridge is closed since 22 April 2025 to cars, bicycles and walkers, and there is no other road. "}
+  n_mwinterbike: {src: nm, text: "On a road closed for the season bicycles may ride only when it is free of snow and no clearing is under way."}
+  n_smitch: {src: ns, text: "Bicycles and e-bikes may use the Mitchell Hill area; e-bikes only with pedalling."}
+  n_dspit: {src: ndu, text: "Only marked trails and the open beach; the bluffs and the spit beyond the lighthouse are closed. From sunrise to half an hour before sunset."}
+  n_ni: {src: nni, text: "From sunrise to sunset."}
+  n_nist: {src: nns, text: "From sunrise to sunset. The end of the boardwalk is closed in the duck season, October to January."}
+  s_makah: {src: sxm, text: "On the Makah Reservation each car needs the tribe's recreation permit, 20 dollars for the calendar year."}
+  s_quinault: {src: sxq, text: "In 2012 the Quinault Nation closed its beaches to everybody but its members. No newer rule was found: ask the nation."}
+  s_flattery: {src: sxf, text: "Open from dawn to 30 minutes after sunset. Dogs on a leash; everybody stays on the main trail. No camping and no overnight parking."}
+  s_shishi: {src: sxs, text: "Day parking only at the trailhead; overnight parking only at the private paid places near Tsoo-Yess Beach. Dogs not beyond the national park boundary, 1.7 miles along the trail. The beach lies in the park, which needs its own overnight permit."}
+  s_tunnel: {src: sxp, text: "The Snoqualmie Tunnel is closed from 1 November to about 1 May. The opening depends on snow and ice."}
+  s_p2c: {src: sxp, text: "Stay on the trail. Snowmobiles only between Stampede Pass Road and Cabin Creek. E-bikes of class 1 and 3 only."}
+  s_moran: {src: sxo, text: "Bicycles only on some trails, and never pushed or carried on a closed one. A private site gives a closure from 15 May to 15 September for many trails: ask the park."}
+  s_twin: {src: sxl, text: "Day use only. The Lower Falls viewpoint is closed after storm damage."}
+  s_pilchuck: {src: sxh, text: "The gate at Heather Lake has been closed to cars since 7 December 2026, up to about late May 2027. You may walk or cycle beyond it."}
+  s_ladybug: {src: sxb, text: "Closed from 30 November 2026 through June 2027 for a timber sale."}
+  s_granite: {src: sxg, text: "Closed until further notice after storm damage."}
+  s_teanaway: {src: sxt, text: "Closed inside the Teanaway Community Forest until further notice for restoration work. The Yellow Hill trail is open."}
+  s_capitol: {src: sxc, text: "In Capitol State Forest horses and off-road vehicles may use the trails only from 1 May to 30 November."}
+  s_capclosed: {src: sxc, text: "The DNR lists a part of this trail as closed for a timber sale or trail work: ask, 360-825-1631. Horses and motors only from 1 May to 30 November."}
+  s_divide: {src: sxc, text: "Closed between the C8000 road and the C4000 road for a timber sale since 17 October 2025."}
+  s_tiger: {src: sxi, text: "This trail closes for a part of the year. The DNR's page gives no dates: ask, 360-825-1631."}
+  s_iverson: {src: sxi, text: "Closed to horses because of an unsafe bridge. Riders use the 1000 Road."}
+  s_mima: {src: sxn, text: "No dogs except service dogs."}
+  s_elk: {src: sxa, text: "Large parts of the Oak Creek, Wenas and L.T. Murray wildlife areas are closed to everybody from 15 December to 30 April for elk. This map does not draw the closure: ask, 509-575-2740."}
+  s_oakroad: {src: sxk, text: "Closed to motors between Highway 12 and North Fork Oak Creek Road during the winter feeding of elk."}
+  s_bethel: {src: sxk, text: "Closed to motors from the Oak Creek headquarters to Meloy Canyon Road during the winter feeding of elk."}
+  s_tieton: {src: sxk, text: "The Tieton River Nature Trail stays open all year."}
+  s_juan: {src: sxj, text: "Large parts have been closed after storm damage: read the park's advisories. Dogs on a leash. No bicycles and no e-bikes."}
+  s_goose: {src: sxv, text: "Dogs on a leash. Horses only in the rural sections."}
+  s_goosee: {src: sxu, text: "E-bikes from the age of 16, at most 500 watts and 32 km/h."}
+  s_capshut: {src: sxc, text: "The DNR lists this trail as closed for a timber sale: ask, 360-825-1631."}
+  u_nomap: {src: uom, text: "No motor vehicle use map of this forest was found; its map page of April 2026 names only an off-road map for Cle Elum. Papers of 2009 and 2016 say that its roads are open unless an order or a sign closes them: ask."}
+  u_pct: {src: upc, text: "No bicycles and no e-bikes on any part of the Pacific Crest Trail in the national forests."}
+  u_leash: {src: uoa, text: "Dogs on a leash on this trail."}
+  u_pctdog: {src: uoa, text: "Dogs on a leash from Snoqualmie Pass north to the edge of the district, before Ridge Lake."}
+  u_ench: {src: uoe, text: "No dogs or other pets in the Enchantment Permit Area."}
+  u_enchstock: {src: uoe, text: "No horses or pack animals on this trail."}
+  u_stuart: {src: uoe, text: "Horses and pack animals only from the first Saturday after Labor Day to 31 December."}
+  u_ingalls: {src: uoa, text: "Dogs are allowed on this trail, also from mile 11.7 to 15.5 where the land beside it is closed to them."}
+  u_nostock: {src: uo2, text: "No horses or pack animals on this trail."}
+  u_stock1336: {src: uo2, text: "No horses or pack animals from Michael Lake to Terrence Lake."}
+  u_stock1511: {src: uo2, text: "No horses or pack animals from the Phelps Basin junction to Spider Gap."}
+  u_nobike: {src: uo2, text: "No bicycles on this trail, for most of them as far as the wilderness boundary; in the wilderness none at all."}
+  u_posted: {src: uo2, text: "Closed to motorcycles and stock when the forest posts it, in the wet months. The order gives no dates: ask."}
+  u_calving: {src: uo3, text: "Closed to motorcycles from 15 October to 15 June for the elk and their calves."}
+  u_spring: {src: uou, text: "Closed to motor vehicles from 1 May to 30 June."}
+  u_winter: {src: uov, text: "Closed to motor vehicles, except snowmobiles, from 1 October to 30 April."}
+  u_kachess: {src: uov, text: "The order of 1994 closes it to cars from 1 October to 30 April; the forest's page of April 2026 called it open. Ask."}
+  u_3q: {src: utq, text: "Closed to everyone until 30 April 2027 after the Three Queens Fire."}
+  u_3qpct: {src: utq, text: "Closed to everyone from Huckleberry Saddle to the Waptus Burn junction until 30 April 2027, after the Three Queens Fire."}
+  u_3q1329: {src: utq, text: "Closed to everyone from Pete Lake Trail to the Waptus Burn Trail until 30 April 2027, after the Three Queens Fire."}
+  u_3q1323: {src: utq, text: "Closed to everyone beyond the junction with trail 1323.1 until 30 April 2027, after the Three Queens Fire."}
+  u_3q1315: {src: utq, text: "Closed to everyone north of Knox Creek Trail until 30 April 2027, after the Three Queens Fire."}
+  u_3q4600: {src: utq, text: "Closed to everyone west of Cooper Pass until 30 April 2027, after the Three Queens Fire."}
+  u_lg: {src: ulg, text: "A part is closed to everyone until 30 April 2027 after the Little Giant Fire: ask."}
+  u_sisi: {src: usi, text: "Closed to everyone until 31 December 2026 after the Sisi Fire. Ask if it goes on."}
+  u_rail: {src: urr, text: "Closed to everyone until 31 December 2027, with the Lucerne dock, after flood damage."}
+  u_preston: {src: urr, text: "Closed to everyone until 31 December 2027 after flood damage."}
+  u_ski54: {src: uoc, text: "Closed to cars in winter for the ski trails; the order names no days. In April 2026 landslides had closed the road: ask."}
+  u_gold: {src: ugw, text: "Closed to everyone in winter from 1 December to 31 March."}
+  u_golds: {src: ugs, text: "Closed to everyone from 1 April to 30 November for the works on the river, until 22 June 2028."}
+  u_miners: {src: umi, text: "Closed to everyone until 31 December 2026 after the Miners Fire. Ask if it goes on."}
+  u_minerspct: {src: umi, text: "Closed to everyone from Mica Lake to the edge of the forest until 31 December 2026, after the Miners Fire."}
+  u_suiattle: {src: uml, text: "Closed by a washout from mile 12 to the trailhead; the forest gives no date for the opening. Beyond Downey Creek closed to everyone until 31 December 2026 after the Miners Fire. Ask."}
+  u_tenas: {src: uml, text: "Closed by a washout from mile 4. The forest gives no date for the opening. If you may walk there was not found: ask."}
+  u_grade: {src: uml, text: "Road 2640 is closed by a washout from mile 2.25, Road 2642 whole. The forest gives no date for the opening. If you may walk there was not found: ask."}
+  u_white: {src: uml, text: "Closed to everyone by a washout from mile 3.7. The order ended on 31 December 2025, but the forest still lists it: ask."}
+  u_rat: {src: uml, text: "Closed to everyone by a washout from mile 4. The order ended on 31 December 2025, but the forest still lists it: ask."}
+  u_tupso: {src: uml, text: "Closed from Road 4110 on for timber work until 31 December 2026."}
+  u_loop: {src: uhs, text: "Closed to cars in winter between Deer Creek and Barlow Pass, since 7 December 2026. The part from Barlow Pass to Bedal is gated in winter too; its days were not found. In 2026 the Deer Creek gate opened about 23 April, the next part later. On foot and on ski allowed."}
+  u_pilchuck: {src: uml, text: "Closed to cars in winter from the Heather Lake gate, since 7 December 2026."}
+  u_artist: {src: uml, text: "Closed to cars from the gate at the upper ski area to Artist Point since 25 October 2026, until the snow is gone. The opening day differs from year to year; the months shown here are an estimate."}
+  u_sky: {src: ums, text: "A part of this road is closed by damage. The forest gives no date for the opening: ask."}
+  u_enum: {src: ume, text: "A part of this road is closed by damage. The forest gives no date for the opening: ask."}
+  u_gate: {src: uyg, text: "Closed to motor vehicles and e-bikes behind the gate from 1 October to 30 April for wildlife. On foot and by ordinary bicycle allowed."}
+  u_gate2270: {src: uyg, text: "Closed to motor vehicles and e-bikes behind the gate from 2 November 2026 to 30 April 2027 for wildlife. On foot and by ordinary bicycle allowed."}
+  u_2451: {src: uyb, text: "Closed to everyone from mile 0.7 until 30 April 2027."}
+  u_copper: {src: uyb, text: "Closed to everyone until 30 April 2027."}
+  u_sr20: {src: uh2, text: "Closed to cars by snow since 26 November 2026 between Ross Dam trailhead (milepost 134) and Silver Star gate (milepost 171). It opened between 3 April and 14 June in the years since 2015."}
+  u_sr410: {src: uh6, text: "Closed to cars by snow since 18 November 2026 between Crystal Mountain Boulevard and Morse Creek; SR 123 is closed south to Stevens Canyon Road. It opened between 23 and 31 May from 2023 to 2026, in earlier years as late as 11 June."}
+  u_harts: {src: uwt, text: "No trailers. In April 2026 a hikers' group wrote that storm damage had closed it, and snow closes it in winter: ask."}
+  u_icicle: {src: ust, text: "The upper end is closed to vehicles by storm damage from 20 May 2026 to 31 December 2027: ask."}
+  u_eightmile: {src: uoc, text: "Closed in winter; the days differ from year to year: ask."}
+  u_snowmob: {src: uoc, text: "Closed to cars in winter while it is a snowmobile route. The days differ from year to year: ask."}
+  u_mbsclosed: {src: uml, text: "A part of this road is closed by damage. The forest gives no date for the opening: ask."}
+  u_grouse: {src: ucd, text: "Closed to motor vehicles by damage at mile 0.6, a newspaper wrote in August 2026. Ask."}
+  u_fairfax: {src: uml, text: "No way in by car: the Fairfax Bridge on Highway 165 is closed for good."}
+  u_oly: {src: uyl, text: "A part of this road is closed to motor vehicles by an order of 2026: ask."}
+  u_lgall: {src: ulg, text: "Closed to everyone until 30 April 2027 after the Little Giant Fire."}
+  u_storm: {src: ust, text: "Closed to vehicles by storm damage until 31 December 2027."}
+  u_stormpart: {src: ust, text: "A part of this road is closed to vehicles by storm damage until 31 December 2027: ask."}
+  u_ing1: {src: uoa, text: "No dogs at Ingalls Lake and in Headlight Basin."}
+  u_ing2: {src: uoa, text: "No dogs beyond Ingalls Pass."}
+  u_1374: {src: uo2, text: "Closed to motor vehicles from 15 October to 15 June."}
+  u_keech: {src: uol, text: "Closed to motor vehicles when the lake is low (below 2,480 feet): ask."}
+  u_oak: {src: uoc, text: "Closed to cars in winter by the gate of the state wildlife area, from about the middle of December: ask."}
+
+parking:
+  hwy: {"y": "Outside towns never on the road lane; as far right on the shoulder as you can. Not on bridges, before driveways, at crossings or where a sign forbids it. Leaving a car alone on a highway is allowed only if you see to its quick removal. Near Stevens Pass the State Patrol announced in 2020 that parking beside Highway 2 is forbidden from 1 November to 1 April: read the signs. State land needs a Discover Pass, Sno-Parks their own permit in winter.", src: shw}
+
+rules:
+  - {unit: [OLYM, NOCA, ROLA, LACH, MORA, SAJH], line: trail, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: nf}
+  - {unit: OLYM, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "y"}, src: nco}
+  - {unit: OLYM, line: trail, mode: wins, use: {horse: "?"}, src: nos, note: n_ofoot, names: ["\\bRoute\\b", "Way Trail", "boot path", "Primitive Trail", Cutoff, Connector]}
+  - {unit: OLYM, line: trail, mode: wins, use: {horse: "n"}, src: nco, names: ["Nature Tr", "^Maple Glade", "^Kestner", "^July Creek", "^Sam'?s River Loop", "^Mini Trail", Mini-Loop, "^Hall of Mosses", "^Spruce (Nature|Bottom Nature)", "^James Pond", "^Slough Trail", "^Marymere", "^Ancient (Groves|Forest)", "^Moments in Time", "^Salmon Cascades", "^Big Meadow", "^East Big Meadow", "^Cirque Rim", "^High Ridge", "^Rain ?shadow", "^Dosewallips Terrace", "^Shady Lane", "^Staircase Rapids", "^Living Forest", "^Loop$", "^Barnes Point", "^Bovee"]}
+  - {unit: OLYM, line: trail, mode: wins, use: {horse: "n"}, src: nco, names: [Beach, Travelway, Kalaloch, "^Cape Alava", "^Sand Point", "Shi Shi", "^Ericsons Bay", "^Oil City", "^Hole-in-the-Wall", "^Taylor Point", "^Hoh Head", "^Goodman Creek", "^Scott'?s Bluff", "^Norwegian Head", "^Coastie Head", "^Spruce Burl", "^Salt Spray", "^Allens Bay", "^Ahlstrom"]}
+  - {unit: OLYM, line: trail, mode: wins, use: {horse: "n"}, src: nco, names: ["^Wynoochee", "^Sundown Lake", "^Graves Creek", "^Big Creek", "^Elip Creek", "^O'?Neil Pass", "^Skyline (Primitive )?Trail", "^Martins Park", "^(Upper )?Barnes Creek", "^Sol Duc Campground", "^Eagle Lakes", "^Aurora Creek", "^Lunch Lake", "^Pyramid (Mountain|Peak)", "^(Mt\\.? |Mount )?Storm King", "^Hurricane Hill", "^Madison (Creek )?Falls", "^Griff Creek", "^Cascade Rock", "Lake Mills", "^Elwha Campground", "^Boulder Hot Springs", "^(Upper )?Royal (Basin|Lake)", "^Wagonwheel Lake", "^Upper Lena Lake", "^Putvin", "^Lake Constance", "^Flapjack Lakes", "^Six Ridge", "^Anderson Moraine", "^Black and White", "^Four Stream", "^(Upper )?South Fork Skokomish"]}
+  - {unit: OLYM, line: trail, mode: wins, use: {horse: "n"}, src: nos, names: ["^Finley Peak", "^Rustler Creek", "^Irely Lake", "^Heart (O'?|of) the Forest", "^Gladys Divide"]}
+  - {unit: OLYM, line: trail, mode: wins, use: {horse: "n"}, src: nco, names: ["^Hoh River Trail"], box: [-123.705, 47.82, -123.68, 47.8603], note: n_ohoh}
+  - {unit: OLYM, line: trail, mode: wins, use: {horse: "?"}, src: nco, names: ["^Olympic Hot Springs Trail"], note: n_ohsr}
+  - {unit: OLYM, line: trail, mode: wins, use: {horse: "n"}, src: not, names: ["^Three Lakes"]}
+  - {unit: OLYM, line: trail, mode: wins, use: {horse: "?"}, src: not, names: ["^Hoh Lake", "^Little River Trail", "^Elwha to Hurricane", "^Wolf Creek", "^South Snider", "^Duckabush River"], note: n_ostock}
+  - {unit: OLYM, line: trail, mode: wins, use: {horse: "?"}, src: nco, names: ["^(Pacific )?Northwest (National Scenic )?Trail"]}
+  - {unit: OLYM, line: trail, mode: wins, use: {dog: l}, src: nco, names: ["^Peabody Creek", "^Madison (Creek )?Falls", "^July Creek"]}
+  - {unit: OLYM, line: trail, mode: wins, use: {dog: l}, src: nco, names: [Beach, "^Ruby Beach", "^Spruce Burl", "^Salt Spray"], box: [-124.46, 47.53, -124.34, 47.745]}
+  - {unit: OLYM, line: trail, mode: wins, use: {dog: l}, src: nco, names: [Beach], box: [-124.648, 47.9195, -124.636, 47.9288], note: n_orialto}
+  - {unit: OLYM, line: any, mode: wins, use: {bike: "y", eb: "y", e2: "n", dog: l, horse: "y"}, src: nco, names: ["Spruce Railroad", "^Olympic Discovery Trail"], note: n_ospruce}
+  - {unit: OLYM, line: trail, mode: wins, use: {bike: "?", eb: "?", e2: "?", dog: l}, src: nco, names: ["^Bypass Trail$"], note: n_obypass}
+  - {unit: OLYM, line: trail, use: {foot: "n", horse: "n"}, src: noc, names: ["^Four Stream", "^Wagonwheel Lake", "^Flapjack Lakes", "^Gladys Divide", "^Black and White", "^Smith Lake", "^Home[- ]Sweet[- ]Home", "^Shady Lane"], note: n_ostair}
+  - {unit: OLYM, line: trail, use: {foot: "n", horse: "n"}, src: not, names: ["^North Fork Skokomish"], box: [-123.37, 47.51, -123.28, 47.6357], note: n_onfsk}
+  - {unit: OLYM, line: trail, use: {foot: "n", horse: "n"}, src: not, names: ["^Six Ridge"], box: [-123.4448, 47.55, -123.36, 47.58], note: n_osix}
+  - {unit: OLYM, line: road, cls: [trunk, primary, secondary, tertiary, minor, service], use: {bike: "y", eb: "y", e2: "y", dog: l, horse: "?"}, src: nco}
+  - {unit: [OLYM, NOCA, ROLA, LACH, SAJH], line: road, cls: [trunk, primary, secondary, tertiary, minor, service], use: {ohv: "?", atv: "?"}, src: nf}
+  - {unit: OLYM, line: road, cls: [track], use: {car: "?", ohv: "?", atv: "?", mc: "?", bike: "?", eb: "?", e2: "?", dog: "?"}, src: nco}
+  - {unit: OLYM, line: road, mode: wins, use: {horse: "y"}, src: nco, names: ["^Graves Creek Road", "^North Fork (Quinault )?Road", "^Queets", "^Whiskey Bend", "^Olympic Hot Springs Road"]}
+  - {unit: OLYM, line: road, mode: wins, use: {horse: "?"}, src: nco, names: ["^Camp David"]}
+  - {unit: OLYM, line: road, use: {car: "n1225-1225,?1128-0328,y", mc: "n1225-1225,?1128-0328,y", bike: "?1128-0328,y", eb: "?1128-0328,y", e2: "?1128-0328,y"}, src: noh, names: ["^Hurricane Ridge Road"], box: [-123.525, 47.96, -123.36, 48.035], note: n_ohur}
+  - {unit: OLYM, line: road, use: {foot: "?1128-0328,y"}, src: nco, names: ["^Hurricane Ridge Road"], box: [-123.525, 47.96, -123.36, 48.035], note: n_ohurwalk}
+  - {unit: OLYM, line: any, mode: wins, use: {bike: "n", eb: "n", e2: "n"}, src: nco, names: ["^Kestner"]}
+  - {unit: OLYM, line: road, use: {car: "n1025-0328,?0329-0731,?1001-1024,y", mc: "n1025-0328,?0329-0731,?1001-1024,y"}, src: nor, names: ["^Obstruction Point Road"], note: n_owinter}
+  - {unit: OLYM, line: road, use: {car: "n1103-0328,?0329-0531,?1015-1102,y", mc: "n1103-0328,?0329-0531,?1015-1102,y"}, src: nor, names: ["^Hurricane Hill Road"], note: n_owinter}
+  - {unit: OLYM, line: road, use: {car: "n1026-0605,?0606-0625,?0906-1025,y", mc: "n1026-0605,?0606-0625,?0906-1025,y"}, src: nor, names: ["^Deer Park Road"], box: [-123.35, 47.94, -123.25, 47.999], note: n_odeer}
+  - {unit: OLYM, line: road, use: {bike: "?1015-0625,y", eb: "?1015-0625,y", e2: "?1015-0625,y"}, src: nco, names: ["^Deer Park Road", "^Obstruction Point Road", "^Hurricane Hill Road"], note: n_oclosedbike}
+  - {unit: OLYM, line: road, use: {car: "n1114-0306,?0307-0325,?1021-1113,y", mc: "n1114-0306,?0307-0325,?1021-1113,y"}, src: nor, names: ["^Sol Duc (Hot Springs )?Road", "^Sol Duc Campground"], note: n_osol}
+  - {unit: OLYM, line: road, use: {car: "n1124-0331,?0401-0520,?1101-1123,y", mc: "n1124-0331,?0401-0520,?1101-1123,y"}, src: nor, names: ["^(North )?Staircase"], note: n_owinter}
+  - {unit: OLYM, line: any, use: {foot: "n1219-0331,?", horse: "n1219-0331,?", bike: "n1219-0331,?", eb: "n1219-0331,?", e2: "n1219-0331,?", dog: "n1219-0331,?", car: "n1219-0331,?", ohv: "n", atv: "n", mc: "n1219-0331,?"}, src: noc, names: ["^Mora Road"], box: [-124.645, 47.915, -124.6107, 47.93], note: n_omora}
+  - {unit: OLYM, line: road, use: {car: "n1210-0331,?0401-0531,y", mc: "n1210-0331,?0401-0531,y", bike: "?1210-0531,y", eb: "?1210-0531,y", e2: "?1210-0531,y"}, src: nor, names: ["^North Shore (Quinault )?Road"], box: [-123.7907, 47.51, -123.64, 47.58], note: n_oshore}
+  - {unit: OLYM, line: road, use: {car: "n1210-0331,?0401-0531,y", mc: "n1210-0331,?0401-0531,y"}, src: nor, names: ["^North Fork (Quinault )?Road"], note: n_ostorm}
+  - {unit: OLYM, line: road, use: {car: "n1204-0331,?0401-0531,y", mc: "n1204-0331,?0401-0531,y"}, src: nor, names: ["Queets.*Road"], note: n_ostorm}
+  - {unit: OLYM, line: road, use: {car: "n1124-0331,?0401-0531,y", mc: "n1124-0331,?0401-0531,y"}, src: nor, names: ["^Graves Creek"], note: n_ograves}
+  - {unit: OLYM, line: any, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n", foot: "y", bike: "y", eb: "y", e2: "y", dog: l, horse: "y"}, src: nor, names: ["^Olympic Hot Springs Road"], box: [-123.66, 47.96, -123.57, 48.0405], note: n_oelwha}
+  - {unit: OLYM, line: any, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n", foot: "y", bike: "y", eb: "y", e2: "y", dog: l, horse: "y"}, src: nor, names: ["^Whiskey Bend Road"], note: n_oelwha}
+  - {unit: OLYM, line: any, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n", foot: "y", bike: "y", eb: "y", e2: "y", dog: "?", horse: "y"}, src: nco, names: ["^Dosewallips (Closed Road|Road)"], note: n_odose}
+  - {unit: OLYM, line: road, mode: wins, use: {dog: "?"}, src: nco, names: ["^Obstruction Point Road", "^Deer Park Road", "^Graves Creek Road", "^North Fork (Quinault )?Road", "Queets.*Road"], note: n_odirt}
+  - {unit: NOCA, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "?"}, src: nn}
+  - {unit: [ROLA, LACH], line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", horse: "?"}, src: nn}
+  - {unit: [ROLA, LACH], line: trail, mode: wins, use: {dog: l}, src: nnp}
+  - {unit: NOCA, line: any, mode: wins, use: {dog: l}, src: nn, names: ["Pacific Crest", "\\(PCT\\)", "^Agnes Creek"]}
+  - {unit: [NOCA, ROLA, LACH], line: trail, mode: wins, use: {horse: "y"}, src: nnt, names: ["^Big Beaver Trail", "^Ross Dam Trail", "^Thunder Creek", "^Park Creek (Trail|Ford)", "^East Bank", "^Happy Panther", "^Devils Dome", "^Ruby Creek", "^Bridge Creek Trail", "^Old Wagon", "Pacific Crest", "\\(PCT\\)", "^Agnes Creek", "^Twisp Pass", "^North Fork Bridge Creek", "^South Fork Bridge Creek", "^Goode Ridge", "^McAlester", "^South Pass", "^Rainbow (Creek|Lake|Loop) ?Trail", "^McGregor Mountain", "^Stiletto", "^Hannegan", "^Chilliwack (River )?Trail", "^Chilliwack River Horseford", "^Brush Creek", "^Upper Stehekin Valley", "^Boulder Creek", "^Purple Creek", "^Bullion Loop", "^Company Creek", "^Lake ?shore", "^Stehekin Valley Ranch Horse", "Stock (Camp|Access)"]}
+  - {unit: [NOCA, ROLA, LACH], line: trail, mode: wins, use: {horse: "n"}, src: nnt, names: ["^Fourth of July", "^Panther Creek", "^Fisher Creek", "^Desolation", "^Agnes Gorge", "^Copper (Ridge|Lake)", "^Cascade Pass", "^Sahale", "^Horseshoe Basin", "^Doubtful", "^Pelton Basin", "^Baker River", "^Maple Pass", "^Hidden Lake", "^Monogram", "^Pyramid Lake", "^Sourdough (Mountain|Creek)", "^Pierce Mountain", "^Stetattle", "^Thornton", "^Thunder +Knob", "^Devore Creek", "^Stehekin River", "^Imus"]}
+  - {unit: [NOCA, ROLA, LACH], line: trail, mode: wins, use: {horse: "n"}, src: nnt, names: ["^Little Beaver"], box: [-121.269, 48.88, -121.07, 48.93]}
+  - {unit: [NOCA, ROLA, LACH], line: trail, mode: wins, use: {horse: "n"}, src: nnt, names: ["^Jack Mountain", "^Diablo Lake"], note: n_nstock2}
+  - {unit: [NOCA, ROLA, LACH], line: trail, mode: wins, use: {horse: "?"}, src: nnt, names: ["^Boulder Creek", "^Purple Creek", "^Rainbow (Creek|Lake|Loop)", "^Ruby Creek", "^Lake ?shore", "^Brush Creek", "^East Bank"], note: n_nthunder}
+  - {unit: [NOCA, ROLA, LACH], line: trail, use: {foot: "y"}, src: nnt, names: ["^Chilliwack (River )?Trail"], note: n_nchil}
+  - {unit: [NOCA, ROLA, LACH], line: trail, use: {foot: "n", horse: "n", dog: "n"}, src: nnf, names: ["^Big Beaver Trail"], note: n_nbig}
+  - {unit: [NOCA, ROLA, LACH], line: trail, use: {foot: "n", horse: "n", dog: "n"}, src: nnf, names: ["^Little Beaver"], box: [-121.269, 48.88, -121.07, 48.93], note: n_nlittle}
+  - {unit: [NOCA, ROLA, LACH], line: trail, use: {foot: "n", horse: "n", dog: "n"}, src: nnf, names: ["^Lightning Creek Trail"], box: [-121.03, 48.9012, -120.97, 48.96], note: n_nlight}
+  - {unit: [NOCA, ROLA, LACH], line: trail, use: {foot: "n", horse: "n", dog: "n"}, src: nnf, names: ["^Willow Lake", "^Desolation", Obelisk, "^Agnes Gorge", "^Company Creek Trail"], note: n_nfire}
+  - {unit: [NOCA, ROLA, LACH], line: trail, use: {foot: "n", horse: "n", dog: "n"}, src: nnf, names: ["^Hozomeen"], note: n_nhozo}
+  - {unit: [NOCA, ROLA, LACH], line: trail, use: {foot: "n", horse: "n", dog: "n"}, src: nnf, names: ["^Stetattle"], note: n_nstet}
+  - {unit: [NOCA, ROLA, LACH], line: trail, use: {foot: "n", horse: "n", dog: "n"}, src: nnf, names: ["Pacific Crest", "^Agnes Creek"], box: [-120.92, 48.34, -120.8343, 48.3798], note: n_nagnes}
+  - {unit: [NOCA, ROLA, LACH], line: road, cls: [trunk, primary, secondary, tertiary, minor, service], use: {bike: "y", eb: "y", e2: "y", dog: l, horse: "?"}, src: nn}
+  - {unit: [NOCA, ROLA, LACH], line: road, cls: [track], use: {car: "?", ohv: "?", atv: "?", mc: "?", bike: "?", eb: "?", e2: "?"}, src: nn}
+  - {unit: NOCA, line: road, use: {car: "y"}, src: nnc, names: ["^Cascade River Road"], note: n_nccr2}
+  - {unit: NOCA, line: road, use: {car: "n1109-0531,?0601-0710,?1015-1108,y", mc: "n1109-0531,?0601-0710,?1015-1108,y", foot: "y", bike: "y", eb: "y", e2: "y", dog: l}, src: nnr, names: ["^Cascade River Road"], box: [-121.102, 48.46, -121.07, 48.4935], note: n_nccr}
+  - {unit: [NOCA, LACH], line: road, use: {car: "?1001-0531,y", mc: "?1001-0531,y", horse: "?"}, src: nnr, names: ["^Stehekin Valley (Road|Drive)"], note: n_nsteh}
+  - {unit: [NOCA, LACH], line: any, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n", bike: "n", eb: "n", e2: "n", dog: "n", horse: "y", foot: "y"}, src: nn, names: ["^Upper Stehekin Valley"], note: n_nupper}
+  - {unit: [NOCA, LACH], line: road, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n", bike: "n", eb: "n", e2: "n", horse: "y", foot: "y"}, src: nn, names: ["^Stehekin Valley Road"], box: [-120.9, 48.3975, -120.83, 48.45], note: n_nupper}
+  - {unit: [ROLA, NOCA], line: road, use: {car: "n1126-0402,?0403-0614,?1103-1125,y", mc: "n1126-0402,?0403-0614,?1103-1125,y", bike: "?1103-0614,y", eb: "?1103-0614,y", e2: "?1103-0614,y"}, src: nnr, names: ["^North Cascades Highway", "^State Route 20", "^WA[- ]20"], nums: ["20", "WA 20", "SR 20"], box: [-121.0635, 48.69, -120.85, 48.735], note: n_n20}
+  - {unit: ROLA, line: road, use: {car: "y"}, src: nnr, names: ["^Thornton Lakes? Road"], note: n_nthorn}
+  - {unit: ROLA, line: road, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n", bike: "y", eb: "y", e2: "y"}, src: nn, names: ["^Newhalem (Creek )?Intake Road"], note: n_nintake}
+  - {unit: MORA, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", dog: "n", horse: "n"}, src: nm}
+  - {unit: MORA, line: trail, mode: wins, use: {dog: l, horse: "y"}, src: nm, names: ["Pacific Crest"]}
+  - {unit: MORA, line: trail, mode: wins, use: {horse: "y"}, src: nm, names: ["^Laughingwater Creek Trail"]}
+  - {unit: MORA, line: trail, use: {foot: "y"}, src: nmp, names: ["^Naches (Peak )?Loop"], note: n_mpct}
+  - {unit: MORA, line: trail, use: {foot: "n"}, src: nms, names: ["^Huckleberry Creek", "^Northern Loop", "^Lake Eleanor"], note: n_mnorth}
+  - {unit: MORA, line: trail, use: {foot: "n"}, src: nmt, names: ["^Mount Fremont", "Grand Park", "^Skyscraper", "^Natural Bridge", "^Fire Creek Camp", "^Lake James", "^Mystic (Cabin|Camp)", "^Yellowstone Cliffs"], note: n_mnorth}
+  - {unit: MORA, line: trail, use: {foot: "n"}, src: nmt, names: ["^Wonderland Trail"], box: [-121.8305, 46.895, -121.6684, 46.977], note: n_mwond}
+  - {unit: MORA, line: trail, use: {foot: "n"}, src: nmt, names: ["^Wonderland Trail"], box: [-121.6684, 46.8655, -121.605, 46.918], note: n_mwond}
+  - {unit: MORA, line: trail, use: {foot: "n"}, src: nmt, names: ["^Tahoma Creek Trail"]}
+  - {unit: MORA, line: trail, use: {foot: "?"}, src: nmy, names: ["^Summerland Trail"], note: n_mfry}
+  - {unit: MORA, line: trail, use: {foot: "n"}, src: nmv, names: ["^Grove of the Patriarchs"], note: n_mgrove}
+  - {unit: MORA, line: trail, use: {foot: "?"}, src: nmk, names: ["^Silver Falls (Loop )?Trail"], note: n_msilver}
+  - {unit: MORA, line: trail, use: {foot: "n1001-0228,?0301-0630,y"}, src: nmk, names: ["^Hot Springs Trail"], note: n_mohana}
+  - {unit: MORA, line: road, use: {foot: "n1001-0228,?0301-0630,y", horse: "n", bike: "n1001-0228,?0301-0630,y", eb: "n1001-0228,?0301-0630,y", e2: "n1001-0228,?0301-0630,y", dog: "n1001-0228,?0301-0630,l", car: "n1001-0228,?0301-0630,y", mc: "n1001-0228,?0301-0630,y", ohv: "n", atv: "n"}, src: nmk, names: ["^Loop [A-H]$", "^Ohanapecosh"], box: [-121.572, 46.728, -121.56, 46.743], note: n_mohana}
+  - {unit: MORA, line: trail, mode: wins, use: {foot: "n", bike: "n", eb: "n", e2: "n"}, src: nmr, names: ["^Carbon River Trail", "^Carbon River Road"], note: n_mcarbon}
+  - {unit: MORA, line: any, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n", foot: "y", bike: "y", eb: "y", e2: "?", dog: "n", horse: "n"}, src: nm, names: ["^West ?side Road Trail", "^West Side Road Trail"], note: n_mwest}
+  - {unit: MORA, line: trail, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n", foot: "y", bike: "y", eb: "y", e2: "?", dog: "n", horse: "n"}, src: nm, names: ["^Westside Road$"], note: n_mwest}
+  - {unit: MORA, line: road, use: {ohv: "n", atv: "n"}, src: nm, note: n_mohv}
+  - {unit: MORA, line: road, cls: [trunk, primary, secondary, tertiary, minor, service], use: {bike: "y", eb: "y", e2: "y", dog: l, horse: "n"}, src: nm, note: n_mpetroad}
+  - {unit: MORA, line: road, cls: [track], use: {car: "?", mc: "?", bike: "?", eb: "?", e2: "?", dog: "n", horse: "n"}, src: nm}
+  - {unit: MORA, line: road, use: {car: "y", mc: "?1101-0501,y"}, src: nmr, names: ["^Longmire-to-Paradise", "^Paradise Road"], note: n_mpara}
+  - {unit: MORA, line: road, use: {foot: "?1101-0501,y", bike: "?1101-0501,y", eb: "?1101-0501,y", e2: "?1101-0501,y"}, src: nm, names: ["^Longmire-to-Paradise", "^Paradise Road", "^Nisqually"], note: n_mplow}
+  - {unit: MORA, line: road, use: {car: "n1118-0401,?0402-0611,?1024-1117,y", mc: "n1118-0401,?0402-0611,?1024-1117,y", bike: "?1024-0611,y", eb: "?1024-0611,y", e2: "?1024-0611,y", dog: "n1118-0401,?0402-0611,?1024-1117,l"}, src: nws, names: ["^Mather Memorial", "^Chinook Pass", "^Cayuse Pass", "^(State Route|SR|WA) (410|123)"], nums: ["410", "123", "WA 410", "WA 123", "SR 410", "SR 123"], note: n_mpass}
+  - {unit: MORA, line: road, use: {car: "n1019-0520,?0521-0615,?1011-1018,y", mc: "n1019-0520,?0521-0615,?1011-1018,y", bike: "?1019-0615,y", eb: "?1019-0615,y", e2: "?1019-0615,y", foot: "?", dog: "n1019-0520,?0521-0615,?1011-1018,l"}, src: nmr, names: ["^Sunrise Park Road", "^Sunrise Road", "^White River (Campground )?Road", "^[A-D] Loop$"], note: n_mwhite}
+  - {unit: MORA, line: road, mode: wins, use: {car: "n", mc: "n", foot: "y", bike: "?1019-0615,y", eb: "?1019-0615,y", e2: "?1019-0615,y", dog: "n"}, src: nms, names: ["^Sunrise Park Road", "^Sunrise Road"], box: [-121.65, 46.8985, -121.568, 46.925], note: n_msun}
+  - {unit: MORA, line: road, use: {car: "n1026-0520,?0521-0630,?1011-1025,y", mc: "n1026-0520,?0521-0630,?1011-1025,y", bike: "?1026-0630,y", eb: "?1026-0630,y", e2: "?1026-0630,y", dog: "n1026-0520,?0521-0630,?1011-1025,l"}, src: nmr, names: ["^Stevens Canyon"], note: n_mstevens}
+  - {unit: MORA, line: road, use: {car: "n1026-0614,?0615-0710,?1010-1025,y", mc: "n1026-0614,?0615-0710,?1010-1025,y", bike: "?1026-0710,y", eb: "?1026-0710,y", e2: "?1026-0710,y", dog: "n1026-0614,?0615-0710,?1010-1025,l"}, src: nmg, names: ["^(Paradise )?Valley Road"], note: n_mpval}
+  - {unit: MORA, line: road, use: {car: "n1214-0430,?", mc: "n1214-0430,?", bike: "?1101-0630,y", eb: "?1101-0630,y", e2: "?1101-0630,y", dog: "n1214-0430,?"}, src: nmr, names: ["^Ricksecker"], note: n_mrick}
+  - {unit: MORA, line: road, mode: wins, use: {car: "n1214-0430,?", ohv: "n", atv: "n", mc: "n1214-0430,?", foot: "y", bike: "?1101-0630,y", eb: "?1101-0630,y", e2: "?", dog: "n", horse: "n"}, src: nmr, names: ["^Westside Road"], note: n_mwest}
+  - {unit: MORA, line: road, use: {bike: "?1019-0630,y"}, src: nm, names: ["^Sunrise", "^White River", "^Stevens Canyon", "^(Paradise )?Valley Road", "^Ricksecker"], note: n_mwinterbike}
+  - {unit: MORA, line: any, mode: wins, use: {car: "n", ohv: "n", atv: "n", mc: "n", bike: "n", eb: "n", e2: "n", dog: "n", horse: "n", foot: "n"}, src: nmr, names: ["^Mowich Lake Road", "^Carbon River Road"], note: n_mcarbon}
+  - {unit: SAJH, line: trail, mode: wins, use: {bike: "n", eb: "n", e2: "n", horse: "n"}, src: ns}
+  - {unit: SAJH, line: trail, mode: wins, use: {dog: l}, src: nsp}
+  - {unit: SAJH, line: any, mode: wins, use: {horse: "y"}, src: ns, names: ["^American Camp Connector", "^Jakle.?s Lagoon", "^Jakle.?s Lower", "^Mitchell Hill (Connector|South|Traverse|Inner|Pipe)", "^(Old )?Traverse Trail", "^Inner Loop", "^Pipe Gate", "^Cady (Mountain|Mtn) Trail"]}
+  - {unit: SAJH, line: any, mode: wins, use: {bike: "y", eb: "y", e2: "?"}, src: ns, names: ["^Mitchell Hill", "Traverse Trail", "^Inner Loop", "^Pipe Gate", "^Cady "], box: [-123.1375, 48.56, -123.12, 48.58], note: n_smitch}
+  - {unit: SAJH, line: road, cls: [trunk, primary, secondary, tertiary, minor, service], use: {bike: "y", eb: "y", e2: "y", dog: l}, src: ns}
+  - {unit: EBLA, line: trail, use: {dog: l}, src: nep}
+  - {area: "^Dungeness National Wildlife Refuge", fee: true, line: trail, use: {foot: "y", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: ndu, names: ["Main Trail", Primitive, Spit, Bluff], note: n_dspit}
+  - {area: "^Billy Frank Jr", fee: true, line: any, use: {foot: "y", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nni, names: ["^Nisqually Estuary", "^Riparian Forest", "^Twin Barns"], note: n_ni}
+  - {area: "^Billy Frank Jr", fee: true, line: any, mode: wins, use: {foot: "?1001-0131,y"}, src: nns, names: ["^Nisqually Estuary"], note: n_nist}
+  - {area: "^Grays Harbor National Wildlife Refuge", fee: true, line: trail, use: {foot: "y", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: ngh, note: n_ni}
+  - {area: "^Leavenworth National Fish Hatchery$", fee: true, line: trail, use: {foot: "y", horse: "y", bike: "y", eb: "?", e2: "?"}, src: nlb, names: ["^Icicle River"]}
+  - {area: "^Leavenworth National Fish Hatchery$", fee: true, line: trail, use: {dog: l}, src: nlr, names: ["^Icicle River"]}
+  - {area: "^Iceberg Point - Point Colville", line: trail, use: {foot: "y", bike: "n", eb: "n", e2: "n", horse: "?", car: "n", ohv: "n", atv: "n", mc: "n"}, src: nbr}
+  - {unit: LAR0070, line: trail, mode: wins, src: sxf, note: s_flattery, use: {foot: "y", dog: l, car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Cape Flattery Trail"]}
+  - {unit: LAR0070, line: trail, mode: wins, src: sxs, note: s_shishi, use: {foot: "y", dog: l, car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Shi Shi Beach (Trail|Road)"]}
+  - {line: trail, src: sxa, note: s_elk, use: {foot: "?1201-0430", horse: "?1201-0430", bike: "?1201-0430", eb: "?1201-0430", e2: "?1201-0430", dog: "?1201-0430", ohv: "?1201-0430", atv: "?1201-0430", mc: "?1201-0430"}, box: [-120.95, 46.7, -120.7, 46.8]}
+  - {line: road, cls: [track], src: sxa, note: s_elk, use: {foot: "?1201-0430", horse: "?1201-0430", bike: "?1201-0430", eb: "?1201-0430", e2: "?1201-0430", dog: "?1201-0430", car: "?1201-0430", ohv: "?1201-0430", atv: "?1201-0430", mc: "?1201-0430"}, box: [-120.95, 46.7, -120.7, 46.8]}
+  - {line: trail, src: sxa, note: s_elk, use: {foot: "?1201-0430", horse: "?1201-0430", bike: "?1201-0430", eb: "?1201-0430", e2: "?1201-0430", dog: "?1201-0430", ohv: "?1201-0430", atv: "?1201-0430", mc: "?1201-0430"}, box: [-120.885, 46.77, -120.7, 46.89]}
+  - {line: road, cls: [track], src: sxa, note: s_elk, use: {foot: "?1201-0430", horse: "?1201-0430", bike: "?1201-0430", eb: "?1201-0430", e2: "?1201-0430", dog: "?1201-0430", car: "?1201-0430", ohv: "?1201-0430", atv: "?1201-0430", mc: "?1201-0430"}, box: [-120.885, 46.77, -120.7, 46.89]}
+  - {line: trail, src: sxa, note: s_elk, use: {foot: "?1201-0430", horse: "?1201-0430", bike: "?1201-0430", eb: "?1201-0430", e2: "?1201-0430", dog: "?1201-0430", ohv: "?1201-0430", atv: "?1201-0430", mc: "?1201-0430"}, box: [-120.9, 46.95, -120.66, 47.09]}
+  - {line: road, cls: [track], src: sxa, note: s_elk, use: {foot: "?1201-0430", horse: "?1201-0430", bike: "?1201-0430", eb: "?1201-0430", e2: "?1201-0430", dog: "?1201-0430", car: "?1201-0430", ohv: "?1201-0430", atv: "?1201-0430", mc: "?1201-0430"}, box: [-120.9, 46.95, -120.66, 47.09]}
+  - {line: any, mode: wins, src: sxp, note: s_p2c, use: {foot: "y", bike: "y", horse: "y", dog: l, car: "n", ohv: "n", atv: "n", mc: "n"}, box: [-121.78, 47.03, -120.6, 47.445], names: ["^Palouse to Cascades State Park Trail", "^John Wayne( Pioneer)?( Trail)?$"]}
+  - {line: any, mode: wins, src: sxe, use: {eb: "y", e2: "?"}, box: [-121.78, 47.03, -120.6, 47.445], names: ["^Palouse to Cascades State Park Trail", "^John Wayne( Pioneer)?( Trail)?$"]}
+  - {line: any, mode: wins, src: sxp, note: s_tunnel, use: {foot: "n1101-0501,?0502-0531,y", bike: "n1101-0501,?0502-0531,y", horse: "n1101-0501,?0502-0531,y", dog: "n1101-0501,?0502-0531,l", eb: "n1101-0501,?0502-0531,y", e2: "n1101-0501,?", car: "n", ohv: "n", atv: "n", mc: "n"}, names: ["^Snoqualmie Tunnel"]}
+  - {line: trail, src: sxo, note: s_moran, use: {bike: "?", eb: "?", e2: "?", horse: "?", dog: l, car: "n", ohv: "n", atv: "n", mc: "n"}, box: [-122.868, 48.644, -122.791, 48.696]}
+  - {line: any, mode: wins, src: sxw, use: {horse: "n", dog: l}, box: [-121.699, 47.864, -121.643, 47.936], names: ["^Woody Trail", "^Wallace Falls Trail"]}
+  - {line: trail, src: sxl, note: s_twin, use: {foot: "y", dog: l, car: "n", ohv: "n", atv: "n", mc: "n"}, box: [-121.71, 47.438, -121.68, 47.456], names: ["^Twin Falls Trail"]}
+  - {line: trail, src: sxl, note: s_twin, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n"}, box: [-121.71, 47.438, -121.68, 47.456], names: ["^Lower Twin Falls Viewpoint"]}
+  - {line: road, src: sxh, note: s_pilchuck, use: {car: "n1207-0515,?0516-0615,?1101-1206,y", ohv: "n1207-0515,?", atv: "n1207-0515,?", mc: "n1207-0515,?0516-0615,?1101-1206,y"}, names: ["^Mount Pilchuck Road$"]}
+  - {line: trail, mode: wins, src: sxb, note: s_ladybug, use: {foot: "n1130-0630,?", horse: "n1130-0630,?", bike: "n1130-0630,?", eb: "n", e2: "n", dog: "n1130-0630,?", car: "n", ohv: "n", atv: "n", mc: "n"}, box: [-122.44, 48.61, -122.39, 48.65], names: ["British Army Trail", "^The Horn$"]}
+  - {line: trail, mode: wins, src: sxg, note: s_granite, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, box: [-121.68, 47.46, -121.62, 47.49], names: ["^Granite Creek Connector"]}
+  - {line: any, mode: wins, src: sxt, note: s_teanaway, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, box: [-121.06, 47.25, -120.93, 47.315], names: ["^(West|Middle) Fork Teanaway( Trail)?$"]}
+  - {line: trail, src: sxc, note: s_capitol, use: {horse: n1201-0430, ohv: n1201-0430, atv: n1201-0430, mc: n1201-0430, eb: n1201-0430, e2: n1201-0430}, box: [-123.25, 46.85, -122.98, 47.07]}
+  - {line: trail, mode: wins, src: sxc, note: s_capshut, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", ohv: "n", atv: "n", mc: "n"}, box: [-123.25, 46.85, -122.98, 47.07], names: ["^Stormy$", "^Bowfinger$", "^Down '?n'? Rowdy$", "^Bio-?Char"]}
+  - {line: trail, mode: wins, src: sxc, note: s_capclosed, use: {foot: "?", horse: "n1201-0430,?", bike: "?", eb: "n1201-0430,?", e2: "n1201-0430,?", dog: "?", ohv: "n1201-0430,?", atv: "n1201-0430,?", mc: "n1201-0430,?"}, box: [-123.25, 46.85, -122.98, 47.07], names: ["^Greenline$", "^Loki( Moto)?( Trail)?$", "^Larch (Mountain|Trail) West"]}
+  - {line: trail, mode: wins, src: sxc, note: s_divide, use: {foot: "?", horse: "n1201-0430,?", bike: "?", eb: "n1201-0430,?", e2: "n1201-0430,?", dog: "?", ohv: "n1201-0430,?", atv: "n1201-0430,?", mc: "n1201-0430,?"}, box: [-123.25, 46.85, -122.98, 47.07], names: ["^Divide Trail North"]}
+  - {line: trail, src: sxi, note: s_tiger, use: {bike: "?", eb: "n", e2: "n", car: "n", ohv: "n", atv: "n", mc: "n", dog: l, foot: "?"}, box: [-121.99, 47.44, -121.88, 47.53], names: ["^Bail ?Out$", "^East Tiger Summit", "^Fully Rigid", "^Iverson Railroad", "^Joyride", "^(NW|Northwest) Timber Trail", "^Off[- ]the[- ]Grid", "^Preston (RR|Railroad)", "^Silent Swamp", "^Connector$"]}
+  - {line: trail, src: sxi, note: s_tiger, use: {horse: "?"}, box: [-121.99, 47.44, -121.88, 47.53], names: ["^Connector$", "^Preston (RR|Railroad)"]}
+  - {line: trail, mode: wins, src: sxi, note: s_iverson, use: {horse: "n"}, box: [-121.97, 47.46, -121.93, 47.48], names: ["^Iverson Railroad"]}
+  - {line: trail, mode: wins, src: sxn, note: s_mima, use: {foot: "y", dog: "n", bike: "?", horse: "?", eb: "n", e2: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, box: [-123.06, 46.885, -123.04, 46.91], names: ["^Mima Mounds"]}
+  - {line: road, mode: wins, src: sxk, note: s_oakroad, use: {car: "?1201-1214,n1215-0430,y", mc: "?1201-1214,n1215-0430,y", ohv: "n1215-0430,?", atv: "n1215-0430,?", eb: "?1201-1214,n1215-0430,y", e2: "?1201-1214,n1215-0430,y"}, box: [-120.924, 46.715, -120.81, 46.745], names: ["^Oak Creek Road$"]}
+  - {line: road, mode: wins, src: sxk, note: s_bethel, use: {car: "?1201-1214,n1215-0430,?", mc: "?1201-1214,n1215-0430,?", ohv: "?1201-1214,n1215-0430,?", atv: "?1201-1214,n1215-0430,?", eb: "?1201-1214,n1215-0430,?", e2: "?1201-1214,n1215-0430,?"}, names: ["^Bethel Ridge Tie Road"]}
+  - {line: trail, mode: wins, src: sxk, note: s_tieton, use: {foot: "y"}, box: [-120.95, 46.7, -120.7, 46.8], names: ["^Tieton (River )?Nature Trail"]}
+  - {line: any, mode: wins, src: sxj, note: s_juan, use: {foot: "?", bike: "n", eb: "n", e2: "n", dog: l}, box: [-124.46, 48.43, -124.08, 48.54], names: ["^Juan de Fuca Marine Trail"]}
+  - {line: any, mode: wins, src: sxv, note: s_goose, use: {foot: "y", bike: "y", horse: "?", dog: l}, box: [-123.75, 48.34, -123.36, 48.51], names: ["^Galloping Goose"]}
+  - {line: any, mode: wins, src: sxu, note: s_goosee, use: {eb: "y", e2: "?"}, box: [-123.75, 48.34, -123.36, 48.51], names: ["^Galloping Goose"]}
+  - {unit: ["060502", "060505", "060506", "061702", "061703", "061704", "061707", "061708", "060305"], line: trail, use: {bike: "n", eb: "n", e2: "n"}, src: upc, note: u_pct, nums: ["2000"], names: ["^Pacific Crest", "^PCT\\b"]}
+  - {unit: "060505", line: trail, use: {dog: l}, src: uoa, note: u_leash, nums: ["1033", "1014", "1016", "1012", "1010", "1038", "1011", "1009", "1009.1", "1007", "1013", "1039"]}
+  - {unit: "060505", line: trail, use: {dog: "?"}, src: uoa, note: u_pctdog, nums: ["2000"], names: ["^Pacific Crest", "^PCT\\b"]}
+  - {unit: "060506", line: trail, use: {dog: l}, src: uoa, note: u_leash, nums: ["1072", "1062", "1060", "1058", "1064"]}
+  - {unit: "061703", line: trail, use: {dog: l}, src: uoa, note: u_leash, nums: ["1313", "1314", "1332"]}
+  - {unit: "061707", line: trail, use: {dog: "n"}, src: uoe, note: u_ench, nums: ["1552", "1553", "1599", "1599.1", "1554"], names: [Enchantment, "^Colchuck", "^Aasgard", "^(Lake Stuart|Stuart Lake)", "^Snow Lakes?\\b", "^Eight ?mile Lake"]}
+  - {unit: "061707", line: trail, use: {horse: "n"}, src: uoe, note: u_enchstock, nums: ["1553", "1599.1"], names: ["^Colchuck", "^Snow Lakes?\\b", "^Aasgard"]}
+  - {unit: "061707", line: trail, use: {horse: "n0101-0901,?0902-0912"}, src: uoe, note: u_stuart, nums: ["1599"], names: ["^(Lake Stuart|Stuart Lake)"]}
+  - {unit: "061707", line: trail, use: {dog: "y"}, src: uoa, note: u_ingalls, nums: ["1215"]}
+  - {unit: ["061702", "061703", "061705", "061707", "061708"], line: trail, use: {horse: "n"}, src: uo2, note: u_nostock, nums: ["1208", "1212", "1229", "1256B", "1279", "1301", "1302", "1303", "1306", "1308.2", "1312", "1313", "1315.3", "1324", "1326.1", "1328.1", "1330", "1330.1", "1331", "1332", "1337", "1338", "1348", "1364", "1375", "1376.1", "1380", "1390", "1395", "1397", "1405.1", "1436", "1503", "1510", "1517", "1526", "1537", "1540", "1542", "1553", "1563", "1578", "1584", "1585", "1589", "1591", "958A", "958C", "962", "975A", "980B", "988"]}
+  - {unit: "061703", line: trail, use: {horse: "?"}, src: uo2, note: u_stock1336, nums: ["1336"]}
+  - {unit: "061707", line: trail, use: {horse: "?"}, src: uo2, note: u_stock1511, nums: ["1511"]}
+  - {unit: ["061702", "061703", "061705", "061707", "061708"], line: trail, use: {bike: "n", eb: "n", e2: "n"}, src: uo2, note: u_nobike, nums: ["1226.2", "1309", "1310", "1313", "1317", "1323", "1324", "1328", "1331", "1345", "1376", "1503", "1506", "1507", "1510", "1517", "1519", "1520", "1526", "1528", "1542", "1543", "1582", "1584", "1585", "1590"]}
+  - {unit: ["061702", "061703", "061705", "061707", "061708"], line: trail, use: {car: "n", ohv: "n", atv: "n", mc: "n"}, src: uo2, nums: ["1206", "1210", "1212", "1215", "1229", "1301", "1302", "1303", "1305", "1309", "1310", "1312", "1313", "1315", "1315.3", "1316", "1317", "1323", "1323.1", "1324", "1326.1", "1328", "1328.1", "1330", "1331", "1332", "1338", "1348", "1364", "1376", "1380", "1390", "1391", "1391.1", "1394", "1395", "1397", "1433", "1437", "1500", "1503", "1506", "1507", "1508", "1509", "1510", "1511", "1515", "1517", "1519", "1520", "1526", "1527", "1528", "1529", "1530", "1531", "1538", "1539", "1540", "1542", "1543", "1545", "1551", "1552", "1553", "1555", "1565", "1570", "1571", "1577", "1579", "1580", "1582", "1583", "1584", "1585", "1587", "1588", "1589", "1590", "1599", "1599.1", "953", "954", "956", "957", "958", "958B", "958C", "959", "962", "967", "969", "970", "971", "971A", "972", "973", "974", "975", "979", "980", "982", "985", "988", "999", "1101", "1104", "1105", "1208", "1225", "1226.2", "1308.2", "1311", "1315.1", "1340", "1342", "1345", "1359", "1369", "1393.1", "1393.2", "1399", "1408", "1595.1"]}
+  - {unit: ["061702", "061703", "061705", "061707", "061708"], line: trail, use: {car: "n", ohv: "n", atv: "n"}, src: uo2}
+  - {unit: ["061705", "061707"], line: trail, use: {mc: "?", horse: "?"}, src: uo2, note: u_posted, nums: ["1409.1", "1421", "1426", "1523"]}
+  - {unit: ["061703", "061707"], line: trail, use: {mc: n1015-0615}, src: uo3, note: u_calving, nums: ["1204"], names: ["^Tronsen Ridge", "^Tronsen Meadow", "^Upper Red Hill"]}
+  - {unit: "061703", line: trail, use: {foot: n1101-0430, horse: n1101-0430, bike: n1101-0430, eb: n1101-0430, e2: n1101-0430, dog: n1101-0430, car: n1101-0430, ohv: n1101-0430, atv: n1101-0430, mc: n1101-0430}, src: utq, note: u_3q, nums: ["1306", "1312", "1316", "1320", "1323.2", "1330", "1330.1", "1331"]}
+  - {unit: "061703", line: trail, use: {foot: "?1101-0430", horse: "?1101-0430", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430", dog: "?1101-0430", car: "?1101-0430", ohv: "?1101-0430", atv: "?1101-0430", mc: "?1101-0430"}, src: utq, note: u_3qpct, nums: ["2000"], names: ["^Pacific Crest", "^PCT\\b"]}
+  - {unit: "061703", line: trail, use: {foot: "?1101-0430", horse: "?1101-0430", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430", dog: "?1101-0430", car: "?1101-0430", ohv: "?1101-0430", atv: "?1101-0430", mc: "?1101-0430"}, src: utq, note: u_3q1329, nums: ["1329"]}
+  - {unit: "061703", line: trail, use: {foot: "?1101-0430", horse: "?1101-0430", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430", dog: "?1101-0430", car: "?1101-0430", ohv: "?1101-0430", atv: "?1101-0430", mc: "?1101-0430"}, src: utq, note: u_3q1323, nums: ["1323"]}
+  - {unit: "061703", line: trail, use: {foot: "?1101-0430", horse: "?1101-0430", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430", dog: "?1101-0430", car: "?1101-0430", ohv: "?1101-0430", atv: "?1101-0430", mc: "?1101-0430"}, src: utq, note: u_3q1315, nums: ["1315"]}
+  - {unit: "061703", line: road, use: {foot: n1101-0430, horse: n1101-0430, bike: n1101-0430, eb: n1101-0430, e2: n1101-0430, dog: n1101-0430, car: n1101-0430, ohv: n1101-0430, atv: n1101-0430, mc: n1101-0430}, src: utq, note: u_3q, nums: ["4600117", "4600-117", "4600125", "4600-125", "4613000", "4613", "4312000", "4312", "4617000", "4617"]}
+  - {unit: "061703", line: road, use: {foot: "?1101-0430", horse: "?1101-0430", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430", dog: "?1101-0430", car: "?1101-0430", ohv: "?1101-0430", atv: "?1101-0430", mc: "?1101-0430"}, src: utq, note: u_3q4600, nums: ["4600000", "4600", "46"]}
+  - {unit: "061702", line: trail, use: {foot: n1201-1231, horse: n1201-1231, bike: n1201-1231, eb: n1201-1231, e2: n1201-1231, dog: n1201-1231, car: n1201-1231, ohv: n1201-1231, atv: n1201-1231, mc: n1201-1231}, src: usi, note: u_sisi, nums: ["2000", "1242", "1243", "1244", "1244.1", "1272", "1281"], names: ["^Agnes Gorge", "^Pacific Crest", "^PCT\\b"]}
+  - {unit: "061702", line: road, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: urr, note: u_rail, nums: ["8301000", "8301"], names: ["^Railroad Creek R(oa)?d"]}
+  - {unit: "061705", line: road, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: urr, note: u_preston, nums: ["5501000", "5501"], names: ["^Preston Creek R(oa)?d"]}
+  - {unit: "060502", line: trail, use: {foot: n1201-1231, horse: n1201-1231, bike: n1201-1231, eb: n1201-1231, e2: n1201-1231, dog: n1201-1231, car: n1201-1231, ohv: n1201-1231, atv: n1201-1231, mc: n1201-1231}, src: umi, note: u_miners, nums: ["768", "784", "785", "785.1", "785.3", "788", "789", "790", "791", "793", "794", "795", "796", "797", "798"]}
+  - {unit: "060502", line: trail, use: {foot: "?1201-1231", horse: "?1201-1231", bike: "?1201-1231", eb: "?1201-1231", e2: "?1201-1231", dog: "?1201-1231", car: "?1201-1231", ohv: "?1201-1231", atv: "?1201-1231", mc: "?1201-1231"}, src: umi, note: u_minerspct, nums: ["2000"], names: ["^Pacific Crest", "^PCT\\b"]}
+  - {unit: "060502", line: road, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}, src: uml, note: u_suiattle, nums: ["2600000", "2600", "26", "2600014", "2600021", "2600025", "2600025-A", "2600027"], names: ["^Suiattle River R(oa)?d"]}
+  - {unit: "061703", line: any, use: {foot: n1201-0331, horse: n1201-0331, bike: n1201-0331, eb: n1201-0331, e2: n1201-0331, dog: n1201-0331, car: n1201-0331, ohv: n1201-0331, atv: n1201-0331, mc: n1201-0331}, src: ugw, note: u_gold, nums: ["1314", "1250N", "4832142", "4832-142", "4832146", "4832-146"], names: ["^Gold Creek Trail", "^Gold Creek Pond"]}
+  - {unit: "061703", line: any, use: {foot: n0401-1130, horse: n0401-1130, bike: n0401-1130, eb: n0401-1130, e2: n0401-1130, dog: n0401-1130, car: n0401-1130, ohv: n0401-1130, atv: n0401-1130, mc: n0401-1130}, src: ugs, note: u_golds, nums: ["1314", "1250N", "4832142", "4832-142", "4832146", "4832-146"], names: ["^Gold Creek Trail", "^Gold Creek Pond"]}
+  - {unit: "060901", line: trail, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: uyb, note: u_copper, nums: ["876"], names: ["^Copper Creek"]}
+  - {unit: "060901", line: road, use: {foot: "n", horse: "n", bike: "n", eb: "n", e2: "n", dog: "n", car: "n", ohv: "n", atv: "n", mc: "n"}, src: uyb, note: u_2451, nums: ["2451100", "2451017", "2451020"]}
+  - {unit: "060901", line: road, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}, src: uyb, note: u_2451, nums: ["2451000", "2451"]}
+  - {unit: ["060901", "060903"], line: road, use: {car: "?1001-0430", ohv: "?1001-0430", atv: "?1001-0430", mc: "?1001-0430", eb: "?1001-0430", e2: "?1001-0430", foot: "y", bike: "y"}, src: uyg, note: u_gate, nums: ["2353000", "2353", "2354000", "2354", "2361000", "2361", "2294000", "2294"]}
+  - {unit: ["060901", "060903"], line: road, use: {car: "?1102-0430", ohv: "?1102-0430", atv: "?1102-0430", mc: "?1102-0430", eb: "?1102-0430", e2: "?1102-0430", foot: "y", bike: "y"}, src: uyg, note: u_gate2270, nums: ["2270000", "2270"]}
+  - {unit: "060502", line: road, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}, src: uml, note: u_tenas, nums: ["2660000", "2660"]}
+  - {unit: "060502", line: road, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}, src: uml, note: u_grade, nums: ["2640000", "2640", "2642000", "2642"]}
+  - {unit: "060502", line: road, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}, src: uml, note: u_white, nums: ["2300000", "2300", "23"], names: ["^White ?[Cc]huck R"]}
+  - {unit: "060502", line: road, use: {foot: "?", horse: "?", bike: "?", eb: "?", e2: "?", dog: "?", car: "?", ohv: "?", atv: "?", mc: "?"}, src: uml, note: u_rat, nums: ["2700000", "2700", "27"], names: ["^Rat ?[Tt]rap Pass"]}
+  - {unit: "060502", line: road, use: {car: "?1201-1231", ohv: "?1201-1231", atv: "?1201-1231", mc: "?1201-1231"}, src: uml, note: u_tupso, nums: ["4100000", "4100", "41"]}
+  - {unit: "060502", line: road, use: {car: "n1207-0331,?0401-0531,?1101-1206", ohv: "n1207-0331,?0401-0531,?1101-1206", atv: "n1207-0331,?0401-0531,?1101-1206", mc: "n1207-0331,?0401-0531,?1101-1206"}, src: uhs, note: u_loop, names: ["^Mountain Loop H"], box: [-121.555, 48.015, -121.38, 48.098]}
+  - {unit: "060502", line: road, use: {car: "n1207-0331,?0401-0531,?1101-1206", ohv: "n1207-0331,?0401-0531,?1101-1206", atv: "n1207-0331,?0401-0531,?1101-1206", mc: "n1207-0331,?0401-0531,?1101-1206"}, src: uml, note: u_pilchuck, nums: ["4200000", "4200", "42"], names: ["^(Mount|Mt\\.?) Pilchuck R"]}
+  - {unit: "060501", line: road, use: {car: "n1025-0531,?0601-0731,?1001-1024", ohv: "n1025-0531,?0601-0731,?1001-1024", atv: "n1025-0531,?0601-0731,?1001-1024", mc: "n1025-0531,?0601-0731,?1001-1024"}, src: uml, note: u_artist, names: ["^(Mount|Mt\\.?) Baker H", "^Artist Point"], box: [-121.7, 48.843, -121.675, 48.86]}
+  - {unit: "060506", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: ums, note: u_sky, nums: ["6300000", "6300", "63", "6334000", "6334", "6412000", "6412", "6420000", "6420", "6500000", "6500", "65", "6510000", "6510", "6514000", "6514", "6530000", "6530", "6546000", "6546", "6548000", "6548", "6800000", "6800", "68", "6835650"]}
+  - {unit: "060505", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: ume, note: u_enum, nums: ["7300000", "7300", "73", "7400000", "7400", "74", "7550000", "7550"]}
+  - {line: road, use: {car: "n1126-0402,?0403-0614,?1101-1125", ohv: "n1126-0402,?0403-0614,?1101-1125", atv: "n1126-0402,?0403-0614,?1101-1125", mc: "n1126-0402,?0403-0614,?1101-1125"}, src: uh2, note: u_sr20, nums: ["SR 20"], box: [-121.06, 48.48, -120.5, 48.75]}
+  - {line: road, use: {car: "n1118-0522,?0523-0614,?1019-1117", ohv: "n1118-0522,?0523-0614,?1019-1117", atv: "n1118-0522,?0523-0614,?1019-1117", mc: "n1118-0522,?0523-0614,?1019-1117"}, src: uh4, note: u_sr410, nums: ["SR 410", "SR 123"], box: [-121.58, 46.755, -121.42, 46.985]}
+  - {unit: "061703", line: road, use: {car: n0501-0630, ohv: n0501-0630, atv: n0501-0630, mc: n0501-0630}, src: uou, note: u_spring, nums: ["4510118", "4510-118", "4300128", "4300-128", "4315000", "4315", "4330137", "4330-137"]}
+  - {unit: "061703", line: road, use: {car: n1001-0430, ohv: n1001-0430, atv: n1001-0430, mc: n1001-0430}, src: uov, note: u_winter, nums: ["3100125", "3111111", "3300133", "3350111", "3350214", "4100113", "4100133", "4110116", "4110118", "4110123", "4110152", "4305113", "4310117", "4312111", "4832144", "4934133", "4948113", "5480117", "9070125", "9700140", "9700142", "9711112", "9712121", "9712123", "9738112", "9738120", "9738121", "9738124", "9738131", "9738132"]}
+  - {unit: "061703", line: road, use: {car: "?1001-0430", ohv: "?1001-0430", atv: "?1001-0430", mc: "?1001-0430"}, src: uov, note: u_kachess, nums: ["4828000", "4828", "9701000", "9701"]}
+  - {unit: "061703", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: uol, note: u_ski54, nums: ["5400000", "5400", "54", "5400403", "5400406", "5400314", "5480000", "5480"]}
+  - {unit: "061704", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: uol, note: u_harts, nums: ["5400000", "5400", "54", "5400700", "5400600"], names: ["^Hart'?s Pass R"]}
+  - {unit: "061707", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: ust, note: u_icicle, nums: ["7600000", "7600", "76"], names: ["^Icicle (Creek )?R(oa)?d"], box: [-120.96, 47.59, -120.86, 47.63]}
+  - {unit: "061707", line: road, use: {car: "?1101-0531", ohv: "?1101-0531", atv: "?1101-0531", mc: "?1101-0531"}, src: uoc, note: u_eightmile, nums: ["7601000", "7601"], names: ["^Eight ?mile (Creek )?R(oa)?d"]}
+  - {unit: "061708", line: road, use: {car: "?1115-0430", ohv: "?1115-0430", atv: "?1115-0430", mc: "?1115-0430"}, src: uoc, note: u_snowmob, nums: ["1800000", "1800", "18", "1900000", "1900", "19", "1000000", "1000"], names: ["^Bumping (Lake|River) R", "^Little Naches R"]}
+  - {unit: "060501", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: uml, note: u_mbsclosed, nums: ["1107000", "1107", "1540000", "1540", "3700000", "3700", "37", "3800000", "3800", "38"]}
+  - {unit: "060501", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: ucd, note: u_grouse, nums: ["3600000", "3600", "36"]}
+  - {unit: "060505", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: uml, note: u_mbsclosed, nums: ["5730000", "5730"]}
+  - {line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: uml, note: u_fairfax, nums: ["7810000", "7810"], box: [-122.1, 46.9, -121.7, 47.15]}
+  - {unit: "060903", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: uyl, note: u_oly, nums: ["2160080"]}
+  - {unit: "060901", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: uyl, note: u_oly, nums: ["2340200"]}
+  - {unit: ["061702", "061705", "061707"], line: trail, use: {foot: n1101-0430, horse: n1101-0430, bike: n1101-0430, eb: n1101-0430, e2: n1101-0430, dog: n1101-0430, car: n1101-0430, ohv: n1101-0430, atv: n1101-0430, mc: n1101-0430}, src: ulg, note: u_lgall, nums: ["1403", "1404", "1404A", "1406", "1408", "1409.1", "1409.2", "1414", "1415", "1419", "1421", "1424", "1425", "1425A", "1426", "1428", "1429", "1430", "1430A", "1433", "1434", "1434A", "1435", "1436", "1437", "1508", "1509", "1515", "1523", "1524", "1527", "1528", "1530", "1534", "1538", "1539", "1548", "1561"]}
+  - {unit: ["061702", "061705", "061707"], line: trail, use: {foot: "?1101-0430", horse: "?1101-0430", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430", dog: "?1101-0430", car: "?1101-0430", ohv: "?1101-0430", atv: "?1101-0430", mc: "?1101-0430"}, src: ulg, note: u_lg, nums: ["1400", "1409", "1453", "1511", "1512", "1519", "1550"]}
+  - {unit: ["061705", "061707"], line: road, use: {foot: n1101-0430, horse: n1101-0430, bike: n1101-0430, eb: n1101-0430, e2: n1101-0430, dog: n1101-0430, car: n1101-0430, ohv: n1101-0430, atv: n1101-0430, mc: n1101-0430}, src: ulg, note: u_lgall, nums: ["6210000", "6211000", "6208000", "6209000", "6306000", "6307000", "6104000", "6102000", "6102200", "6102400", "6100880", "6100920", "5608000", "5200900", "6200125", "6200130", "6200200", "6200202", "6200270", "6200310", "6200330", "6200380", "6200385", "6200427", "6200445", "6200450", "6200460", "6200460-A", "6200470", "6200475", "6200515", "6200517", "6200519", "6200545", "6200595", "6208115", "6209107", "6209111", "6210110", "6210130", "6210160", "6300111", "6300211", "6300511", "6306550", "6306602", "6306612", "6104111", "5100122", "5100123", "5100124", "5100126"]}
+  - {unit: ["061705", "061707"], line: road, use: {foot: "?1101-0430", horse: "?1101-0430", bike: "?1101-0430", eb: "?1101-0430", e2: "?1101-0430", dog: "?1101-0430", car: "?1101-0430", ohv: "?1101-0430", atv: "?1101-0430", mc: "?1101-0430"}, src: ulg, note: u_lg, nums: ["6200000", "6200", "62", "6300000", "6300", "63", "6304000", "6101000", "5200000", "5200", "52", "5100000", "5100", "51"]}
+  - {unit: "061707", line: road, use: {bike: "?", eb: "?", e2: "?", car: "n", ohv: "n", atv: "n", mc: "n"}, src: ust, note: u_storm, nums: ["6701000", "6701", "6701400", "6701500", "6702300", "6704000", "6704", "6705000", "6705", "7322200", "7322230", "7322232", "7322400", "7905000", "7905"]}
+  - {unit: "061707", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: ust, note: u_stormpart, nums: ["6200000", "6200", "6700000", "6700", "6702000", "6702", "7100000", "7100", "7322000", "7322"]}
+  - {unit: "061703", line: trail, use: {dog: "n"}, src: uoa, note: u_ing1, nums: ["1390.1"]}
+  - {unit: "061703", line: trail, use: {dog: "?"}, src: uoa, note: u_ing2, nums: ["1390"]}
+  - {unit: "061703", line: trail, use: {mc: n1015-0615}, src: uo2, note: u_1374, nums: ["1374"]}
+  - {unit: "061703", line: road, use: {car: "?", ohv: "?", atv: "?", mc: "?"}, src: uol, note: u_keech, nums: ["9000219", "9070219"]}
+  - {unit: "061708", line: road, use: {car: "?1115-0430", ohv: "?1115-0430", atv: "?1115-0430", mc: "?1115-0430"}, src: uoc, note: u_oak, nums: ["1400000", "1400", "14"]}
