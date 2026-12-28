@@ -55,6 +55,7 @@ Map data in these packs (attribution for each layer is shown in the map's footer
   - Lights: NGA List of Lights, Pub. 110 (2024), US Government work; beacons, buoys and some positions (c) OpenStreetMap contributors, ODbL 1.0.
   - Unverified rocks: MGCP Foundation Feature Data, Public Release, (c) UK MOD Crown copyright 2015.
   - Coral heads: found in Copernicus Sentinel-2 pictures; the detector was trained on heads drawn by Franceschini and others 2023 (BCO-DMO 932211), CC BY 4.0.
+- Bahamas from 0.1.29 on: CBERS-4A pictures (c) INPE/CBERS, CC BY 4.0, changed: placed on Sentinel-2, joined and coloured from Copernicus Sentinel-2 data.
 - State public records: Florida Fish and Wildlife Conservation Commission, South Florida Water Management District,
   Idaho Department of Fish and Game, Wyoming Game and Fish Department.
 - Recreation.gov (RIDB) US Government open data.
