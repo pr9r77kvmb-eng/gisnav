@@ -4,6 +4,9 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Land use build 1b (#1184) done: printed 2025 vehicle maps of Hebgen Lake, Gardiner, Bozeman, Livingston read in; PRINT READY: YES (Gardiner, Bozeman just under 19/20, none open wrongly). (pg-run #1184, 2026-12-27)
+- #1176 starts from `data/work/greater-yellowstone/landuse-build1b/root/`; note `docs/research/2026-12-27-land-use-build-1b.md`. (pg-run #1184, 2026-12-27)
+- Open: 2026 Absaroka-Beartooth sheets not reachable; slow test `test_all_water_bbox_skips_terrain` fails in the inland step (not land use). (pg-run #1184, 2026-12-27)
 - Viewer: Record keeps the screen awake by itself (#1183, decision 0012); a red box warns if the phone refuses. Not pushed yet. (pg-run #1183, 2026-12-27)
 - iPhone test open: docs/iphone-setup.md H2. Unknown: Low Power Mode and Adaptive Power (docs/research/2026-12-27-record-keeps-screen-awake.md). (pg-run #1183, 2026-12-27)
 - Land use build 1 of 3 (#1175): Greater Yellowstone roads and trails with today's answers, work build only; repair in code for all five packs, other four rebuilt in build 3. Decision 0065 PROPOSED. (pg-run #1175, 2026-12-27)
