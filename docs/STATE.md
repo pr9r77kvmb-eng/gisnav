@@ -6,8 +6,8 @@ Updated 2026-12-28. Reader: the owner and the next session. Current state only, 
 ## Where things stand
 - Next Bahamas build carries, beside Mayaguana: "bridged, inferred" label (0051 amendment) and the Bimini - Andros
   crossing (0069 PROPOSED). Steps: docs/research/2026-12-28-next-bahamas-build-routing.md (#1220).
-- Channel lines to deep water: 14 of 17 can be extended, 4, 16, 17 refused; nothing routes until the owner approves by
-  number (item 90). Until then Nassau, the Exumas and Eleuthera stay closed off from deep water on 0.1.29.
+- Channel lines to deep water: 14 of 17 approved (1-3, 5-15; owner 2026-12-28), #1228 puts them into the source; 4,
+  16, 17 stay out. Until the next build Nassau, the Exumas and Eleuthera stay closed off from deep water on 0.1.29.
 - Bahamas 0.1.29 is live (`imagery-cbers`: 2 m pictures, Acklins only), not checked on the iPhone.
 - Fire closures on forest land are drawn (0067 point 5, #1208): Canyon Country 0.1.13, Salish-Cascades 0.1.13, with Yellowstone 0.1.15, Sierra-Tahoe 0.1.8, South Florida 0.1.30: one release, 2026-12-28. (pg-run #1208, 2026-12-28)
 - Release table, limits, rule end dates: docs/research/2026-12-28-land-use-build-3.md. Ten Sierra-Tahoe forest orders end on 31 Dec 2026. (pg-run #1206, 2026-12-28)

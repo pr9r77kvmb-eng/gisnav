@@ -1765,3 +1765,17 @@ items:
   confidence: medium
   evidence: [docs/decisions/0054-bank-connectors.md, tests/test_waterroute_owner_route_cases.py]
   card: null
+- id: 90
+  date: '2026-12-28'
+  text: "Which channel lines may be extended out to deep water? Picture: /data/runner/reports/gisnav-deep-lines/deep-lines.jpg (table.md beside it). Can be extended: 1, 2, 3, 5 to 15. Refused: 4 Nassau east, 16 Egg Island, 17 Harbour Island. Lines 1 and 6 run through an area marked 'coral heads, go by eye'."
+  default: "None: nothing routes on them until lines are approved by number"
+  status: "owner 2026-12-28 (box chat, \"Agreed on recs\"): lines 1, 2, 3, 5 to 15 approved (\"Agreed on recs\"); 4, 16, 17 left out; pg-run #1228 puts them into the source for the next build"
+  state: closed
+  blocks: ["routes from Nassau, the Exumas and Eleuthera across deep water, and the Abaco cuts, in the next Bahamas build"]
+  reversible: 'yes'
+  options: ["all 14 green ones", "only 5", "your own list of numbers", "none"]
+  latest_attempt: 'pg-run #1220'
+  recommendation: "Approve the 14 green ones; line 5 alone already connects Nassau, the Exumas and Eleuthera to deep water. Leave 4, 16 and 17 out, or draw your own way there"
+  confidence: medium
+  evidence: [docs/research/2026-12-28-channel-line-extensions-proposal.geojson]
+  card: null
