@@ -19,7 +19,7 @@ Date: 2026-12-28. Task #1176. Reader: the owner; section 2 is for the conductor,
 - **Fires:** never "yes". The map cannot know the order of the day, so it says ask.
 - **Rules that end on 31 December 2026:** food storage in Shoshone and Custer Gallatin forests, Wind River Reservation, Wyoming state parks. **From 1 January the card says "ended, ask whether it was renewed"** until someone reads the new ones.
 - **State wildlife areas:** the list for this winter was not out; the dates come from the areas' pages and last winter's lists.
-- **Exact borders:** the record of public land is not a survey. Near an edge, trust the fence and the signs.
+- **Exact borders:** the record of public land is not a survey. Near an edge, ask the owner or the office; a fence is not always the border.
 
 **Please test on the phone**
 1. Menu > Storage: update Greater Yellowstone to 0.1.15 (56 MB).
