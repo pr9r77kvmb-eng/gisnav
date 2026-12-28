@@ -10,37 +10,6 @@
 # Live file: open and default_taken items only. A closed item moves to
 # docs/status/archive/owner_queue-closed.yaml; ids are never reused (next id = max over both).
 items:
-- id: 2
-  date: '2026-12-01'
-  text: 'Releases: a new pack or pack version needs bundle, release-index with a new tag, the owner''s
-    upload, a packs.json commit and a push (docs/release-packs.md). Every release step after the
-    commit is the owner''s.'
-  default: 'Default: nothing is uploaded or pushed; new bundles wait in packs/_dist.'
-  status: null
-  state: open
-  blocks: [release of new packs]
-  reversible: 'yes'
-  options: [owner releases when a pack changes, batch releases monthly]
-  latest_attempt: null
-  recommendation: release when a pack changes, as data-YYYY.MM
-  confidence: null
-  evidence: [docs/release-packs.md]
-  card: null
-- id: 4
-  date: '2026-12-01'
-  text: 'iPhone test: the new UI (Menu, Find, Route), the rebuilt packs, a Get packs online download
-    (after the hosting steps), and the Phase 3 packs with imagery on Lake Powell and Emerald Bay.'
-  default: 'Default: untested on the phone; desktop tests only.'
-  status: null
-  state: open
-  blocks: []
-  reversible: 'yes'
-  options: [owner tests on the phone]
-  latest_attempt: null
-  recommendation: owner tests on the phone and reports issues here
-  confidence: null
-  evidence: [docs/archive/handoffs/handoff-phase5.md, docs/archive/handoffs/handoff-phase3.md]
-  card: null
 - id: 7
   date: '2026-12-01'
   text: 'State agency access points: none found for UT, AZ, CA or NV (0028 Consequences).'
@@ -54,23 +23,6 @@ items:
   recommendation: leave open
   confidence: null
   evidence: [docs/archive/handoffs/handoff-phase3.md, docs/decisions/0028-phase3-template-regions.md]
-  card: null
-- id: 16
-  date: '2026-12-05'
-  text: 'salish-cascades download total after the NAIP cap raise (0028 amendment 1): long-job downloads 3.2 GB +
-    3DEP <= 5.6 GB + NAIP 89.7 GB planned (cap 93.9 GB) = 98.5 GB planned, up to 102.7 GB at the cap, against the
-    CLAUDE.md 100 GB guard (written for Phase 0 downloads). The owner''s "A" (about 90 GB of NAIP) covers the
-    imagery; this item only records the sum.'
-  default: 'Default: proceed; the owner''s answer "A" is taken as covering the total.'
-  status: null
-  state: open
-  blocks: []
-  reversible: 'yes'
-  options: [proceed, cap NAIP at 6,021 blocks plus a smaller margin]
-  latest_attempt: null
-  recommendation: proceed
-  confidence: medium
-  evidence: [docs/decisions/0028-phase3-template-regions.md, docs/decisions/0040-salish-cascades-coastal-mountain-pack.md]
   card: null
 - id: 18
   date: '2026-12-05'
@@ -148,22 +100,6 @@ items:
   confidence: high
   evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md, out/inferred/south-florida-extent.json]
   card: null
-- id: 22
-  date: '2026-12-05'
-  text: 'South Florida satellite depths (0052, question d): shallow mask and depth cap. Built with the default
-    2026-12-05: ENC depth areas with DRVAL1 < 18 m, best band, minus land: 22,343 km2 (mask.gpkg layer shallow).'
-  default: 'Default: water the charts show at most 18 m deep, as 0021 / 0032 (no GEBCO grid needed; none for
-    Florida is on disk).'
-  status: null
-  state: open
-  blocks: []
-  reversible: 'yes'
-  options: [ENC DRVAL1 < 18 m, another cap]
-  latest_attempt: null
-  recommendation: ENC DRVAL1 < 18 m
-  confidence: high
-  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md, src/gisnav/sdb/mask.py]
-  card: null
 - id: 23
   date: '2026-12-05'
   text: 'South Florida satellite depths (0052, question e): 10 m run. It reads about 4 x the 20 m bytes per tile
@@ -195,23 +131,6 @@ items:
   recommendation: no depths on failed tiles
   confidence: high
   evidence: [docs/decisions/0032-bahamas-satellite-derived-depths.md, docs/decisions/0051-router-uses-inferred-depth-where-the-chart-is-no-help.md]
-  card: null
-- id: 25
-  date: '2026-12-05'
-  text: 'South Florida satellite depths (0052, question g): datum. The Bahamas shift one mean tide level per MGRS
-    tile. Over the 229 South Florida stations MTL - MLLW runs 0.07-0.68 m (median 0.25 m, 10-90 % 0.13-0.44 m):
-    Keys channels and Florida Bay lowest, the Gulf coast highest.'
-  default: 'Default: one value if the spread is under 0.1 m, else the nearest station''s: the spread is 0.61 m, so
-    each pixel takes its nearest station''s value (regions.yaml south-florida rules.sdb.z0: pixel).'
-  status: null
-  state: open
-  blocks: []
-  reversible: 'yes'
-  options: [nearest station per pixel, inverse-distance blend of the 3 nearest per pixel, one value per tile]
-  latest_attempt: null
-  recommendation: nearest station per pixel
-  confidence: medium
-  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md, src/gisnav/sdb/grid.py]
   card: null
 - id: 28
   date: '2026-12-06'
@@ -356,74 +275,6 @@ items:
   confidence: medium
   evidence: [tests/test_waterroute_owner_route_cases.py, scripts/oneoff/owner_route_bimini_andros_crossing_2026_12_07.py]
   card: null
-- id: 34
-  date: '2026-12-06'
-  text: 'Salish trail network fix F1 (pg-run #303 diagnosis, #313 build): far public minor and service roads are kept
-    where they join two pieces of the walking network (never access=private/no or foot=no ways), and loose trail ends
-    join another piece within 50 m unless the join crosses water (the pack''s mask) or ground of 30 deg or more (the
-    slope layer). Salish only (regions.yaml rules.routing); other packs unchanged.'
-  default: 'Default (conductor, 2026-12-06, on #303''s recommendation): yes, F1 in salish-cascades 0.1.8.'
-  status: null
-  state: default_taken
-  blocks: []
-  reversible: 'yes'
-  options: [keep F1, revert to the 500 m road rule and 20 m snap]
-  latest_attempt: '2026-12-06 pg-run #313: built and measured (report /data/runner/reports/gisnav-salish-trail-f1-opus.md)'
-  recommendation: keep F1
-  confidence: medium-high
-  evidence: [/data/runner/reports/gisnav-salish-trail-connectivity-opus.md, /data/runner/reports/gisnav-salish-trail-f1-opus.md]
-  card: null
-- id: 35
-  date: '2026-12-06'
-  text: 'Salish ferries (F2): OSM ferry routes as a ferry edge class would join Vancouver Island, the San Juans, the
-    Gulf Islands and Vashon to the main walking network (about 98 % one piece instead of about 85 %), kept out of
-    default walking routes.'
-  default: 'Default (conductor, 2026-12-06, on #303''s recommendation): not now; revisit with the viewer''s routing UI.'
-  status: null
-  state: default_taken
-  blocks: []
-  reversible: 'yes'
-  options: [not now, add ferry edges]
-  latest_attempt: '2026-12-06 pg-run #303: simulated, not built'
-  recommendation: not now
-  confidence: medium
-  evidence: [/data/runner/reports/gisnav-salish-trail-connectivity-opus.md]
-  card: null
-- id: 37
-  date: '2026-12-06'
-  text: 'Inferred-trail layer from imagery: the #303 pilot (open NAIP road model on the GPU) found 0 of 82 km of
-    forest trails and invented 55-61 % of what it added beyond OSM; a lidar pilot is the only route with published
-    under-canopy numbers.'
-  default: 'Default (conductor, 2026-12-06, on #303''s recommendation): no inferred-trail layer.'
-  status: null
-  state: default_taken
-  blocks: []
-  reversible: 'yes'
-  options: [none, queue a lidar trail-detection pilot on one quad]
-  latest_attempt: '2026-12-06 pg-run #303: RGB pilot on one NAIP tile and 7 gap windows'
-  recommendation: none now
-  confidence: high
-  evidence: [/data/runner/reports/gisnav-salish-trail-connectivity-opus.md]
-  card: null
-- id: 39
-  date: '2026-12-07'
-  text: 'Sail: outside the reef. Owner, 2026-12-07: "in the case of sailboats, sailers know to stay outside of reef lines
-    when travelling. However, motorboaters have good reason to stay inside the reef [...] the router being built around
-    motorboaters should stay inside the reef of Andros". The router is now built for a motorboat (decision 0055
-    amendment 2026-12-07): it prefers water inside the reef where a way is open at the slider. There is no sail / motor
-    switch. A sail mode would turn the preference round (outside the reef preferred, the reef front and the lagoon
-    costed) from the same zone plane, a viewer change only, no rebuild.'
-  default: 'Default: motorboat only, no switch; add a sail / motor switch (Menu, next to the slider) if you ask for it.'
-  status: null
-  state: open
-  blocks: []
-  reversible: 'yes'
-  options: [motorboat only (no switch), 'add a sail / motor switch: sail prefers outside the reef', sail as the default]
-  latest_attempt: null
-  recommendation: motorboat only until you route a sailboat; the switch is a small viewer change on the same pack data
-  confidence: medium
-  evidence: [docs/decisions/0055-imagery-led-channel-network.md, src/gisnav/reef.py]
-  card: null
 - id: 40
   date: '2026-12-07'
   text: 'Rest of the Bahamas bank (owner, 2026-12-07: "Also upgrade the router for the rest of the Bahamas bank").
@@ -440,26 +291,6 @@ items:
   recommendation: release after a phone test of one Andros leg at 5 ft and one Exumas leg
   confidence: medium
   evidence: [docs/decisions/0055-imagery-led-channel-network.md, src/gisnav/reef.py, src/gisnav/channelnet.py]
-  card: null
-- id: 41
-  date: '2026-12-07'
-  text: 'Channel pieces that are not the way through. Of the traced pieces, most lie where the water beside them is as
-    deep as the piece (on the Bimini - Andros box 2,801 of 3,218): the router gains nothing from them, since it routes on
-    the depth cells, but they include the north Andros reef channels of your photo 2 ("relatively well connected and
-    useful for a router"), and a kept piece also marks its water as high confidence (no yellow) on a route. pg-run #332
-    keeps them where they link kept pieces, POIs or known channels and drops them where they join nothing (a stray
-    stretch in open water).'
-  default: 'Default: keep them as links of the network (as built); drop them all if you want only the pieces a route
-    needs (gisnav.reef.DROP_REDUNDANT, one constant).'
-  status: null
-  state: open
-  blocks: []
-  reversible: 'yes'
-  options: [keep them as links (as built), drop every piece that is not the way through, keep all]
-  latest_attempt: pg-run #332
-  recommendation: keep them as links; they cost nothing in routing and keep the photo-2 network
-  confidence: medium
-  evidence: [src/gisnav/reef.py, /data/runner/reports/verify-gisnav-router-channels-fable.md]
   card: null
 - id: 42
   date: '2026-12-07'
@@ -495,99 +326,6 @@ items:
   recommendation: give the depth you know for each line; it goes in the next Bahamas build
   confidence: null
   evidence: [curated/bahamas-channels-owner.geojson, scripts/oneoff/south_bight_cases_2026_12_07.py]
-  card: null
-- id: 44
-  date: '2026-12-07'
-  text: 'Chart hatches and slope under the "Inferred features" switch. The overscale hatch (marine-overscale), the
-    no-chart coast hatch (coast-nochart-hatch) and slope are now under "Inferred features" in every pack and off by
-    default. Keep that, or give the chart hatches their own switch?'
-  default: 'Default: keep them under Inferred features; decision 0040 criterion 3 (the Haro Strait hatch screenshot) is
-    checked with the switch on.'
-  status: null
-  state: open
-  blocks: []
-  reversible: 'yes'
-  options: [keep under Inferred features, own switch for the chart hatches]
-  latest_attempt: null
-  recommendation: keep under Inferred features
-  confidence: null
-  evidence: [tests/test_salish_switches.py]
-  card: null
-- id: 45
-  date: '2026-12-07'
-  text: 'Salish coastal imagery. Salish 0.1.8 has lake imagery only (the shallow-water imagery mask was only ever built
-    for South Florida), so the Imagery switch shows nothing at sea; the viewer now labels it "Imagery (lakes only)".
-    Rebuild Salish with a coastal shallow-water imagery mask in batch 2 push 2 (pack to stay under 2 GB)?'
-  default: 'Default: yes, in push 2 (Salish 0.1.9).'
-  status: null
-  state: open
-  blocks: [Salish 0.1.9]
-  reversible: 'yes'
-  options: [coastal imagery in Salish 0.1.9, lakes only]
-  latest_attempt: null
-  recommendation: coastal imagery in 0.1.9
-  confidence: null
-  evidence: [src/gisnav/viewer/app.js]
-  card: null
-- id: 51
-  date: '2026-12-25'
-  text: Put the four parts (tide, lights, deep contours, rocks) in the next Bahamas pack after you have seen the
-    pictures?
-  default: Wait for your word; they stay staged.
-  status: null
-  state: open
-  blocks:
-  - next Bahamas pack
-  reversible: 'yes'
-  options:
-  - all four
-  - some of them (name which)
-  - none
-  latest_attempt: 'pg-run #1081'
-  recommendation: Yes, all four.
-  confidence: high
-  evidence:
-  - /data/runner/reports/gisnav-batch-1225/ (before and after); docs/research/2026-12-25-bahamas-batch-tide-lights-rocks.md
-    section 1
-  card: null
-- id: 54
-  date: '2026-12-25'
-  text: 'Use the new Bahamas depth layer (our model with TCarta and Thomas as inputs) in the next batch? Pictures:
-    /data/runner/reports/gisnav-tcarta/.'
-  default: Not used until answered; today's depths stay
-  status: null
-  state: open
-  blocks:
-  - The depth part of the next Bahamas batch
-  reversible: 'yes'
-  options:
-  - Yes, TCarta and Thomas
-  - Yes, Thomas only (as good on the Great Bahama Bank; Little Bahama Bank and the south-east stay as today)
-  - No, keep today's depths
-  latest_attempt: 'pg-run #1083'
-  recommendation: Yes, with both sets, after the nine places the laser contradicts are closed by hand
-  confidence: high
-  evidence:
-  - docs/research/2026-12-25-bahamas-tcarta.md sections 1, 4, 6; decision 0059
-  card: null
-- id: 55
-  date: '2026-12-25'
-  text: Draw Bimini to Great Isaac (tile 17RPJ) on the map? It was routing only by your ruling of 2026-12-04 because
-    it failed the display check; with the new inputs it passes (90 % of errors under 0.60 m, was 1.50).
-  default: Drawn if the new layer is used, at 20 m only
-  status: null
-  state: open
-  blocks:
-  - Nothing else
-  reversible: 'yes'
-  options:
-  - Yes, draw it
-  - No, keep it routing only
-  latest_attempt: 'pg-run #1083'
-  recommendation: 'Yes'
-  confidence: high
-  evidence:
-  - docs/research/2026-12-25-bahamas-tcarta.md section 5; picture 2-bimini.png
   card: null
 - id: 83
   date: '2026-12-27'
