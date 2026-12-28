@@ -89,7 +89,7 @@ def block(a):
         # which date: the only one that is clear here
         day = max(days, key=lambda d: days[d]["use"][max(0, r.get("py", 0) - 45):r.get("py", 0) + 45, max(0, r.get("px", 0) - 45):r.get("px", 0) + 45].mean() if "px" in r else 0)
         d = days[day]
-        if r["kind"] == "control":
+        if "px" not in r:                                    # the program's control: a place it refused
             rng = np.random.default_rng(r["seed"])
             ts, px = C.tone(st["s2"]), 2.2
             have = (d["pan"] > 0) & (st["wat"])
@@ -135,13 +135,27 @@ def panel(z, lo, hi):
     return im
 
 
+def mixed():
+    """Acklins and Exuma without the program's controls, and the Grand Bahama spots both first readers called false; new numbers."""
+    import csv
+    d, rows = json.loads((HERE / "spots.json").read_text()), []
+    bad = [{int(r["spot"]) for r in csv.DictReader(open(HERE / "reads" / f"grand-bahama-{w}.csv")) if r["verdict"].strip() == "false"} for w in "AB"]
+    for a, v in d.items():
+        for r in v["spots"]:
+            if r["kind"] == "spot" and (a != "grand-bahama" or r["n"] in bad[0] & bad[1]):
+                rows.append(r | {"set": a, "old": r["n"], "kind": "control" if a == "grand-bahama" else "spot"})
+    for n, k in enumerate(np.random.default_rng(SEED + 3).permutation(len(rows))):
+        rows[k]["n"] = n + 1
+    return rows
+
+
 def sheets(name):
-    d = json.loads((HERE / "spots.json").read_text())[name]
+    spots = mixed() if name == "mixed" else json.loads((HERE / "spots.json").read_text())[name]["spots"]
     by = {}
-    for r in d["spots"]:
-        by.setdefault((r["bx"], r["by"]), []).append(r)
+    for r in spots:
+        by.setdefault((NAMES[r.get("set", name)], r["bx"], r["by"]), []).append(r)
     with ProcessPoolExecutor(3) as ex:
-        got = [v for b in ex.map(block, [(NAMES[name], *k, v) for k, v in by.items()]) for v in b]
+        got = [v for b in ex.map(block, [(*k, v) for k, v in by.items()]) for v in b]
     got = sorted((v for v in got if v[1]), key=lambda v: v[0]["n"])
     o = OUT / name
     o.mkdir(parents=True, exist_ok=True)

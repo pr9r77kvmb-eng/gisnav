@@ -1,0 +1,46 @@
+spot,verdict,reason
+1,false,bright whitecap dot left of centre
+2,false,small bright whitecap dot upper left
+3,good,empty even bottom; cloud not carried into layer
+4,good,mottling also in Sentinel-2
+5,good,whitecap dots only outside square
+6,good,dark heads also in Sentinel-2; pale specks very faint
+7,false,small bright whitecap dot just inside left edge
+8,good,dark spots also in Sentinel-2; pale specks very faint
+9,good,edge also in Sentinel-2
+10,unsure,small pale double dash upper middle in mottled bottom
+11,false,two pale whitecap dots
+12,good,one very faint speck only
+13,false,bright whitecap dot left of centre
+14,good,mottling also in Sentinel-2
+15,false,bright whitecap dash right of centre
+16,good,detail also in Sentinel-2; thin line comes from today's map
+17,false,pale wave specks and dashes between the heads
+18,good,bands also in Sentinel-2
+19,good,channel also in Sentinel-2
+20,good,only tiny faint specks
+21,false,wave streaks and small pale dots across square
+22,good,shapes also in Sentinel-2
+23,good,dark wedge also in Sentinel-2; even grain
+24,good,empty even bottom
+25,good,pale lines also in Sentinel-2
+26,good,bands also in Sentinel-2
+27,good,dark spot also in Sentinel-2; pale specks tiny and faint
+28,good,dark heads also in Sentinel-2
+29,good,shore shapes also in Sentinel-2
+30,good,pale band also in Sentinel-2
+31,good,shapes also in Sentinel-2
+32,good,mottling also in Sentinel-2; thin line comes from today's map
+33,good,cloud shadow not carried into layer
+34,good,cloud not carried into layer; one faint speck
+35,false,small bright whitecap dots by and on dark patch
+36,good,bands also in Sentinel-2
+37,good,detail also in Sentinel-2
+38,good,patch also in Sentinel-2
+39,false,two bright whitecap dots on sand
+40,good,shapes also in Sentinel-2
+41,false,bright whitecap dot upper right
+42,good,no distinct false mark
+43,good,patches also in Sentinel-2
+44,good,pale patch also in Sentinel-2
+45,good,dark spots also in Sentinel-2; whitecaps barely visible

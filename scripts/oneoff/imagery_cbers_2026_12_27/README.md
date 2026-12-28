@@ -26,3 +26,9 @@ Pipeline: `src/gisnav/imagery/cbers.py`; its settings are the trial's and are no
 - 19:30, after Acklins was read (reader A 1 false of 40, reader B 2; controls caught 2 of 5 each) and before Grand Bahama and Exuma were drawn: three of the five
   Acklins controls turned out to hold no trouble at all (shoreline, even grain). For the other two areas a control must lie on the program's own cloud or shadow, or on
   strong detail over an even bottom, 150 m from shore. The rule for building (point 5) and the 8 of 15 are unchanged.
+- 21:10, after Grand Bahama was read and before Exuma was drawn. **Grand Bahama fails: 9 and 10 false of 40** (limit 2), whitecaps as bright dots. Not built.
+  The controls of point 6 do not work: the program filters broad clouds out, so 6 of 10 so far showed the readers nothing false (A called 4 of 10, B 3). Both readers
+  are replaced, as point 6 says, and the controls too: two fresh readers, C and D, judge Acklins again and Exuma for the first time, 80 spots in one shuffled
+  set (seed 20261227 + 3) with the **nine Grand Bahama spots that A and B both called false** mixed in. Fixed now:
+  a fresh reader must call at least 7 of the 9 false or unsure, or is replaced; an area is built only if C and D each find at most 2 false of its 40.
+  Acklins must also keep the pass it had from A and B. Points 2 to 5 and 7 are unchanged. The readings are in `reads/`.

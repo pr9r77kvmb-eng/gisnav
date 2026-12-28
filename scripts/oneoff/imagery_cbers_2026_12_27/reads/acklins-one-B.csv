@@ -1,0 +1,46 @@
+spot,verdict,reason
+1,false,pale parallel wave streaks upper left of square
+2,good,empty even bottom
+3,good,mottling also in Sentinel-2
+4,good,fine ripple faint and even
+5,good,sand shapes also in Sentinel-2
+6,good,bands also in Sentinel-2
+7,good,dark patch also in Sentinel-2
+8,good,even grain; small dark spot looks like bottom; hard edges come from Sentinel-2
+9,good,small dark spots also in Sentinel-2
+10,good,faint patches also in Sentinel-2
+11,good,smooth slope no new marks
+12,good,bands also in Sentinel-2
+13,good,no distinct new marks
+14,good,faint grain on patch in Sentinel-2
+15,unsure,short pale dashes at centre in line with a swell crest; dark grooves are bottom
+16,false,pale parallel wave streaks upper right of square
+17,good,shore and creek detail also in Sentinel-2
+18,good,faint grain only
+19,good,dark dashes only along bank edge look like bottom
+20,good,edge also in Sentinel-2
+21,good,no distinct marks
+22,false,hard bright and dark line across square not bottom (looks like processing edge); wave speckle too
+23,good,patch also in Sentinel-2
+24,good,smooth no distinct marks
+25,good,raw wave streaks do not show in layer
+26,good,patches also in Sentinel-2
+27,false,pale whitecap or wave speckles in lower half
+28,good,raw wave grain only faint and even in layer
+29,good,faint band also in today's map
+30,good,small dark dots on patch in Sentinel-2
+31,good,dark heads also in Sentinel-2; wave grain faint in square
+32,unsure,thin dark arc at top of square not in Sentinel-2
+33,good,mottling also in Sentinel-2
+34,good,patches also in Sentinel-2
+35,good,empty even bottom
+36,good,bank edge also in Sentinel-2
+37,good,empty even bottom
+38,good,patches also in Sentinel-2
+39,good,faint grain only
+40,good,bands also in Sentinel-2
+41,good,patches also in Sentinel-2
+42,good,dark patch also in Sentinel-2
+43,good,heads also in Sentinel-2
+44,good,pale spots also in Sentinel-2
+45,good,shore shapes also in Sentinel-2

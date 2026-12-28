@@ -1,0 +1,46 @@
+spot,verdict,reason
+1,false,bright whitecap dot left of centre
+2,false,bright whitecap dot near top of square
+3,good,cloud in raw picture does not show in layer
+4,good,mottled bottom as Sentinel-2
+5,good,bottom bands as Sentinel-2; cloud shadow not in layer
+6,unsure,two tiny pale dots like whitecaps; weak
+7,unsure,small pale dot just inside left edge like a whitecap; faint ripple
+8,good,whitecap dots barely visible in layer
+9,good,weed and sand edge as Sentinel-2
+10,unsure,small double dash near top centre like a whitecap; weak on mottled bottom
+11,false,two separate pale whitecap dots
+12,unsure,one faint pale dot upper right like a whitecap
+13,false,bright whitecap dot below centre
+14,good,shallow bottom detail as Sentinel-2
+15,false,bright whitecap dot at right; black area is a hole in the map of today
+16,good,weed detail real; thin line comes from the map of today
+17,false,many small bright wave glints over the square
+18,good,bottom bands as Sentinel-2
+19,good,channel as Sentinel-2
+20,good,dots inside square too faint to stand out
+21,false,parallel wave streaks and small bright dots
+22,good,bottom pattern as Sentinel-2
+23,good,dark tongue also in Sentinel-2; even grain only
+24,good,faint even grain
+25,good,pale ridges also in Sentinel-2
+26,good,bottom bands as Sentinel-2; dots very faint
+27,unsure,few tiny pale dots at left like whitecaps; weak
+28,good,dark spots also in Sentinel-2; cloud not in layer
+29,good,sand and weed edge as Sentinel-2
+30,good,sand streak as Sentinel-2
+31,good,bottom pattern as Sentinel-2
+32,good,bottom pattern as Sentinel-2; thin line comes from the map of today
+33,good,mottled bottom; cloud shadow not in layer
+34,unsure,one faint pale dot just inside left edge like a whitecap
+35,false,pale whitecap dots above the dark patch
+36,good,bottom bands as Sentinel-2
+37,good,weed and sand detail as Sentinel-2
+38,good,soft bottom pattern as Sentinel-2
+39,false,two bright whitecap dots on the sand
+40,good,weak ripple only; patches as Sentinel-2
+41,false,very bright whitecap dot in upper right corner and more dots upper left
+42,good,even bottom
+43,good,small dark spot also in Sentinel-2
+44,good,pale sand patch also in Sentinel-2
+45,good,dark spots also in Sentinel-2

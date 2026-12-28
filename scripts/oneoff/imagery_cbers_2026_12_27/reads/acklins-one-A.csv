@@ -1,0 +1,46 @@
+spot,verdict,reason
+1,false,parallel pale wave streaks upper left of square
+2,good,even bottom
+3,good,mottled bottom as Sentinel-2
+4,good,faint ripple only no distinct mark
+5,good,sand and weed edge as Sentinel-2
+6,good,bottom bands as Sentinel-2
+7,good,dark patch also in Sentinel-2
+8,good,small dark spot looks like bottom beside known patch
+9,good,small dark spots also in Sentinel-2
+10,good,soft bottom pattern
+11,good,weed slope as Sentinel-2
+12,good,sand bands as Sentinel-2
+13,good,no distinct new mark
+14,good,mottled weed as Sentinel-2
+15,good,dark grooves also in Sentinel-2
+16,unsure,faint pale wave streaks upper right borderline as marks
+17,good,shore and creek detail real
+18,good,faint mottling
+19,good,fine texture along weed edge looks like bottom
+20,good,left half clean; right half smeared in all panels
+21,good,even bottom
+22,false,hard bright and black line across square; processing seam not bottom
+23,good,weed patch also in Sentinel-2
+24,good,even bottom
+25,good,waves in raw picture do not show in layer
+26,good,bottom pattern as Sentinel-2
+27,false,many small bright wave glints lower half of square
+28,good,faint even grain
+29,good,bottom pattern as Sentinel-2
+30,good,small dark dots inside patch Sentinel-2 shows
+31,good,heads also in Sentinel-2; streaks very faint
+32,unsure,thin dark arc at top edge not in Sentinel-2; wave or wake or bottom ridge
+33,good,mottled bottom as Sentinel-2
+34,good,mottled bottom as Sentinel-2
+35,good,even bottom
+36,good,bank edge as Sentinel-2
+37,good,even sand
+38,good,weed patches as Sentinel-2
+39,good,soft bottom pattern
+40,good,bottom bands as Sentinel-2
+41,good,weed patches as Sentinel-2
+42,good,dark patch also in Sentinel-2
+43,good,heads also in Sentinel-2; right half smeared in all panels
+44,good,small pale sand spots also in Sentinel-2
+45,good,bank edge as Sentinel-2; right part smeared in all panels
