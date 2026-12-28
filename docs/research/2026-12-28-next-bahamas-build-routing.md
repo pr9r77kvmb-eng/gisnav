@@ -5,7 +5,7 @@ Task #1220, 2026-12-28. Measured on pack 0.1.29. Goes together with the Mayaguan
    Check: `bridge_runs` 6 and `bridge_cells` about 1,566 in depth-filled-report.json, no code 8 left in the two Haulover passages' gaps, code 11 there.
 2. **The owner's Bimini - Andros crossing** (0069). `assemble` writes `routing.prefer` by itself. Check: the key is in the manifest, and tests/test_waterroute_owner_route_cases.py passes on the new pack.
 3. **Channel lines out to deep water**: only those the owner has approved by number.
-   Proposal: docs/research/data/2026-12-28-channel-line-extensions-proposal.geojson (nothing reads it); picture and table: the report folder gisnav-deep-lines on the box.
+   Proposal: docs/research/2026-12-28-channel-line-extensions-proposal.geojson (nothing reads it); picture and table: the report folder gisnav-deep-lines on the box.
    - Add the approved end point to the line in curated/bahamas-channels-owner.geojson before step 1, with the approval quoted in its note. Warderick Wells is drawn from the sea inwards: its new point goes first.
    - Tried in memory with today's `deepwater.bridge`: each of the 14 lines not refused opens a gap and joins the deep water at 3, 4 and 6 ft.
      Rudder, Tilloo and Whale Cay are themselves partly closed at the slider on the bank side, so check a route through each.

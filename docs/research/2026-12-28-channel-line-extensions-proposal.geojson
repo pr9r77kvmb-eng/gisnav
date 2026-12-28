@@ -1,0 +1,1128 @@
+{
+ "type": "FeatureCollection",
+ "name": "channel-line-extensions-proposal",
+ "description": "PROPOSAL, not routing input: straight extensions of the owner's cut lines to charted deep water (GEBCO 30 m), gisnav.deepwater.bridge would open them. Nothing reads this file. A line enters curated/bahamas-channels-owner.geojson only after the owner approves it by number. Measured on pack 0.1.29, 2026-12-28. Picture and table: the report folder gisnav-deep-lines.",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "ext-cut-highborne-cut",
+   "properties": {
+    "no": 1,
+    "extends": "cut-highborne-cut",
+    "name": "Highborne Cut",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 3440,
+    "run_into_deep_m": 200,
+    "least_depth_m": 5.3,
+    "least_depth_source": "TCarta satellite depth",
+    "ours_m": 2245,
+    "ours_least_m": 5.3,
+    "no_depth_of_ours_m": 1195,
+    "gebco_least_there_m": 11,
+    "gebco_type_there": [
+     16,
+     17,
+     40
+    ],
+    "deep_end_sounded": false,
+    "tcarta_least_m": 5.3,
+    "thomas_least_m": 6.4,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [
+     [
+      206,
+      "military map rock (2006)",
+      "1268"
+     ],
+     [
+      238,
+      "land",
+      "5264"
+     ],
+     [
+      260,
+      "OSM rock",
+      "osm-n11061912649"
+     ],
+     [
+      261,
+      "military map rock (2006)",
+      "1449"
+     ]
+    ],
+    "nearest_shoal": {
+     "m": 202,
+     "at": [
+      -76.81559,
+      24.70321
+     ],
+     "depth_m": 2.5,
+     "cells_within": 0
+    },
+    "hard_bottom": "on the line for about 410 m",
+    "in_coral_head_warning_area_m": 2078,
+    "bridged_value_dm": 47,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.815805,
+      24.700443
+     ],
+     [
+      -76.790282,
+      24.723601
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-conch-cut-george-town",
+   "properties": {
+    "no": 2,
+    "extends": "cut-conch-cut-george-town",
+    "name": "Conch Cut (George Town)",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "shortest",
+    "length_to_deep_m": 2088,
+    "run_into_deep_m": 200,
+    "least_depth_m": 9.1,
+    "least_depth_source": "our satellite depth",
+    "ours_m": 705,
+    "ours_least_m": 9.1,
+    "no_depth_of_ours_m": 1385,
+    "gebco_least_there_m": 11,
+    "gebco_type_there": [
+     16,
+     17,
+     40
+    ],
+    "deep_end_sounded": false,
+    "tcarta_least_m": null,
+    "thomas_least_m": 10.9,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [],
+    "nearest_shoal": {
+     "m": 1041,
+     "at": [
+      -75.79506,
+      23.55498
+     ],
+     "depth_m": 1.7,
+     "cells_within": 0
+    },
+    "hard_bottom": null,
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 97,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -75.790987,
+      23.563594
+     ],
+     [
+      -75.76891,
+      23.566988
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-adderley-cut",
+   "properties": {
+    "no": 3,
+    "extends": "cut-adderley-cut",
+    "name": "Adderley Cut",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 2296,
+    "run_into_deep_m": 200,
+    "least_depth_m": 10.3,
+    "least_depth_source": "our satellite depth",
+    "ours_m": 1390,
+    "ours_least_m": 10.3,
+    "no_depth_of_ours_m": 905,
+    "gebco_least_there_m": 15,
+    "gebco_type_there": [
+     40
+    ],
+    "deep_end_sounded": false,
+    "tcarta_least_m": null,
+    "thomas_least_m": null,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [],
+    "nearest_shoal": null,
+    "hard_bottom": null,
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 97,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.122808,
+      23.810083
+     ],
+     [
+      -76.105832,
+      23.826317
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-nassau-harbour-east-entrance",
+   "properties": {
+    "no": 4,
+    "extends": "cut-nassau-harbour-east-entrance",
+    "name": "Nassau Harbour east entrance",
+    "verdict": "refused",
+    "reason": [
+     "OSM reef 0 m off",
+     "coral head mark (our pictures) 92 m off",
+     "military map rock (2006) 120 m off",
+     "shoal 0.0 m on our satellite depths, 0 m off"
+    ],
+    "way": "shortest",
+    "length_to_deep_m": 2116,
+    "run_into_deep_m": 200,
+    "least_depth_m": 2.8,
+    "least_depth_source": "our satellite depth",
+    "ours_m": 1345,
+    "ours_least_m": 2.8,
+    "no_depth_of_ours_m": 770,
+    "gebco_least_there_m": 17,
+    "gebco_type_there": [
+     16,
+     40
+    ],
+    "deep_end_sounded": false,
+    "tcarta_least_m": 3.3,
+    "thomas_least_m": 3.8,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [
+     [
+      0,
+      "OSM reef",
+      "osm-w1312057610"
+     ],
+     [
+      92,
+      "coral head mark (our pictures)",
+      "10020"
+     ],
+     [
+      120,
+      "military map rock (2006)",
+      "2165"
+     ],
+     [
+      154,
+      "land",
+      "3864"
+     ]
+    ],
+    "nearest_shoal": {
+     "m": 0,
+     "at": [
+      -77.29968,
+      25.09271
+     ],
+     "depth_m": 2.9,
+     "cells_within": 228,
+     "least_within_m": 0.0
+    },
+    "hard_bottom": null,
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 97,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -77.29888,
+      25.091274
+     ],
+     [
+      -77.309229,
+      25.109927
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-nassau-harbour-west-entrance",
+   "properties": {
+    "no": 5,
+    "extends": "cut-nassau-harbour-west-entrance",
+    "name": "Nassau Harbour west entrance",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 348,
+    "run_into_deep_m": 200,
+    "least_depth_m": 92,
+    "least_depth_source": "GEBCO grid",
+    "ours_m": 0,
+    "ours_least_m": null,
+    "no_depth_of_ours_m": 345,
+    "gebco_least_there_m": 92,
+    "gebco_type_there": [
+     11
+    ],
+    "deep_end_sounded": true,
+    "tcarta_least_m": null,
+    "thomas_least_m": null,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [
+     [
+      927,
+      "land",
+      "3649"
+     ],
+     [
+      991,
+      "land",
+      "3651"
+     ]
+    ],
+    "nearest_shoal": null,
+    "hard_bottom": null,
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 116,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -77.365808,
+      25.097336
+     ],
+     [
+      -77.362967,
+      25.101521
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-warderick-wells-cut",
+   "properties": {
+    "no": 6,
+    "extends": "cut-warderick-wells-cut",
+    "name": "Warderick Wells cut",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 3784,
+    "run_into_deep_m": 200,
+    "least_depth_m": 6.8,
+    "least_depth_source": "laser reading near it",
+    "ours_m": 2555,
+    "ours_least_m": 7.8,
+    "no_depth_of_ours_m": 1230,
+    "gebco_least_there_m": 19,
+    "gebco_type_there": [
+     40
+    ],
+    "deep_end_sounded": false,
+    "tcarta_least_m": 7.7,
+    "thomas_least_m": 8.2,
+    "laser_within_250m": {
+     "n": 132,
+     "least_m": 6.8,
+     "deepest_m": 15.8
+    },
+    "nearest_hazards_m": [
+     [
+      567,
+      "land",
+      "5945"
+     ],
+     [
+      580,
+      "military map rock (2006)",
+      "1194"
+     ],
+     [
+      587,
+      "land",
+      "5949"
+     ],
+     [
+      588,
+      "land",
+      "5948"
+     ]
+    ],
+    "nearest_shoal": {
+     "m": 546,
+     "at": [
+      -76.64977,
+      24.41241
+     ],
+     "depth_m": 0.0,
+     "cells_within": 0
+    },
+    "hard_bottom": "rock bottom 47 m off",
+    "in_coral_head_warning_area_m": 1419,
+    "bridged_value_dm": 98,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.645861,
+      24.415813
+     ],
+     [
+      -76.645861,
+      24.451745
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-dotham-cut",
+   "properties": {
+    "no": 7,
+    "extends": "cut-dotham-cut",
+    "name": "Dotham Cut",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 3412,
+    "run_into_deep_m": 200,
+    "least_depth_m": 6.8,
+    "least_depth_source": "laser reading near it",
+    "ours_m": 1470,
+    "ours_least_m": 6.9,
+    "no_depth_of_ours_m": 1940,
+    "gebco_least_there_m": 10,
+    "gebco_type_there": [
+     16,
+     40
+    ],
+    "deep_end_sounded": false,
+    "tcarta_least_m": 7.7,
+    "thomas_least_m": 7.1,
+    "laser_within_250m": {
+     "n": 47,
+     "least_m": 6.8,
+     "deepest_m": 13.2
+    },
+    "nearest_hazards_m": [
+     [
+      255,
+      "land",
+      "6257"
+     ],
+     [
+      341,
+      "land",
+      "6252"
+     ],
+     [
+      343,
+      "military map rock (2006)",
+      "1768"
+     ],
+     [
+      413,
+      "land",
+      "6260"
+     ]
+    ],
+    "nearest_shoal": {
+     "m": 252,
+     "at": [
+      -76.48051,
+      24.23174
+     ],
+     "depth_m": 0.0,
+     "cells_within": 0
+    },
+    "hard_bottom": "coral bottom 75 m off",
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 138,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.478465,
+      24.233028
+     ],
+     [
+      -76.468389,
+      24.264284
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-farmer-s-cay-cut",
+   "properties": {
+    "no": 8,
+    "extends": "cut-farmer-s-cay-cut",
+    "name": "Farmer's Cay Cut",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 2116,
+    "run_into_deep_m": 200,
+    "least_depth_m": 9.5,
+    "least_depth_source": "Thomas satellite depth",
+    "ours_m": 995,
+    "ours_least_m": 10.3,
+    "no_depth_of_ours_m": 1120,
+    "gebco_least_there_m": 27,
+    "gebco_type_there": [
+     40
+    ],
+    "deep_end_sounded": false,
+    "tcarta_least_m": null,
+    "thomas_least_m": 9.5,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [
+     [
+      889,
+      "land",
+      "6109"
+     ]
+    ],
+    "nearest_shoal": {
+     "m": 870,
+     "at": [
+      -76.30953,
+      23.96112
+     ],
+     "depth_m": 1.8,
+     "cells_within": 0
+    },
+    "hard_bottom": null,
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 97,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.302538,
+      23.965627
+     ],
+     [
+      -76.286086,
+      23.98006
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-cave-cay-cut",
+   "properties": {
+    "no": 9,
+    "extends": "cut-cave-cay-cut",
+    "name": "Cave Cay Cut",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 2736,
+    "run_into_deep_m": 200,
+    "least_depth_m": 5.2,
+    "least_depth_source": "our satellite depth",
+    "ours_m": 1255,
+    "ours_least_m": 5.2,
+    "no_depth_of_ours_m": 1480,
+    "gebco_least_there_m": 11,
+    "gebco_type_there": [
+     40
+    ],
+    "deep_end_sounded": false,
+    "tcarta_least_m": 20.4,
+    "thomas_least_m": 14.0,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [
+     [
+      654,
+      "land",
+      "6106"
+     ],
+     [
+      704,
+      "land",
+      "6107"
+     ],
+     [
+      739,
+      "land",
+      "6109"
+     ],
+     [
+      880,
+      "land",
+      "6108"
+     ]
+    ],
+    "nearest_shoal": {
+     "m": 489,
+     "at": [
+      -76.27829,
+      23.94614
+     ],
+     "depth_m": 0.7,
+     "cells_within": 0
+    },
+    "hard_bottom": "255 m off",
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 97,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.279364,
+      23.92923
+     ],
+     [
+      -76.270236,
+      23.954366
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-rudder-cut",
+   "properties": {
+    "no": 10,
+    "extends": "cut-rudder-cut",
+    "name": "Rudder Cut",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 3748,
+    "run_into_deep_m": 200,
+    "least_depth_m": 10.3,
+    "least_depth_source": "our satellite depth",
+    "ours_m": 1860,
+    "ours_least_m": 10.3,
+    "no_depth_of_ours_m": 1885,
+    "gebco_least_there_m": 19,
+    "gebco_type_there": [
+     16,
+     40
+    ],
+    "deep_end_sounded": false,
+    "tcarta_least_m": 20.1,
+    "thomas_least_m": 11.7,
+    "laser_within_250m": {
+     "n": 2,
+     "least_m": 16.2,
+     "deepest_m": 17.6
+    },
+    "nearest_hazards_m": [
+     [
+      874,
+      "land",
+      "6096"
+     ],
+     [
+      877,
+      "land",
+      "6097"
+     ]
+    ],
+    "nearest_shoal": {
+     "m": 845,
+     "at": [
+      -76.2558,
+      23.89741
+     ],
+     "depth_m": 0.7,
+     "cells_within": 0
+    },
+    "hard_bottom": null,
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 97,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.248293,
+      23.90067
+     ],
+     [
+      -76.221381,
+      23.926294
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-little-harbour-bar",
+   "properties": {
+    "no": 11,
+    "extends": "cut-little-harbour-bar",
+    "name": "Little Harbour Bar",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "shortest",
+    "length_to_deep_m": 2120,
+    "run_into_deep_m": 200,
+    "least_depth_m": 5.1,
+    "least_depth_source": "our satellite depth",
+    "ours_m": 1535,
+    "ours_least_m": 5.1,
+    "no_depth_of_ours_m": 585,
+    "gebco_least_there_m": 12,
+    "gebco_type_there": [
+     11
+    ],
+    "deep_end_sounded": true,
+    "tcarta_least_m": 11.3,
+    "thomas_least_m": null,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [],
+    "nearest_shoal": {
+     "m": 287,
+     "at": [
+      -76.9724,
+      26.32723
+     ],
+     "depth_m": 2.9,
+     "cells_within": 0
+    },
+    "hard_bottom": "303 m off",
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 95,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.97957,
+      26.329807
+     ],
+     [
+      -76.956332,
+      26.329849
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-north-bar-channel",
+   "properties": {
+    "no": 12,
+    "extends": "cut-north-bar-channel",
+    "name": "North Bar Channel",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 2536,
+    "run_into_deep_m": 200,
+    "least_depth_m": 10.1,
+    "least_depth_source": "our satellite depth",
+    "ours_m": 1485,
+    "ours_least_m": 10.1,
+    "no_depth_of_ours_m": 1055,
+    "gebco_least_there_m": 13,
+    "gebco_type_there": [
+     11
+    ],
+    "deep_end_sounded": true,
+    "tcarta_least_m": 12.4,
+    "thomas_least_m": null,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [],
+    "nearest_shoal": null,
+    "hard_bottom": null,
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 95,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.967039,
+      26.390716
+     ],
+     [
+      -76.93963,
+      26.390715
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-tilloo-cut",
+   "properties": {
+    "no": 13,
+    "extends": "cut-tilloo-cut",
+    "name": "Tilloo Cut",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 1920,
+    "run_into_deep_m": 200,
+    "least_depth_m": 6.5,
+    "least_depth_source": "TCarta satellite depth",
+    "ours_m": 1125,
+    "ours_least_m": 8.4,
+    "no_depth_of_ours_m": 795,
+    "gebco_least_there_m": 14,
+    "gebco_type_there": [
+     11,
+     17
+    ],
+    "deep_end_sounded": true,
+    "tcarta_least_m": 6.5,
+    "thomas_least_m": null,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [
+     [
+      322,
+      "land",
+      "5441"
+     ],
+     [
+      441,
+      "land",
+      "5457"
+     ],
+     [
+      714,
+      "land",
+      "5450"
+     ],
+     [
+      723,
+      "military map rock (2006)",
+      "2037"
+     ]
+    ],
+    "nearest_shoal": {
+     "m": 187,
+     "at": [
+      -76.97146,
+      26.48759
+     ],
+     "depth_m": 2.9,
+     "cells_within": 0
+    },
+    "hard_bottom": "on the line for 35 m",
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 95,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.977682,
+      26.495541
+     ],
+     [
+      -76.962604,
+      26.482049
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-man-o-war-channel",
+   "properties": {
+    "no": 14,
+    "extends": "cut-man-o-war-channel",
+    "name": "Man-O-War Channel",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "straight on",
+    "length_to_deep_m": 2636,
+    "run_into_deep_m": 200,
+    "least_depth_m": 10.1,
+    "least_depth_source": "our satellite depth",
+    "ours_m": 1505,
+    "ours_least_m": 10.1,
+    "no_depth_of_ours_m": 1130,
+    "gebco_least_there_m": 14,
+    "gebco_type_there": [
+     16,
+     17
+    ],
+    "deep_end_sounded": true,
+    "tcarta_least_m": 11.8,
+    "thomas_least_m": null,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [],
+    "nearest_shoal": {
+     "m": 394,
+     "at": [
+      -77.02845,
+      26.63039
+     ],
+     "depth_m": 2.8,
+     "cells_within": 0
+    },
+    "hard_bottom": "on the line for 40 m",
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 95,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -77.024515,
+      26.630717
+     ],
+     [
+      -77.019642,
+      26.655927
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-whale-cay-passage",
+   "properties": {
+    "no": 15,
+    "extends": "cut-whale-cay-passage",
+    "name": "Whale Cay Passage",
+    "verdict": "proposed",
+    "reason": [],
+    "way": "shortest",
+    "length_to_deep_m": 3296,
+    "run_into_deep_m": 200,
+    "least_depth_m": 7.3,
+    "least_depth_source": "our satellite depth",
+    "ours_m": 2685,
+    "ours_least_m": 7.3,
+    "no_depth_of_ours_m": 615,
+    "gebco_least_there_m": 12,
+    "gebco_type_there": [
+     16,
+     17
+    ],
+    "deep_end_sounded": true,
+    "tcarta_least_m": 11.3,
+    "thomas_least_m": null,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [],
+    "nearest_shoal": {
+     "m": 576,
+     "at": [
+      -77.23831,
+      26.73116
+     ],
+     "depth_m": 2.7,
+     "cells_within": 0
+    },
+    "hard_bottom": null,
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 95,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -77.245989,
+      26.72545
+     ],
+     [
+      -77.236945,
+      26.75593
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-egg-island-cut",
+   "properties": {
+    "no": 16,
+    "extends": "cut-egg-island-cut",
+    "name": "Egg Island Cut",
+    "verdict": "refused",
+    "reason": [
+     "shoal 0.4 m on our satellite depths, 2 m off",
+     "TCarta depths dry on the line",
+     "Thomas depths read 2.4 m on the line"
+    ],
+    "way": "shortest",
+    "length_to_deep_m": 2460,
+    "run_into_deep_m": 200,
+    "least_depth_m": -0.95,
+    "least_depth_source": "TCarta satellite depth",
+    "ours_m": 1805,
+    "ours_least_m": 1.3,
+    "no_depth_of_ours_m": 655,
+    "gebco_least_there_m": 18,
+    "gebco_type_there": [
+     11,
+     16
+    ],
+    "deep_end_sounded": true,
+    "tcarta_least_m": -0.95,
+    "thomas_least_m": 2.4,
+    "laser_within_250m": {
+     "n": 32,
+     "least_m": 1.9,
+     "deepest_m": 3.7
+    },
+    "nearest_hazards_m": [
+     [
+      382,
+      "land",
+      "5349"
+     ],
+     [
+      669,
+      "land",
+      "5346"
+     ],
+     [
+      713,
+      "military map rock (2005)",
+      "1930"
+     ],
+     [
+      772,
+      "land",
+      "5345"
+     ]
+    ],
+    "nearest_shoal": {
+     "m": 2,
+     "at": [
+      -76.89327,
+      25.50786
+     ],
+     "depth_m": 2.5,
+     "cells_within": 4447,
+     "least_within_m": 0.4
+    },
+    "hard_bottom": null,
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 131,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.879663,
+      25.50782
+     ],
+     [
+      -76.906122,
+      25.507861
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ext-cut-harbour-island-bar-devil-s-backbone",
+   "properties": {
+    "no": 17,
+    "extends": "cut-harbour-island-bar-devil-s-backbone",
+    "name": "Harbour Island bar (Devil's Backbone)",
+    "verdict": "refused",
+    "reason": [
+     "shoal of 8 ft (2.6 m, the depth the router uses) 54 m off, about 20 m wide, on coral or algae bottom"
+    ],
+    "way": "shortest",
+    "length_to_deep_m": 2996,
+    "run_into_deep_m": 200,
+    "least_depth_m": 6.4,
+    "least_depth_source": "Thomas satellite depth",
+    "ours_m": 1705,
+    "ours_least_m": 8.7,
+    "no_depth_of_ours_m": 1290,
+    "gebco_least_there_m": 20,
+    "gebco_type_there": [
+     16
+    ],
+    "deep_end_sounded": false,
+    "tcarta_least_m": 9.3,
+    "thomas_least_m": 6.4,
+    "laser_within_250m": null,
+    "nearest_hazards_m": [
+     [
+      645,
+      "land",
+      "6048"
+     ],
+     [
+      648,
+      "land",
+      "6049"
+     ]
+    ],
+    "nearest_shoal": {
+     "m": 54,
+     "at": [
+      -76.65354251861572,
+      25.562303729078653
+     ],
+     "depth_m": 2.6,
+     "cells_within": 8,
+     "least_within_m": 2.6
+    },
+    "hard_bottom": "on the line for 178 m",
+    "in_coral_head_warning_area_m": null,
+    "bridged_value_dm": 97,
+    "approved": null
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -76.653242,
+      25.560639
+     ],
+     [
+      -76.649722,
+      25.589302
+     ]
+    ]
+   }
+  }
+ ]
+}
