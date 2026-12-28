@@ -188,6 +188,20 @@
    "withdrawn": 0,
    "older_skipped": 0,
    "stale_skipped": 0
+  },
+  {
+   "file": "owner chat 2026-12-28 (owner item 92: two lines off Andros Town and Chub Cay)",
+   "exported": null,
+   "candidates_build": null,
+   "imported": "2026-12-28",
+   "accepted": 0,
+   "rejected": 0,
+   "drawn": 2,
+   "deleted": 0,
+   "notes": 0,
+   "withdrawn": 0,
+   "older_skipped": 0,
+   "stale_skipped": 0
   }
  ],
  "confirmed_candidates": [
@@ -8768,6 +8782,39 @@
   },
   {
    "type": "Feature",
+   "id": "own-andros-town-east",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -77.7436,
+      24.7393
+     ],
+     [
+      -77.737,
+      24.7393
+     ]
+    ]
+   },
+   "properties": {
+    "id": "own-andros-town-east",
+    "kind": "owner-channel",
+    "name": "Off Andros Town",
+    "note": "Owner, 2026-12-28: \"Yes\", to: \"May I add the two lines, marked \"bridged, inferred\", off Andros Town and Chub Cay to the next Bahamas build if they pass those checks\" (owner item 92). About 560 m of it has no depth of ours, \"bridged, inferred\" where the build opens it: 31 ft on our satellite depths on the bank side (dark water, no bottom seen), GEBCO 11 m at the bank edge, then 58 m, then 205 m (predicted from satellite gravity, nobody sounded there).",
+    "depth_ft": null,
+    "depth_m": null,
+    "source": "owner",
+    "confidence": "owner",
+    "from_candidate": null,
+    "candidate_source": null,
+    "edited": false,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "bridged, inferred"
+   }
+  },
+  {
+   "type": "Feature",
    "id": "own-bimini-andros-crossing",
    "geometry": {
     "type": "LineString",
@@ -8912,6 +8959,39 @@
     "edited": true,
     "updated": "2026-12-06T17:44:34.520Z",
     "imported": "2026-12-06"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "own-chub-cay-southwest",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -77.9388,
+      25.4068
+     ],
+     [
+      -77.9464,
+      25.404
+     ]
+    ]
+   },
+   "properties": {
+    "id": "own-chub-cay-southwest",
+    "kind": "owner-channel",
+    "name": "Off Chub Cay",
+    "note": "Owner, 2026-12-28: \"Yes\", to: \"May I add the two lines, marked \"bridged, inferred\", off Andros Town and Chub Cay to the next Bahamas build if they pass those checks\" (owner item 92). About 700 m of it has no depth of ours, \"bridged, inferred\" where the build opens it: 41 ft or deeper on our satellite depths on the bank side, 16 m by laser within 250 m, GEBCO 13 m at the bank edge, then 449 m.",
+    "depth_ft": null,
+    "depth_m": null,
+    "source": "owner",
+    "confidence": "owner",
+    "from_candidate": null,
+    "candidate_source": null,
+    "edited": false,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "bridged, inferred"
    }
   },
   {

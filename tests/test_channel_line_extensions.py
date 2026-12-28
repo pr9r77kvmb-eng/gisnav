@@ -177,3 +177,55 @@ def test_great_isaac_line_joins_the_charted_and_the_gebco_deep_water(page, with_
         for ft in (3, 5):
             r = J._run(page, a, b, ft, tiles=_js(tiles))
             assert r["found"] == with_line and (not with_line or (r["bad"] == [] and r["shallow_km"] == 0))
+
+
+# ---------------------------------------------------------------- off Andros Town and off Chub Cay (owner item 92, 2026-12-28)
+
+# id: (from, to: metres along the line without a depth on pack 0.1.29; dm on the bank side)
+SHORT = {"own-andros-town-east": (60, 612, 97), "own-chub-cay-southwest": (68, 764, 129)}
+
+
+def _metres(coords):
+    (x0, y0), (x1, y1) = coords
+    return math.hypot((x1 - x0) * 111_320 * math.cos(math.radians(y0)), (y1 - y0) * 110_760)
+
+
+@pytest.mark.parametrize("lid", sorted(SHORT))
+def test_short_line_spans_its_strip_and_says_it_is_inferred(lid):
+    f, (a, b, _) = LINES[lid], SHORT[lid]
+    assert len(f["geometry"]["coordinates"]) == 2
+    assert 30 < a < 100 and 30 < _metres(f["geometry"]["coordinates"]) - b < 100         # just into the water on either side
+    p = f["properties"]
+    assert p["kind"] == "owner-channel" and p["depth_ft"] is None and p["depth_m"] is None
+    assert p["caution"] == "bridged, inferred" and "\"Yes\"" in p["note"] and "if they pass those checks" in p["note"]
+    row = {r["owner_id"]: r for r in C.owner_rows((-80.75, 20.8, -72.6, 27.6), OWNER)[0]}[lid]
+    assert row["caution"] == "bridged, inferred"
+
+
+@pytest.mark.parametrize("with_line", [True, False])
+@pytest.mark.parametrize("lid", sorted(SHORT))
+def test_short_line_joins_the_bank_and_the_deep_water(page, lid, with_line, tmp_path):
+    """Satellite depths on the bank side, GEBCO deep water outside: a route crosses with the line and not without it."""
+    import geopandas as gpd
+    coords, (a, b, bank) = LINES[lid]["geometry"]["coordinates"], SHORT[lid]
+    (x0, y0), (x1, y1) = coords
+    n, (gx0, gy0), (gx1, gy1) = _metres(coords), *(W.global_cell(*q, W.Z_FINE) for q in coords)
+    k = n / ((gx1 - gx0) ** 2 + (gy1 - gy0) ** 2)                 # metres along the line per cell, projected on it
+    tiles = {}
+    for x in range(min(gx0, gx1) // W.TILE - 1, max(gx0, gx1) // W.TILE + 2):
+        for y in range(min(gy0, gy1) // W.TILE - 1, max(gy0, gy1) // W.TILE + 2):
+            gx, gy = np.meshgrid(x * W.TILE + np.arange(W.TILE), y * W.TILE + np.arange(W.TILE))
+            t = ((gx - gx0) * (gx1 - gx0) + (gy - gy0) * (gy1 - gy0)) * k
+            tiles[(W.Z_FINE, x, y)] = W.pack_tile(np.select([t < a, t > b], [bank, W.DEEP], W.NODATA).astype(np.uint8),
+                                                  np.select([t < a, t > b], [D.CONF_SDB, DW.CONF_GEBCO], 0).astype(np.uint8))
+    owner = {**OWNER, "features": [f for f in OWNER["features"] if f["id"] == lid and with_line]}
+    box = (min(x0, x1) - 0.01, min(y0, y1) - 0.01, max(x0, x1) + 0.01, max(y0, y1) + 0.01)
+    lines = D.bridge_lines(box, owner=owner, passages=tmp_path / "none.geojson")
+    none = gpd.GeoDataFrame({"v": [], "cls": []}, geometry=[], crs=3857)
+    st = DW.bridge(tiles, set(), lines, {"hazards": none, "soundg": none, "osm_land": None}, log=lambda *_: None)
+    assert st["bridge_runs"] == int(with_line) and all(abs(q["m"] - (b - a)) < 25 and q["v"] == bank for q in st["bridges"])
+    at = lambda q: (x0 + (x1 - x0) * q, y0 + (y1 - y0) * q)
+    for p, q in ((at(-0.4), at(1.4)), (at(1.4), at(-0.4))):
+        for ft in (3, 5):
+            r = J._run(page, p, q, ft, tiles=_js(tiles))
+            assert r["found"] == with_line and (not with_line or (r["bad"] == [] and r["shallow_km"] == 0))

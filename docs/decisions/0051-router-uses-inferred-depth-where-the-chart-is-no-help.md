@@ -151,3 +151,10 @@ The text above is unchanged.
   deep water west of the gap with the GEBCO deep water east of it by the rule of 2026-12-05; code 11 marks the 509 m it opens. No rule changed.
 - Takes effect with the next Bahamas build. Routes and checks: docs/research/2026-12-28-next-bahamas-build-routing.md.
 - Tests: the Great Isaac cases in test_channel_line_extensions.py and test_channel_line_extensions_pack.py.
+
+## Amendment (owner item 92, 2026-12-28): two short lines, off Andros Town and off Chub Cay
+- Owner, 2026-12-28, "Yes", to: "May I add the two lines, marked "bridged, inferred", off Andros Town and Chub Cay to the next Bahamas build if they pass those checks" (the checks of the 14 lines, and a scratch-pack trial).
+- New owner lines `own-andros-town-east` (24.7393 N, 77.7436 to 77.7370 W) and `own-chub-cay-southwest` (25.4068 N 77.9388 W to 25.4040 N 77.9464 W), no depth
+  stated, `caution` "bridged, inferred". They open 563 and 709 m between our satellite depths outside the reef and the GEBCO deep water. No rule changed.
+- Why there, the checks and the routes: docs/research/2026-12-28-next-bahamas-build-routing.md. Takes effect with the next Bahamas build.
+- Tests: the "short line" cases in test_channel_line_extensions.py and the last two in test_channel_line_extensions_pack.py.

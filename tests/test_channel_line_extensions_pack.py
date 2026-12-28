@@ -9,13 +9,16 @@ from gisnav import deepwater as DW
 from gisnav import paths
 from gisnav import waterroute as W
 
-from test_channel_line_extensions import APPROVED, ISAAC, LINES, PROPOSAL, _ends, _line
+from test_channel_line_extensions import APPROVED, ISAAC, LINES, PROPOSAL, SHORT, _ends, _line
 
 RASTER = paths.PACKS / "bahamas" / "routing" / "depth.pmtiles"
 # Pilot on a scratch pack, 2026-12-28 (0.1.29 with these lines, connectors traced again), 3 and 5 ft: every cut found, 2.5 to
 # 8.2 km from its bank end to the end of the extension (Tilloo at 5 ft 18.9 km, round by another cut), no red.
 FROM_TO = {"George Town": ((-75.77, 23.52), (-75.65, 23.62), 25.0), "Highborne": ((-76.8338, 24.6992), (-76.70, 24.78), 18.5),
            "Nassau": ((-77.3523, 25.0840), (-77.5, 25.35), 40.0), "Little Harbour": ((-76.998, 26.3403), (-76.85, 26.33), 16.7)}
+
+
+LIMIT = {"own-andros-town-east": 78.0, "own-chub-cay-southwest": 85.0}      # km, Nassau there or back; pilot 72.5 to 73.7 and 80.6 to 81.0
 
 
 def _built():
@@ -110,3 +113,46 @@ def test_pack_nassau_bimini_with_one_point_in_between(ft):
         assert sum(r["km"] for r in res) < 300                   # pilot 282 km; round West End it is 385
         cross = [r for r in res if any(z == DW.CONF_BRIDGE and abs(x + 78.8975) < 0.005 for x, _, z in _cells(r))]
         assert len(cross) == 1                                   # over the bridged gap, on the leg between the point and Bimini
+
+
+# ---------------------------------------------------------------- off Andros Town and off Chub Cay (owner item 92, 2026-12-28)
+
+def _with_short_lines():
+    _built()
+    r = W.Raster(RASTER)
+    try:
+        return {i: _along(r, LINES[i]["geometry"]["coordinates"]) for i in SHORT}
+    finally:
+        r.close()
+
+
+@pytest.mark.pack
+def test_pack_opens_the_strips_off_andros_town_and_chub_cay():
+    """Water of ours on the bank side, the strip on "bridged, inferred" cells with the bank side's depth, then GEBCO."""
+    for i, v in _with_short_lines().items():
+        run = [z for _, z in v]
+        k = [n for n, z in enumerate(run) if z == DW.CONF_BRIDGE]
+        assert len(k) == k[-1] - k[0] + 1 and 50 < len(k) < 120, i                      # one strip, no hole in it
+        assert set(run[:k[0]]) <= {7, 9} and set(run[k[-1] + 1:]) == {DW.CONF_GEBCO}, i
+        assert min(d for d, _ in v) >= 90 and W.NODATA not in {d for d, _ in v}, i
+
+
+@pytest.mark.pack
+@pytest.mark.parametrize("ft", [3, 5])
+def test_pack_nassau_to_andros_town_and_chub_cay_directly(ft):
+    """Both ways, each in one leg; the bridged strip is used, no red."""
+    _with_short_lines()
+    from gisnav import routebench as RB
+    nassau = (-77.3523, 25.0840)
+    ends = {"own-andros-town-east": ((-77.7816, 24.7268), LIMIT["own-andros-town-east"]),
+            "own-chub-cay-southwest": ((-77.9021, 25.4054), LIMIT["own-chub-cay-southwest"])}
+    f = RB._Fine(RASTER)
+    for i, (q, km) in ends.items():
+        (x0, y0), (x1, y1) = LINES[i]["geometry"]["coordinates"]
+        for r in RB.run_legs([(nassau, q), (q, nassau)], ft, RASTER, {}):
+            assert r["found"], (i, r["reason"])
+            assert r["shallow_km"] == 0 and RB.check_route(r, RASTER, ft)["under_not_red"] == 0 and r["km"] < km, (i, r["km"])
+            cs = [RB._fine_cell(*c[:2]) for c in r["coords"]]
+            hit = {c for a, b in zip(cs, cs[1:]) for c in RB._crossed(a, b)[0] if f.val(*c, 1) == DW.CONF_BRIDGE}
+            on = [W.cell_lonlat(x + 0.5, y + 0.5, W.Z_FINE) for x, y in hit]
+            assert sum(min(x0, x1) < lo < max(x0, x1) and abs(la - (y0 + y1) / 2) < 0.003 for lo, la in on) > 40, i
