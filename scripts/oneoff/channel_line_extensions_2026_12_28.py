@@ -33,14 +33,13 @@ def main() -> None:
         f, (old, new) = have[q["extends"]], x["geometry"]["coordinates"]
         cs, p = f["geometry"]["coordinates"], f["properties"]
         ids.append(f["id"])
-        if new in (cs[0], cs[-1]):
-            continue
-        assert old in (cs[0], cs[-1]), q["name"]
-        f["geometry"]["coordinates"] = [new, *cs] if cs[0] == old else [*cs, new]
+        if new not in (cs[0], cs[-1]):
+            assert old in (cs[0], cs[-1]), q["name"]
+            f["geometry"]["coordinates"] = [new, *cs] if cs[0] == old else [*cs, new]
         coral = " Coral heads, go by eye." if q["no"] in CORAL else ""
         p["note"] = (f"Owner, 2026-12-28: \"Agreed on recs\", to: extend the 14 lines that passed (owner item 90, this is line "
                      f"{q['no']}). Straight extension of {q['length_to_deep_m'] / 1000:.1f} km to the deep water, {q['way']}; "
-                     f"{q['no_depth_of_ours_m']} m of it without a depth of ours: bridged, inferred.{coral}")
+                     f"{q['no_depth_of_ours_m']} m of it without a depth of ours, \"bridged, inferred\" where the build opens it.{coral}")
         p["caution"] = "outer end bridged, inferred" + ("; coral heads, go by eye" if coral else "")
         p["edited"], p["updated"], p["imported"] = True, DAY, DAY
     assert len(ids) == len(APPROVED)

@@ -137,3 +137,10 @@ The text above is unchanged.
 - Takes effect with the next Bahamas build. A viewer older than this reads code 11 as "source unknown to this app version", inferred, low confidence.
 - Proven on a scratch copy of pack 0.1.29: 6 runs, 1,566 cells, all now 11, no depth value changed.
 - Tests: test_deepwater_bridge.py, test_viewer_nav.py (test_bridged_water_is_inferred_never_the_owners).
+
+## Amendment (owner item 90, 2026-12-28): 14 cut lines run out to the deep water
+- Owner, 2026-12-28, "Agreed on recs", to: extend the 14 lines that passed, leave out Nassau east, Egg Island and Harbour Island. The proposal and its checks: docs/research/2026-12-28-channel-line-extensions-proposal.geojson.
+- The lines got the proposed end points and no depth; the rule of 2026-12-05 opens the gaps, code 11 marks them. No rule changed.
+- New optional field `caution` of an owner line: a few words the tap card adds ("outer end bridged, inferred"; at Highborne and Warderick Wells also "coral heads, go by eye").
+- Takes effect with the next Bahamas build. What it opens and what stays closed (Nassau - Bimini): docs/research/2026-12-28-next-bahamas-build-routing.md.
+- Tests: test_channel_line_extensions.py (no pack needed), test_channel_line_extensions_pack.py.
