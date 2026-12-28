@@ -283,6 +283,22 @@ def test_line_is_cut_at_the_wilderness_edge(tmp_path):
     assert abs(km.sum() - g.to_crs(5070).length.sum() / 1000) < 0.001 and abs(km.iloc[1] - 2.01) < 0.05
 
 
+def test_a_rule_for_a_refuge_holds_on_land_recorded_as_property_only():
+    """Most refuges stand in the record of public land as owned land without a designation: `fee: true` reaches them, and only then."""
+    line = LineString([(-81.35, 26.17), (-81.34, 26.17)])
+    land = gpd.GeoDataFrame([{"feat_class": "fee", "manager": "FWS", "name": "Florida Panther National Wildlife Refuge",
+                              "geometry": box(-81.40, 26.15, -81.30, 26.20)}], crs=4326)
+    ctx = landuse.Context({}, land, "south-florida")
+    pats = {r["area"]: r.get("fee") for r in ctx.rules["rules"] if r.get("area")}
+    assert pats["^Florida Panther National"] and ("area", "^Florida Panther National") in ctx.area_keys
+    assert not any(k == "area" for k, _ in landuse.Context({}, land.assign(name="Scab Creek Wilderness Study Area"), "greater-yellowstone").area_keys)
+    row = {"id": "osm-w1", "src": "geofabrik-osm", "class": "trail", "subclass": "path", "name": None, "foot": pd.NA, "horse": pd.NA,
+           "bicycle": pd.NA, "motor": pd.NA, "geometry": line}
+    layers = {"trails": gpd.GeoDataFrame([row], crs=4326)}
+    landuse.apply(layers, ctx, log=lambda *_: None)
+    assert layers["trails"]["u_dog"].iloc[0].startswith("n@") and layers["trails"]["u_mc"].iloc[0].startswith("n@")
+
+
 def test_line_colour_says_smaller_vehicles_only_and_names_a_source_that_ends():
     a = _ans({}, True, [_ev("mt", {"car": "n", "atv": "y0701-1130,n"})], JACKSON)
     assert a["u_mot"] == "l0701-1130,n"
@@ -503,3 +519,10 @@ def test_moab_trails_for_walkers_and_for_bicycles():
     assert a["u_foot"].startswith("y") and a["u_bike"].startswith("n") and "brope" in a["u_note"]
     b = _ans({"name": "Captain Ahab"}, False, [], moab, reg=CC)
     assert b["u_eb"].startswith("y") and b["u_e2"].startswith("n")
+
+
+def test_a_repaired_outline_that_becomes_a_collection_keeps_its_land():
+    """Olympic National Park: the outline crosses itself, and its repair is a collection of a multipolygon and a line (#1177)."""
+    from shapely.geometry import GeometryCollection, LineString, MultiPolygon, box
+    q = GeometryCollection([MultiPolygon([box(0, 0, 10, 10), box(20, 0, 30, 10)]), LineString([(0, 0), (-5, 0)])])
+    assert sum(p.area for p in landuse._pieces(q)) == 200

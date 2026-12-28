@@ -141,6 +141,15 @@ agency:
       reservations:
         url: https://biamaps.geoplatform.gov/server/rest/services/DivLTR/BIA_AIAN_National_LAR/MapServer/0
         out_fields: [LARID, LARNAME, CLASSIFICATION]
+  fwc-cwa:
+    name: Florida Fish and Wildlife Conservation Commission, Critical Wildlife Areas
+    licence: FWC public records; credit the commission
+    home: https://myfwc.com/conservation/terrestrial/cwa/
+    layers:
+      cwa:                         # bird islands and beaches closed for part of the year; the days are in landrules-south-florida.yaml
+        url: https://gis.myfwc.com/hosting/rest/services/Open_Data/Critical_Wildlife_Areas_in_Florida/MapServer/7
+        out_fields: [Name, CloseDates, FocalSpp, Class]
+        regions: [south-florida]
   noaa-fknms:
     name: Florida Keys National Marine Sanctuary, wildlife management areas
     licence: US public domain (NOAA)
@@ -150,15 +159,6 @@ agency:
         url: https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/Wildlife_Management_Areas_-_Florida_Keys_National_Marine_Sanctuary/FeatureServer/1
         out_fields: [Zone_Name, Regulation_Simplified]
         regions: [south-florida]
-  usfs-r6:
-    name: Forest Service, closures of 2026 in Oregon and Washington (areas)
-    licence: US public domain (USFS)
-    home: https://www.fs.usda.gov/r06
-    layers:
-      closures:                    # fire and work closures with their order number; days and words are in landrules-salish-cascades.yaml
-        url: https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/R06_FireClosureOrders_PublicView/FeatureServer/2
-        out_fields: [ClosureOrderNumber]
-        regions: [salish-cascades]
   wgfd-land:
     name: Wyoming Game and Fish wildlife habitat management areas (outlines)
     licence: Wyoming Game and Fish Department public data; credit the department

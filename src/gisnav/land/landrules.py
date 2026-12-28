@@ -38,6 +38,7 @@ NEAR_DISTRICT_M = 2000.0
 LAKE_M2 = 250_000.0      # a lake from this size on is not "private land" (`dry`)
 DETAIL_N = 40_000        # an outline with more corners than this (a river's edge, mangroves) is drawn to 1 m: the overlays take minutes otherwise
 DETAIL_M = 1.0
+MANY_N = 1_800           # from this many records of public land on (a coast of islands) a group is cut by its neighbours only
 NONE_STATED = "none stated"
 
 
@@ -53,7 +54,7 @@ def rules(region: str | None = None) -> dict:
     if region is None or region in base["regions"] or not f.exists():
         return base
     own = yaml.safe_load(f.read_text(encoding="utf-8"))
-    return {"regions": [region], "sources": {**base["sources"], **own["sources"]}, "labels": base["labels"], "also": base["also"],
+    return {"regions": [region], "sources": {**base["sources"], **own["sources"]}, "labels": {**base["labels"], **(own.get("labels") or {})}, "also": base["also"],
             "records": own.get("records") or [], "match": own["match"], "districts": own.get("districts") or {}, "units": own["units"],
             "overlays": own.get("overlays") or {}, "closures": own.get("closures") or {},
             "dry": own.get("dry"), "abroad": own.get("abroad"), "no_district": own.get("no_district"),
@@ -92,6 +93,10 @@ def _minus(a, b):
 
 def _or(a, b):
     return _polys(shapely.union(a, b, grid_size=GRID_M), 0)
+
+
+def _all(geoms: list):
+    return _polys(shapely.union_all(geoms, grid_size=GRID_M), 0)
 
 
 def _open(geom, w: float = SLIVER_M):
@@ -200,11 +205,13 @@ def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict, 
         n, k = match(rec, r) or (len(r["match"]), "other")
         rank.setdefault((n, k, str(rec.get("name") or "") if ent[k].get("own_name") else ""), []).append(i)
     geoms = fee.geometry.values
-    rows, taken = [], shapely.Polygon()
+    rows, taken, many = [], shapely.Polygon(), len(recs) > MANY_N
     groups = sorted(rank)
     whole = {q: _and(shapely.union_all(geoms[rank[q]]), box) for q in groups}
     for j, q in enumerate(groups):
         n, k, name = q
+        if many:        # one union of all earlier land, grown group by group, would take a quarter of an hour; the two ways differ by the last digit
+            taken = _all([whole[p] for p in groups[:j] if shapely.intersects(whole[p], whole[q])])
         new = _minus(whole[q], taken)
         date = max(str(recs[i].get("src_date") or "") for i in rank[q])
         # another manager in another record: the stricter entry (earlier in the list) shows, the other is named
@@ -219,9 +226,10 @@ def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict, 
                 rows.append({"k": k, "name": name, "also": q2[1], "src_date": date, "geometry": both})
                 rest = _minus(rest, both)
         rows.append({"k": k, "name": name, "also": None, "src_date": date, "geometry": rest})
-        taken = _or(taken, whole[q])
+        if not many:
+            taken = _or(taken, whole[q])
     # what nobody records as public
-    none = _open(_minus(box, taken))
+    none = _open(_minus(box, _all(list(whole.values())) if many else taken))
     if ground and "dry" in ground:
         none = _polys(_and(none, ground["dry"]))
     if ground and "abroad" in ground:

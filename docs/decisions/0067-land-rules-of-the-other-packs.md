@@ -17,7 +17,10 @@ Four more packs bring other states, about 20 national park units, reservations w
 3. **An e-bike on a BLM trail closed to motors is "ask":** the BLM counts it as a motor vehicle unless the office has decided otherwise for that trail (43 CFR 8340.0-5).
 4. **On a reservation a trail or a track reads "no" where the tribe's written rule asks for its permit, guide or booking**, and the note says how it becomes
    a yes; "not known" where no rule was found. Highways and streets there get no answer: no page read speaks of them. A park on tribal land keeps its own rules.
-5. All other rules of 0065 and 0066 hold unchanged. Greater Yellowstone's pack stays the same, byte for byte (compared: all 785 files).
+5. **Forest land has no closure outline, fires included.** Owner, 2026-12-27: "We won't reach out and use this method instead", that is dates and the office's
+   phone number. The card and the named roads and trails say what is closed. Outlines come from parks, refuges, the sanctuary and the states. The Forest
+   Service publishes outlines of its fire closures; whether to draw them is asked (owner item of #1177).
+6. All other rules of 0065 and 0066 hold unchanged. Greater Yellowstone's pack stays the same, byte for byte (compared: all 785 files).
 
 ## Alternatives considered
 - *One file for all regions:* the sources of 5 regions share two-letter codes and the match list goes by manager; an error in one region would reach another. Rejected.

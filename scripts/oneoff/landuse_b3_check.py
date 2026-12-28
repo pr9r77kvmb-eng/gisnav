@@ -47,7 +47,7 @@ for k in sorted(set(ff) & set(of)):
 
 metas = json.loads((land / "agency-metas.json").read_text())
 gs = [agency._read(metas[k]) for k in ("usfs-edw/wilderness", "nps-arcgis/wilderness", "blm-recreation/wilderness") if metas.get(k, {}).get("count")]
-wild = shapely.union_all([p for g in gs for p in shapely.get_parts(shapely.make_valid(g.to_crs(5070).geometry.values)) if p.geom_type == "Polygon"], grid_size=0.01) if gs else None
+wild = shapely.union_all([p for g in gs for p in shapely.get_parts(shapely.get_parts(shapely.make_valid(g.to_crs(5070).geometry.values))) if p.geom_type == "Polygon"], grid_size=0.01) if gs else None
 
 
 def cals(g):
@@ -86,5 +86,8 @@ print(u.assign(title=[ent[k]["title"] for k in u["k"]]).groupby(["k", "title"]).
 box = gpd.GeoSeries([shapely.segmentize(shapely.box(*regions.get(region).box.bbox), 0.01)], crs=4326).to_crs(5070).area.iloc[0] / 1e6
 print(f"areas {len(u)}, {u.km2.sum():.1f} km2 of a box of {box:.1f}; union {shapely.union_all(u.geometry.values, grid_size=0.01).area / 1e6:.1f}; no office {u.loc[u.unit.isna() & (u['class'] != 'private'), 'km2'].sum():.0f} km2")
 print("overlays", u.groupby("over").km2.sum().round(0).to_dict(), "second record", u.groupby("also").km2.sum().round(0).to_dict())
-c = gpd.read_file(land / "land-full.gpkg", layer="closures")
-print("closures", len(c), sorted(set(c["k"])))
+if "closures" in set(gpd.list_layers(land / "land-full.gpkg")["name"]):
+    c = gpd.read_file(land / "land-full.gpkg", layer="closures")
+    print("closures", len(c), sorted(set(c["k"])))
+else:
+    print("closures 0")

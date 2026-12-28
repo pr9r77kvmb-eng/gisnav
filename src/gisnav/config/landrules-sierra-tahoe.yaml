@@ -244,6 +244,8 @@ sources:
 records:
   - {layer: "usgs-padus/areas", name: Unit_Nm, where: {Unit_Nm: "^Lake Tahoe Nevada State Park$", FeatClass: "^Designation$"}, suffix: " (main part)", fields: {manager: SPR, state: NV}}
 
+labels: {also: Also}      # rows of this region beside those of landrules.yaml
+
 match:         # the first line that fits; where two records overlap the earlier line counts (stricter first)
   - {feat_class: reservation, name: "^Walker River", k: res-walkerriver}
   - {feat_class: reservation, k: reservation}
@@ -1334,7 +1336,7 @@ entries:
     kind: "State land, California State Lands Commission"
     rows:
       enter: {a: "?", t: "Not known: the commission's pages give no rule for visitors on this land. Ask before you enter.", s: bls}
-      lease: {t: "Who builds on the land or occupies it needs a lease of the commission. Some plots are leased for grazing or mining.", s: bls}
+      also: {t: "Who builds on the land or occupies it needs a lease of the commission. Some plots are leased for grazing or mining.", s: bls}
     ask: "The California State Lands Commission, 916-574-1940."
   tahoe-conservancy:
     title: "California Tahoe Conservancy"
@@ -1393,7 +1395,7 @@ entries:
     own_name: true
     rows:
       enter: {a: "?", t: "The tribe decides who may enter. No written rule for visitors was found for this one: ask the tribe before you leave public roads.", s: pad}
-      group: {t: "Hunting, trapping and fishing without the tribe's permission is a federal offence.", s: btl}
+      also: {t: "Hunting, trapping and fishing without the tribe's permission is a federal offence.", s: btl}
       camp: {a: "n", t: "Only with the tribe's permission.", s: pad}
       corner: {a: "?", t: "Never step over a corner of tribal land without the tribe's permission.", s: pad}
     ask: "The tribe's office."
@@ -1409,7 +1411,7 @@ entries:
       days: {t: "At most 30 days in a row.", s: bwr}
       fire: {a: "?", t: "Only in a camp stove, pit or fireplace, and when no fire order is in force: ask.", s: bwr}
       dog: {t: "On a leash or under strict control.", s: bwr}
-      group: {t: "Hunting and fishing need the tribe's permit from the age of 12. Without permission it is a federal offence.", s: [bwr, btl]}
+      also: {t: "Hunting and fishing need the tribe's permit from the age of 12. Without permission it is a federal offence.", s: [bwr, btl]}
     ask: "The Walker River Paiute Tribe in Schurz, 775-773-2306."
   private:
     title: "Not recorded as public land"

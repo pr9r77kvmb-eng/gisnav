@@ -41,7 +41,7 @@ a newer tag.
 Map data in these packs (attribution for each layer is shown in the map's footer):
 - Public domain (US Government works): USGS 3DEP, NHD, PAD-US, NWIS and the 2017 Lake Powell survey; NOAA NCEI
   CUDEM and NOAA NGS imagery; USDA NAIP; USDA Forest Service (tree canopy cover, recreation), LANDFIRE; USFWS
-  National Wetlands Inventory; NPS; BLM; Bureau of Indian Affairs.
+  National Wetlands Inventory; NPS; BLM; Bureau of Indian Affairs; NOAA Florida Keys National Marine Sanctuary (zones).
 - NOAA Electronic Navigational Charts: free to use and redistribute under the NOAA ENC user agreement.
 - OpenStreetMap data, ODbL 1.0: (c) OpenStreetMap contributors.
 - Contains modified Copernicus Sentinel data (Sentinel-2), under the Copernicus data legal notice.

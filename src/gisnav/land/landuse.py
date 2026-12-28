@@ -412,8 +412,9 @@ class Context:
                     self.units.setdefault("blm-" + _clean(name), {"name": _clean(name), "forest": "Bureau of Land Management"})
                     add("blm", "blm-" + _clean(name), [q])
             pats = {r["area"]: r.get("inset", False) for r in self.rules["rules"] if r.get("area")}
+            fees = {r["area"] for r in self.rules["rules"] if r.get("fee")}      # fee: also land the record has only as property, as most refuges
             for pat, inset in sorted(pats.items()):        # inset: a road that is the border of the area is not in it
-                hit = (fc == "designation") & p["name"].astype(str).str.contains(pat, regex=True)
+                hit = (fc.isin(["designation", "fee"]) if pat in fees else fc == "designation") & p["name"].astype(str).str.contains(pat, regex=True)
                 add("area", pat, shapely.buffer(p.loc[hit].geometry.values, STEP_M / 2 - INSIDE_M) if inset else p.loc[hit].geometry.values)
         parts = [(q2, a) for q, a in zip(polys, self.areas) for q2 in _pieces(q)]
         self.area_geoms = np.array([q for q, _ in parts], dtype=object)
@@ -450,7 +451,7 @@ def _short(lines) -> tuple[np.ndarray, np.ndarray]:
 def _pieces(q, cell: float = 8000.0):
     """Big polygons in grid pieces: point-in-polygon tests stay fast."""
     q = shapely.make_valid(q)
-    for p in shapely.get_parts(q):
+    for p in shapely.get_parts(shapely.get_parts(q)):       # twice: a repaired outline can be a collection with a multipolygon inside
         if p.geom_type != "Polygon" or p.is_empty:
             continue
         if shapely.get_num_coordinates(p) < 500:
