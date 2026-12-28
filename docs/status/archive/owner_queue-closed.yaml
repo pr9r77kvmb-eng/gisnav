@@ -1585,3 +1585,156 @@ items:
   confidence: medium
   evidence: [/data/runner/reports/verify-gisnav-router-channels-fable.md, docs/decisions/0051-router-uses-inferred-depth-where-the-chart-is-no-help.md]
   card: null
+- id: 18
+  date: '2026-12-05'
+  text: 'GEBCO bridge (0051 amendment 2026-12-05, "Open along owner lines"): only the two Haulover passages reach
+    GEBCO deep water. None of the 44 owner-channel lines does: 14 cut lines (Adderley, Conch, Highborne, Nassau
+    east and 10 more) end in routed water 2.0 to 4.2 km short of it, and a straight extension would cross 0.8 to
+    2.4 km of no data; Nassau west entrance ends 338 m short. So the Tongue of the Ocean, Exuma Sound and the Providence
+    Channels stay cut off from Nassau, the Exumas, Eleuthera and Abaco. Extend the cut lines to deep water?'
+  default: 'Default: nothing is extended; only the lines as the owner drew them bridge (Bimini and West End).'
+  status: "owner 2026-12-28 (box chat, \"Yes to all\"): yes: extend straight, all on one picture first; bridged water labelled inferred; #1220"
+  state: closed
+  blocks:
+  - routes between the banks and Tongue of the Ocean, Exuma Sound and the Providence Channels
+  reversible: 'yes'
+  options:
+  - the owner extends the cut lines seaward on the review page
+  - extend the 15 cut lines straight seaward to GEBCO deep water and show the owner each extension before the rebuild
+  - leave them
+  latest_attempt: null
+  recommendation: the owner extends the cuts on the review page (the bank edge is unsurveyed, a straight extension
+    is a guess); straight extensions shown for approval are the quicker second choice
+  confidence: medium
+  evidence:
+  - docs/decisions/0051-router-uses-inferred-depth-where-the-chart-is-no-help.md
+  - src/gisnav/deepwater.py
+  card: null
+- id: 19
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (decision 0052, question a): scope of "features" in the owner''s "the same
+    inference process for depth and features on the Florida pack as we did on the Bahamas pack".'
+  default: 'Default: the satellite depth layers only (depth areas, contours, spot depths under "Inferred features");
+    nothing else in the Bahamas pack is an inference.'
+  status: "owner 2026-12-28 (box chat, \"Yes to all\"): yes, up to the check report only: 20 m, laser survey as a check only, router unchanged, no depths where the check fails; #1221"
+  state: closed
+  blocks: [sf-sdb-layers, sf-depthconf, sf-channels, sf-pack, sf-bundle]
+  reversible: 'yes'
+  options: [satellite depth layers only, name other inferred features]
+  latest_attempt: null
+  recommendation: satellite depth layers only
+  confidence: high
+  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md, docs/decisions/0049-depth-inside-wide-chart-bands-and-depth-confidence.md]
+  card: null
+- id: 20
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (0052, question b): lidar topobathy (NCEI CUDEM, the pack''s topobathy
+    layer) covers much of the region. The Bahamas method does not use lidar.'
+  default: 'Default: lidar is the independent check only (satellite grid against lidar moved to MLLW, by depth
+    class), the same method as the Bahamas.'
+  status: "owner 2026-12-28 (box chat, \"Yes to all\"): yes, up to the check report only: 20 m, laser survey as a check only, router unchanged, no depths where the check fails; #1221"
+  state: closed
+  blocks: [sf-sdb-layers, sf-depthconf, sf-channels, sf-pack, sf-bundle]
+  reversible: 'yes'
+  options: [independent check only, lidar as the depth source where it exists (new method and decision; NAVD88 to
+      MLLW; surveys 2014-2022)]
+  latest_attempt: null
+  recommendation: independent check only
+  confidence: medium
+  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md]
+  card: null
+- id: 21
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (0052, question c): router. Measured 2026-12-05 (inferred report): wide
+    chart bands 138.4 km2, of which 33.9 km2 has no published reading within 250 m, plus 5.4 km2 of wide bands
+    charted from 0 ft (0051 item 3): the router can change in at most about 39 km2. Narrow bands under 18 m with no
+    reading within 250 m: 12,688 km2 (display only under today''s rules).'
+  default: 'Default: rules unchanged; narrow charted bands keep the chart''s shoal limit, so the router changes in at
+    most about 39 km2.'
+  status: "owner 2026-12-28 (box chat, \"Yes to all\"): yes, up to the check report only: 20 m, laser survey as a check only, router unchanged, no depths where the check fails; #1221"
+  state: closed
+  blocks: [sf-sdb-layers, sf-depthconf, sf-channels, sf-pack, sf-bundle]
+  reversible: 'yes'
+  options: [rules unchanged, the router may use inferred depth inside narrow bands (new decision)]
+  latest_attempt: null
+  recommendation: rules unchanged (published depths win)
+  confidence: high
+  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md, out/inferred/south-florida-extent.json]
+  card: null
+- id: 23
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (0052, question e): 10 m run. It reads about 4 x the 20 m bytes per tile
+    (20 m: 2.04 GB for all 11 tiles).'
+  default: 'Default: 20 m everywhere; 10 m only for tiles the owner names (suggested: Biscayne Bay 17RNJ, upper Keys
+    17RNH), added to regions.yaml south-florida rules.sdb.tiles_10m.'
+  status: "owner 2026-12-28 (box chat, \"Yes to all\"): yes, up to the check report only: 20 m, laser survey as a check only, router unchanged, no depths where the check fails; #1221"
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [20 m only, 10 m for 17RNJ and 17RNH, 10 m for named tiles]
+  latest_attempt: null
+  recommendation: 20 m first; decide 10 m after the fit report
+  confidence: medium
+  evidence: [docs/decisions/0052-south-florida-satellite-derived-depths.md]
+  card: null
+- id: 24
+  date: '2026-12-05'
+  text: 'South Florida satellite depths (0052, question f): tiles that fail the 0032 gate, likely in turbid water
+    (Florida Bay, Ten Thousand Islands, the Gulf side).'
+  default: 'Default: no depths there and no routing-only exceptions (the Bahamas exceptions were validated by the
+    owner per tile).'
+  status: "owner 2026-12-28 (box chat, \"Yes to all\"): yes, up to the check report only: 20 m, laser survey as a check only, router unchanged, no depths where the check fails; #1221"
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [no depths on failed tiles, owner-validated routing-only tiles as in 0051]
+  latest_attempt: null
+  recommendation: no depths on failed tiles
+  confidence: high
+  evidence: [docs/decisions/0032-bahamas-satellite-derived-depths.md, docs/decisions/0051-router-uses-inferred-depth-where-the-chart-is-no-help.md]
+  card: null
+- id: 29
+  date: '2026-12-06'
+  text: 'Router speed (decision 0053): long legs are about a quarter faster with every bench route unchanged, but
+    still take 2.5-7 s (Bimini - Morgan''s Bluff). The time left is the number of cells the two searches open
+    (2.7-3.0 M coarse and 1.6-4.1 M fine on those legs, about 1 microsecond each); opening fewer cells changes which
+    route comes out on some legs, so it needs your word and a re-baseline of the route cases.'
+  default: 'Default: no further speed work now; the road network task (item 28) is the place to cut the search.'
+  status: "owner 2026-12-28 (box chat, \"Yes to all\"): no: connectors stay fallback-only"
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [leave as is, connectors first on long legs (bench it then decide), allow route-changing speed-ups with a re-baseline]
+  latest_attempt: '2026-12-06 pg-run #304: connector-first benched with the whole-Bahamas set'
+  recommendation: leave as is (connectors fallback-only); the measured gain is small and changes routes
+  confidence: medium
+  evidence: [docs/decisions/0053-router-stop-memory-ceiling-known-channel-search.md]
+  card: null
+- id: 33
+  date: '2026-12-06'
+  text: 'Bimini - Andros crossing (item 30 follow-up). Asked for the crossing you use, you sent a GPX drawn in the web
+    viewer, no text; it is now owner line own-bimini-andros-crossing (34.8 km, 25.4745 N 78.4259 W to 25.3638 N
+    78.1163 W, no depth). Pack 0.1.23, 1 m samples along it: 19 dm (6.2 ft) or more except one 10 m crossing of the
+    charted 0.1 m column at 25.4090 N 78.1667 W (your answer on that column, "Fix the 40m, there''s a way around", is
+    task #308). Its ends lie 54 m and 360 m from your Bimini - Morgan''s Bluff line, between them up to 3.2 km north
+    of it (that piece 33.2 km, 1.6 km shorter). From Bimini to its west end 95 km and from its east end to Andros Town
+    82 km route at 3 and 4 ft with no red. The line reaches the router only with the next Bahamas pack build (the
+    channel plane is built into the pack): the one planned for the whole-Bahamas connectors (#304). On a what-if
+    raster with it in the channel plane the router still takes the Morgan''s Bluff line between these ends (33.5 km,
+    the shorter of two owner lines): your crossing would be drawn but not routed. Without the Morgan''s Bluff line''s
+    middle piece the route follows your crossing within 62 m (34.7 km).'
+  default: 'Default: keep both lines as drawn; routes there stay on the Morgan''s Bluff line.'
+  status: "owner 2026-12-28 (box chat, \"Yes to all\"): yes: routes follow the owner's crossing, next Bahamas build; #1220"
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [keep both lines (routes take the Morgan's Bluff line), 'the crossing replaces the Morgan''s Bluff line
+      between the crossing''s ends (that line split there; routes follow the crossing, 1.6 km longer)', prefer the
+      newest owner line where two run side by side (a router change)]
+  latest_attempt: '2026-12-07 pg-run #311: in pack 0.1.24 (bridge_lines 48). Routes between its ends still take the
+    Morgan''s Bluff line (33.5 km, up to 3.2 km off the crossing, no red at 3 and 4 ft); tapped along it, 34.8 km, no
+    red. Before, #307: line added to curated/bahamas-channels-owner.geojson, measured on 0.1.23 and two what-if rasters'
+  recommendation: the crossing replaces that piece of the Morgan's Bluff line (you sent it as the crossing you use)
+  confidence: medium
+  evidence: [tests/test_waterroute_owner_route_cases.py, scripts/oneoff/owner_route_bimini_andros_crossing_2026_12_07.py]
+  card: null
