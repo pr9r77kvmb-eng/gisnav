@@ -1,4 +1,4 @@
-# 0068 Real CBERS-4A pictures as a small layer of their own over three banks
+# 0068 Real CBERS-4A pictures as a small layer of their own
 Status: PROPOSED (the owner ordered the build, 2026-12-27, answer quoted below; how it is built is ours)
 Date: 2026-12-27
 
@@ -24,6 +24,7 @@ Item 81 asked: "Shall I build the CBERS-4A picture layer for Acklins, the Grand 
 - Correct areas by hand after the spot check: the check would no longer say anything about them.
 
 ## Consequences
-- Which areas passed, and the sizes: docs/research/2026-12-27-imagery-cbers-build.md.
-- The Exuma bank and Grand Bahama rest on one day each. Nothing confirms their finest detail but the spot check.
+- **Only Acklins is built** (297 km2; 1 to 2 false of 40 for each of four readers). Grand Bahama (9 and 10 false, whitecaps) and the Exuma bank (3 and 4, wave
+  ripple) failed point 5 and are left out. Numbers and sizes: docs/research/2026-12-27-imagery-cbers-build.md.
+- Most of Acklins rests on one day. Nothing confirms its finest detail there but the spot check.
 - A later clear CBERS-4A pass can be added by one line in `SCENES`, one download and one fit.

@@ -1,11 +1,12 @@
-"""CBERS-4A 2 m pictures as a small layer of its own over three Bahamas banks (decision 0068): one optional layer.
+"""CBERS-4A 2 m pictures as a small layer of its own over Bahamas banks (decision 0068): one optional layer.
 
   imagery-cbers   z16 only   Sentinel-2 colour x the fine detail of real black-and-white pictures (INPE, CC BY 4.0)
 
 Drawn above imagery-composite and below OrbView-3 and NOAA. A picture only: it feeds no depth, no coral mark and no
-route (tests/test_cbers.py). Areas and dates: Acklins bight (2025-03-07 and 2025-03-12), the shallows by Grand Bahama
-(2020-11-18) and the Exuma bank (2025-11-05). Scene names are INPE's: for
-2020 and March 2025 they carry the next day, when INPE received the data; the dates here are when the pictures were taken.
+route (tests/test_cbers.py). Built: Acklins bight
+(taken 2025-03-07 and 2025-03-12). Tried and left out by the spot check: the shallows by Grand Bahama (2020-11-18) and the
+Exuma bank (2025-11-05); rules.cbers_areas in regions.yaml holds the choice. Scene names are INPE's: for 2020 and March 2025
+they carry the next day, when INPE received the data.
 
 Input: rows of INPE's scenes in data/raw/inpe-cbers4a/<scene>_BAND0 (2 m, 0.45-0.90 um) and _BAND4 (8 m, near infrared),
 read by scripts/oneoff/imagery_cbers_2026_12_27/fetch.py; the tiles lie where INPE filed them.

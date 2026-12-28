@@ -32,3 +32,12 @@ Pipeline: `src/gisnav/imagery/cbers.py`; its settings are the trial's and are no
   set (seed 20261227 + 3) with the **nine Grand Bahama spots that A and B both called false** mixed in. Fixed now:
   a fresh reader must call at least 7 of the 9 false or unsure, or is replaced; an area is built only if C and D each find at most 2 false of its 40.
   Acklins must also keep the pass it had from A and B. Points 2 to 5 and 7 are unchanged. The readings are in `reads/`.
+
+## Result (22:00)
+| area | A | B | C | D | built |
+|---|---|---|---|---|---|
+| Acklins, one date | 1 of 40 | 2 | 1 | 2 | yes |
+| Grand Bahama | 9 | 10 | all 9 mixed in called false | the same | no |
+| Exuma bank | not asked | not asked | 3 | 4 | no |
+
+False heads out of 40, limit 2. `tally.py <area>` for A and B, `tally2.py` for C and D; readings in `reads/`.

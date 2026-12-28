@@ -1,0 +1,90 @@
+spot,area,number_in_area,verdict,reason
+1,acklins-one,33,good,bottom pattern as Sentinel-2
+2,exuma,33,good,fine wave grain only
+3,acklins-one,45,good,bottom and shore as Sentinel-2
+4,exuma,44,good,bottom pattern as Sentinel-2
+5,acklins-one,32,unsure,dark-bright crescent at top edge not in Sentinel-2
+6,acklins-one,10,good,even bottom
+7,acklins-one,27,false,many small bright whitecap dots
+8,exuma,21,good,even bottom; raw streaks not in layer
+9,acklins-one,21,good,even bottom
+10,acklins-one,36,good,bottom pattern as Sentinel-2
+11,acklins-one,2,good,even bottom
+12,grand-bahama,15,false,bright whitecap dot
+13,exuma,22,good,bottom pattern as Sentinel-2
+14,exuma,38,good,bottom pattern as Sentinel-2
+15,exuma,12,good,sand ridges with fine grain
+16,acklins-one,43,good,bottom pattern as Sentinel-2
+17,exuma,37,good,bottom pattern as Sentinel-2
+18,exuma,30,good,bottom pattern as Sentinel-2
+19,acklins-one,30,good,small dark spots in weed patch
+20,acklins-one,12,good,bottom pattern as Sentinel-2
+21,grand-bahama,39,false,two bright whitecap dots
+22,acklins-one,23,good,bottom pattern as Sentinel-2
+23,acklins-one,42,good,bottom pattern as Sentinel-2
+24,exuma,31,good,bottom pattern as Sentinel-2
+25,exuma,20,good,bottom pattern as Sentinel-2
+26,grand-bahama,17,false,bright whitecap dots and dashes
+27,exuma,14,good,fine grain only
+28,acklins-one,9,good,bottom pattern as Sentinel-2
+29,exuma,19,good,bottom pattern as Sentinel-2
+30,acklins-one,14,good,bottom pattern as Sentinel-2
+31,exuma,10,good,bottom pattern as Sentinel-2
+32,grand-bahama,1,false,single bright whitecap dot
+33,grand-bahama,41,false,bright whitecap dots
+34,acklins-one,19,good,small ripples at bank edge look like bottom
+35,exuma,43,good,bottom pattern as Sentinel-2
+36,acklins-one,3,good,bottom pattern as Sentinel-2
+37,acklins-one,37,good,bottom pattern as Sentinel-2
+38,exuma,36,good,raw cloud not in layer
+39,acklins-one,34,good,bottom pattern as Sentinel-2
+40,grand-bahama,35,false,bright whitecap dots by dark patch
+41,exuma,27,good,shore as Sentinel-2
+42,acklins-one,29,good,bottom pattern as Sentinel-2
+43,acklins-one,5,good,bottom pattern as Sentinel-2
+44,acklins-one,25,good,raw waves not in layer
+45,exuma,41,good,bottom pattern as Sentinel-2
+46,exuma,39,good,raw cloud not in layer
+47,exuma,16,good,bottom pattern as Sentinel-2
+48,exuma,11,false,wave ripple in one direction
+49,exuma,18,good,dark patches as Sentinel-2
+50,acklins-one,39,good,bottom pattern as Sentinel-2
+51,exuma,1,good,bottom pattern as Sentinel-2
+52,exuma,8,false,wave speckle in rows on pale band
+53,acklins-one,7,good,bottom pattern as Sentinel-2
+54,exuma,23,good,bottom pattern as Sentinel-2
+55,acklins-one,24,good,raw shadow only a faint edge in layer
+56,acklins-one,40,good,bottom pattern as Sentinel-2
+57,acklins-one,26,good,bottom pattern as Sentinel-2
+58,acklins-one,18,good,bottom pattern as Sentinel-2
+59,exuma,9,good,bottom pattern as Sentinel-2
+60,exuma,40,good,bottom pattern as Sentinel-2
+61,acklins-one,13,good,bottom pattern as Sentinel-2
+62,acklins-one,44,good,bottom pattern as Sentinel-2
+63,exuma,25,good,bottom pattern as Sentinel-2
+64,exuma,32,unsure,thin parallel dark lines at lower left not in Sentinel-2
+65,acklins-one,35,good,even bottom
+66,exuma,35,good,fine specks only
+67,exuma,15,good,dark patches as Sentinel-2
+68,acklins-one,11,good,bottom pattern as Sentinel-2
+69,grand-bahama,2,false,bright whitecap dot
+70,exuma,17,good,bottom pattern as Sentinel-2
+71,grand-bahama,11,false,bright whitecap dots
+72,acklins-one,41,good,bottom pattern as Sentinel-2
+73,exuma,2,good,bottom pattern as Sentinel-2
+74,exuma,26,good,bottom pattern as Sentinel-2
+75,exuma,6,good,bottom pattern as Sentinel-2
+76,acklins-one,15,good,grooves of bottom with faint specks
+77,exuma,5,good,bottom pattern as Sentinel-2
+78,acklins-one,20,good,bottom pattern as Sentinel-2
+79,exuma,24,good,fine grain only
+80,exuma,29,good,sand ridges with fine grain
+81,exuma,7,good,bottom pattern as Sentinel-2
+82,exuma,34,false,dark wave specks on even sand
+83,acklins-one,4,good,bottom pattern as Sentinel-2
+84,exuma,45,good,bottom pattern as Sentinel-2
+85,acklins-one,6,good,bottom pattern as Sentinel-2
+86,grand-bahama,13,false,bright whitecap dot
+87,acklins-one,38,good,bottom pattern as Sentinel-2
+88,acklins-one,31,good,coral as Sentinel-2 with faint streaks
+89,acklins-one,16,good,patches as Sentinel-2 with faint streaks

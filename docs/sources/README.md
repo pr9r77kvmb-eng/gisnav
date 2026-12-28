@@ -24,7 +24,7 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | noaa-ngs-2019-keys | Florida Keys aerial mosaic 2019, 0.3 m | COG tiles | public domain (US Gov work) | n | tile index, range reads | 1,534 km2 fill | none | V |
 | sentinel-2 | Sentinel-2 L2A, 10 m | COG via STAC (Earth Search) | Copernicus free and open, notice | n | STAC, block-table range reads | 0.86 GB read | none | V |
 | noaa-ngs-dorian-2019 | Bahamas aerial imagery 2019 (Hurricane Dorian), about 25 cm | COG tiles (NODD) | public domain (US Gov work) | n | key list, range reads | none (Bahamas only) | none | V |
-| inpe-cbers4a-wpm | CBERS-4A satellite pictures, 2 m (Bahamas, three banks) | GeoTIFF via STAC | CC BY 4.0, credit INPE/CBERS | n | STAC, row range reads | none (Bahamas only) | none | V |
+| inpe-cbers4a-wpm | CBERS-4A satellite pictures, 2 m (Bahamas: Acklins) | GeoTIFF via STAC | CC BY 4.0, credit INPE/CBERS | n | STAC, row range reads | none (Bahamas only) | none | V |
 | icesat2-atl24 | ICESat-2 laser bathymetry photons (calibration and check of Bahamas satellite depths) | CSV zip via OpenAltimetry API | NASA open data, cite DOI | n | track + date + box | none | none | V |
 | gebco | GEBCO 2026 grid + TID, 15 arc-sec | netCDF byte ranges -> GeoTIFF | public domain, attribution requested | n | HTTP byte ranges | none (Bahamas only) | none | V |
 | census-tiger | county polygons | shapefile zip | public domain | n | none | 84 MB national | none | V |

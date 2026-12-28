@@ -174,6 +174,9 @@ regions:
       marine_clip: mask              # clip to mask.gpkg marine_clip (extract polygon minus land beyond 200 m)
       marine_tile_exclude: [LNDARE, COALNE]   # OSM land is the coast here; ENC land stays in marine-full.gpkg
       marine_layers: "NOAA ENC on Cay Sal Bank and Bimini only (fixed cell list, decision 0026)"
+      # imagery-cbers (decision 0068): areas that passed the spot check, true = water with one clear date too. Grand Bahama and
+      # the Exuma bank failed it (docs/research/2026-12-27-imagery-cbers-build.md): do not add them without a new check
+      cbers_areas: {acklins: true}
       # pack compaction (decision 0041, PROPOSED; docs/bahamas-compaction-bench.md; gisnav.imagery.compaction)
       # Run on purpose: python -m gisnav.imagery.compaction bahamas (rewrites the imagery in place, keeps originals)
       compaction:
