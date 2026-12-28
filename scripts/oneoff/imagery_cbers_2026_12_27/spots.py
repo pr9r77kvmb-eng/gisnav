@@ -94,11 +94,17 @@ def block(a):
             ts, px = C.tone(st["s2"]), 2.2
             have = (d["pan"] > 0) & (st["wat"])
             raw, _ = C.detail(np.log(np.maximum(d["pan"], 1)), ts, have, px, gate=False)
+            # trouble for certain: the program's own cloud or shadow, or strong detail over a bottom Sentinel-2 sees as even;
+            # at least 150 m from shore (before Grand Bahama and Exuma were drawn; Acklins had the weaker rule, see README)
             busy = C.gauss(C.down(np.abs(np.clip(raw, -.4, .4))), 6)
-            far = C.down(arr[..., 3]) == 0
-            ok = far & (C.down(have) > .99)
+            h4 = C.down(have) > .99
+            even = C.gauss(np.abs(C.band(C.down(ts), h4, 20, 60, 8.8)), 6)
+            odd = busy / np.maximum(even, 0.002)
+            bad = C.gauss((d["cloud"] | d["shadow"]).astype(np.float32), 6)
+            ok = (C.down(arr[..., 3]) == 0) & (C.gauss(h4, 17) > .97)
             ok[:30], ok[-30:], ok[:, :30], ok[:, -30:] = False, False, False, False
-            i, j = np.nonzero(ok & (busy > np.percentile(busy[ok], 70))) if ok.any() else ([], [])
+            hard = ok & (bad > .25) & (bad < .75)
+            i, j = np.nonzero(hard if hard.sum() > 200 and rng.random() < .5 else ok & (odd > np.percentile(odd[ok], 95))) if ok.any() else ([], [])
             if not len(i):
                 r["void"] = True
                 out.append((r, None))

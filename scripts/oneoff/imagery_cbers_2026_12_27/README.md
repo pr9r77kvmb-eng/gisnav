@@ -21,3 +21,8 @@ Pipeline: `src/gisnav/imagery/cbers.py`; its settings are the trial's and are no
    numbers. The readers are told that some exist, not which. A reader who calls fewer than 8 of the 15 false or unsure is replaced.
 7. **No repair and second draw.** If an area fails it is not built. Near miss (3 of 40) counts as failed.
 8. Beside it, for the report only: how many dark patches of a one-date picture at Acklins the other date shows too.
+
+## Changes after the first area
+- 19:30, after Acklins was read (reader A 1 false of 40, reader B 2; controls caught 2 of 5 each) and before Grand Bahama and Exuma were drawn: three of the five
+  Acklins controls turned out to hold no trouble at all (shoreline, even grain). For the other two areas a control must lie on the program's own cloud or shadow, or on
+  strong detail over an even bottom, 150 m from shore. The rule for building (point 5) and the 8 of 15 are unchanged.
