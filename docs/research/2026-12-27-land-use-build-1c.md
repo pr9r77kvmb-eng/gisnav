@@ -37,7 +37,8 @@ Validity, printed on the cover sheet: from the date on the cover until the next 
 | Designated roads and trails added, removed, moved | 0, 0, 0 | 0, 0, 0 |
 
 - **Tables:** each is one picture in the PDF, and both years hold the same picture (largest difference 42 and 2 of 255; two cells with different text differ by at least 90).
-- **Drawing:** black lines compared inside the whole map frame, 21 to 25 m tolerance. As a control, bits of line were rubbed out at 40 places per sheet: all 80 were reported.
+- **Drawing:** every point of a road or trail line of 2025 lies within 9 m of a 2026 line, the season bands within 8 m both ways. The black ink was compared as well (51 m tolerance; it also covers
+  the motorcycle trails, drawn as dots). As a control, 680 m of line was rubbed out at 40 places per sheet: all 80 were reported.
 - **What did change:** typing errors, the web address, signs such as "To Big Timber", a few names moved, and six roadside-camping dots fewer on the west sheet (our map does not show those dots).
 - With no changed line there was nothing to read twice and no road to draw for the test. Instead a script compared all 43,330 road and 14,791 trail pieces of the two builds: **every answer and shape is the same**.
 
@@ -54,4 +55,4 @@ such pieces exist (2.2 km; the others are the end of Palmer Creek Road and a spu
   without a year in the name. No program code changed.
 - Against 1b only the card texts differ (`landuse.json`, `styles/day.json`, `features/land.gpkg`, `manifest.json`); `land.pmtiles` is the same file.
 
-Checks: `scripts/oneoff/landuse_b1c_editions.py`, `landuse_b1c_same.py`, `tests/test_landuse_printed.py`. Outputs: `data/work/greater-yellowstone/landuse-build1c/` (`editions.txt`, `same.txt`).
+Checks: `scripts/oneoff/landuse_b1c_editions.py`, `landuse_b1c_same.py`, `tests/test_landuse_printed.py`. Outputs: `data/work/greater-yellowstone/landuse-build1c/` (`editions.txt`, `same.txt`; line comparison `inframe.py`, `stray.py`).

@@ -5,7 +5,7 @@ Needs pdfimages, pdftoppm, pdftotext (poppler). The PDFs are downloaded files: n
 
 1 tables: each is one picture in the PDF. The same picture, or noise of the packing? Control: table cells that differ in the same sheet.
 2 labels: every character inside the map frame, counted.
-3 drawing: ink of one edition without ink of the other within 3 pixels (150 dpi, 21 to 25 m on the ground), inside the map frame. What is left was looked at.
+3 drawing: ink of one edition without ink of the other within 3 pixels (150 dpi, 51 m on the ground), inside the map frame. What is left was looked at.
 """
 import collections
 import html
@@ -67,7 +67,7 @@ def alone(u, w):
 
 
 def erased(p, q, n=40, half=20):
-    """Control: rub 500 m of a black line out of the new sheet at n random places; how many does the comparison report?"""
+    """Control: rub 680 m of a black line out of the new sheet at n random places; how many does the comparison report?"""
     rng, w = np.random.default_rng(1186), q.copy()
     y, x = np.nonzero(p < 90)
     at = [(int(y[i]), int(x[i])) for i in rng.choice(len(y), n, replace=False)]
