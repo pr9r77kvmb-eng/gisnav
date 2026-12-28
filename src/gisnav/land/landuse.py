@@ -209,7 +209,7 @@ def _clean(v) -> str | None:
 def osm_answers(r: dict, federal: bool) -> dict[str, str]:
     """OpenStreetMap tags. A no counts always. A yes counts except for motors on forest, BLM and park land, where only the
     agency's own list opens a road."""
-    out = {}
+    out, named = {}, set()
     word = {"yes": "y", "designated": "y", "permissive": "y", "official": "y", "no": "n", "private": "n", "leashed": "l"}
     acc = word.get(str(r.get("access") or ""))
     for use, tag in (("foot", "osm_foot"), ("horse", "osm_horse"), ("bike", "osm_bicycle"), ("dog", "osm_dog"),
@@ -219,11 +219,12 @@ def osm_answers(r: dict, federal: bool) -> dict[str, str]:
         if v is None and acc == "n":
             v = "n"
         if v == "y" and federal and use in MOTOR:
+            named.add(use)                   # not enough to open it, but the general "no" is not about it either
             v = None
         if v:
             out[use] = v
     if out.get("car") == "n":                 # motor_vehicle=no covers every motor class not named by itself
-        for u in ("ohv", "atv", "mc"):
+        for u in {"ohv", "atv", "mc"} - named:
             out.setdefault(u, "n")
     c = conditional(r.get("osm_cond"))
     if c:
@@ -632,21 +633,23 @@ def _choose_printed(hit: dict, ctx: Context, line: np.ndarray, rows: list[dict])
         lost = np.where(own, both & (nearer > 10), its | (both & ~mine & (nearer > 5)))
         i2[both & ~lost & (n2 != np_) & (mine | (nearer < -5) | (own & (c == "rd")))] = -1      # the other road's record does not belong here
         ip[lost] = -1
-    same, before = np_ == refs, ip.copy()
+    before = ip.copy()
+    same = np_ == refs                   # our line carries the printed number, or a name that shares a word with the printed or the data's name
+    for ln, j in {(int(a), int(b)) for a, b in zip(line, ip) if b >= 0}:
+        if any(printed.same_name(rows[ln].get("name"), n) for n in ctx.recs["pr"][j].get("names", [])):
+            same[(line == ln) & (ip == j)] = True
     if "ps" in hit:                      # a road the map draws without dates is nearer: a public road that the printed one leaves
         with np.errstate(invalid="ignore"):
             ip[(ip >= 0) & (hit["ps"][0] >= 0) & ~same & (dp - hit["ps"][1] > 5)] = -1
     ip[dp > np.where(same, 1.5 * BESIDE_M, BESIDE_M)] = -1               # a track beside a printed road, or past its end
     private = np.array([r.get("access") == "private" for r in rows])[line]
-    ip[private & (dp > PRIVATE_M)] = -1  # a private drive beside a printed road stays private
+    ip[private & ~same & (dp > PRIVATE_M)] = -1  # a private drive beside a printed road stays private
     # the first metres of a side road run along the road it leaves: a short piece at which the rest of the line has no printed answer
     total = np.bincount(line, minlength=len(rows))
     for a, b in zip(*_runs(np.where(ip >= 0, line, -1 - line))):
         if ip[a] < 0:
             continue
-        r = rows[line[a]]
-        named = printed.words(r.get("name"))
-        other = bool(named) and not any(named & printed.words(n) for j in np.unique(ip[a:b]) for n in ctx.recs["pr"][j].get("names", []))
+        other = bool(printed.words(rows[line[a]].get("name")))
         if b - a < min((3 if other else 1) * TAIL_M / STEP_M, 0.5 * total[line[a]]) and not same[a:b].any():
             ip[a:b] = -1
     if "cl" in hit:                      # not this road: then the closed-road list's record of the same number is not either
@@ -668,10 +671,9 @@ def _match(rule: dict, row: dict, road: bool, ev: list[dict], areas: frozenset, 
     on = rule.get("line", "any")
     if on != "any" and (on == "road") != road:
         return False
-    kinds = {k: v for k, v in areas if k in ("unit", "park")}
-    if "unit" in rule:
+    if "unit" in rule:                   # district outlines overlap in places: the rules of both count (never "the last one", a set has no order)
         want = rule["unit"] if isinstance(rule["unit"], list) else [rule["unit"]]
-        if kinds.get("unit") not in want and kinds.get("park") not in want:
+        if not any((k, v) in areas for k in ("unit", "park") for v in want):
             return False
     if "land" in rule and ("land", rule["land"]) not in areas:
         return False
@@ -799,7 +801,7 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
     if out.get("u_e2") == out.get("u_eb"):
         out.pop("u_e2", None)                     # one row on the card when the classes agree
     listed = any(e["code"] in EVIDENCE and e["code"] not in ("rd", "ps") for e in ev)
-    official = listed or (any(e["code"] in ("rd", "ps") for e in ev) and not big)
+    official = listed or (any(e["code"] == "rd" or e["code"] == "ps" and e.get("own") for e in ev) and not big)
     unit = kinds.get("park") or (kinds.get("unit") if "USFS" in land or official else None) or kinds.get("tribe") \
         or (kinds.get("blm") if "BLM" in land else None)
     use_line = not road or cls == "track" or official or (not big and any(k in out for k in ("u_car", "u_bike"))) or \

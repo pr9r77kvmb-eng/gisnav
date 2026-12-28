@@ -2,7 +2,7 @@
 
 A piece takes the dates of a table line only if both readers read the same number, line style and season band, a line of that number
 fits style and band, and the road does not become longer than the table says. Two fitting lines: the shorter season. Every other piece
-the map draws is kept as "shown": drawn, but without dates here. Stretches of the data's roads that the map does not draw: "not drawn".
+the map draws is kept as "shown": drawn, but without dates here ("public": in grey, as another public road). Stretches of the data's roads that the map does not draw: "not drawn".
 
 Run from the repo root: PYTHONPATH=src python scripts/oneoff/landuse_b1b_accept.py WORK_DIR  (writes config/mvum_printed/...-shapes.geojson)
 """
@@ -36,7 +36,7 @@ g["n"] = [printed.number(a.number[t]) if t in a.index and all(a.loc[t, c] == b.l
           printed.number(a.number[t]) == printed.number(b.number[t]) else "?" for t in g.index]
 for (sheet, n), h in g[g.num.isna()].groupby(["sheet", "n"]):
     for t, p in h.iterrows():
-        kind, num, name, bmp = "shown", "", "", 0.0
+        kind, num, name, bmp = "shown" if t in a.index else "public", "", "", 0.0        # drawn in grey: another public road, not read
         fits = [r for r in rows.get((sheet, n), []) if n != "?" and STYLE[r["section"].removesuffix("S")] == a["style"][t]
                 and {"yes": True, "no": False}.get(a.band[t]) == r["section"].endswith("S")]
         if fits:

@@ -63,7 +63,7 @@ def test_shapes_from_the_drawing():
     t = landuse.rules()["printed"][0]
     f = json.loads((landuse.RULES_PATH.parent / t["shapes"]).read_text())["features"]
     nums = {printed.number(r["number"]) for r in printed.read(landuse.RULES_PATH.parent / t["file"])}
-    assert f and {x["properties"]["kind"] for x in f} == {"road", "shown", "not drawn"}
+    assert f and {x["properties"]["kind"] for x in f} == {"road", "shown", "public", "not drawn"}
     assert all(printed.number(x["properties"]["num"]) in nums for x in f if x["properties"]["kind"] == "road")
 
 
@@ -102,6 +102,14 @@ def test_mileposts_cut_a_road_and_what_lies_past_them_has_no_record():
     assert [round(g.length / printed.MILE_M, 2) for g in r.geometry] == [1, 2] and r["ans"][0]["car"] == "y" and same(r["ans"][1]["car"], "y0516-0331,n")
     assert list(printed.records(TABLE, rows, {"road": road("62", 1.0, bmp=2.5)})["from"]) == [2.5]       # the data's own first milepost counts
     assert printed.records(TABLE, rows, {"road": road("63", 5.0)}).empty
+
+
+def test_osm_motorcycles_yes_is_not_closed_by_its_general_no():
+    """Red Cub Trail 205: motor_vehicle=no, motorcycle=yes. On forest land the yes opens nothing, but the no is not about motorcycles."""
+    tags = {"osm_motor": "no", "osm_mc": "yes"}
+    a = landuse.osm_answers(tags, True)
+    assert "mc" not in a and a["car"] == a["ohv"] == a["atv"] == "n"
+    assert landuse.osm_answers({"osm_motor": "no"}, True)["mc"] == "n" and landuse.osm_answers(tags, False)["mc"] == "y"
 
 
 def test_a_trail_needs_its_name_too():
@@ -149,7 +157,7 @@ def test_osm_private_does_not_close_a_road_the_printed_map_opens():
 def test_a_road_the_printed_map_leaves_out_says_so():
     a = _ans({"class": "minor"}, [_ev("rd", {}, num="1")])
     assert a["u_mot"] == "?" and a["u_note"].startswith("noprint")
-    b = _ans({"class": "track"}, [_ev("rd", {}, num="1"), _ev("ps", {})])                              # drawn there, but without dates that fit
+    b = _ans({"class": "track"}, [_ev("rd", {}, num="1"), _ev("ps", {}, own=True)])                              # drawn there, but without dates that fit
     assert b["u_mot"] == "?" and b["u_note"].startswith("shown") and "u_car" not in b
 
 
@@ -182,6 +190,20 @@ def test_motor_trails_name_the_interim_order():
     pt = {**_ev("pt", printed.answers([row("MCS", "160", "07/16 - 09/04", "0", "1", "Ramshorn Lake")], True), num="160"), "src": "gp"}
     a = landuse.answer({"src": "usfs-edw", "class": "trail"}, False, [pt], frozenset(HEBGEN), set(), Ctx())
     assert "hpbh" in a["u_note"].split(",") and "interim order" in landuse.rules()["notes"]["hpbh"]["text"]
+
+
+def test_a_grey_public_road_of_the_map_stays_an_ordinary_street():
+    a = _ans({"class": "minor", "name": "Pine Avenue"}, [_ev("ps", {}, own=False)])
+    assert "u_mot" not in a and "u_note" not in a
+    assert _ans({"class": "minor", "name": "Romsett Road"}, [_ev("ps", {}, own=True)])["u_note"].startswith("shown")
+
+
+def test_rules_of_two_overlapping_districts_both_count():
+    """A set has no order: which of two districts a rule saw changed from build to build (Black Mountain Trail, winter closure)."""
+    rule = {"unit": "041554"}
+    for a in ([("unit", "041554"), ("unit", "041555")], [("unit", "041555"), ("unit", "041554")]):
+        assert landuse._match(rule, {"class": "trail"}, False, [], frozenset(a), set(), None)
+    assert not landuse._match(rule, {"class": "trail"}, False, [], frozenset([("unit", "041555")]), set(), None)
 
 
 def test_the_printed_line_stays_on_its_own_road():

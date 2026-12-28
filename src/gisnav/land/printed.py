@@ -160,7 +160,7 @@ def load(tables: list[dict], base: Path, read_layer, districts: gpd.GeoDataFrame
                 lines[fam]["key"] = lines[fam]["key"] if fam == "road" else lines[fam]["num"].map(number)
                 if len(own):
                     lines[fam] = pd.concat([lines[fam], own.assign(key=own["num"].map(number), own=True)[["num", "name", "bmp", "own", "key", "geometry"]]], ignore_index=True)
-            drawn = g[g["kind"] == "shown"]
+            drawn = g[g["kind"].isin(["shown", "public"])]
             off = shapely.union_all(g.geometry[g["kind"] == "not drawn"].buffer(8).values)
         got = records(t, read(base / t["file"]), lines)
         if off is not None and not off.is_empty and len(got):
@@ -169,8 +169,9 @@ def load(tables: list[dict], base: Path, read_layer, districts: gpd.GeoDataFrame
             got = got[got.length > 15]
         out.append(got)
         # drawn on the map, but its tables give no dates that fit; and a road of ours where the map draws a motor trail
-        seen = [*(drawn.geometry if drawn is not None else []), *got.geometry[got["code"] == "pt"]]
+        # (own: a forest road by the map's symbol; not own: a grey public road or a trail, which makes no street a forest road)
+        seen = [*(zip(drawn.geometry, drawn["kind"] == "shown") if drawn is not None else []), *((q, False) for q in got.geometry[got["code"] == "pt"])]
         if seen:
-            out.append(gpd.GeoDataFrame([{"code": "ps", "src": None, "num": None, "drawn": None, "own": True, "name": None, "from": 0.0, "to": 0.0,
-                                          "ans": {}, "geometry": q} for q in seen], geometry="geometry", crs=5070))
+            out.append(gpd.GeoDataFrame([{"code": "ps", "src": None, "num": None, "drawn": None, "own": bool(own), "name": None, "from": 0.0, "to": 0.0,
+                                          "ans": {}, "geometry": q} for q, own in seen], geometry="geometry", crs=5070))
     return (pd.concat(out, ignore_index=True) if out else records({"sheets": {}}, [], {})), codes
