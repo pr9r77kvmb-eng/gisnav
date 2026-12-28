@@ -4,13 +4,13 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
-- Land use build 1b (#1184) done: printed 2025 vehicle maps of Hebgen Lake, Gardiner, Bozeman, Livingston read in; PRINT READY: YES (Gardiner, Bozeman just under 19/20, none open wrongly). (pg-run #1184, 2026-12-27)
-- #1176 starts from `data/work/greater-yellowstone/landuse-build1b/root/`; note `docs/research/2026-12-27-land-use-build-1b.md`. (pg-run #1184, 2026-12-27)
-- Open: 2026 Absaroka-Beartooth sheets not reachable; slow test `test_all_water_bbox_skips_terrain` fails in the inland step (not land use). (pg-run #1184, 2026-12-27)
+- Land use builds 1b (#1184) and 1c (#1186) done: printed vehicle maps of Hebgen Lake, Gardiner, Bozeman, Livingston read in, Absaroka-Beartooth in the 2026 edition (no answer changed from 2025); PRINT READY: YES. (pg-run #1186, 2026-12-27)
+- #1176 starts from `landuse-build1c/root/` (not 1b); keep `landuse-build1/root/data/raw/`. Note: docs/research/2026-12-27-land-use-build-1c.md. (pg-run #1186, 2026-12-27)
+- Known failure, not land use: slow test `test_all_water_bbox_skips_terrain` (inland step, all-water box). (pg-run #1186, 2026-12-27)
 - Viewer: Record keeps the screen awake by itself (#1183, decision 0012); a red box warns if the phone refuses. Not pushed yet. (pg-run #1183, 2026-12-27)
 - iPhone test open: docs/iphone-setup.md H2. Unknown: Low Power Mode and Adaptive Power (docs/research/2026-12-27-record-keeps-screen-awake.md). (pg-run #1183, 2026-12-27)
 - Land use build 1 of 3 (#1175): Greater Yellowstone roads and trails with today's answers, work build only; repair in code for all five packs, other four rebuilt in build 3. Decision 0065 PROPOSED. (pg-run #1175, 2026-12-27)
-- Open: four Montana districts grey, Big Cypress motor trails to check in build 3. See docs/research/2026-12-27-land-use-build-1.md. (pg-run #1175, 2026-12-27)
+- Open: Big Cypress motor trails to check in build 3. See docs/research/2026-12-27-land-use-build-1.md. (pg-run #1175, 2026-12-27)
 - Imagery trial reviewed (#1168): A, B and all mixes fail on the sealed sites (best clean mix +2.0 points, 10 needed); real CBERS-4A pictures (C) work but cover about 3 % of the banks. Small CBERS layer accepted by the owner, in work (#1178). Mayaguana's cloud leftovers and seam can be redone from passes we hold. Note: `docs/research/2026-12-27-imagery-trial-review.md`. (pg-run #1168, 2026-12-27)
 - Known errors in released packs: 3,271 km of closed tracks look open; horses "no" on park trails; motors "yes" from "N/A" (Salish 3,102 km, Sierra 353 km); state trust land and Bull Lake "Open to the public". (pg-run #1174, 2026-12-27)
 - Bahamas 0.1.28 released and live, not checked on the iPhone: inferred depths from z6 (tiles/depth-sdb-overview.pmtiles, `python -m gisnav.sdb overview`); phones fetch 0.23 MB. Note: docs/research/2026-12-27-bahamas-0128-release.md. (pg-run #1160, 2026-12-27)
