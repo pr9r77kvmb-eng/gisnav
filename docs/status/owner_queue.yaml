@@ -631,22 +631,3 @@ items:
   evidence:
   - docs/research/2026-12-27-land-use-build-1b.md, section The maps
   card: null
-- id: 85
-  date: '2026-12-27'
-  text: When sources disagree about the same forest road, may the printed vehicle map win over the forest's closed-road
-    list (37 km now open in season) and over a bare 'private' in OpenStreetMap (18 km)?
-  default: Yes, the printed map wins (built that way).
-  status: null
-  state: open
-  blocks:
-  - nothing
-  reversible: 'yes'
-  options:
-  - Printed map wins
-  - The stricter source wins
-  latest_attempt: 'pg-run #1184'
-  recommendation: 'Yes: the printed map is the legal list of what is open to motors.'
-  confidence: high
-  evidence:
-  - docs/decisions/0065-who-may-use-a-road-or-trail-today.md, item 12 (PROPOSED)
-  card: null
