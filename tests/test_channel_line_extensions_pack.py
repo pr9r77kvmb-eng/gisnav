@@ -9,7 +9,7 @@ from gisnav import deepwater as DW
 from gisnav import paths
 from gisnav import waterroute as W
 
-from test_channel_line_extensions import APPROVED, PROPOSAL, _ends, _line
+from test_channel_line_extensions import APPROVED, ISAAC, LINES, PROPOSAL, _ends, _line
 
 RASTER = paths.PACKS / "bahamas" / "routing" / "depth.pmtiles"
 # Pilot on a scratch pack, 2026-12-28 (0.1.29 with these lines, connectors traced again), 3 and 5 ft: every cut found, 2.5 to
@@ -26,11 +26,11 @@ def _built():
         pytest.skip("this pack was built before the lines were extended")
 
 
-def _along(r, no):
-    """(value, code) of the raster cells the proposed extension of line `no` passes."""
+def _along(r, coords):
+    """(value, code) of the raster cells a line passes."""
     import geopandas as gpd
     import shapely
-    line = gpd.GeoSeries([shapely.LineString(_ends(no))], crs=4326).to_crs(3857).iloc[0]
+    line = gpd.GeoSeries([shapely.LineString(coords)], crs=4326).to_crs(3857).iloc[0]
     out = []
     for x, y in DW.line_cells(line, W.WORLD / 2 ** W.Z_FINE / W.TILE)[0].tolist():
         t = r.tile(W.Z_FINE, x // W.TILE, y // W.TILE)
@@ -45,7 +45,7 @@ def test_pack_opens_the_14_gaps_and_leaves_the_3_closed():
     r = W.Raster(RASTER)
     try:
         for no in sorted(PROPOSAL):
-            v = _along(r, no)
+            v = _along(r, _ends(no))
             nodata, bridged = sum(d == W.NODATA for d, _ in v), sum(z == DW.CONF_BRIDGE for _, z in v)
             if no in APPROVED:
                 # Rudder Cut (10): 400 m without a depth between two waters of ours, near its bank end, stay closed (a gap
@@ -71,3 +71,42 @@ def test_pack_routes_reach_the_deep_water(ft):
         assert r["shallow_km"] == 0 and RB.check_route(r, RASTER, ft)["under_not_red"] == 0, name
     assert all(r["km"] < (20 if n == "cut-tilloo-cut" else 9) for n, r in zip(names, res[:len(legs)]))
     assert all(r["km"] < km for r, (_, _, km) in zip(res[len(legs):], far))
+
+
+def _cells(route):
+    """(lon, lat, code) of the raster cells a route passes near Great Isaac."""
+    from gisnav import routebench as RB
+    f = RB._Fine(RASTER)
+    cs = [RB._fine_cell(*c[:2]) for c in route["coords"]]
+    seen = {q for a, b in zip(cs, cs[1:]) for q in RB._crossed(a, b)[0]}
+    out = [(*W.cell_lonlat(x + 0.5, y + 0.5, W.Z_FINE), x, y) for x, y in seen]
+    return [(lo, la, f.val(x, y, 1)) for lo, la, x, y in out if abs(lo + 78.8975) < 0.05 and abs(la - 26.0947) < 0.05]
+
+
+@pytest.mark.pack
+def test_pack_opens_the_gap_north_of_great_isaac():
+    """The owner's short line (2026-12-28): deep water all along, the gap on "bridged, inferred" cells."""
+    _built()
+    r = W.Raster(RASTER)
+    try:
+        v = _along(r, LINES[ISAAC]["geometry"]["coordinates"])
+    finally:
+        r.close()
+    assert {d for d, _ in v} == {W.DEEP} and v[0][1] == 3 and v[-1][1] == DW.CONF_GEBCO
+    assert 50 < sum(z == DW.CONF_BRIDGE for _, z in v) < 65
+
+
+@pytest.mark.pack
+@pytest.mark.parametrize("ft", [3, 5])
+def test_pack_nassau_bimini_with_one_point_in_between(ft):
+    """Both ways in two legs over a point in the Northwest Providence Channel, across the line north of Great Isaac."""
+    _built()
+    from gisnav import routebench as RB
+    nassau, mid, bimini = (-77.3523, 25.0840), (-78.6, 26.0), (-79.303, 25.722)
+    for way in ([nassau, mid, bimini], [bimini, mid, nassau]):
+        res = RB.run_legs(list(zip(way[:-1], way[1:])), ft, RASTER, {}, shared=True)
+        assert all(r["found"] for r in res), [r["reason"] for r in res]
+        assert all(r["shallow_km"] == 0 and RB.check_route(r, RASTER, ft)["under_not_red"] == 0 for r in res)
+        assert sum(r["km"] for r in res) < 300                   # pilot 282 km; round West End it is 385
+        cross = [r for r in res if any(z == DW.CONF_BRIDGE and abs(x + 78.8975) < 0.005 for x, _, z in _cells(r))]
+        assert len(cross) == 1                                   # over the bridged gap, on the leg between the point and Bimini

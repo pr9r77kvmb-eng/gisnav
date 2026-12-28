@@ -174,6 +174,20 @@
     "cut-warderick-wells-cut",
     "cut-whale-cay-passage"
    ]
+  },
+  {
+   "file": "owner chat 2026-12-28 (one line north of Great Isaac)",
+   "exported": null,
+   "candidates_build": null,
+   "imported": "2026-12-28",
+   "accepted": 0,
+   "rejected": 0,
+   "drawn": 1,
+   "deleted": 0,
+   "notes": 0,
+   "withdrawn": 0,
+   "older_skipped": 0,
+   "stale_skipped": 0
   }
  ],
  "confirmed_candidates": [
@@ -8898,6 +8912,39 @@
     "edited": true,
     "updated": "2026-12-06T17:44:34.520Z",
     "imported": "2026-12-06"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "own-great-isaac-north",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -78.9005,
+      26.0947
+     ],
+     [
+      -78.8943,
+      26.0947
+     ]
+    ]
+   },
+   "properties": {
+    "id": "own-great-isaac-north",
+    "kind": "owner-channel",
+    "name": "North of Great Isaac",
+    "note": "Owner, 2026-12-28: \"Yes to all\", to: \"Bahamas: add a line of about 500 m north of Great Isaac, marked 'inferred', so Nassau to Bimini works in the next map\". Position from the trial of task #1228. About 500 m of it has no depth of ours, \"bridged, inferred\" where the build opens it: charted deeper than 82 ft on the west side, 205 m or deeper in the gap by GEBCO.",
+    "depth_ft": null,
+    "depth_m": null,
+    "source": "owner",
+    "confidence": "owner",
+    "from_candidate": null,
+    "candidate_source": null,
+    "edited": false,
+    "updated": "2026-12-28",
+    "imported": "2026-12-28",
+    "caution": "bridged, inferred"
    }
   },
   {

@@ -144,3 +144,10 @@ The text above is unchanged.
 - New optional field `caution` of an owner line: a few words the tap card adds ("outer end bridged, inferred"; at Highborne and Warderick Wells also "coral heads, go by eye").
 - Takes effect with the next Bahamas build. What it opens and what stays closed (Nassau - Bimini): docs/research/2026-12-28-next-bahamas-build-routing.md.
 - Tests: test_channel_line_extensions.py (no pack needed), test_channel_line_extensions_pack.py.
+
+## Amendment (owner, 2026-12-28): one short line north of Great Isaac
+- Owner, 2026-12-28, "Yes to all", to: "Bahamas: add a line of about 500 m north of Great Isaac, marked 'inferred', so Nassau to Bimini works in the next map".
+- New owner line `own-great-isaac-north` at 26.0947 N, 78.9005 to 78.8943 W, no depth stated, `caution` "bridged, inferred". It joins the charted
+  deep water west of the gap with the GEBCO deep water east of it by the rule of 2026-12-05; code 11 marks the 509 m it opens. No rule changed.
+- Takes effect with the next Bahamas build. Routes and checks: docs/research/2026-12-28-next-bahamas-build-routing.md.
+- Tests: the Great Isaac cases in test_channel_line_extensions.py and test_channel_line_extensions_pack.py.

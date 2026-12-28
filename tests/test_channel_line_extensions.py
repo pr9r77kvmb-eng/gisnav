@@ -132,3 +132,48 @@ def test_only_an_approved_line_reaches_the_deep_water(page, no, tmp_path):
         else:
             assert r["found"] and not r["fallback"] and r["bad"] == [] and r["shallow_km"] == 0
             assert len({tuple(c) for c in r["cells"]} & opened) > 5          # through the gap, on the "bridged, inferred" cells
+
+
+# ---------------------------------------------------------------- the short line north of Great Isaac (owner, 2026-12-28)
+
+ISAAC = "own-great-isaac-north"
+GAP = (-78.899946, -78.894968)                                   # no depth between these longitudes on pack 0.1.29
+
+
+def test_great_isaac_line_spans_the_gap_and_says_it_is_inferred():
+    f = LINES[ISAAC]
+    (x0, y0), (x1, y1) = f["geometry"]["coordinates"]
+    m = 111_320 * math.cos(math.radians(26.0947))
+    assert y0 == y1 == 26.0947 and x0 < GAP[0] < -78.8975 < GAP[1] < x1
+    assert 30 < (GAP[0] - x0) * m < 100 and 30 < (x1 - GAP[1]) * m < 100          # just into the water on either side
+    p = f["properties"]
+    assert p["kind"] == "owner-channel" and p["depth_ft"] is None and p["depth_m"] is None
+    assert p["caution"] == "bridged, inferred" and "Yes to all" in p["note"] and "marked 'inferred'" in p["note"]
+    row = {r["owner_id"]: r for r in C.owner_rows((-80.75, 20.8, -72.6, 27.6), OWNER)[0]}[ISAAC]
+    assert row["caution"] == "bridged, inferred"
+
+
+@pytest.mark.parametrize("with_line", [True, False])
+def test_great_isaac_line_joins_the_charted_and_the_gebco_deep_water(page, with_line, tmp_path):
+    """Charted deep water west of the gap, GEBCO deep water east of it: a route crosses with the line and not without it."""
+    import geopandas as gpd
+    lat = 26.0947
+    cx = [W.global_cell(x, lat, W.Z_FINE) for x in (-78.915, GAP[0], GAP[1], -78.880)]
+    gap = (round(cx[1][0]), round(cx[2][0]))
+    ty, tiles = int(cx[0][1]) // W.TILE, {}
+    for x in range(int(cx[0][0]) // W.TILE, int(cx[3][0]) // W.TILE + 1):
+        for y in (ty - 1, ty, ty + 1):
+            gx = np.broadcast_to(x * W.TILE + np.arange(W.TILE), (W.TILE, W.TILE))
+            dep = np.where((gx >= gap[0]) & (gx < gap[1]), W.NODATA, W.DEEP).astype(np.uint8)
+            zoc = np.select([gx < gap[0], gx >= gap[1]], [3, DW.CONF_GEBCO], 0).astype(np.uint8)
+            tiles[(W.Z_FINE, x, y)] = W.pack_tile(dep, zoc)
+    owner = {**OWNER, "features": [f for f in OWNER["features"] if with_line or f["id"] != ISAAC]}
+    lines = D.bridge_lines((-78.95, 26.05, -78.85, 26.14), owner=owner, passages=tmp_path / "none.geojson")
+    assert list(lines["id"]) == ([ISAAC] if with_line else [])
+    none = gpd.GeoDataFrame({"v": [], "cls": []}, geometry=[], crs=3857)
+    st = DW.bridge(tiles, set(), lines, {"hazards": none, "soundg": none, "osm_land": None}, log=lambda *_: None)
+    assert st["bridge_runs"] == int(with_line) and all(480 < b["m"] < 530 for b in st["bridges"])
+    for a, b in (((-78.912, lat), (-78.883, lat)), ((-78.883, lat), (-78.912, lat))):
+        for ft in (3, 5):
+            r = J._run(page, a, b, ft, tiles=_js(tiles))
+            assert r["found"] == with_line and (not with_line or (r["bad"] == [] and r["shallow_km"] == 0))
