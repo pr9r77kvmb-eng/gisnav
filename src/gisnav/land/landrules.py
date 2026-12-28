@@ -151,6 +151,8 @@ def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict) 
     g = protected.to_crs(M_CRS)
     g["geometry"] = shapely.make_valid(g.geometry.values)
     fee = g[g["feat_class"].isin(["fee", "reservation"])]
+    own = [_records(x, metas) for x in r.get("records", [])]       # what the manager's own data has and the record of public land lacks
+    fee = gpd.GeoDataFrame(pd.concat([fee, *[x for x in own if x is not None]], ignore_index=True), crs=M_CRS)
     recs = fee.drop(columns="geometry").to_dict("records")
     rank: dict[tuple, list[int]] = {}
     for i, rec in enumerate(recs):
@@ -192,9 +194,21 @@ def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict) 
     ll["class"] = np.where(ll["k"] == "private", "private", "land")
     ll["subclass"] = None
     ll["src"] = np.where(ll["k"].isin([m["k"] for m in r["match"] if m.get("feat_class") == "reservation"]), "bia-lar", "usgs-padus")
+    for x in r.get("records", []):
+        ll.loc[ll["k"] == match({"feat_class": "fee", **x["fields"]}, r)[1], "src"] = x["layer"].split("/")[0]
     ll["id"] = [f"landrules-{k}-{i}" for i, k in enumerate(ll["k"])]
     ll["name"] = ll["name"].where(ll["name"] != "", None)
     return ll[["id", "src", "src_date", "class", "subclass", "name", "k", "unit", "over", "also", "mz", "geometry"]]
+
+
+def _records(x: dict, metas: dict) -> gpd.GeoDataFrame | None:
+    """One line of `records`: an agency layer as records of land, with the fields `match` asks for."""
+    g = _read(metas, x["layer"])
+    if g is None:
+        return None
+    m = metas[x["layer"]]
+    q = gpd.GeoDataFrame({"name": g[x["name"]].astype(str) + x.get("suffix", "")}, geometry=shapely.make_valid(g.geometry.values), crs=g.crs)
+    return q.assign(feat_class="fee", src_date=m.get("data_last_edit") or m.get("retrieved"), **x["fields"])
 
 
 def _cut(df: gpd.GeoDataFrame, areas: list[tuple], setter) -> gpd.GeoDataFrame:

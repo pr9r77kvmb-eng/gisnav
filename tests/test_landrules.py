@@ -296,3 +296,13 @@ def test_a_trail_inside_a_closed_area_is_closed(page):
     assert _rows(c)["On foot"]["state"] == "n" and _rows(c)["Bicycles"]["text"] == "x" and "state" not in _rows(c)["Office"]
     assert f("trails", ["gt-hunt"], "2027-07-01") == card and f("trails", ["bear-a"], "2027-08-01") == card
     assert f("transportation", ["gt-hunt"], "2026-12-27")["rows"][-1]["label"] == "Note"
+
+
+def test_a_pack_without_land_rules_hides_the_switch():
+    """`label.switch` sets display, so `hidden` alone hides nothing: each switch of the panel needs its own rule."""
+    html = (paths.REPO / "src/gisnav/viewer/index.html").read_text(encoding="utf-8")
+    css = (paths.REPO / "src/gisnav/viewer/style.css").read_text(encoding="utf-8")
+    rows = re.findall(r'<label class="switch" id="([\w-]+)" hidden>', html)
+    assert "landrules-row" in rows
+    for i in rows:
+        assert re.search(rf"#{i}\[hidden\][^{{}}]*{{ display: none", css), i

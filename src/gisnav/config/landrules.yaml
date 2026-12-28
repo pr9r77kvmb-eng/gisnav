@@ -139,6 +139,10 @@ also:           # two records name two managers, or an easement lies on land not
   other: {label: Second record, t: "Another record names this land as {other}. The stricter rules are shown here."}
   easement: {label: Easement, t: "A conservation easement lies on this land. It protects the land and does not open it to the public.", s: pad}
 
+# The manager's own outlines beside the record of public land, which lacks four of these areas or has them as easements.
+records:
+  - {layer: wgfd-land/whma, name: WHMA_Name, suffix: " Wildlife Habitat Management Area", fields: {manager: SFW, state: WY}}
+
 # Which record takes which entry; the first line that fits. Where two records overlap the earlier line counts (stricter first).
 match:
   - {feat_class: reservation, k: windriver}
