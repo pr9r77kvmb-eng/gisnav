@@ -180,7 +180,7 @@ Outline and lines agree but for these. In each case the stricter source counts, 
 | Road 2451 | The outline has a gap of 2 km where the road crosses land of Olympic National Park; the list closes it there too | Says no; the card names the gap |
 | White Sage and Dragon Bravo | Side roads that leave a closed road: their first 50 to 100 m lie in the violet strip (1.9 km in all) | They keep their own answer |
 
-**Fire closures that stay without an outline:** Miners (06-05-26-17: lines and points only) and Sisi (06-17-02-2026-35: no data found), both until 31 December 2026. **Not drawn because they are over:** Grand Park to Army Camp (31 October 2026), Hawk and Pack in Sierra-Tahoe, and the Utah orders of 2025. **Not a fire closure:** Gold Creek has an outline, but it is for restoration and winter; your rule keeps it out. No outline service of the Forest Service was found for California, Montana or Wyoming east of the divide.
+**Fire closures that stay without an outline:** Miners (06-05-26-17: lines and points only) and Sisi (06-17-02-2026-35: trails, lines only), both until 31 December 2026. **Not drawn because they are over:** Grand Park to Army Camp (31 October 2026), Hawk and Pack in Sierra-Tahoe, and the Utah orders of 2025. **Not a fire closure:** Gold Creek has an outline, but it is for restoration and winter; your rule keeps it out. No outline service of the Forest Service was found for California, Montana or Wyoming east of the divide.
 
 ## 4. Reading the rules against their sources
 Every new entry went to a fresh opus reader who had not seen my notes. I corrected each fault before the final build.
