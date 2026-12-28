@@ -222,6 +222,9 @@ def test_owner_bimini_morgans_bluff_follows_the_owner_line(way):
 # 6.4 s, 182 MB held. Criteria set after that pilot: found along the two lines (at most 1.05 x 209 km = 219.5 km), at
 # most 1.5 km red, inside the memory ceiling, under 20 s (three times the pilot: the box's timings vary), within
 # 5.5 km of the Bimini - Morgan's Bluff line along that line (pilot 4.5 km).
+# Since pack 0.1.24 the connector search (decision 0054) finds the leg before the known-channel search runs, so the case
+# accepts a route found by any search (2026-12-28, owner item 38); the limits are unchanged. Pack 0.1.29, 2026-12-28:
+# 213.7 km, no red, 3.1 km off the line at most, 188 MB, 4.4-5.0 s on a loaded box.
 BA_LEG = ((-79.300, 25.722), (-77.782, 24.727))
 BA_DFT = 3
 BA_KM_MAX = 219.5
@@ -230,32 +233,17 @@ BA_MS_MAX = 20000
 BA_OFF_M = 5500
 
 
-def _with_connectors() -> bool:
-    """The pack's raster runs with connectors in routebench (the pack's own, or the staged whole-region set)."""
-    if not RASTER.exists():
-        return False
-    from gisnav import routebench as RB
-    return RB.connectors_for(RASTER) is not None
-
-
 @pytest.mark.pack
 @built
-@pytest.mark.xfail(_with_connectors(), strict=False, reason=(
-    "Known failure with the whole-Bahamas connectors (pg-run #304, decision 0054 amendment 1; owner item 38): at 3 ft "
-    "the connector search finds the leg first (on 0.1.23's raster 245.8 km, no red, up to 26.8 km off the owner's "
-    "lines; on pack 0.1.24, pg-run #311: 212.2 km, no red, at most 1.0 km off the Morgan's Bluff line), so the case's "
-    "assertion that the known-channel search found it fails. Reported, not blocking (owner 2026-12-06: the connectors "
-    "ship regardless); the criteria are the owner's and are unchanged."))
 def test_owner_bimini_andros_town_routes_along_the_owner_lines():
-    """Bimini - Andros Town at 3 ft: the open search runs out (as before), the known-channel search then finds the
-    route along the owner's two lines, within the leg's memory ceiling."""
+    """Bimini - Andros Town at 3 ft: found, by whichever search, along the owner's two lines, within the leg's memory
+    ceiling. The open search alone (no connectors, no known-channel search) still runs out."""
     import re
     from gisnav import routebench as RB
     assert _pack_version() >= MB_PACK, "the owner line reaches the router from the 0.1.23 pack on: rebuild the pack"
     r = RB.run_legs([BA_LEG], BA_DFT, RASTER, {})[0]
     st = r["stats"]
     assert r["found"], r["reason"]
-    assert st["band"] is True                      # found by the known-channel search, not by a larger cap
     assert r["km"] <= BA_KM_MAX and r["shallow_km"] <= BA_RED_KM_MAX
     src = (paths.REPO / "src" / "gisnav" / "viewer" / "waterrouting.js").read_text(encoding="utf-8")
     assert st["mem_peak"] <= float(re.search(r"MEM_MAX = (\w+)", src).group(1))
@@ -265,7 +253,7 @@ def test_owner_bimini_andros_town_routes_along_the_owner_lines():
     import numpy as np
     line, route = _utm(_mb_line()), _utm(r["coords"])
     assert max(route.distance(line.interpolate(t)) for t in np.linspace(0, line.length, 60)) < BA_OFF_M
-    off = RB.run_legs([BA_LEG], BA_DFT, RASTER, {"band": False})[0]
+    off = RB.run_legs([BA_LEG], BA_DFT, RASTER, {"band": False}, connectors=None)[0]
     assert not off["found"] and off["reason"] == "search limit reached"      # the answer of before, kept for the record
 
 

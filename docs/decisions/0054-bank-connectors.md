@@ -271,6 +271,7 @@ process holds about twice that, #260 F6). Rows that are the same route at the sa
   `tests/test_waterroute_owner_route_cases.py::test_owner_bimini_andros_town_routes_along_the_owner_lines`. At 3 ft
   the connector search now finds the leg before the known-channel search runs: 245.8 km, no red, up to 26.8 km off the
   owner's lines; the case wants the known-channel route (at most 219.5 km, within 5.5 km of the Bimini - Morgan's
-  Bluff line). It failed the same way with the pilot set (240.6 km; #260 F3).
+  Bluff line). It failed the same way with the pilot set (240.6 km; #260 F3). Since 2026-12-28 the case accepts any
+  search and passes with the limits unchanged (pack 0.1.29: 213.7 km, no red, 3.1 km off the line); no xfail.
 - The other owner route cases (Bimini - Chub, Bimini - Morgan's Bluff both ways) and the long-leg cases pass with the
   connectors loaded.
