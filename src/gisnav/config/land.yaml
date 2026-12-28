@@ -109,6 +109,18 @@ agency:
         url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRCAclosuresNPmapMay/FeatureServer/0
         out_fields: [FID, name, status, dates, notes]
         regions: [canyon-country]
+      yose_closures:
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YOSE_Closures_public/FeatureServer/8
+        out_fields: [closedarea]
+        regions: [sierra-tahoe]
+      seki_closures:
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/SEKI_Administrative_Closures_Public/FeatureServer/2
+        out_fields: [MapLabel, IsPublic]
+        regions: [sierra-tahoe]
+      ever_zones:                  # closed bays, ponds and islands of the Everglades (the same zones are drawn on the water, inland.yaml)
+        url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/EVER_MAR_marinemanagementzones/FeatureServer/0
+        out_fields: [Name, Zone, Management]
+        regions: [south-florida]
       yell_bear_areas:
         url: https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YELL_BEAR_MANAGEMENT_AREAS_public_viewview/FeatureServer/0
         out_fields: [OBJECTID, BMA_Letter, NAME, CLOSED, RESTRICTED, RESTRICTIO, Descriptio, Status]
@@ -129,6 +141,24 @@ agency:
       reservations:
         url: https://biamaps.geoplatform.gov/server/rest/services/DivLTR/BIA_AIAN_National_LAR/MapServer/0
         out_fields: [LARID, LARNAME, CLASSIFICATION]
+  noaa-fknms:
+    name: Florida Keys National Marine Sanctuary, wildlife management areas
+    licence: US public domain (NOAA)
+    home: https://floridakeys.noaa.gov/
+    layers:
+      wma:                         # closed bird islands, creeks and shores of the refuges; the days are in landrules-south-florida.yaml
+        url: https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/Wildlife_Management_Areas_-_Florida_Keys_National_Marine_Sanctuary/FeatureServer/1
+        out_fields: [Zone_Name, Regulation_Simplified]
+        regions: [south-florida]
+  usfs-r6:
+    name: Forest Service, closures of 2026 in Oregon and Washington (areas)
+    licence: US public domain (USFS)
+    home: https://www.fs.usda.gov/r06
+    layers:
+      closures:                    # fire and work closures with their order number; days and words are in landrules-salish-cascades.yaml
+        url: https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/R06_FireClosureOrders_PublicView/FeatureServer/2
+        out_fields: [ClosureOrderNumber]
+        regions: [salish-cascades]
   wgfd-land:
     name: Wyoming Game and Fish wildlife habitat management areas (outlines)
     licence: Wyoming Game and Fish Department public data; credit the department

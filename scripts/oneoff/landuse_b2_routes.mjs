@@ -1,12 +1,12 @@
 // Routes of two packs against each other (#1176): the same random walks through the viewer's own route code.
-// Run: node scripts/oneoff/landuse_b2_routes.mjs OLD_trails.json NEW_trails.json [PAIRS]
+// Run: [BOX=west,south,east,north] node scripts/oneoff/landuse_b2_routes.mjs OLD_trails.json NEW_trails.json [PAIRS]
 import { readFileSync } from 'node:fs';
 import * as RT from '../../src/gisnav/viewer/routing.js';
 const [oldF, newF, n = 300] = process.argv.slice(2);
 const G = [oldF, newF].map((f) => RT.makeGraph(JSON.parse(readFileSync(f))));
 let seed = 1176;
 const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-const box = [-111.25, 42.75, -109.25, 45.15], got = { same: 0, near: 0, longer: 0, shorter: 0, lost: 0, found: 0, none: 0 }, odd = [];
+const box = (process.env.BOX || '-111.25,42.75,-109.25,45.15').split(',').map(Number), got = { same: 0, near: 0, longer: 0, shorter: 0, lost: 0, found: 0, none: 0 }, odd = [];
 let k = 0;
 while (k < +n) {
   const lon = box[0] + rnd() * (box[2] - box[0]), lat = box[1] + rnd() * (box[3] - box[1]);

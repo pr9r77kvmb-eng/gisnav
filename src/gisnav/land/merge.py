@@ -321,7 +321,12 @@ def _clip(g: gpd.GeoDataFrame, bbox: list[float], mask) -> gpd.GeoDataFrame:
     if g.empty:
         return g
     g = g[g.geometry.notna()].copy()
-    g["geometry"] = shapely.clip_by_rect(g.geometry.values, *bbox)
+    whole = g.geometry.values
+    g["geometry"] = shapely.clip_by_rect(whole, *bbox)
+    # an invalid outline across the edge can come back as the whole box: a cut never grows, so repair first and cut again
+    grew = shapely.area(g.geometry.values) > shapely.area(whole) * 1.001 + 1e-12
+    if grew.any():
+        g.loc[grew, "geometry"] = shapely.clip_by_rect(shapely.make_valid(whole[grew], method="structure", keep_collapsed=False), *bbox)
     g = g[~g.geometry.is_empty]
     bad = (~g.geometry.is_valid) & g.geom_type.isin(["Polygon", "MultiPolygon"])
     if bad.any():   # invalid source polygons make GEOS overlays very slow: repair, keep polygonal parts only

@@ -27,6 +27,13 @@ def test_config_and_attrs():
         assert attrs[:6] == common.COMMON
 
 
+def test_a_broken_outline_across_the_edge_does_not_become_the_whole_box():
+    """White Mountains study area (#1177): GEOS answers the whole box for this kind of outline."""
+    g = gpd.GeoDataFrame({"id": [1]}, geometry=[shapely.from_wkt("POLYGON ((9 6, 11 4, 10 4, 9 6, 10 3, 11 3, 9 6))")], crs=4326)
+    assert shapely.clip_by_rect(g.geometry.values, 0, 0, 10, 10)[0].area > 50
+    assert merge._clip(g, [0, 0, 10, 10], None).geometry.area.sum() < 1
+
+
 def test_area_minzoom_monotonic():
     zs = [common.area_minzoom(a, 44, 4, 12) for a in (1e2, 1e4, 1e6, 1e8, 1e10)]
     assert zs == sorted(zs, reverse=True) and zs[0] == 12 and zs[-1] == 4

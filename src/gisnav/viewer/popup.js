@@ -66,7 +66,7 @@ const SRC = { 'noaa-enc': 'NOAA ENC', 'usgs-3dep': 'USGS 3DEP', osm: 'OpenStreet
   'mgcp-dorian': 'MGCP, UK MOD', 'gebco-2026': 'GEBCO', 'ho-26b': 'US chart 26b (1882)', 'thomas-gbb-sdb': 'Thomas et al.',
   'fwc-boating': 'FWC', 'usace-ncf': 'USACE', 'pad-us': 'PAD-US', padus: 'PAD-US', owner: "owner's",
   'usgs-padus': 'PAD-US', 'usfs-edw': 'Forest Service', 'nps-arcgis': 'Park Service', 'blm-recreation': 'BLM', 'bia-lar': 'Bureau of Indian Affairs',
-  'wgfd-land': 'Wyoming Game and Fish', 'blm-wy-maps': 'BLM',
+  'wgfd-land': 'Wyoming Game and Fish', 'usfs-r6': 'Forest Service', 'noaa-fknms': 'Florida Keys sanctuary (NOAA)', 'blm-wy-maps': 'BLM',
   'usgs-nhd': 'USGS NHD', 'recreation-gov-ridb': 'Recreation.gov' };
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);

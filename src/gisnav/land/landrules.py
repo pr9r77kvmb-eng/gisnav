@@ -56,7 +56,7 @@ def rules(region: str | None = None) -> dict:
     return {"regions": [region], "sources": {**base["sources"], **own["sources"]}, "labels": base["labels"], "also": base["also"],
             "records": own.get("records") or [], "match": own["match"], "districts": own.get("districts") or {}, "units": own["units"],
             "overlays": own.get("overlays") or {}, "closures": own.get("closures") or {},
-            "dry": own.get("dry"), "abroad": own.get("abroad"),
+            "dry": own.get("dry"), "abroad": own.get("abroad"), "no_district": own.get("no_district"),
             "entries": {**{k: base["entries"][k] for k in SHARED}, **own["entries"]}}
 
 
@@ -298,6 +298,10 @@ def _districts(df: gpd.GeoDataFrame, metas: dict, r: dict) -> gpd.GeoDataFrame:
             return None
         return {**row, "k": by.get(code, row["k"]), "unit": code}
     df = _single(_cut(df, areas, put))
+    if u := r.get("no_district"):       # a forest unit the data has no outline for: forest land without a district inside the box
+        inside = shapely.intersects(shapely.point_on_surface(df.geometry.values), gpd.GeoSeries([shapely.box(*u["box"])], crs=4326).to_crs(M_CRS).iloc[0])
+        w = np.array([ent[k].get("forest", False) for k in df["k"]]) & df["unit"].isna().values & inside
+        df.loc[w, ["k", "unit"]] = [u["k"], ent[u["k"]].get("unit")]
     # forest land a little outside the district outlines takes the nearest district
     for i in np.flatnonzero([ent[k].get("forest", False) and pd.isna(n) for k, n in zip(df["k"], df["unit"])]):
         near = min(((shapely.distance(df.geometry.iloc[i], q), code) for code, q in areas), default=(np.inf, None))

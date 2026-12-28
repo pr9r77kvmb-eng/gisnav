@@ -72,7 +72,7 @@ something else. Example: `y0501-1130,n@mv!cl` = yes 1 May to 30 November, else n
 - Data joins: `config/land.yaml` (layers), `config/landuse.yaml` (written rules, sources with dates and end dates, offices, texts). It holds the first
   region; another region's rules are in `config/landuse-<region>.yaml`, which adds to the rules without a place and never takes one of another place. There a rule's `unit` may also be a BLM office
   (`blm-<name>`) or a reservation (`LAR....`, not inside a park); `area` with `inset: true` leaves out roads along its border; `offroad_only` names the park
-  sources whose "no" to motorcycles means off-road ones; an office with `nolist` has its own note for a road the BLM's list lacks.
+  sources whose "no" to motorcycles means off-road ones; an office with `nolist` has its own note for a road the BLM's list lacks, a district with `nomap` for a road the vehicle map data lacks.
 
 The table of sources, offices, texts, parking rules and the list of all `u_mot` calendars is written to
 `data/work/<region>/land/landuse.json` and shipped as style metadata `gisnav:landuse` (docs/pack-format.md section 3). The viewer
@@ -101,6 +101,7 @@ the region's own `config/landrules-<region>.yaml` (which shares only sources, la
 - `private` is what no record of PAD-US or of the reservations covers, without strips narrower than 40 m (cracks between two drawings).
 - On a coast (`dry: true` in the region's file) `private` counts only on dry land (layer `land` of the mask, without lakes of 25 ha and more): water without a record
   has no unit. Land beyond the border of the USA takes the entry named by `abroad`; the record of public land ends there.
+- A forest unit the district data has no outline for (Lake Tahoe Basin): `no_district: {k, box}` gives its entry to forest land without a district inside the box.
 - `closures` has one feature per entry of `closures` in the rules file. Its dates are in the table (`cal`, a calendar as above), never in the
   tile: the style draws it only on the days it holds. Outlines come from the parks' data, dates from the parks' written rules.
 - Forest closures have no outline: the card of the district gives the dates and the office's phone number.

@@ -1,0 +1,1662 @@
+# Written rules for land and for closures, Sierra-Tahoe (decision 0067; form and rules of writing: head of landrules.yaml, which also
+# holds the sources fe fp fd ff fg wa bg bi bo bl bz, the labels and the entries preserve, local, other). Read on 28 December 2026.
+# Codes: n.. parks, u.. forests, b.. BLM, states, tribes, Los Angeles and private land.
+
+dry: true
+no_district: {k: tahoebasin, box: [-120.25, 38.7, -119.85, 39.3]}
+
+sources:
+  ny: {name: "Yosemite Superintendent's Compendium", date: 2026-05-27, end: "none stated", url: "https://hetchhetchy.org/wp-content/uploads/2026/05/2026-May-Yosemite-Superintendents-Compendium.pdf"}
+  nyc: {name: "Yosemite current conditions page", date: 2026-12-13, end: "none stated", url: "https://www.nps.gov/yose/planyourvisit/conditions.htm"}
+  nyo: {name: "Yosemite closures page (Dome Fire order of 19 October 2026)", date: 2026-10-20, end: "none stated", url: "https://www.nps.gov/yose/learn/management/closures.htm"}
+  nym: {name: "Yosemite closure map data", date: 2026-12-21, end: "none stated", url: "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YOSE_Closures_public/FeatureServer"}
+  nyd: {name: "Yosemite opening and closing dates of past years", date: 2026-01-16, end: "none stated", url: "https://www.nps.gov/yose/planyourvisit/seasonal.htm"}
+  nyk: {name: "Yosemite climbing closures page", date: 2026-07-16, end: "none stated", url: "https://www.nps.gov/yose/planyourvisit/climbingclosures.htm"}
+  nyp: {name: "Yosemite pets page", date: 2026-06-24, end: "none stated", url: "https://www.nps.gov/yose/planyourvisit/pets.htm"}
+  nys: {name: "Yosemite stock page", date: 2026-11-13, end: "none stated", url: "https://www.nps.gov/yose/planyourvisit/stock.htm"}
+  nyg: {name: "Yosemite Mariposa Grove page", date: 2026-11-25, end: "none stated", url: "https://www.nps.gov/yose/planyourvisit/mg.htm"}
+  nyh: {name: "Yosemite Half Dome permits page", date: 2025-06-03, end: "none stated", url: "https://www.nps.gov/yose/planyourvisit/hdpermits.htm"}
+  nk: {name: "Sequoia and Kings Canyon Superintendent's Compendium", date: 2026-06-16, end: "none stated", url: "https://www.nps.gov/seki/learn/management/superintendent-s-compendium.htm"}
+  nko: {name: "Sequoia and Kings Canyon Administrative Order 26-008 (burns at Grant Grove)", date: 2026-10-17, end: "none stated", url: "https://www.nps.gov/seki/learn/management/superintendent-s-compendium.htm"}
+  nkr: {name: "Sequoia and Kings Canyon road conditions page", date: 2026-12-20, end: "none stated", url: "https://www.nps.gov/seki/planyourvisit/road-conditions.htm"}
+  nkc: {name: "Sequoia and Kings Canyon current conditions page", date: 2026-12-07, end: "none stated", url: "https://www.nps.gov/seki/planyourvisit/conditions.htm"}
+  nkt: {name: "Sequoia and Kings Canyon trail conditions page", date: 2026-11-12, end: "none stated", url: "https://web.archive.org/web/2026/https://www.nps.gov/seki/planyourvisit/trailcond.htm"}
+  nkp: {name: "Sequoia and Kings Canyon pets page", date: 2025-09-30, end: "none stated", url: "https://www.nps.gov/seki/planyourvisit/pets.htm"}
+  nks: {name: "Sequoia and Kings Canyon Stock Users Guide", date: 2026-05-22, end: "none stated", url: "https://www.nps.gov/seki/planyourvisit/upload/2026_SEKI_Stock_Users_Guide_508.pdf"}
+  nkm: {name: "Sequoia and Kings Canyon closure map data", date: 2026-12-03, end: "none stated", url: "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/SEKI_Administrative_Closures_Public/FeatureServer"}
+  nkg: {name: "Kings Canyon, Grant Grove trails page", date: 2026-07-15, end: "none stated", url: "https://www.nps.gov/seki/planyourvisit/ggdayhikesum.htm"}
+  nkw: {name: "Sequoia, Mount Whitney page", date: 2025-08-25, end: "none stated", url: "https://www.nps.gov/seki/planyourvisit/whitney.htm"}
+  ndh: {name: "Devils Postpile hours page", date: 2026-12-28, end: "none stated", url: "https://www.nps.gov/depo/planyourvisit/hours.htm"}
+  nd: {name: "Devils Postpile Superintendent's Compendium 2026", date: 2025-12-16, end: "none stated", url: "https://web.archive.org/web/20260505155242/https://www.nps.gov/depo/learn/management/upload/2026_DEPO_Compendium_508_signed.pdf"}
+  ndc: {name: "Devils Postpile current conditions page", date: 2026-10-30, end: "none stated", url: "https://www.nps.gov/depo/planyourvisit/conditions.htm"}
+  nr: {name: "Inyo National Forest order 05-04-52-26-19 (Reds Meadow Road)", date: 2026-06-02, end: 2026-12-31, url: "https://www.fs.usda.gov/r05/inyo/alerts/reds-meadow-road-reconstruction-project"}
+  nm: {name: "Manzanar Superintendent's Compendium", date: 2026-10-26, end: "none stated", url: "https://www.nps.gov/manz/learn/management/superintendent-s-compendium.htm"}
+  nmp: {name: "Manzanar pets page", date: 2020-04-03, end: "none stated", url: "https://www.nps.gov/manz/planyourvisit/pets.htm"}
+  nv: {name: "Death Valley Superintendent's Compendium", date: 2025-11-19, end: "none stated", url: "https://www.nps.gov/deva/learn/management/rules-and-regulations.htm"}
+  nf: {name: "36 CFR 2.15, 2.16, 4.10, 4.30 (parks: only where designated)", date: 2026-12-01, end: "none stated", url: "https://www.ecfr.gov/current/title-36/chapter-I"}
+  bph: {name: "BLM page Bishop Field Office", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/bishop-field-office"}
+  bpn: {name: "BLM page Stillwater Field Office", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/stillwater-field-office"}
+  bpf: {name: "BLM page Sierra Front Field Office", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/sierra-front-field-office"}
+  bpo: {name: "BLM page Tonopah Field Office", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/tonopah-field-office"}
+  bpr: {name: "BLM page Ridgecrest Field Office", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/ridgecrest-field-office"}
+  bpk: {name: "BLM page Bakersfield Field Office", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/bakersfield-field-office"}
+  bcc: {name: "BLM page Carson City District (areas closed to camping)", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/carson-city-district-office"}
+  bun: {name: "BLM page on camping", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/programs/recreation/camping"}
+  bcp: {name: "BLM page on recreation in California", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/programs/recreation/recreation-activities/California"}
+  bnr: {name: "BLM page on recreation in Nevada", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/programs/recreation/recreation-activities/nevada"}
+  bcf: {name: "BLM California fire order CA910-2026-001", date: 2026-02-13, end: 2030-12-31, url: "https://www.blm.gov/sites/default/files/docs/2026-02/2026_BLM_CA_Statewide_Fire_Prevention_Order_508.pdf"}
+  bcq: {name: "BLM California page on fire restrictions", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/programs/fire/regional-info/california/fire-restrictions"}
+  bcd: {name: "BLM California Desert fire order CAD-000-2026-01", date: 2026-02-24, end: 2030-12-31, url: "https://www.blm.gov/sites/default/files/docs/2026-02/2030_Year_Round_CDD_Fire%20Restrictions_508.pdf"}
+  bcr: {name: "Iron Bar Holdings v. Cape, 10th Circuit (corner crossing on foot, Wyoming)", date: 2025-03-18, end: "none stated", url: "https://www.govinfo.gov/content/pkg/USCOURTS-ca10-23-08043/pdf/USCOURTS-ca10-23-08043-0.pdf"}
+  bbp: {name: "BLM Bishop plan, April 1993", date: 1993-04-30, end: "none stated", url: "https://web.archive.org/web/20241208190730/https://eplanning.blm.gov/public_projects/lup/70447/92777/111784/Bishop_RMP_ROD_1993_w_app_glossary_508.pdf"}
+  bah: {name: "BLM Alabama Hills plan, January 2021", date: 2021-01-15, end: "none stated", url: "https://web.archive.org/web/20250115214556/https://eplanning.blm.gov/public_projects/1502669/200347583/20033290/250039489/Alabama%20Hills%20Management%20Plan%20Final%20January%202021.pdf"}
+  bap: {name: "BLM page Alabama Hills National Scenic Area (camping permit)", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/programs/national-conservation-lands/california/alabama-hills-national-scenic-area"}
+  brk: {name: "BLM closure order, Rock Fire and Cinder Complex", date: 2026-07-30, end: "none stated", url: "https://www.blm.gov/sites/default/files/docs/2026-07/BLM-CA-Temporary-Closure-Order-for-public-lands-burned-in-the-Rock-Fire-Cinder-Complex_508.pdf"}
+  btc: {name: "BLM page Tuttle Creek Campground (riding areas of the Bishop office)", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/visit/tuttle-creek-campground-0"}
+  bmi: {name: "BLM rules for the Mother Lode office, FR document 2010-11464", date: 2010-05-13, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-2010-05-13/pdf/2010-11464.pdf"}
+  bmo: {name: "BLM page Mother Lode Field Office", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/office/mother-lode-field-office"}
+  bsj: {name: "BLM page San Joaquin River Gorge", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/visit/san-joaquin-river-gorge-special-recreation-management-area"}
+  bcm: {name: "BLM page Case Mountain", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/visit/case-mountain-extensive-recreation-management-area"}
+  bod: {name: "BLM page Olancha Dunes", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/visit/olancha-dunes-ohv-area"}
+  bal: {name: "BLM plan change for Alpine County", date: 2007-08-23, end: "none stated", url: "https://web.archive.org/web/20210518132451/https://eplanning.blm.gov/public_projects/lup/77963/129056/157011/approved_RMP_amendment_and_DR.pdf"}
+  bsf: {name: "BLM Sierra Front sheet on camping", date: 2021-03-26, end: "none stated", url: "https://www.blm.gov/sites/default/files/docs/2021-03/Camping%20Brochure_Sierra%20Front%20Field%20Office.pdf"}
+  bam: {name: "BLM Carson City, state of the plan rules (quotes the plan of 2001)", date: 2013-04-25, end: "none stated", url: "https://web.archive.org/web/20230226194011/https://eplanning.blm.gov/public_projects/lup/22652/51592/56134/CCD_AMS_20130425_formatted_508.final.pdf"}
+  bcy: {name: "BLM closures to camping, Carson City district, FR document 97-17642", date: 1997-07-07, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-1997-07-07/pdf/97-17642.pdf"}
+  bsm: {name: "BLM rules for Sand Mountain and Walker Lake, FR document 03-3168", date: 2003-02-10, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-2003-02-10/pdf/03-3168.pdf"}
+  bsd: {name: "BLM order on roads at Sand Mountain, FR document E7-4687", date: 2007-03-15, end: "none stated", url: "https://www.govinfo.gov/content/pkg/FR-2007-03-15/pdf/E7-4687.pdf"}
+  bfl: {name: "BLM page Faye-Luther trails", date: 2026-12-28, end: "none stated", url: "https://www.blm.gov/visit/faye-luther-trail-system"}
+  bw5: {name: "California Code of Regulations title 14, section 550 (land of the wildlife department)", date: 2024-07-01, end: "none stated", url: "https://www.law.cornell.edu/regulations/california/14-CCR-550"}
+  bw6: {name: "California Code of Regulations title 14, section 551 (wildlife areas)", date: 2024-07-01, end: "none stated", url: "https://www.law.cornell.edu/regulations/california/14-CCR-551"}
+  bw7: {name: "California Code of Regulations title 14, section 630 (ecological reserves)", date: 2024-07-01, end: "none stated", url: "https://www.law.cornell.edu/regulations/california/14-CCR-630"}
+  bw8: {name: "California wildlife department, page of closures", date: 2026-12-28, end: "none stated", url: "https://wildlife.ca.gov/Closures"}
+  bwn: {name: "California wildlife department, North Central Region", date: 2026-12-28, end: "none stated", url: "https://wildlife.ca.gov/Regions/2"}
+  bwf: {name: "California wildlife department, Central Region", date: 2026-12-28, end: "none stated", url: "https://wildlife.ca.gov/Regions/4"}
+  bwo: {name: "Page of Round Valley Wildlife Area", date: 2026-12-28, end: "none stated", url: "https://wildlife.ca.gov/Lands/Places-to-Visit/Round-Valley-WA"}
+  bwe: {name: "Page of Heenan Lake Wildlife Area", date: 2026-12-28, end: "none stated", url: "https://wildlife.ca.gov/Lands/Places-to-Visit/Heenan-Lake-WA"}
+  bwm: {name: "Page of Mendota Wildlife Area", date: 2026-12-28, end: "none stated", url: "https://wildlife.ca.gov/Lands/Places-to-Visit/Mendota-WA"}
+  bw9: {name: "Page of Pickel Meadow Wildlife Area", date: 2026-12-28, end: "none stated", url: "https://wildlife.ca.gov/Lands/Places-to-Visit/Pickel-Meadow-WA"}
+  bpg: {name: "California Code of Regulations title 14, sections 4311, 4326, 4355 and 4359 (state parks: fires, posted orders, vehicles, horses)", date: 1996-06-18, end: "none stated", url: "https://www.law.cornell.edu/regulations/california/14-CCR-4355"}
+  bpd: {name: "California Code of Regulations title 14, section 4312 (state parks: dogs)", date: 1996-06-18, end: "none stated", url: "https://www.law.cornell.edu/regulations/california/14-CCR-4312"}
+  bpt: {name: "California Code of Regulations title 14, section 4360 (state parks: trails)", date: 2015-04-01, end: "none stated", url: "https://www.law.cornell.edu/regulations/california/14-CCR-4360"}
+  bpl: {name: "California Code of Regulations title 14, section 4455 (state parks: length of stay)", date: 1991-07-05, end: "none stated", url: "https://www.law.cornell.edu/regulations/california/14-CCR-4455"}
+  bpe: {name: "California State Parks page on e-bikes", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=30521"}
+  bpw: {name: "California State Parks, order 683-22-002 (dogs, Sierra District)", date: 2022-05-05, end: "none stated", url: "https://www.parks.ca.gov/pages/496/files/DSO%20683-22-002%20Dogs.pdf"}
+  bs1: {name: "Page of Bodie State Historic Park", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=509"}
+  bs2: {name: "Page of Mono Lake Tufa State Natural Reserve", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=514"}
+  bs3: {name: "Leaflet of Calaveras Big Trees State Park", date: 2026-11-09, end: "none stated", url: "https://www.parks.ca.gov/pages/551/files/CalaverasBigTreesSP_11x17_Infosheet_110126_FINAL.pdf"}
+  bs4: {name: "Emerald Bay State Park, order 683-25-005", date: 2025-05-09, end: "none stated", url: "https://www.parks.ca.gov/pages/506/files/683-25-005%20Emerald%20Bay%20SP%20Superintendent%20Order%202025.pdf"}
+  bs5: {name: "D.L. Bliss State Park, order 683-25-001", date: 2025-05-09, end: "none stated", url: "https://www.parks.ca.gov/pages/505/files/683-25-001%20DL%20Bliss%20SP%20Superintendent%20Order%202025.pdf"}
+  bs6: {name: "Sugar Pine Point State Park, order 683-25-013", date: 2025-05-09, end: "none stated", url: "https://www.parks.ca.gov/pages/510/files/683-25-013%20Ed%20Z'Berg%20Sugar%20Pine%20Point%20State%20Park%20Superintendent%20Order%202025.pdf"}
+  bs7: {name: "Burton Creek State Park, order 683-25-003", date: 2025-05-09, end: "none stated", url: "https://www.parks.ca.gov/pages/512/files/683-25-003%20Burton%20Creek%20SP%20Superintendent%20Order%202025.pdf"}
+  bs8: {name: "Grover Hot Springs State Park, order 683-25-007", date: 2025-05-09, end: "none stated", url: "https://www.parks.ca.gov/pages/508/files/683-25-007%20Grover%20Hot%20Springs%20SP%20Superintendent%20Order%202025.pdf"}
+  bs9: {name: "Kings Beach State Recreation Area, order 683-25-008", date: 2025-05-09, end: "none stated", url: "https://www.parks.ca.gov/pages/511/files/683-25-008%20Kings%20Beach%20SRA%20Superintendent%20Order%202025.pdf"}
+  bsa: {name: "Tahoe State Recreation Area, order 683-25-015", date: 2025-05-09, end: "none stated", url: "https://www.parks.ca.gov/pages/504/files/683-25-015%20Tahoe%20SRA%20Superintendent%20Order%202025.pdf"}
+  bsb: {name: "Page of Donner Memorial State Park", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=503"}
+  bsc: {name: "Page of Washoe Meadows State Park", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=516"}
+  bse: {name: "Page of Millerton Lake State Recreation Area", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=587"}
+  bsg: {name: "Leaflet of Millerton Lake State Recreation Area", date: 2025-07-30, end: "none stated", url: "https://www.parks.ca.gov/pages/587/files/MillertonLake_InfoSheet_8.5x14_072925_FINAL.pdf"}
+  bsh: {name: "Page of Wassama Round House State Historic Park", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=586"}
+  bsi: {name: "Page of Calaveras Big Trees State Park", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=551"}
+  bsk: {name: "Page of Emerald Bay State Park", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=506"}
+  bsl: {name: "Page of D.L. Bliss State Park", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=505"}
+  bsn: {name: "Page of Sugar Pine Point State Park", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=510"}
+  bso: {name: "Page of Burton Creek State Park", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=512"}
+  bsp: {name: "Page of Grover Hot Springs State Park", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=508"}
+  bsq: {name: "Page of Kings Beach State Recreation Area", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=511"}
+  bsr: {name: "Page of Tahoe State Recreation Area", date: 2026-12-28, end: "none stated", url: "https://www.parks.ca.gov/?page_id=504"}
+  bnp: {name: "Nevada Administrative Code, chapter 407 (state parks)", date: 2026-04-13, end: "none stated", url: "https://www.leg.state.nv.us/nac/nac-407.html"}
+  bnf: {name: "Nevada State Parks, fire restrictions (list of 2 November 2026)", date: 2026-11-02, end: "none stated", url: "https://parks.nv.gov/news/stage-one-fire-restrictions-in-place"}
+  bnb: {name: "Nevada State Parks, page of the Spooner backcountry", date: 2026-12-28, end: "none stated", url: "https://parks.nv.gov/parks/marlette-hobart-backcountry"}
+  bns: {name: "Nevada State Parks, page of Sand Harbor", date: 2026-12-28, end: "none stated", url: "https://parks.nv.gov/parks/sand-harbor"}
+  bnl: {name: "Nevada State Parks, page of Washoe Lake", date: 2026-12-28, end: "none stated", url: "https://parks.nv.gov/parks/washoe-lake"}
+  bnc: {name: "Nevada State Parks, page of Fort Churchill", date: 2026-12-28, end: "none stated", url: "https://parks.nv.gov/parks/fort-churchill"}
+  bnd: {name: "Nevada State Parks, page of Dayton", date: 2026-12-28, end: "none stated", url: "https://parks.nv.gov/parks/dayton"}
+  bnm: {name: "Nevada State Parks, page of Mormon Station", date: 2026-12-28, end: "none stated", url: "https://parks.nv.gov/parks/mormon-station"}
+  bnw: {name: "Nevada Administrative Code, sections 504.110 to 504.170 (wildlife management areas)", date: 2026-06-07, end: "none stated", url: "https://www.leg.state.nv.us/nac/nac-504.html"}
+  bnh: {name: "Nevada Department of Wildlife, contact page", date: 2026-12-28, end: "none stated", url: "https://www.ndow.org/contact-us/"}
+  bwh: {name: "University of Nevada, Whittell Forest, page for visitors", date: 2026-12-28, end: "none stated", url: "https://www.unr.edu/whittell/visit"}
+  bwp: {name: "University of Nevada, Whittell Forest, rules", date: 2026-12-28, end: "none stated", url: "https://www.unr.edu/whittell/visit/policies"}
+  bls: {name: "California State Lands Commission, questions and answers", date: 2026-12-28, end: "none stated", url: "https://www.slc.ca.gov/faqs/"}
+  btr: {name: "California Tahoe Conservancy, rules for the use of its land", date: 2024-07-01, end: "none stated", url: "https://tahoe.ca.gov/wp-content/uploads/sites/257/2024/06/14._Final-Regulations-Text.pdf"}
+  btd: {name: "California Tahoe Conservancy, dogs at the Upper Truckee Marsh", date: 2025-04-30, end: "none stated", url: "https://tahoe.ca.gov/conservancy-begins-seasonal-dog-closure-to-protect-wildlife-at-upper-truckee-marsh/"}
+  bur: {name: "43 CFR 423.10 and 423.33 (Bureau of Reclamation: entry, camping)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/cfr/text/43/423.33"}
+  buo: {name: "43 CFR 420.2 (Bureau of Reclamation: closed to off-road vehicles unless opened)", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/cfr/text/43/420.2"}
+  bmd: {name: "California State Parks list of boating offices (Merced Irrigation District)", date: 2026-12-28, end: "none stated", url: "https://ohp.parks.ca.gov/BoatingFacilities/f/1096"}
+  bla: {name: "Los Angeles Department of Water and Power, rules for its land in the Eastern Sierra", date: 2026-12-28, end: "none stated", url: "https://www.ladwp.com/who-we-are/water-system/los-angeles-aqueduct/eastern-sierra-recreation"}
+  blc: {name: "Los Angeles Department of Water and Power, notice on camping", date: 2025-06-24, end: "none stated", url: "https://www.ladwp.com/sites/default/files/2025-10/2025_FLYERS_Dispersed_Camping_Notice_Rev5.pdf"}
+  bld: {name: "Los Angeles Department of Water and Power, leaflet on land use", date: 2008-04-04, end: "none stated", url: "https://webprod.ladwp.com/sites/default/files/documents/LADWPLandUse.pdf"}
+  blg: {name: "Los Angeles Department of Water and Power, road closed for sage grouse in Long Valley, 2018", date: 2018-03-01, end: 2018-04-24, url: "https://ladwpnews.com/temporary-road-access-closure-to-sage-grouse-breeding-grounds-long-valley-california/"}
+  btl: {name: "18 USC 1165 (hunting, trapping and fishing on Indian land)", date: 1994-09-13, end: "none stated", url: "https://www.law.cornell.edu/uscode/text/18/1165"}
+  bwr: {name: "Walker River Paiute Tribe, rules for fishing, hunting and recreation", date: 2018-02-27, end: "none stated", url: "https://www.wrpt.org/fishing-hunting-recreation-regulations/"}
+  bia: {name: "Bureau of Indian Affairs, Western Nevada Agency (phones of the tribes)", date: 2026-12-28, end: "none stated", url: "https://www.bia.gov/regional-offices/western/western-nevada-agency"}
+  bic: {name: "Bureau of Indian Affairs, Central California Agency", date: 2026-12-28, end: "none stated", url: "https://www.bia.gov/regional-offices/pacific/central-california-agency"}
+  bih: {name: "Page of the Bishop Paiute Tribe", date: 2026-12-28, end: "none stated", url: "https://www.bishoppaiutetribe.com/"}
+  big: {name: "Page of the Big Pine Paiute Tribe", date: 2026-12-28, end: "none stated", url: "https://www.bigpinepaiute.org/"}
+  bil: {name: "Page of the Lone Pine Paiute-Shoshone Tribe", date: 2026-12-28, end: "none stated", url: "https://www.lppsr.org/"}
+  bib: {name: "Page of the Benton Paiute Reservation", date: 2026-12-28, end: "none stated", url: "https://www.bentonpaiutereservation.org/"}
+  bp6: {name: "California Penal Code 602 and 602.8 (trespass)", date: 2004-01-01, end: "none stated", url: "https://web.archive.org/web/2026/https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PEN&sectionNum=602.8"}
+  bp2: {name: "California Fish and Game Code 2016 (hunting on private land)", date: 2016-01-01, end: "none stated", url: "https://web.archive.org/web/2026/https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=FGC&sectionNum=2016"}
+  bp7: {name: "Nevada Revised Statutes 207.200 (trespass)", date: 2026-12-28, end: "none stated", url: "https://www.leg.state.nv.us/nrs/nrs-207.html"}
+  bp5: {name: "Nevada Revised Statutes 503.240 (hunting on private land)", date: 2026-12-28, end: "none stated", url: "https://www.leg.state.nv.us/nrs/nrs-503.html"}
+  bur2: {name: "43 CFR 423.31, fires on land of the Bureau of Reclamation", date: 2026-12-28, end: "none stated", url: "https://www.law.cornell.edu/cfr/text/43/423.31"}
+  bs3b: {name: "California State Parks brochure Mono Lake", date: 2018-01-01, end: "none stated", url: "https://www.parks.ca.gov/pages/514/files/MonoLakeFinalWebLayout2018.pdf"}
+  btv: {name: "BLM closure order, Travertine Hot Springs (June, September and December 2025)", date: 2025-05-19, end: 2025-12-24, url: "https://www.blm.gov/sites/default/files/docs/2025-05/TravertineClosureOrder0625_1225.pdf"}
+  bnk: {name: "Nevada State Parks, closures for the works at the Hobart dam", date: 2026-05-22, end: 2027-07-31, url: "https://parks.nv.gov/news/marlette-lake-dam-project-updates-and-trail-closure-schedule"}
+  ucp: {name: "Forest Service page on the California Campfire Permit (Eldorado)", date: 2025-05-05, end: "none stated", url: "https://web.archive.org/web/20260410054531/https://www.fs.usda.gov/r05/eldorado/permits/campfire-permits"}
+  uwf: {name: "Forest Service order 04-2026-01 (weed-free hay, Intermountain Region)", date: 2026-10-28, end: 2031-10-27, url: "https://www.fs.usda.gov/r04/alerts/weed-free-hay-order"}
+  uil: {name: "List of orders of Inyo National Forest", date: 2026-10-17, end: "none stated", url: "https://web.archive.org/web/20261017152839/https://www.fs.usda.gov/r05/inyo/alerts?utm_source=MarketingCloud&utm_medium=email"}
+  uio: {name: "Office page of Inyo National Forest", date: 2026-04-11, end: "none stated", url: "https://web.archive.org/web/20260411083334/https://www.fs.usda.gov/r05/inyo/offices"}
+  uid: {name: "Forest Service order 05-04-50-25-17 (length of stay)", date: 2025-07-02, end: 2027-07-03, url: "https://web.archive.org/web/20260409164928/https://www.fs.usda.gov/r05/inyo/alerts/stay-limits-parking-and-developed-recreation-site-use"}
+  uif: {name: "Forest Service order 05-04-50-26-23 (fire, stage 1)", date: 2026-06-17, end: 2026-12-31, url: "https://web.archive.org/web/20261014154919/https://www.fs.usda.gov/r05/inyo/alerts/stage-1-fire-restrictions-effect"}
+  uib: {name: "Forest Service order 05-04-50-23-03 (food storage)", date: 2025-06-17, end: 2027-06-18, url: "https://web.archive.org/web/20260422061415/https://www.fs.usda.gov/r05/inyo/alerts/food-and-refuse-storage-restrictions"}
+  uiw: {name: "Forest Service order 05-04-50-25-02 (wilderness)", date: 2025-06-17, end: 2027-06-18, url: "https://web.archive.org/web/20260410211837/https://www.fs.usda.gov/r05/inyo/alerts/wilderness-use-restrictions"}
+  uiz: {name: "Forest Service order 05-04-55-25-01 (Mount Whitney Zone)", date: 2025-06-17, end: 2027-06-18, url: "https://web.archive.org/web/20260417084317/https://www.fs.usda.gov/r05/inyo/alerts/mount-whitney-zone-access-restrictions"}
+  uia: {name: "Forest Service order 05-04-50-25-04 (fires, Ansel Adams and John Muir)", date: 2025-06-09, end: 2027-06-10, url: "https://web.archive.org/web/20260619064325/https://www.fs.usda.gov/r05/inyo/alerts/ansel-adams-and-john-muir-wilderness-campfire-restrictions"}
+  uig: {name: "Forest Service order 05-04-50-25-05 (fires, Golden Trout and Hoover)", date: 2025-06-09, end: 2027-06-10, url: "https://web.archive.org/web/20260409165209/https://www.fs.usda.gov/r05/inyo/alerts/golden-trout-and-hoover-wilderness-campfire-restrictions"}
+  uic: {name: "Forest Service order 05-04-53-26-07 (Ancient Bristlecone Pine Forest)", date: 2026-05-04, end: 2028-05-05, url: "https://web.archive.org/web/20260717222737/https://www.fs.usda.gov/r05/inyo/alerts/ancient-bristlecone-pine-area-closure-0"}
+  uir: {name: "Forest Service order 05-04-52-26-19 (Reds Meadow Road)", date: 2026-06-02, end: 2026-12-31, url: "https://web.archive.org/web/20260711191914/https://www.fs.usda.gov/r05/inyo/alerts/reds-meadow-road-reconstruction-project"}
+  uih: {name: "Forest Service order 05-04-52-24-23 (Hot Creek)", date: 2024-12-09, end: 2026-12-31, url: "https://web.archive.org/web/20260423021942/https://www.fs.usda.gov/r05/inyo/alerts/hot-creek-closure-order"}
+  uij: {name: "Forest Service order 05-04-52-25-27 (Horseshoe Pit)", date: 2025-09-30, end: 2027-10-01, url: "https://web.archive.org/web/20260415180522/https://www.fs.usda.gov/r05/inyo/alerts/horseshoe-pit-closure"}
+  uix: {name: "Forest Service order 05-04-50-24-09 (goats)", date: 2024-07-17, end: 2026-07-17, url: "https://web.archive.org/web/20260409165217/https://www.fs.usda.gov/r05/inyo/alerts/goat-prohibition-order"}
+  uip: {name: "Inyo National Forest page on wilderness permits", date: 2026-03-19, end: "none stated", url: "https://web.archive.org/web/20260412133939/https://www.fs.usda.gov/r05/inyo/permits/wilderness-permits"}
+  uiq: {name: "Inyo National Forest page on wilderness regulations", date: 2026-03-31, end: "none stated", url: "https://web.archive.org/web/20260408112636/https://www.fs.usda.gov/r05/inyo/permits/wilderness-regulations"}
+  uiy: {name: "Inyo National Forest page on the Ancient Bristlecone Pine Forest", date: 2026-01-31, end: "none stated", url: "https://web.archive.org/web/20260417035442/https://www.fs.usda.gov/r05/inyo/recreation/ancient-bristlecone-pine-forest"}
+  usl: {name: "List of orders of Sierra National Forest", date: 2026-05-05, end: "none stated", url: "https://web.archive.org/web/20260505072433/https://www.fs.usda.gov/r05/sierra/alerts"}
+  uso: {name: "Office page of Sierra National Forest", date: 2026-04-09, end: "none stated", url: "https://web.archive.org/web/20260409071820/https://www.fs.usda.gov/r05/sierra/offices"}
+  usd: {name: "Forest Service order 05-15-00-25-20 (length of stay)", date: 2025-12-17, end: 2027-12-18, url: "https://web.archive.org/web/20260421021640/https://www.fs.usda.gov/r05/sierra/alerts/occupancy-limitations"}
+  usb: {name: "Forest Service order 05-15-00-26-02 (food in campgrounds and picnic areas)", date: 2026-05-22, end: 2028-05-22, url: "https://web.archive.org/web/20260818035453/https://www.fs.usda.gov/r05/sierra/alerts/food-and-refuse-storage"}
+  usf: {name: "Forest Service order 05-15-00-26-03 (food in wilderness)", date: 2026-05-21, end: 2028-05-22, url: "https://web.archive.org/web/20260818035444/https://www.fs.usda.gov/r05/sierra/alerts/wilderness-food-and-refuse-storage"}
+  usw: {name: "Forest Service order 05-15-00-26-04 (wilderness)", date: 2026-06-03, end: 2028-06-04, url: "https://web.archive.org/web/20260803093007/https://www.fs.usda.gov/r05/sierra/alerts/wilderness-use-restrictions"}
+  usr: {name: "Forest Service order 05-15-00-24-09 (fires in wilderness)", date: 2024-06-17, end: 2026-06-18, url: "https://web.archive.org/web/20260409071831/https://www.fs.usda.gov/r05/sierra/alerts/wilderness-campfire-restrictions-order"}
+  usc: {name: "Forest Service order 05-15-00-26-11 (closed roads, trails and campgrounds)", date: 2026-10-08, end: 2026-12-31, url: "https://web.archive.org/web/20261010191905/https://www.fs.usda.gov/r05/sierra/alerts/forest-order-removes-fish-camp-soda-springs-and-little-jackass-closure-list"}
+  usq: {name: "Sierra National Forest page on wilderness regulations", date: 2025-04-22, end: "none stated", url: "https://web.archive.org/web/20260409071550/https://www.fs.usda.gov/r05/sierra/wilderness/sierra-national-forest-wilderness-regulations"}
+  usp: {name: "Sierra National Forest page on wilderness permits", date: 2026-01-22, end: "none stated", url: "https://web.archive.org/web/20260409071659/https://www.fs.usda.gov/r05/sierra/permits/obtaining-wilderness-permit"}
+  usy: {name: "Sierra National Forest page on pets", date: 2025-04-22, end: "none stated", url: "https://web.archive.org/web/20260409071711/https://www.fs.usda.gov/r05/sierra/wilderness/pets-forest-wilderness"}
+  usg: {name: "Sierra National Forest page on the Garnet Fire area", date: 2025-10-30, end: "none stated", url: "https://web.archive.org/web/20260420140028/https://www.fs.usda.gov/r05/sierra/conditions/safety-first-visiting-garnet-fire-area"}
+  unl: {name: "List of orders of Stanislaus National Forest", date: 2026-08-16, end: "none stated", url: "https://web.archive.org/web/20260816175018/https://www.fs.usda.gov/r05/stanislaus/alerts"}
+  uno: {name: "Office page of Stanislaus National Forest", date: 2026-04-12, end: "none stated", url: "https://web.archive.org/web/20260412035446/https://www.fs.usda.gov/r05/stanislaus/offices"}
+  uns: {name: "Office page of the Sugar Pine district (once Summit and Mi-Wok)", date: 2026-06-13, end: "none stated", url: "https://web.archive.org/web/20260803100252/https://www.fs.usda.gov/r05/stanislaus/offices/sugar-pine-formerly-summit-ranger-district"}
+  und: {name: "Forest Service order STF-16-2026-09 (length of stay)", date: 2026-07-30, end: 2029-07-30, url: "https://web.archive.org/web/20260907161821/https://www.fs.usda.gov/r05/stanislaus/alerts/forest-order-limiting-occupancy-and-use-remains-effect"}
+  unm: {name: "Forest Service order STF-16-2026-11 (fire, moderate hazard area)", date: 2026-07-20, end: 2026-12-31, url: "https://web.archive.org/web/20260808175758/https://www.fs.usda.gov/r05/stanislaus/alerts/temporary-moderate-hazard-fire-restrictions-stanislaus-national-forest"}
+  unh: {name: "Forest Service order STF-16-2026-12 (fire, high hazard area)", date: 2026-07-15, end: 2026-12-31, url: "https://web.archive.org/web/20260808175725/https://www.fs.usda.gov/r05/stanislaus/alerts/temporary-fire-restrictions-high-hazard-area-stanislaus-national-forest"}
+  unc: {name: "Forest Service order STF-16-2025-01 (Cherry Lake)", date: 2025-01-23, end: 2026-12-31, url: "https://web.archive.org/web/20260813212512/https://www.fs.usda.gov/r05/stanislaus/alerts/cherry-lake-camping-restrictions"}
+  unr: {name: "Forest Service order STF-16-2025-12 (closed roads)", date: 2025-09-11, end: 2026-12-31, url: "https://web.archive.org/web/20260408101949/https://www.fs.usda.gov/r05/stanislaus/alerts/temporary-road-closures"}
+  unp: {name: "Stanislaus National Forest page on wilderness permits", date: 2025-05-02, end: "none stated", url: "https://web.archive.org/web/20260409162819/https://www.fs.usda.gov/r05/stanislaus/permits/wilderness-permits"}
+  uel: {name: "List of orders of Eldorado National Forest", date: 2026-07-26, end: "none stated", url: "https://web.archive.org/web/20260726225559/https://www.fs.usda.gov/r05/eldorado/alerts"}
+  ued: {name: "Forest Service order 03-25-08 (length of stay)", date: 2025-10-16, end: 2028-10-16, url: "https://web.archive.org/web/20260410055125/https://www.fs.usda.gov/r05/eldorado/alerts/camping-occupancy-restrictions"}
+  uew: {name: "Forest Service orders 03-24-01 and 19-24-02 (Desolation Wilderness)", date: 2024-02-26, end: 2027-03-08, url: "https://web.archive.org/web/20260726225612/https://www.fs.usda.gov/r05/eldorado/alerts/occupancy-and-use-restrictions-desolation-wilderness-area"}
+  ueb: {name: "Forest Service orders 03-25-05 and 19-25-06 (bear canister, Desolation Wilderness)", date: 2025-06-27, end: 2028-07-17, url: "https://web.archive.org/web/20260410055114/https://www.fs.usda.gov/r05/eldorado/alerts/desolation-wilderness-food-and-refuse-storage-restriction"}
+  uem: {name: "Forest Service orders 03-23-10, STF-16-2023-17 and 04-17-23-08 (Mokelumne Wilderness)", date: 2023-07-29, end: 2026-05-31, url: "https://web.archive.org/web/20260726225612/https://www.fs.usda.gov/r05/eldorado/alerts/mokelumne-wilderness-restricted-use"}
+  uet: {name: "Forest Service order 03-26-01 (Mormon Emigrant Trail road)", date: 2026-04-27, end: 2028-04-25, url: "https://web.archive.org/web/20260726225555/https://www.fs.usda.gov/r05/eldorado/alerts/mormon-emigrant-trail-winter-vehicle-use-road-closure"}
+  uev: {name: "Eldorado National Forest page on its vehicle maps", date: 2026-04-28, end: "none stated", url: "https://web.archive.org/web/20260429224111/https://www.fs.usda.gov/r05/eldorado/data-tools/interactive-maps/motor-vehicle-use-maps"}
+  uep: {name: "Eldorado National Forest page on Desolation permits", date: 2026-03-13, end: "none stated", url: "https://web.archive.org/web/20260718180749/https://www.fs.usda.gov/r05/eldorado/permits/desolation-wilderness-permits"}
+  uey: {name: "Eldorado National Forest page on Desolation day permits", date: 2025-09-30, end: "none stated", url: "https://web.archive.org/web/20260514103748/https://www.fs.usda.gov/r05/eldorado/wilderness/desolation-day-use-permits-parking"}
+  ueg: {name: "Eldorado National Forest page on the Desolation Wilderness", date: 2026-03-13, end: "none stated", url: "https://web.archive.org/web/20260408075121/https://www.fs.usda.gov/r05/eldorado/wilderness/desolation-wilderness"}
+  uec: {name: "Eldorado National Forest page on Carson Pass permits", date: 2026-04-06, end: "none stated", url: "https://web.archive.org/web/20260411061628/https://www.fs.usda.gov/r05/eldorado/wilderness/carson-pass-management-area-permits"}
+  uek: {name: "Eldorado National Forest page on Mokelumne permits", date: 2026-03-03, end: "none stated", url: "https://web.archive.org/web/20260409162742/https://www.fs.usda.gov/r05/eldorado/wilderness/mokelumne-wilderness-general-overnight-permits"}
+  uea: {name: "Eldorado National Forest page on the Silver Bear trails (phone of the Amador office)", date: 2026-03-10, end: "none stated", url: "https://web.archive.org/web/20260411061542/https://www.fs.usda.gov/r05/eldorado/recreation/trails/silver-bear-snowmobile-trails"}
+  uql: {name: "List of orders of Sequoia National Forest", date: 2026-05-12, end: "none stated", url: "https://web.archive.org/web/20260512181150/https://www.fs.usda.gov/r05/sequoia/alerts"}
+  uqd: {name: "Forest Service order 0513-25-03 (length of stay)", date: 2025-05-21, end: 2027-06-30, url: "https://web.archive.org/web/20260410002457/https://www.fs.usda.gov/r05/sequoia/alerts/sequoia-national-forest-camping-and-parking-restrictions"}
+  uqk: {name: "Forest Service order 0513-25-02 (camping along Highway 180)", date: 2025-05-08, end: 2027-11-30, url: "https://web.archive.org/web/20260414125351/https://www.fs.usda.gov/r05/sequoia/alerts/kings-river-scenic-byway-dispersed-camping-prohibition-2025"}
+  uqn: {name: "Forest Service order 0513-25-11 (Hume Lake, roads in winter)", date: 2025-11-13, end: 2026-05-31, url: "https://web.archive.org/web/20260410235600/https://www.fs.usda.gov/r05/sequoia/alerts/hume-lake-ranger-district-winter-roads-closure-no-exceptions-2025"}
+  uqw: {name: "Forest Service order 0513-25-12 (Western Divide, roads in winter)", date: 2025-12-04, end: 2026-06-15, url: "https://web.archive.org/web/20260408003818/https://www.fs.usda.gov/r05/sequoia/alerts/western-divide-and-kern-river-ranger-districts-winter-road-closures"}
+  utl: {name: "List of orders of Tahoe National Forest", date: 2026-07-29, end: "none stated", url: "https://web.archive.org/web/20260729234003/https://www.fs.usda.gov/r05/tahoe/alerts"}
+  uto: {name: "Office page of Tahoe National Forest", date: 2026-04-12, end: "none stated", url: "https://web.archive.org/web/20260412082352/https://www.fs.usda.gov/r05/tahoe/offices"}
+  utd: {name: "Forest Service order 17-26-05 (length of stay)", date: 2026-03-11, end: 2028-04-05, url: "https://web.archive.org/web/20260408070303/https://www.fs.usda.gov/r05/tahoe/alerts/14-day-camping-occupancy-restrictions-0"}
+  utc: {name: "Forest Service order 17-25-05 (camping and fires, Truckee and Sierraville)", date: 2025-06-25, end: 2028-06-30, url: "https://web.archive.org/web/20260408070306/https://www.fs.usda.gov/r05/tahoe/alerts/camping-and-campfire-restrictions-truckee-and-sierraville-districts"}
+  utb: {name: "Forest Service order 17-26-03 (Big Chief forest work)", date: 2026-03-11, end: 2027-01-31, url: "https://web.archive.org/web/20260501141048/https://www.fs.usda.gov/r05/tahoe/alerts/big-chief-sale-closure"}
+  utk: {name: "Forest Service order 17-26-11 (Cabin Creek forest work)", date: 2026-04-29, end: 2027-01-31, url: "https://web.archive.org/web/20260617092831/https://www.fs.usda.gov/r05/tahoe/alerts/cabin-creek-closure"}
+  uta: {name: "Forest Service order 17-26-08 (Alpine Meadows forest work)", date: 2026-04-15, end: 2027-01-31, url: "https://web.archive.org/web/20260529163204/https://www.fs.usda.gov/r05/tahoe/alerts/alpine-meadows-stewardship-agreement-closure"}
+  utm: {name: "Map page of Tahoe National Forest", date: 2025-04-07, end: "none stated", url: "https://web.archive.org/web/20260408213923/https://www.fs.usda.gov/r05/tahoe/maps-guides"}
+  ubl: {name: "List of orders of the Lake Tahoe Basin Management Unit", date: 2026-06-30, end: "none stated", url: "https://web.archive.org/web/20260630012016/https://www.fs.usda.gov/r05/laketahoebasin/alerts"}
+  ubo: {name: "Office page of the Lake Tahoe Basin Management Unit", date: 2026-07-07, end: "none stated", url: "https://web.archive.org/web/20260707145728/https://www.fs.usda.gov/r05/laketahoebasin/offices"}
+  ubc: {name: "Forest Service order 19-24-05 (camping)", date: 2024-06-26, end: 2027-12-01, url: "https://web.archive.org/web/20260804180302/https://www.fs.usda.gov/r05/laketahoebasin/alerts/camping-overnight-stay-restriction"}
+  ubf: {name: "Forest Service order 19-24-04 (fires)", date: 2024-06-26, end: 2027-12-01, url: "https://web.archive.org/web/20260421124142/https://www.fs.usda.gov/r05/laketahoebasin/alerts/campfire-restrictions"}
+  ubb: {name: "Forest Service order 19-24-03 (food storage)", date: 2024-03-05, end: 2029-12-31, url: "https://web.archive.org/web/20260409143729/https://www.fs.usda.gov/r05/laketahoebasin/alerts/food-and-refuse-storage"}
+  uby: {name: "Forest Service order 19-25-01 (Meyers Landfill)", date: 2025-04-09, end: 2028-04-09, url: "https://web.archive.org/web/20260409143732/https://www.fs.usda.gov/r05/laketahoebasin/alerts/meyers-landfill-area-closure"}
+  ubw: {name: "Lake Tahoe Basin notice of roads closed in winter", date: 2026-03-20, end: "none stated", url: "https://web.archive.org/web/20260409143724/https://www.fs.usda.gov/r05/laketahoebasin/alerts/national-forest-roads-and-facilities-closed-winter"}
+  uhl: {name: "List of orders of Humboldt-Toiyabe National Forest", date: 2026-04-13, end: "none stated", url: "https://web.archive.org/web/20260413090325/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts"}
+  uhd: {name: "Forest Service order 04-17-24-04 (length of stay)", date: 2024-04-08, end: 2029-04-08, url: "https://web.archive.org/web/20260409163118/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/camping-occupancy-and-use-restrictions-forest-wide"}
+  uht: {name: "Forest Service order 04-17-02-26-01 (Twin Lakes)", date: 2026-03-04, end: 2031-03-05, url: "https://web.archive.org/web/20260409163203/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/camping-closure-twin-lakes-bridgeport-ranger-district"}
+  uhh: {name: "Forest Service order 04-17-23-11 (Hoover Wilderness)", date: 2023-08-25, end: 2028-08-28, url: "https://web.archive.org/web/20260409162752/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/hoover-wilderness-and-red-blue-big-virginia-lakes-prohibited-acts"}
+  uhb: {name: "Forest Service order 04-17-23-06 (food, Hoover Wilderness)", date: 2023-07-13, end: 2028-07-17, url: "https://web.archive.org/web/20260409162824/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/hoover-wilderness-food-storage-requirements-bridgeport-ranger-district"}
+  uhg: {name: "Forest Service order 04-17-09-11 (food in campgrounds, Bridgeport)", date: 2009-08-21, end: "none stated", url: "https://web.archive.org/web/20260409163232/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/food-and-refuse-storage-restrictions-bridgeport-ranger-district"}
+  uhm: {name: "Forest Service order 04-17-10-10 (Marine Corps base camp, Sonora Pass)", date: 2010-09-13, end: "none stated", url: "https://web.archive.org/web/20260409163229/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/us-marine-corps-mountain-warfare-training-center-intensive-use-area"}
+  uhp: {name: "Forest Service order 04-17-26-01 (Pine Grove)", date: 2026-01-21, end: 2030-12-01, url: "https://web.archive.org/web/20260409163201/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/pine-grove-historic-site-restrictions-bridgeport-ranger-district"}
+  uhv: {name: "Forest Service order 04-17-11-09 (Powell Canyon Road)", date: 2011-09-13, end: "none stated", url: "https://web.archive.org/web/20260409163147/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/powell-canyon-road-closure-bridgeport-ranger-district"}
+  uhk: {name: "Forest Service order 04-17-01-26-02 (Kings Canyon and other trailheads, Carson)", date: 2026-03-23, end: 2029-03-23, url: "https://web.archive.org/web/20260409163212/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/occupancy-and-use-restrictions-carson-ranger-district"}
+  uhx: {name: "Forest Service order 04-17-11-06 (dogs on a leash, Carson)", date: 2011-07-01, end: "none stated", url: "https://web.archive.org/web/20260409163144/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/dog-leash-requirement-carson-ranger-district"}
+  uho: {name: "Forest Service order 04-17-25-12 (snowmobiles, Carson)", date: 2025-12-17, end: 2026-05-30, url: "https://web.archive.org/web/20260409163215/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/over-snow-vehicle-closure-carson-ranger-district"}
+  uim: {name: "Forest Service order 05-04-52-26-09 (Mammoth Mill Site)", date: 2026-05-15, end: 2028-05-15, url: "https://web.archive.org/web/20260629030433/https://www.fs.usda.gov/r05/inyo/alerts/mammoth-mill-site-area-and-trail-closure"}
+  uin: {name: "Forest Service order 05-04-52-26-33 (Hanna Mill Site; read in the extract of a search engine)", date: 2026-08-05, end: 2028-08-07, url: "https://www.fs.usda.gov/r05/inyo/alerts/hanna-mill-site-closure"}
+  unt: {name: "Forest Service order STF-16-2026-01 (road 1S28B)", date: 2026-05-12, end: 2026-12-31, url: "https://web.archive.org/web/20260811140757/https://www.fs.usda.gov/r05/stanislaus/alerts/mtn-tunnel-project-temporary-road-closure-forest-road-no-1s28b-0"}
+  uhc: {name: "Forest Service order 04-17-11-05 (cultural area, Desert Creek)", date: 2011-05-06, end: "none stated", url: "https://web.archive.org/web/20260409163122/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/cultural-area-closure-bridgeport-ranger-district"}
+  umk: {name: "Forest Service orders 03-26-03, STF-16-2026-10, 04-17-01-26-05 (Mokelumne; read in the extract of a search engine)", date: 2026-07-10, end: 2029-05-31, url: "https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/restricted-use-mokelumne-wilderness-area-carson-ranger-district"}
+  uen: {name: "Eldorado National Forest page, know before you go (Mokelumne)", date: 2026-02-24, end: "none stated", url: "https://web.archive.org/web/20260411062242/https://www.fs.usda.gov/r05/eldorado/wilderness/know-you-go-mokelumne-wilderness"}
+  une: {name: "Forest Service order STF-16-2026-08 (Emigrant; read in the extract of a search engine)", date: 2026-07-08, end: 2029-06-30, url: "https://www.fs.usda.gov/r05/stanislaus/alerts/renewal-emigrant-wilderness-use-rules"}
+  uhf: {name: "Forest Service order 04-17-01-26-04 (fire, Carson)", date: 2026-06-23, end: 2026-10-31, url: "https://web.archive.org/web/20261011073807/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/stage-1-fire-restrictions-carson-ranger-district"}
+  uhe: {name: "Forest Service order 04-17-02-26-03 (fire, Bridgeport)", date: 2026-06-23, end: 2026-10-31, url: "https://web.archive.org/web/20260803102631/https://www.fs.usda.gov/r04/humboldt-toiyabe/alerts/stage-1-fire-restrictions-bridgeport-ranger-district-0"}
+  uqf: {name: "Forest Service order 0513-26-05 (fire, Sequoia)", date: 2026-06-09, end: 2026-11-30, url: "https://web.archive.org/web/20260717232427/https://www.fs.usda.gov/r05/sequoia/alerts/fire-restrictions-sequoia-national-forest"}
+  utf: {name: "Forest Service order 17-26-25 (fire, Tahoe)", date: 2026-10-09, end: 2026-11-30, url: "https://web.archive.org/web/20261014155431/https://www.fs.usda.gov/r05/tahoe/alerts/stage-1-fire-restrictions"}
+  uef: {name: "Forest Service order 03-26-05 (fire, Eldorado)", date: 2026-07-17, end: 2026-11-29, url: "https://web.archive.org/web/20260811155937/https://www.fs.usda.gov/r05/eldorado/alerts/fire-restrictions-are-effect-forest-wide"}
+  pad: {name: "Record of public land, PAD-US 4.1 (national forests of 2024, BLM and parks of 2022, state land of 2013 to 2025)", date: 2025-06-04, end: "none stated", url: "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview"}
+
+records:
+  - {layer: "usgs-padus/areas", name: Unit_Nm, where: {Unit_Nm: "^Lake Tahoe Nevada State Park$", FeatClass: "^Designation$"}, suffix: " (main part)", fields: {manager: SPR, state: NV}}
+
+match:         # the first line that fits; where two records overlap the earlier line counts (stricter first)
+  - {feat_class: reservation, name: "^Walker River", k: res-walkerriver}
+  - {feat_class: reservation, k: reservation}
+  - {manager: TRIB, k: reservation}
+  - {manager: NPS, name: "^Yosemite", k: yose}
+  - {manager: NPS, name: "^Kings Canyon", k: kica}
+  - {manager: NPS, name: "^Sequoia", k: sequ}
+  - {manager: NPS, name: "^Devils Postpile", k: depo}
+  - {manager: NPS, name: "^Manzanar", k: manz}
+  - {manager: NPS, name: "^Death Valley", k: deva}
+  - {manager: CITY, name: "^Los Angeles Department of Water", k: ladwp}
+  - {manager: SDNR, name: Prison, k: prison}
+  - {manager: SPR, name: "^Blm$", k: blm-bishop}
+  - {manager: SFW, name: "^(San Joaquin River Eco|Limestone Sal|Leek Spring)", k: ca-er-closed}
+  - {manager: SFW, name: "^Scripps", k: nv-wma-scripps}
+  - {manager: SFW, name: "^Mason Valley", k: nv-wma-mason}
+  - {manager: SFW, name: "^Alkali Lake Wildlife M", k: nv-wma}
+  - {manager: SFW, name: "^Slinkard", k: ca-wa-slinkard}
+  - {manager: SFW, name: "^Hope Valley", k: ca-wa-hope}
+  - {manager: SFW, name: "^Mendota", k: ca-wa-mendota}
+  - {manager: SFW, name: "^Heenan", k: ca-wa-heenan}
+  - {manager: SFW, name: "^Pickel", k: ca-wa-pickel}
+  - {manager: SFW, name: "^East Walker", k: ca-wa-ewalker}
+  - {manager: SFW, name: "^Fish Slough", k: ca-er-fishslough}
+  - {manager: SFW, name: "(Ecological Reserve|^Deep Springs)", k: ca-er}
+  - {manager: SFW, name: "^Fay Canyon", k: nv-state}
+  - {manager: SFW, name: "^Topaz Lake Recreation", k: local}
+  - {manager: SFW, name: "Wildlife Area", k: ca-wa}
+  - {manager: SFW, k: ca-dfw}
+  - {manager: SPR, name: "^Bodie", k: sp-bodie}
+  - {manager: SPR, name: "^Mono Lake", k: sp-mono}
+  - {manager: SPR, name: "^Calaveras", k: sp-calaveras}
+  - {manager: SPR, name: "^Emerald", k: sp-emerald}
+  - {manager: SPR, name: "^D\\.L\\.", k: sp-bliss}
+  - {manager: SPR, name: "Sugar Pine", k: sp-sugarpine}
+  - {manager: [SPR, REG], name: "^Burton Creek", k: sp-burton}
+  - {manager: SPR, name: "^Donner", k: sp-donner}
+  - {manager: SPR, name: "^Grover", k: sp-grover}
+  - {manager: SPR, name: "^Washoe Meadows", k: sp-washoemeadows}
+  - {manager: [SPR, USBR], name: "^Millerton Lake", k: sp-millerton}
+  - {manager: SPR, name: "^Wassama", k: sp-wassama}
+  - {manager: SPR, name: "^Tahoe State Rec", k: sp-tahoesra}
+  - {manager: SPR, name: "^Kings Beach", k: sp-kingsbeach}
+  - {manager: SPR, name: "^Lake Tahoe Nevada State Park .main part", k: np-ltn}
+  - {manager: SPR, name: "^Lake Tahoe Nevada", k: np-tahoe}
+  - {manager: SPR, name: "^Washoe Lake", k: np-washoe}
+  - {manager: SPR, name: "^Fort Churchill", k: np-churchill}
+  - {manager: SPR, name: "^Dayton", k: np-dayton}
+  - {manager: SPR, name: "^Mormon", k: np-mormon}
+  - {manager: SPR, name: "^Walker Lake", k: np-walker}
+  - {manager: SPR, k: ca-park}
+  - {manager: SDNR, name: "^Whittell", k: whittell}
+  - {manager: SDC, k: tahoe-conservancy}
+  - {manager: SDOL, name: "(State Lands Commission|^Silver Lake)", k: slc}
+  - {manager: [SDOL, SLB], k: nv-state}
+  - {manager: USBR, k: usbr-ca-nv}
+  - {manager: REG, name: McClure, k: lake-mcclure}
+  - {manager: [REG, RWD], k: district}
+  - {manager: [NGO, PVT], k: preserve}
+  - {manager: [CITY, CNTY], k: local}
+  - {manager: BLM, name: "^Bishop", k: blm-bishop}
+  - {manager: BLM, name: "^Stillwater", k: blm-stillwater}
+  - {manager: BLM, name: "^(Sierra Front|Carson River)", k: blm-sierrafront}
+  - {manager: BLM, name: "^Tonopah", k: blm-tonopah}
+  - {manager: BLM, name: "^Mother Lode", k: blm-motherlode}
+  - {manager: BLM, name: "^Ridgecrest", k: blm-ridgecrest}
+  - {manager: BLM, name: "^Bakersfield", k: blm-bakersfield}
+  - {manager: BLM, k: blm}
+  - {manager: USFS, name: "^Inyo", k: inyo}
+  - {manager: USFS, name: "^Toiyabe", k: toiyabe}
+  - {manager: USFS, name: "^(Sierra National|San Joaquin Exp)", k: sierra}
+  - {manager: USFS, name: "^Stanislaus", k: stanislaus}
+  - {manager: USFS, name: "^Eldorado", k: eldorado}
+  - {manager: USFS, name: "^Sequoia", k: sequoia}
+  - {manager: USFS, name: "^Tahoe", k: tahoe}
+
+districts:
+  "050451": inyo-mono
+  "050452": inyo-mammoth
+  "050453": inyo-white
+  "050454": inyo-whitney
+  "041701": toiyabe-carson
+  "041702": toiyabe-bridgeport
+  "051551": sierra-bass
+  "051552": sierra-high
+  "051651": stanislaus-miwok
+  "051652": stanislaus-calaveras
+  "051653": stanislaus-summit
+  "051654": stanislaus-groveland
+  "050351": eldorado-amador
+  "050355": eldorado-pacific
+  "050356": eldorado-placerville
+  "051351": sequoia-hume
+  "051352": sequoia-western
+  "051754": tahoe-american
+  "051757": tahoe-truckee
+
+units:
+  YOSE: {phone: "209-372-0200", office: "Yosemite National Park", s: ny}
+  KICA: {phone: "559-565-3341", office: "Sequoia and Kings Canyon National Parks", s: nkr}
+  SEQU: {phone: "559-565-3341", office: "Sequoia and Kings Canyon National Parks", s: nkr}
+  MANZ: {phone: "760-878-2194", office: "Manzanar National Historic Site", s: nm}
+  DEPO: {phone: "760-934-2289", office: "Devils Postpile National Monument", s: ndc}
+  DEVA: {phone: "760-786-3200", office: "Death Valley National Park", s: nv}
+  "blm-Bishop Field Office": {phone: "760-872-5000", s: bph}
+  "blm-Stillwater Field Office": {phone: "775-885-6000", s: bpn}
+  "blm-Sierra Front Field Office": {phone: "775-885-6000", s: bpf}
+  "blm-Tonopah Field Office": {phone: "775-482-7800", s: bpo}
+  "blm-Mother Lode Field Office": {phone: "916-941-3101", s: bmo}
+  "blm-Ridgecrest Field Office": {phone: "760-384-5400", s: bpr}
+  "blm-Bakersfield Field Office": {phone: "661-391-6000", s: bpk}
+  cdfw-bishop: {name: "California Department of Fish and Wildlife, Bishop", phone: "760-872-1171", s: bwo}
+  cdfw-north: {name: "California Department of Fish and Wildlife, Rancho Cordova", phone: "916-358-2900", s: bwn}
+  cdfw-fresno: {name: "California Department of Fish and Wildlife, Fresno", phone: "559-243-4005", s: bwf}
+  cdfw-mendota: {name: "Mendota Wildlife Area", phone: "559-655-4645", s: bwm}
+  ndow: {name: "Nevada Department of Wildlife", phone: "775-688-1500", s: bnh}
+  sp-bodie: {phone: "760-616-5040", s: bs1}
+  sp-mono: {phone: "760-647-6331", s: bs2}
+  sp-calaveras: {phone: "209-795-2334", s: bsi}
+  sp-emerald: {phone: "530-541-3030", s: bsk}
+  sp-bliss: {phone: "530-525-7277", s: bsl}
+  sp-sugarpine: {phone: "530-525-9528", s: bsn}
+  sp-burton: {phone: "530-525-7232", s: bso}
+  sp-donner: {phone: "530-582-7894", s: bsb}
+  sp-grover: {phone: "530-694-2248", s: bsp}
+  sp-washoemeadows: {phone: "530-525-7232", s: bsc}
+  sp-millerton: {phone: "559-822-2332", s: bse}
+  sp-wassama: {phone: "209-742-7625", s: bsh}
+  sp-tahoesra: {phone: "530-583-3074", s: bsr}
+  sp-kingsbeach: {phone: "530-523-3203", s: bsq}
+  np-backcountry: {name: "Lake Tahoe Nevada State Park, Spooner", phone: "775-749-5980", s: bnb}
+  np-tahoe: {name: "Lake Tahoe Nevada State Park, Sand Harbor", phone: "775-831-0494", s: bns}
+  np-washoe: {phone: "775-687-4319", s: bnl}
+  np-churchill: {phone: "775-577-2345", s: bnc}
+  np-dayton: {phone: "775-867-3001", s: bnd}
+  np-mormon: {phone: "775-782-2590", s: bnm}
+  ladwp: {name: "Los Angeles Department of Water and Power, Bishop", phone: "760-873-0251", s: bla}
+  LAR0286: {name: "Walker River Paiute Tribe", phone: "775-773-2306", s: bia}
+  LAR0369: {name: "Washoe Tribe", phone: "775-265-4191", s: bia}
+  LAR0243: {name: "Carson Colony, Washoe Tribe", phone: "775-883-6459", s: bia}
+  LAR0281: {name: "Stewart Community, Washoe Tribe", phone: "775-883-1446", s: bia}
+  LAR0366: {name: "Dresslerville Community, Washoe Tribe", phone: "775-265-5645", s: bia}
+  LAR0288: {name: "Woodfords Community, Washoe Tribe", phone: "530-694-2170", s: bia}
+  LAR0290: {name: "Yerington Paiute Tribe", phone: "775-463-3301", s: bia}
+  LAR0107: {name: "Bishop Paiute Tribe", phone: "760-873-3584", s: bih}
+  LAR0104: {name: "Big Pine Paiute Tribe", phone: "760-938-2003", s: big}
+  LAR0144: {name: "Lone Pine Paiute-Shoshone Tribe", phone: "760-876-1034", s: bil}
+  LAR0100: {name: "Benton Paiute Reservation", phone: "760-933-2321", s: bib}
+  LAR0129: {name: "Bureau of Indian Affairs, Central California Agency", phone: "279-444-0323", s: bic}
+  LAR0109: {name: "Bureau of Indian Affairs, Central California Agency", phone: "279-444-0323", s: bic}
+  LAR0105: {name: "Bureau of Indian Affairs, Central California Agency", phone: "279-444-0323", s: bic}
+  LAR0119: {name: "Bureau of Indian Affairs, Central California Agency", phone: "279-444-0323", s: bic}
+  LAR0155: {name: "Bureau of Indian Affairs, Central California Agency", phone: "279-444-0323", s: bic}
+  LAR0160: {name: "Bureau of Indian Affairs, Central California Agency", phone: "279-444-0323", s: bic}
+  LAR0189: {name: "Bureau of Indian Affairs, Central California Agency", phone: "279-444-0323", s: bic}
+  LAR0194: {name: "Bureau of Indian Affairs, Central California Agency", phone: "279-444-0323", s: bic}
+  "050451": {phone: "760-647-3044", s: uio}
+  "050452": {phone: "760-924-5500", s: uio}
+  "050453": {phone: "760-873-2500", s: uio}
+  "050454": {phone: "760-876-6200", s: uio}
+  "041701": {phone: "775-882-2766", s: uhx}
+  "041702": {phone: "760-932-7070", s: uhv}
+  "051551": {phone: "559-877-2218", s: uso}
+  "051552": {phone: "559-855-5355", s: uso}
+  "051651": {phone: "209-965-3434", s: uns}
+  "051652": {phone: "209-795-1381", s: uno}
+  "051653": {phone: "209-965-3434", s: uns}
+  "051654": {phone: "209-962-7825", s: uno}
+  "050351": {phone: "209-259-3774", s: uea}
+  "050355": {phone: "530-622-5061", s: uey}
+  "050356": {phone: "530-647-5415", s: uep}
+  "051351": {phone: "559-338-2251", s: uqn}
+  "051352": {phone: "559-784-1500", s: uqd}
+  "051754": {phone: "530-492-5631", s: uto}
+  "051757": {phone: "530-587-3558", s: uto}
+  tahoebasin: {name: "Lake Tahoe Basin Management Unit, South Lake Tahoe", phone: "530-543-2600", s: ubo}
+
+overlays:
+  blm-wild:
+    layer: protected
+    name: "(Granite Mountain|Piper Mountain|White Mountains|Inyo Mountains) Wilderness Area"
+    cuts: [BLM]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+  blm-alabama:
+    layer: protected
+    name: "^Alabama Hills National Scenic Area"
+    cuts: [BLM]
+    title: "Alabama Hills National Scenic Area"
+    rows:
+      motor: {t: "Only on roads and trails the BLM has marked for them. E-bikes of every class only where motor vehicles may go.", s: bah}
+      camp: {a: "y", t: "Only at the marked campsites and with the free permit: online, to print or save before you come, or from the visitor centre in Lone Pine. Groups with 3 or more vehicles only at group sites. Human waste goes to a toilet or out with you.", s: [bah, bap]}
+      days: {t: "At most 7 days in 28 and 14 days in a calendar year.", s: bah}
+      fire: {a: "?", t: "Only at marked campsites, with a California campfire permit, and when no fire order is in force: ask. Some sites are marked No Campfires. You need a circle of bare soil at least 5 feet across, nothing that burns above it, and a shovel. Bring your wood: none may be gathered here.", s: [bah, bcf, bcq]}
+      dog: {t: "Always on a leash.", s: bah}
+      group: {t: "3 or more vehicles camp only at the group sites.", s: bah}
+    ask: "The BLM office in Bishop, 760-872-5000."
+  blm-travertine:
+    layer: protected
+    name: "^Travertine Hot Springs"
+    cuts: [BLM]
+    title: "Travertine Hot Springs"
+    rows:
+      enter: {a: "?", t: "Open to visitors, but the BLM closes the springs and the road to them for ceremonies of the tribes: four times in 2025, about six days each, in March, June, September and December. No dates for 2026 or later were found: ask, 760-872-5000.", s: btv}
+      camp: {a: "?", t: "No camping while the springs are closed for ceremonies. For other days no written rule of the BLM was found: read the signs or ask.", s: btv}
+  blm-wsa-crater:
+    layer: protected
+    name: "^Crater Mountain"
+    cuts: [BLM]
+    title: "Crater Mountain"
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. The land closed after the fires of July 2026 lies south of here, near Aberdeen: ask, 760-872-5000.", s: [bi, brk]}
+      motor: {t: "Not across country. Only on roads the BLM has marked.", s: bbp}
+  blm-wsa-slinkard:
+    layer: protected
+    name: "^Slinkard Wilderness Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {a: "?", t: "Not across country. The part in Alpine County is closed to motor vehicles. For the part in Mono County no text was found: ask.", s: bal}
+  blm-wsa-iceberg:
+    layer: protected
+    name: "^Carson-Iceberg Wilderness Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {a: "n", t: "Closed to motor vehicles.", s: bal}
+  blm-wsa-nevada:
+    layer: protected
+    name: "^(Gabbs Valley Range|Burbank Canyons) Wilderness Study Area"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {t: "Not across country. Only on roads and tracks that were there already. Burbank Canyons is closed except for the roads the BLM names.", s: bam}
+  blm-wsa:
+    layer: protected
+    name: "Study Area$"
+    cuts: [BLM]
+    title: "Wilderness study area"
+    rows:
+      motor: {a: "?", t: "Not across country. Some tracks in study areas are open, others are closed. For this one the rule was not found: ask.", s: bo}
+  wild-desolation:
+    layer: wilderness
+    name: Desolation
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: l, t: "Only with a permit, by day too, says the order. The forest's page needs no day permit in winter, about October to March. The free day permit is at most trailheads in summer.", s: [uew, uey]}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no snowmobile, no bicycle, no e-bike.", s: [wa, ueg]}
+      camp: {a: "y", t: "Only with a permit and a fee, all year. Places per zone are limited from the Friday before Memorial Day to 30 September. At Eagle, Grouse and Hemlock Lakes and the east shore of Lake of the Woods only at marked sites.", s: [uew, uep]}
+      fire: {a: "n", t: "Never a campfire. A gas stove is allowed with the wilderness permit.", s: [uew, ueg]}
+      food: {t: "Food and rubbish in a hard bear canister, all year. The order names no exception for the day; the forest's pages ask it of everybody who stays overnight, and by day when you leave your food.", s: [ueb, uep]}
+      dog: {t: "Allowed, on a leash or under direct voice control.", s: ueg}
+      stock: {t: "At most 2 animals per person and 12 per group. Do not tie them within 200 feet of water or 100 feet of a campsite.", s: uew}
+      group: {t: "At most 12 people, by day and overnight.", s: [uew, ueg]}
+  wild-mokelumne:
+    layer: wilderness
+    name: Mokelumne
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: "y", t: "You may enter on foot. A day permit was not found; an overnight stay needs one.", s: [fe, uek]}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "Only with a permit, all year. Not within 100 feet of water or a trail (the forest's page asks 200 feet from water), nor a quarter mile of Frog Lake, nor near Emigrant Lake without snow. At Winnemucca, Round Top and Fourth of July Lakes only at marked sites from Memorial Day to Labor Day.", s: [umk, uem, uec]}
+      days: {t: "At most 2 nights at Winnemucca and Round Top Lakes, and 3 at Fourth of July Lake (2, says the Stanislaus page).", s: [uec, unp]}
+      fire: {a: "n", t: "Never a wood fire. A gas stove is allowed with a California Campfire Permit.", s: [uek, uec]}
+      dog: {t: "Always on a leash of at most 6 feet, says the forest's page.", s: uec}
+      stock: {t: "At most 4 animals, says the Stanislaus page; the order says 12. Only certified weed-free or processed feed. No grazing or tying within 200 feet of water, a trail or a camp; near Round Top only on the trails, by the order of 2023.", s: [umk, uem, unp, uen]}
+      group: {t: "At most 8 people overnight and 12 by day.", s: [uek, umk]}
+  wild-emigrant:
+    layer: wilderness
+    name: Emigrant
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, unp]}
+      camp: {a: "y", t: "Only with a permit; no limit on places, except from the Shingle Springs and Kibbie Lake trailheads. Not within 100 feet of a lake, stream or trail.", s: [unp, une]}
+      days: {t: "Only one night at Bear, Camp, Grouse, Powell and Waterhouse Lakes.", s: unp}
+      fire:
+        - {d: "1201-1231", a: "n", t: "No fire until 31 December 2026, by the forest's fire orders. After that never above 9,000 feet nor within half a mile of Emigrant Lake, and only with a California Campfire Permit.", s: [unh, unm, unp]}
+        - {a: "?", t: "Allowed when no fire order is in force: ask. Never above 9,000 feet nor within half a mile of Emigrant Lake. A California Campfire Permit is needed, also for a stove.", s: [ff, unp, ucp]}
+      food: {t: "A bear canister is not required.", s: unp}
+      stock: {t: "At most 25 animals. Not tied to trees nor within 200 feet of water, trails or camps. No night within a quarter mile of Bear, Camp, Deer, Grouse, Powell, Waterhouse and Wood Lakes. Near Gem, Jewelry, Long, Maxwell, Pingree, Piute and Rosasco Lakes at most 4.", s: [unp, une]}
+      group: {t: "At most 15 people.", s: unp}
+  wild-carsoniceberg:
+    layer: wilderness
+    name: Carson-Iceberg
+    cuts: [USFS]
+    within: "0516"
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, unp]}
+      camp: {a: "y", t: "Only with a permit; the forest's page asks for it from 15 April to 30 November. No limit on places. Not within 100 feet of a lake, stream or trail.", s: unp}
+      food: {t: "A bear canister is not required.", s: unp}
+      stock: {t: "At most 25 animals. Not tied to trees nor within 100 feet of water, trails or camps.", s: unp}
+      group: {t: "At most 15 people.", s: unp}
+  wild-carsoniceberg-toiyabe:
+    layer: wilderness
+    name: Carson-Iceberg
+    cuts: [USFS]
+    within: "0417"
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      group: {a: "?", t: "No limit on the size of a group and no permit were found for the Toiyabe side. Ask the office.", s: uhl}
+  wild-hoover-toiyabe:
+    layer: wilderness
+    name: Hoover
+    cuts: [USFS]
+    within: "0417"
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, uhh]}
+      camp: {a: "?", t: "Whether you need a permit on this side was not found: ask. Not within 100 feet of a trail, stream or lake, nor within a quarter mile of Red, Blue and Big Virginia Lakes.", s: [uhh, uhl]}
+      days: {t: "At most 14 days in 30, but only one day within a quarter mile of Barney Lake.", s: [uhd, uhh]}
+      fire: {a: "?", t: "Never above 9,000 feet nor within a quarter mile of Barney and Peeler Lakes; a gas stove is allowed there. Elsewhere allowed when no fire order is in force: ask.", s: [uhh, ff]}
+      food: {t: "In a bear-proof container or a closed hard-sided vehicle, or within 100 feet and in sight of somebody awake.", s: uhb}
+      group: {a: "?", t: "No limit on the size of a group was found for this side. Ask the office.", s: [uhh, uhl]}
+  wild-hoover-inyo:
+    layer: wilderness
+    name: Hoover
+    cuts: [USFS]
+    within: "0504"
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, uiw]}
+      camp: {a: "y", t: "Only with a permit, all year; places are limited from 1 May to 1 November. Nothing may be left for more than 24 hours.", s: [uiw, uip]}
+      fire: {a: "?", t: "Never in Twenty Lakes Basin, and by the forest's page never above 10,000 feet. Elsewhere not until 31 December 2026, by the order for the whole forest; after that ask. A California Campfire Permit is needed, also for a stove.", s: [uig, uif, ucp, uiq]}
+      food: {t: "In a bear container, or hung 15 feet up and 10 feet from the trunk.", s: uib}
+      dog: {t: "Allowed, on a leash or under voice control. Not in the national parks.", s: uiq}
+      stock: {t: "At most 25 animals; not left to run loose.", s: [uiw, uiq]}
+      group: {t: "At most 15 people.", s: uiw}
+  wild-muir-inyo:
+    layer: wilderness
+    name: "John Muir"
+    cuts: [USFS]
+    within: "0504"
+    title: Wilderness
+    rows:
+      enter: {a: "y", t: "You may enter on foot, by day without a permit. In the Mount Whitney Zone, above Lone Pine Lake and Lower Boy Scout Lake, only with a permit, day and night, all year.", s: [uiz, uip], more: "This map does not draw the zone. Day permits and nights on the Mount Whitney Trail are given out by lottery for 1 May to 1 November."}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, uiw]}
+      camp: {a: "y", t: "Only with a permit, all year; places are limited from 1 May to 1 November. Not within 100 feet of a lake, stream or trail, nor close to the outlets of Purple and Duck Lakes. Never at Mirror Lake and Trailside Meadow on the Whitney trail.", s: [uiw, uip]}
+      fire: {a: "n", t: "None until 31 December 2026. After that never above 10,400 feet, or 10,000 feet north of Mount Emerson, nor in many valleys: Coldwater, Duck Creek and Purple Lake, Upper Fish Creek, Convict, McGee, Hilton, Pine Creek and Horton Lakes, Big Pine, Taboose, Onion Valley, Shepherd Pass, Whitney. Else ask.", s: [uif, uia, uiq]}
+      food: {t: "A bear container at Bishop Pass, Cottonwood Lakes, Duck Pass and Purple Lake, Fish Creek, Kearsarge Pass, Little Lakes Valley and Mount Whitney. Elsewhere that, or hung 15 feet up and 10 feet from the trunk.", s: uib}
+      dog: {t: "Allowed, on a leash or under voice control. Not on the top of Mount Whitney and not in the national parks.", s: uiq}
+      stock: {t: "At most 25 animals; not left to run loose. No riding or pack animal between Trail Crest and Whitney Portal. No camp or grazing with stock near the Shepherd Pass trail.", s: [uiw, uip]}
+      group: {t: "At most 15 people.", s: uiw}
+  wild-adams-inyo:
+    layer: wilderness
+    name: "Ansel Adams"
+    cuts: [USFS]
+    within: "0504"
+    title: Wilderness
+    rows:
+      enter: {a: "y", t: "You may enter on foot, by day without a permit.", s: [fe, uip]}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, uiw]}
+      camp: {a: "y", t: "Only with a permit, all year; places are limited from 1 May to 1 November. Not within 100 feet of a lake, stream or trail, a quarter mile of the outlets of Thousand Island and Garnet Lakes, nor on the south side of Ediza Lake or close to Shadow Lake.", s: [uiw, uip]}
+      fire: {a: "n", t: "None until 31 December 2026. After that never above 10,000 feet, nor at Bloody Canyon and Parker, Rush Creek, Thousand Island and Garnet Lakes, Shadow Creek, Minaret Lake and King Creek. Else ask.", s: [uif, uia, uiq]}
+      food: {t: "A bear container from Mammoth to Rush Creek and at Fish Creek. Elsewhere that, or hung 15 feet up and 10 feet from the trunk.", s: uib}
+      dog: {t: "Allowed, on a leash or under voice control. Not in the national parks.", s: uiq}
+      stock: {t: "At most 25 animals; not left to run loose.", s: [uiw, uiq]}
+      group: {t: "At most 15 people.", s: uiw}
+  wild-goldentrout-inyo:
+    layer: wilderness
+    name: "Golden Trout"
+    cuts: [USFS]
+    within: "0504"
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, uiw]}
+      camp: {a: "y", t: "Only with a permit, all year; places are limited from 1 May to 1 November. Not within 100 feet of a lake, stream or trail.", s: [uiw, uip]}
+      fire: {a: "?", t: "Never near Chicken Spring Lake and Rocky Basin Lakes, and by the forest's page never above 10,400 feet. Elsewhere not until 31 December 2026, by the order for the whole forest; after that ask. A California Campfire Permit is needed, also for a stove.", s: [uig, uif, ucp, uiq]}
+      food: {t: "A bear container at Cottonwood Lakes. Elsewhere that, or hung 15 feet up and 10 feet from the trunk.", s: uib}
+      dog: {t: "Allowed, on a leash or under voice control. Not in the national parks.", s: uiq}
+      stock: {t: "At most 25 animals; not left to run loose.", s: [uiw, uiq]}
+      group: {t: "At most 15 people.", s: uiw}
+  wild-goldentrout:
+    layer: wilderness
+    name: "Golden Trout"
+    cuts: [USFS]
+    within: "0513"
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      group: {a: "?", t: "The rules on permits and groups for the Sequoia side were not found. Ask the office.", s: uql}
+  wild-sierra:
+    layer: wilderness
+    name: "(John Muir|Ansel Adams|Dinkey Lakes)"
+    cuts: [USFS]
+    within: "0515"
+    title: Wilderness
+    rows:
+      enter: {a: "y", t: "You may enter on foot, by day without a permit.", s: [fe, usp]}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, usw]}
+      camp: {a: "y", t: "Only with a permit; places are limited all year. Not within 100 feet of a lake, stream or trail, nor within 500 feet of Lower Golden Trout Lake. Nothing may be left for more than 24 hours.", s: [usw, usp]}
+      fire: {a: "?", t: "Ask. By the forest's page never above 10,400 feet, in the north 10,000 feet, nor at many lakes. The order behind it ended on 18 June 2026 and no new one was found. A California Campfire Permit is needed, also for a stove.", s: [usq, usr, ucp]}
+      food: {t: "In a bear container, or hung 15 feet up and 10 feet from the trunk.", s: usf}
+      dog: {t: "Allowed. The forest asks for a leash of at most 6 feet. Not in the national parks.", s: usy}
+      stock: {t: "At most 25 animals. Not tied within 100 feet of a lake, stream, trail or camp. No grazing in Pioneer Basin and Hilgard Meadow.", s: usw}
+      group: {t: "At most 15 people.", s: usw}
+  wild-dinkey-inyo:
+    layer: wilderness
+    name: "Dinkey Lakes"
+    cuts: [USFS]
+    within: "0504"
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, uiw]}
+      camp: {a: "y", t: "Only with a permit, all year. Not within 100 feet of a lake, stream or trail.", s: uiw}
+      group: {t: "At most 15 people.", s: uiw}
+  wild-kaiser:
+    layer: wilderness
+    name: Kaiser
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      enter: {a: "y", t: "You may enter on foot, by day without a permit.", s: [fe, usp]}
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, usw]}
+      camp: {a: "y", t: "Only with a permit; places are limited all year. Not within 100 feet of a lake, stream or trail, nor within 200 feet of Upper Twin and Nellie Lakes.", s: [usw, usp, usq]}
+      fire: {a: "?", t: "Ask. By the forest's page never above 10,000 feet. No fire order for this wilderness was found. A California Campfire Permit is needed, also for a stove.", s: [usq, usl, ucp]}
+      food: {t: "In a bear container, or hung 15 feet up and 10 feet from the trunk.", s: usf}
+      dog: {t: "Allowed. The forest asks for a leash of at most 6 feet.", s: usy}
+      stock: {t: "At most 25 animals. Not tied within 100 feet of a lake, stream, trail or camp. None within a quarter mile of Jewel, Campfire, Walling, Bill, Bobby and Bonnie Lakes.", s: [usw, usq]}
+      group: {t: "At most 15 people.", s: usw}
+  wild-monarch-sierra:
+    layer: wilderness
+    name: Monarch
+    cuts: [USFS]
+    within: "0515"
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no cart, no e-bike.", s: [wa, usw]}
+      camp: {a: "y", t: "Only with a permit, says the order. Not within 100 feet of a lake, stream or trail.", s: usw}
+      food: {t: "In a bear container, or hung 15 feet up and 10 feet from the trunk.", s: usf}
+      stock: {t: "At most 25 animals. Not tied within 100 feet of a lake, stream, trail or camp.", s: usw}
+      group: {t: "At most 15 people.", s: usw}
+  wild-sequoia:
+    layer: wilderness
+    name: "(Monarch|Jennie Lakes)"
+    cuts: [USFS]
+    within: "0513"
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      group: {a: "?", t: "No limit on the size of a group and no permit were found in the forest's list of May 2026. Ask the office.", s: uql}
+  wild-granitechief:
+    layer: wilderness
+    name: "Granite Chief"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      group: {a: "?", t: "No limit on the size of a group and no permit were found in the forest's list of July 2026. Ask the office.", s: utl}
+  wild-mtrose:
+    layer: wilderness
+    name: "Mt\\.? Rose"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "Allowed; no permit was found. On the Lake Tahoe side at most 14 days a calendar year.", s: [fe, ubc, uhl]}
+      fire: {a: "?", t: "On the Lake Tahoe side never. On the Carson side allowed when no fire order is in force: ask.", s: [ubf, ff]}
+      group: {a: "?", t: "No limit on the size of a group was found. Ask the office.", s: [uhl, ubl]}
+  wild-inyo-other:
+    layer: wilderness
+    name: "(Owens River Headwaters|White Mountains|Boundary Peak|Inyo Mountains)"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      camp: {a: "y", t: "The forest's page and its wilderness order name no permit for this wilderness.", s: [fe, uip, uiw]}
+      food: {t: "In a bear container, or hung 15 feet up and 10 feet from the trunk.", s: uib}
+      group: {a: "?", t: "No limit on the size of a group was found for this wilderness. Ask the office.", s: [uiw, uil]}
+  wild-granitemountain:
+    layer: wilderness
+    name: "Granite Mountain"
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      group: {a: "?", t: "No limit on the size of a group, no permit and no rule on food were found for this wilderness. Ask the office.", s: [uiw, uib, uil]}
+  wild-wovoka:
+    layer: wilderness
+    name: Wovoka
+    cuts: [USFS]
+    title: Wilderness
+    rows:
+      motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
+      group: {a: "?", t: "No limit on the size of a group and no permit were found in the forest's list of April 2026. Ask the office.", s: uhl}
+  prot-bristlecone:
+    layer: protected
+    name: "^Ancient Bristlecone Pine Forest"
+    cuts: [USFS]
+    within: "0504"
+    title: "Ancient Bristlecone Pine Forest"
+    rows:
+      enter: {a: "y", t: "You may enter on foot. Schulman Grove and Patriarch Grove are closed from sundown to sunrise. Stay on the trails.", s: [uic, uiy]}
+      camp: {a: "n", t: "No camping.", s: uic}
+      fire: {a: "n", t: "Never a fire.", s: uic}
+      dog: {t: "Always on a leash.", s: uiy}
+
+entries:
+  yose:
+    title: "Yosemite National Park"
+    kind: "National park"
+    unit: YOSE
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot, day and night. Hetch Hetchy Road only from sunrise to sunset. The top of Half Dome needs a permit while the cables are up, about May to October.", s: [ny, nyc, nyh], more: "Closed: the Dome Fire area east of Wawona Road and south of Glacier Point Road (this map does not draw it: ask), Overhanging Rock at Glacier Point, Wahhoga west of Camp 4, the land below O'Shaughnessy Dam, and every meadow or river bank with a fence or sign."}
+      wild:
+        - {d: "0301-0715", a: "n", t: "Cliffs with nesting falcons and eagles are closed from 1 March to 15 July, or until the young fly: about 15 cliffs or parts of them, to climbers and everybody else. This map does not draw it: ask the office.", s: [ny, nyk], more: "List of 2026: Arch Rock, B.O.L.T. Wall, parts of El Capitan, Elephant Rock, Half Dome South Face, Higher Cathedral Rock and Spire, Lost Arrow Spire, Mount Broderick, Parkline Slab, Rhombus Wall, The Rostrum, Upper Yosemite Fall, Wapama Cliff, Wawona Dome, Widow's Tears."}
+        - {a: "?", t: "No cliff was closed for birds on 16 July 2026. From 1 March to 15 July about 15 cliffs close again; the park gives the new list about 1 March. Summit Meadow is closed while Glacier Point Road is open. This map does not draw it: ask the office.", s: [ny, nyk]}
+      motor: {t: "Only on park roads that are open to cars, never off the road. Closed to motors: Tuolumne Grove Road, Eleven Mile Road, Four Mile Road, Wawona Meadow Loop, all gated and signed service roads.", s: [ny, nf]}
+      camp: {t: "Only in the campgrounds, or in the wilderness with a permit for each night: not within 1 mile of a road, or 4 trail miles of trailheads at the Valley, Hetch Hetchy, Wawona, Glacier Point and Tuolumne Meadows. At least 100 feet from water and trails. No sleeping in a car outside a campsite.", s: [ny, nyc]}
+      days: {t: "30 days in a calendar year. From 1 May to 15 September at most 14 days in all, and at most 7 of them in Yosemite Valley and Wawona.", s: ny}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Only in the rings and grates of campgrounds and picnic areas, and in old rings at wilderness camps below 9,600 feet. From 1 May to 30 September only from 5 pm to 10 pm in the Valley and at Hodgdon Meadow.", s: [ny, nyc], more: "Never on beaches, on top of Half Dome or El Capitan, in the Cathedral Lakes basins or near Kibbie Lake. Never within 100 feet of a trail or water in the wilderness. No new fire rings. On 13 December 2026 the park had no extra fire limits."}
+      food: {t: "In a food locker or an allowed bear canister. Never in a car from sunset to sunrise. In the wilderness every party carries an allowed bear canister.", s: ny}
+      dog: {t: "On a leash on fully paved roads, sidewalks and bicycle paths, and at Wawona Meadow Loop, Four Mile, Eleven Mile, Chowchilla Mountain and Carlon Roads, and Tuolumne Grove Road from Hodgdon Meadow to the grove parking. In campgrounds, but not walk-in or group ones. Not on trails, in the wilderness, on meadows, on snow-covered unplowed roads or in Mariposa Grove.", s: [ny, nyp]}
+      stock: {t: "Horses, mules, burros and llamas on all trails except those the park closes, for example Mist, Gaylor Lakes, Snow Creek, and Return Creek to Pate Valley. In Yosemite Valley only on signed bridle paths. Not on roads, bicycle paths, paved trails or off the trail. At most 25 animals. No hay bales in the wilderness.", s: [ny, nys], more: "Llamas not on the High Sierra Loop, in the Vernal and Nevada Fall corridor or on the river trail from Nevada Fall to Merced Lake."}
+      group: {t: "In the wilderness at most 15 people overnight, 35 on a day walk on trails, and 8 off the trail.", s: ny}
+  kica:
+    title: "Kings Canyon National Park"
+    kind: "National park"
+    unit: KICA
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot. Some trails and burned areas at Grant Grove are closed until further notice. Highway 180 to Cedar Grove is closed for the winter.", s: [nk, nko, nkr], more: "Also closed: caves of class 4 to 6, helicopter pads, staff housing where signed, buildings and roads of the park's works."}
+      wild:
+        - {d: "0401-0815", a: "n", t: "Closed to climbing from 1 April to 15 August for nesting falcons: parts of Chimney Rock on the park's border, unless a sign says open. This map does not draw it: ask the office.", s: nk}
+        - {a: "?", t: "Parts of Chimney Rock close to climbing from 1 April to 15 August for nesting falcons. The park's rules name no closure for bighorn sheep. This map does not draw it: ask the office.", s: nk}
+      motor: {t: "Only on park roads that are open to cars, never off the road. Many roads close in winter. Always closed to motors: Shepherd Saddle Road, Park Ridge Road, Middle Fork Road until it is repaired.", s: [nk, nf]}
+      camp: {t: "Only in the campgrounds, or in the wilderness with a permit for each night, more than 1 mile from any road or developed area and beyond the first allowed camp of the trail. Never on plants. No camp within 25 feet of water, and in old campsites only from 25 to 100 feet. Many lakes and all big sequoia groves near the roads are closed to camping.", s: nk}
+      days: {t: "Campgrounds: 30 days in a year, of them 14 between 14 June and 14 September. Wilderness: 14 nights in one place, 25 on one trip, 75 in a year; at some lakes only 1, 2 or 3 nights.", s: nk}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Only in campgrounds, picnic areas, and the wilderness with a permit. Never above 10,000 feet, in Granite Basin, in Redwood Canyon or in most sequoia groves.", s: [nk, nkc], more: "Only dead wood that lies on the ground. On 7 December 2026 the parks had no extra fire limits."}
+      food: {t: "In a food locker or an allowed bear canister. In the wilderness hanging it by the park's counterbalance method also counts, except from 1 May to 31 October at Rae Lakes, Dusy Basin, Rock Creek and other areas, where every party needs a canister.", s: nk}
+      dog: {t: "On a leash in campgrounds, picnic areas, parking areas and on paved roads. On no trail, not in the wilderness.", s: [nk, nkp]}
+      stock: {t: "Horses, mules, donkeys, burros and llamas only, on maintained trails the park leaves open. Not in campgrounds or on paved roads and trails. At most 20 animals. A night needs a permit. Meadows open to grazing on their own dates: ask.", s: [nk, nks], more: "Trails and meadows closed to stock stand in the park's Stock Users Guide. Palisade Lakes is closed to grazing until 31 December 2026."}
+      group: {t: "On trails 25 people by day and 15 overnight, off the trail 12. Redwood Canyon 10. Dusy Basin, Sixty Lake Basin, Don Cecil Trail, Darwin Canyon and the Mount Whitney area 8.", s: nk}
+  sequ:
+    title: "Sequoia National Park"
+    kind: "National park"
+    unit: SEQU
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot. The Mount Whitney zone needs a permit, also for one day. Mineral King Road and some other roads are closed to cars in winter.", s: [nk, nkw, nkr], more: "Also closed: caves of class 4 to 6, helicopter pads, staff housing where signed, buildings and roads of the park's works. Pinewood Picnic Area is closed from dusk to dawn."}
+      wild:
+        - {d: "0401-0815", a: "n", t: "Closed to climbing from 1 April to 15 August for nesting falcons: parts of the east and south faces of Moro Rock and a cliff at Mineral King, unless a sign says open. This map does not draw it: ask the office.", s: nk}
+        - {a: "?", t: "Parts of Moro Rock and a cliff at Mineral King close to climbing from 1 April to 15 August for nesting falcons. The park's rules name no closure for bighorn sheep. This map does not draw it: ask the office.", s: nk}
+      motor: {t: "Only on park roads that are open to cars, never off the road. Many roads close in winter. Always closed to motors: Shepherd Saddle Road, Park Ridge Road, Middle Fork Road until it is repaired.", s: [nk, nf]}
+      camp: {t: "Only in the campgrounds, or in the wilderness with a permit for each night, more than 1 mile from any road or developed area and beyond the first allowed camp of the trail. Never on plants. No camp within 25 feet of water, and in old campsites only from 25 to 100 feet. Many lakes and all big sequoia groves near the roads are closed to camping.", s: nk}
+      days: {t: "Campgrounds: 30 days in a year, of them 14 between 14 June and 14 September. Wilderness: 14 nights in one place, 25 on one trip, 75 in a year; at some lakes only 1, 2 or 3 nights.", s: nk}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Only in campgrounds, picnic areas, and the wilderness with a permit. Never above 9,000 feet in the Kaweah and Tule valleys, above 10,000 feet in the Kern valley, or in most sequoia groves.", s: [nk, nkc], more: "Also never at Hamilton Lakes, Pinto Lake, Summit Lake and in Mineral King Valley above the ranger station. Only dead wood that lies on the ground. On 7 December 2026 the parks had no general fire limits, but at Potwisha Campground wood and charcoal fires are prohibited."}
+      food: {t: "In a food locker or an allowed bear canister. In the wilderness hanging it by the park's counterbalance method also counts, except from 1 May to 31 October at Rae Lakes, Dusy Basin, Rock Creek and other areas, where every party needs a canister.", s: nk}
+      dog: {t: "On a leash in campgrounds, picnic areas, parking areas and on paved roads. On no trail, not in the wilderness.", s: [nk, nkp]}
+      stock: {t: "Horses, mules, donkeys, burros and llamas only, on maintained trails the park leaves open. Not in campgrounds or on paved roads and trails. At most 20 animals. A night needs a permit. Meadows open to grazing on their own dates: ask.", s: [nk, nks], more: "Trails and meadows closed to stock stand in the park's Stock Users Guide. Palisade Lakes is closed to grazing until 31 December 2026."}
+      group: {t: "On trails 25 people by day and 15 overnight, off the trail 12. Redwood Canyon 10. Dusy Basin, Sixty Lake Basin, Don Cecil Trail, Darwin Canyon and the Mount Whitney area 8.", s: nk}
+  depo:
+    title: "Devils Postpile National Monument"
+    kind: "National monument"
+    unit: DEPO
+    sure: true
+    rows:
+      enter:
+        - {d: "1102-1231", a: "y", t: "The monument is open on foot, but Reds Meadow Road, its only road, is closed to everybody, also walkers, until 31 December 2026 for building work.", s: [nd, nr], more: "Closed all year: the rock columns, the cliff face, the fallen columns and the tops of the columns along the cliff. No walking or climbing on them."}
+        - {a: "y", t: "You may enter on foot. The trails stay open in winter. The road is closed to cars by snow from about late October to June.", s: [nd, ndc], more: "Closed all year: the rock columns, the cliff face, the fallen columns and the tops of the columns along the cliff. No walking or climbing on them."}
+      wild: {a: "?", t: "The monument's rules name no closure for wild animals.", s: nd}
+      motor: {t: "Only on the monument's road and parking areas, and only while Reds Meadow Road is open. From about mid-June to mid-September visitors by day come by shuttle; cars may drive in before 7 am and after 7 pm. No parking overnight.", s: nd}
+      camp: {t: "No camping. The campground has been closed since 2016 and stays closed through 2026. The Inyo National Forest has campgrounds next to the monument.", s: nd}
+      days: {t: "No overnight stay, no camping and no parking overnight. In season the monument is open day and night.", s: [nd, ndh]}
+      fire: {a: "n", t: "Not allowed. Fires were allowed only in the campground's rings for campers, and the campground is closed. No gathering of wood.", s: nd}
+      food: {t: "In a food locker or an allowed bear canister. Never in a car overnight.", s: nd}
+      dog: {t: "On a leash on the main trails and in the day use area. Not at Soda Springs, on the trails to it or on its meadow.", s: nd}
+      stock: {t: "Horses, mules, burros and llamas only on the John Muir, Pacific Crest and King Creek Trails and on the stock route to Rainbow Falls. Not on the Postpile Loop. Cross the river only at the Stock Bridge. No grazing.", s: nd}
+      group: {t: "In the wilderness at most 15 people on trails, and off the trail at most 6 without a permit.", s: nd}
+  manz:
+    title: "Manzanar National Historic Site"
+    kind: "National historic site"
+    unit: MANZ
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter from sunrise to sunset. Buildings that are not for visitors and the park's work areas are closed.", s: nm}
+      wild: {a: "?", t: "The site's rules name no closure for wild animals.", s: nm}
+      motor: {t: "Only on the main tour road and its parking areas. No tracked vehicles. Never off the road.", s: nm}
+      camp: {t: "No camping.", s: nm}
+      days: {t: "By day only, from sunrise to sunset.", s: nm}
+      fire: {a: "n", t: "No fires at any time.", s: nm}
+      dog: {t: "On a leash. Not in the visitor center or inside the fenced cemetery.", s: [nm, nmp]}
+      stock: {t: "The site's rules open no trail to riding animals. Livestock needs a permit: ask.", s: nm}
+      group: {t: "An organised event of 20 or more people needs a permit.", s: nm}
+  deva:
+    title: "Death Valley National Park"
+    kind: "National park"
+    unit: DEVA
+    sure: true
+    rows:
+      enter: {a: "y", t: "You may enter on foot. Caves need a permit, and mines and ruins are closed.", s: nv}
+      wild: {a: "?", t: "The park's rules name no closure for wild animals in this corner of the park.", s: nv}
+      motor: {t: "Only on open park roads, never off the road.", s: [nv, nf]}
+      camp: {t: "In the backcountry more than 1 mile from a paved road, a developed area or a dirt road closed to camping, and at least 100 feet from water. No camping along the 22 miles of the Big Pine to Death Valley road inside the park.", s: nv}
+      days: {t: "30 days in a year, counted from 1 July to 30 June.", s: nv}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Only in the park's grates or in a fire pan at a backcountry camp. Not above 3,000 feet from 15 June to 15 September. Bring your own wood.", s: nv}
+      food: {t: "Sealed in a vehicle or in a hard container that animals cannot open.", s: nv}
+      dog: {t: "On a leash on roads and in developed areas, at most 50 feet away from them. Not on trails and not in the wilderness.", s: [nv, nf]}
+      stock: {t: "Horses, mules and burros on dirt roads, in the wilderness and on a few named trails, on no other trail and in no campground. At most 8 animals and 12 people. Camp at least 100 yards from water. No grazing. Weed-free feed only.", s: nv}
+      group: {t: "Backcountry camps: at most 12 people and 4 vehicles. A group of 30 people or 8 vehicles needs a permit.", s: nv}
+  blm:
+    title: "Bureau of Land Management"
+    kind: "Public land"
+    unit: "blm-{name}"
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot.", s: bi, more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      motor: {t: "Not across country. Only on roads and trails that are open to motor vehicles. Some areas are closed.", s: bo}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. Use a site that is there already.", s: [bcp, bnr]}
+      days: {t: "At most 14 days in 28, then move at least 25 miles away.", s: [bcp, bsf]}
+      fire: {a: "?", t: "Allowed when no fire order is in force. This map cannot know the order of the day: ask. In California you need a campfire permit, also for a charcoal grill.", s: [bz, bcf]}
+      dog: {t: "No general leash rule. On a leash in campgrounds and picnic areas.", s: bl}
+      stock: {t: "No general rule on certified hay found. At the Tuttle Creek Campground near Lone Pine weed-free hay is required. In Nevada the BLM asks for it where required: ask.", s: [btc, bnr]}
+      lease: {t: "A grazing lease is for the animals. Its holder may not shut you out, lock the way or post the land. The neighbour's own land beside it needs the neighbour's permission. Leave gates as you find them.", s: [bg, bi]}
+      corner: {a: "?", t: "Not settled in California and Nevada. The ruling of 2025 on stepping from one federal plot to the next at a shared corner comes from a court that does not cover these states. This map is not exact enough to find a corner.", s: bcr}
+    ask: "The BLM office of the district."
+  blm-bishop:
+    like: blm
+    title: "BLM land, Bishop"
+    unit: "blm-Bishop Field Office"
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot, except the land burned in July 2026 near Aberdeen, west of Highway 395 from Fish Springs to Division Creek. It is closed until the BLM opens it.", s: [bi, brk, bph], more: "This map does not draw it: ask the office, 760-872-5000."}
+      motor: {t: "Only on roads and trails the BLM has marked for them. The one open area is Poleta Canyon, east of Bishop.", s: [bbp, btc]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. In the Alabama Hills only at marked sites with a free permit. From 1 March to 30 June not within a third of a mile of a sage grouse mating ground: ask where they are.", s: [bph, bbp, bap]}
+      days: {t: "At most 14 days in a year on all land of this office, campgrounds not counted. In the Alabama Hills at most 7 days in 28.", s: [bph, bah]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. You need a California campfire permit, also for a charcoal grill or a gas stove, a bare circle 5 feet around the fire and a shovel.", s: [bcf, bcq, bcp]}
+      dog: {t: "No general leash rule. Always on a leash in the Alabama Hills, in campgrounds and picnic areas.", s: [bl, bah]}
+      wild:
+        - {d: "0301-0430", t: "No yearly closure to people found. No camping within a third of a mile of sage grouse mating grounds from 1 March to 30 June. No snowmobiles until 1 May where sage grouse winter in the Bodie Hills and on Granite Mountain. This map does not draw it: ask the office, 760-872-5000.", s: bbp}
+        - {d: "0501-0630", t: "No yearly closure to people found. No camping within a third of a mile of sage grouse mating grounds from 1 March to 30 June. This map does not draw it: ask the office, 760-872-5000.", s: bbp}
+        - {d: "1115-0228", t: "No yearly closure to people on foot found. No snowmobiles from 15 November to 1 May where sage grouse winter in the Bodie Hills and on Granite Mountain. This map does not draw it: ask the office, 760-872-5000.", s: bbp}
+        - {t: "No yearly closure to people found. No camping near sage grouse mating grounds from 1 March to 30 June. No snowmobiles where sage grouse winter from 15 November to 1 May. This map does not draw it: ask the office, 760-872-5000.", s: bbp}
+    ask: "The BLM office in Bishop, 760-872-5000."
+  blm-ridgecrest:
+    like: blm
+    title: "BLM land, Ridgecrest"
+    unit: "blm-Ridgecrest Field Office"
+    rows:
+      motor: {t: "Only on roads and trails that are open to motor vehicles. At the Olancha Dunes you may ride across the dunes.", s: [bo, bod]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. At the Olancha Dunes anywhere in the riding area that does not block a road.", s: [bcp, bod]}
+      days: {t: "At most 14 days in 28, then move at least 25 miles away. You may not leave your things alone for more than 10 days.", s: [bcp, bun]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. Never during a red flag warning or a fire weather watch. You need a California campfire permit, a circle of bare soil at least 5 feet across, nothing that burns above it, and a shovel. No wood with nails or other metal.", s: [bcd, bcf, bcq, bod]}
+      wild: {t: "No yearly closure to people found in this part. The roads closed for the desert tortoise in 2026 lie farther south.", s: bpr}
+    ask: "The BLM office in Ridgecrest, 760-384-5400."
+  blm-motherlode:
+    like: blm
+    title: "BLM land, Mother Lode"
+    unit: "blm-Mother Lode Field Office"
+    rows:
+      motor: {t: "Only on roads and trails that are open to motor vehicles. The Hunter Valley Mountain Access Road in Mariposa County is closed to them by an order of August 2025, still listed on 28 December 2026: ask.", s: [bo, bmo]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. By the Merced River not on the south side near the river, and at the campgrounds only with a booking.", s: [bmo, bmi]}
+      days: {t: "At most 14 days in 90.", s: bmo}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. You need a California campfire permit, also for a charcoal grill or a gas stove, a bare circle 5 feet around the fire and a shovel.", s: [bcf, bcq, bcp]}
+    ask: "The BLM office Mother Lode, 916-941-3101."
+  blm-bakersfield:
+    like: blm
+    title: "BLM land, Bakersfield"
+    unit: "blm-Bakersfield Field Office"
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. At the San Joaquin River Gorge a vehicle pays a day fee.", s: [bi, bsj], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      motor: {t: "Only on roads that are open to motor vehicles. All trails at the San Joaquin River Gorge and all of Case Mountain are closed to them.", s: [bo, bsj, bcm]}
+      camp: {a: "y", t: "The page of the San Joaquin River Gorge names three campgrounds and says nothing on camping elsewhere there: ask. At Case Mountain only farther than three quarters of a mile from the trailhead and not at Twin Ponds; no vehicle may stay there overnight. Elsewhere without a permit, except where signs close a place.", s: [bsj, bcm, bcp]}
+      days: {t: "At most 14 days in 28, then move at least 25 miles away.", s: bcp}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. You need a California campfire permit, also for a charcoal grill or a gas stove, a bare circle 5 feet around the fire and a shovel.", s: [bcf, bcq, bcp]}
+      stock: {t: "Horses may use the trails at the San Joaquin River Gorge and the marked trails at Case Mountain.", s: [bsj, bcm]}
+    ask: "The BLM office in Bakersfield, 661-391-6000."
+  blm-sierrafront:
+    like: blm
+    title: "BLM land, Sierra Front"
+    unit: "blm-Sierra Front Field Office"
+    rows:
+      motor: {t: "Not across country: the BLM's page for Nevada allows that only inside marked open areas; its plan of 2001 left much of this district open. Keep to roads that are there. Only on marked roads around Carson City, at Jumbo Grade, on the crest of the Pine Nut Mountains, in Burbank Canyons and in Alpine County. Faye-Luther and parts of Prison Hill are closed.", s: [bnr, bam, bal]}
+      camp: {a: "y", t: "Without a permit, but not near Carson City, Johnson Lane, Stephanie Way, Hot Springs Mountain, Jumbo Grade, in Faye-Luther Canyon or at the Hangman's Bridge launch on the East Fork Carson. Indian Creek Campground is closed until further notice. This map does not draw these areas: ask the office, 775-885-6000.", s: [bcc, bsf, bcy]}
+      days: {t: "At most 14 days in 28, then move at least 25 miles away for 14 days.", s: bsf}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. In Alpine County, California, with a campfire permit. No campfires in the areas closed to camping around Carson City and at the Hangman's Bridge launch.", s: [bz, bcf, bcy]}
+      dog: {t: "No general leash rule. On a leash on the Faye-Luther trails, in campgrounds and picnic areas.", s: [bl, bfl]}
+      wild:
+        - {d: "0301-0615", t: "No closure to people on foot found. No off-road vehicles near nests of birds of prey from 1 March to 15 June. This map does not draw it: ask the office, 775-885-6000.", s: bam}
+        - {t: "No closure to people on foot found. No off-road vehicles near nests of birds of prey from 1 March to 15 June.", s: bam}
+      group: {t: "No number for all of this office's land was found: ask before you bring a large group.", s: bph}
+      enter: {a: "y", t: "Public land: you may enter on foot, except 268 acres by Indian Creek in Alpine County, closed because of treated waste water. This map does not draw them: look for signs or ask, 775-885-6000.", s: [bi, bal], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+    ask: "The BLM office in Carson City, 775-885-6000."
+  blm-stillwater:
+    like: blm
+    title: "BLM land, Stillwater"
+    unit: "blm-Stillwater Field Office"
+    rows:
+      motor: {t: "Not across country: the BLM's page for Nevada allows that only inside marked open areas; its plan of 2001 left much of this district open. Keep to roads that are there. Only on marked roads west of Walker Lake and in Stewart Valley; at Sand Mountain only the dunes and marked trails. Never by springs, wet ground and stream banks.", s: [bnr, bam, bsd]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. At Sand Mountain only in the marked camping area, with the fee, and nowhere else within three miles of it. At Walker Lake at Sportsman's Beach with the fee, or along the shore at Tamarack and Twenty Mile Beach.", s: [bnr, bsm]}
+      days: {t: "At most 14 days in 28, then move at least 25 miles away.", s: [bnr, bsf]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. At Sand Mountain no wood with nails or other metal.", s: [bz, bsm]}
+      dog: {t: "No general leash rule. On a leash of at most 6 feet at Sand Mountain and Sportsman's Beach. On a leash in campgrounds.", s: [bl, bsm]}
+      wild:
+        - {d: "0301-0615", t: "No closure to people on foot found. No off-road vehicles near nests of birds of prey from 1 March to 15 June. This map does not draw it: ask the office, 775-885-6000.", s: bam}
+        - {t: "No closure to people on foot found. No off-road vehicles near nests of birds of prey from 1 March to 15 June.", s: bam}
+    ask: "The BLM office in Carson City, 775-885-6000."
+  blm-tonopah:
+    like: blm
+    title: "BLM land, Tonopah"
+    unit: "blm-Tonopah Field Office"
+    rows:
+      motor: {t: "Keep to roads and tracks that are there already. The plan for this office could not be read: ask before you leave them.", s: [bo, bnr]}
+      days: {t: "At most 14 days in one place. Ask how far you must move after that.", s: bnr}
+      fire: {a: "?", t: "Allowed when no fire order is in force. This map cannot know the order of the day: ask.", s: bz}
+    ask: "The BLM office in Tonopah, 775-482-7800."
+  ca-wa:
+    title: "California wildlife area"
+    kind: "Land of the California Department of Fish and Wildlife"
+    own_name: true
+    unit: cdfw-bishop
+    rows:
+      enter: {a: l, t: "On foot from sunrise to sunset. For hunting and fishing other hours count. Signs may close parts.", s: bw5}
+      motor: {t: "Only on roads marked for them, and park only in the marked parking areas. No quads, trail motorcycles or snowmobiles. No bicycles and no e-bikes.", s: [bw5, bw6]}
+      camp: {a: "n", t: "No camping, no trailers and no motorhomes in this area.", s: [bw6, bw5]}
+      fire: {a: "n", t: "No fires. They are allowed only at marked campsites, and this area has none.", s: [bw5, bw6]}
+      dog: {t: "On a leash shorter than 10 feet or in a vehicle, except for hunting where that is allowed.", s: bw5}
+      stock: {t: "Horses may enter.", s: [bw5, bw6]}
+      wild: {t: "No yearly closure of this area is in the state's rules. The state may close it with signs: ask.", s: [bw6, bw8]}
+    ask: "The California Department of Fish and Wildlife: Mono and Inyo counties 760-872-1171, Alpine and El Dorado counties 916-358-2900, Fresno, Madera and Mariposa counties 559-243-4005."
+  ca-wa-slinkard:
+    like: ca-wa
+    unit: cdfw-bishop
+    rows:
+      wild: {t: "Winter ground of the mule deer. The state's rules name no yearly closure here, and none was on its page of closures on 28 December 2026. Ask in winter, 760-872-1171.", s: [bw6, bw8]}
+  ca-wa-ewalker:
+    like: ca-wa
+    unit: cdfw-bishop
+  ca-wa-pickel:
+    like: ca-wa
+    unit: cdfw-bishop
+    rows:
+      enter: {a: l, t: "On foot from sunrise to sunset. The Silver Creek unit is closed until further notice. The parking area is closed for now: winter and building work.", s: [bw5, bw8, bw9]}
+  ca-wa-hope:
+    like: ca-wa
+    unit: cdfw-north
+    rows:
+      camp: {a: "y", t: "Only with a backpack and only east of Highway 89. No trailers or motorhomes.", s: bw6}
+      days: {t: "At most 7 nights in a row and 14 nights in a calendar year.", s: bw5}
+      fire: {a: "n", t: "No fires. Only gas stoves you carry.", s: bw6}
+      enter: {a: l, t: "On foot from sunrise to sunset, with a Lands Pass or a valid hunting or fishing licence on you. Buy the pass before you come.", s: [bw5, bw6]}
+    ask: "The California Department of Fish and Wildlife in Rancho Cordova, 916-358-2900."
+  ca-wa-heenan:
+    like: ca-wa
+    unit: cdfw-north
+    rows:
+      stock: {a: "n", t: "No horses.", s: [bwe, bw6]}
+    ask: "The California Department of Fish and Wildlife in Rancho Cordova, 916-358-2900."
+  ca-wa-mendota:
+    like: ca-wa
+    unit: cdfw-mendota
+    rows:
+      enter:
+        - {d: "0916-0131", a: "n", t: "Closed to visitors from 16 September until the season for ducks opens, except the marked tour path, on foot only, and the fishing site; in that season open to hunters only. The season's dates change each year: ask, 559-655-4645.", s: [bw6, bwm]}
+        - {a: l, t: "On foot from sunrise to sunset, with a Lands Pass or a valid hunting or fishing licence on you. Closed to visitors from 16 September to the end of the duck season.", s: [bw5, bw6]}
+      camp: {a: "n", t: "Only hunters in the duck season, in the car park of the checking station.", s: bw6}
+      stock: {a: "n", t: "No horses.", s: bw6}
+    ask: "The office of the Mendota Wildlife Area, 559-655-4645."
+  ca-er:
+    title: "California ecological reserve"
+    kind: "Land of the California Department of Fish and Wildlife"
+    own_name: true
+    unit: cdfw-bishop
+    rows:
+      enter: {a: l, t: "On foot from sunrise to sunset. Signs may close parts.", s: [bw5, bw7]}
+      motor: {t: "Only on roads marked for them, and park only in the marked parking areas. No bicycles and no e-bikes.", s: [bw5, bw7]}
+      camp: {a: "n", t: "No camping in ecological reserves.", s: bw5}
+      fire: {a: "n", t: "No fires of any kind in ecological reserves.", s: bw5}
+      dog: {t: "On a leash shorter than 10 feet or in a vehicle.", s: bw5}
+      stock: {a: "n", t: "No horses or pack animals. No swimming either.", s: [bw5, bw7]}
+    ask: "The California Department of Fish and Wildlife: Mono and Inyo counties 760-872-1171, Fresno and Tulare counties 559-243-4005."
+  ca-er-fishslough:
+    like: ca-er
+    unit: cdfw-bishop
+    rows:
+      enter: {a: l, t: "On foot from sunrise to sunset. A fenced and posted plot of 20 acres in the northwest corner protects two springs: no fishing there.", s: [bw5, bw7]}
+  ca-er-closed:
+    like: ca-er
+    title: "California ecological reserve, closed"
+    unit: cdfw-fresno
+    rows:
+      enter: {a: "n", t: "Closed to all visitors, all year. At the San Joaquin River reserve the state may open days for fishing.", s: bw7}
+      dog: {a: "n", t: "Closed to all visitors.", s: bw7}
+      motor: {a: "n", t: "Closed to all visitors.", s: bw7}
+    ask: "The California Department of Fish and Wildlife in Fresno, 559-243-4005."
+  ca-dfw:
+    title: "Land of the California Department of Fish and Wildlife"
+    kind: "State land"
+    own_name: true
+    unit: cdfw-bishop
+    rows:
+      enter: {a: "?", t: "Not known: this place is not in the state's list of wildlife areas and reserves. Such land is closed unless it is a fishing access or the state's rules open it. Look for signs.", s: [bw5, bw6]}
+      camp: {a: "n", t: "No camping, except where the state's rules or signs name a campsite.", s: bw5}
+      fire: {a: "n", t: "No fires, except at marked campsites.", s: bw5}
+      dog: {t: "On a leash shorter than 10 feet or in a vehicle.", s: bw5}
+    ask: "The California Department of Fish and Wildlife: Mono and Inyo counties 760-872-1171, Alpine and El Dorado counties 916-358-2900, Fresno and Madera counties 559-243-4005."
+  ca-park:
+    title: "California state park"
+    kind: "State park"
+    own_name: true
+    rows:
+      enter: {a: l, t: "In the hours posted at the entrance, and with the day fee where the park asks one.", s: bpg}
+      motor: {t: "Only on the park's roads and in its parking areas. No quads, trail motorcycles or snowmobiles, unless the park names a place. E-bikes only on roads that are open to cars.", s: [bpg, bpe]}
+      camp: {a: "n", t: "Only at the park's campsites, with the fee.", s: bpl}
+      days: {t: "At most 30 days in a calendar year in one park; the park may set fewer.", s: bpl}
+      fire: {a: "?", t: "Only in a stove or fireplace the park provides or allows, and when no fire order is in force: ask.", s: bpg}
+      dog: {t: "On a leash of at most 6 feet. Only in campgrounds, picnic areas, car parks and on roads; not on trails or beaches, unless a sign allows it. At night in the tent or vehicle.", s: bpd}
+      stock: {t: "Horses only on the roads and trails the park names for them.", s: bpg}
+    ask: "The state park named above."
+  sp-bodie:
+    like: ca-park
+    unit: sp-bodie
+    rows:
+      enter:
+        - {d: "1101-0430", a: l, t: "With the entrance fee, from 9 am to 4 pm. Parts with unsafe buildings are closed.", s: bs1, more: "On 28 December 2026 Highway 270 is closed and the gate on Cottonwood Canyon Road is locked about 1.5 miles before the park. People come on skis, on snowshoes or by snowmobile."}
+        - {a: l, t: "With the entrance fee, from 9 am to 6 pm. Parts with unsafe buildings are closed.", s: bs1}
+      motor: {t: "Only on the park's roads and in its parking areas. In winter snowmobiles may come on the marked roads and must stop in the car park.", s: [bs1, bpg]}
+      camp: {a: "n", t: "No camping in the park.", s: bs1}
+      days: {t: "No camping in the park.", s: bs1}
+      dog: {t: "On a leash at all times. Not in the buildings, the stamp mill or the museum.", s: bs1}
+  sp-mono:
+    like: ca-park
+    unit: sp-mono
+    rows:
+      enter: {a: l, t: "From sunrise to sunset. The boardwalk at the County Park is closed until further notice after a fire.", s: bs2, more: "South Tufa belongs to the Forest Service, which asks its own fee."}
+      wild:
+        - {d: "0401-0801", t: "All islands of Mono Lake are closed from 1 April to 1 August for nesting gulls. Boats stay 200 yards from osprey nests on the tufa towers until 1 September.", s: bs2}
+        - {d: "0802-0901", t: "Boats stay 200 yards from osprey nests on the tufa towers until 1 September.", s: bs2}
+        - {t: "The islands of Mono Lake are closed from 1 April to 1 August for nesting gulls. Boats stay 200 yards from osprey nests from 1 April to 1 September.", s: bs2}
+      camp: {a: "n", t: "No camping in the reserve, which reaches up to 6,417 feet, the old shore of the lake.", s: bs2}
+      days: {t: "No camping in the reserve.", s: bs2}
+      dog: {t: "On a leash of at most 6 feet. Not on the boardwalk and not in the County Park.", s: [bs2, bpd]}
+  sp-calaveras:
+    like: ca-park
+    unit: sp-calaveras
+    rows:
+      enter: {a: l, t: "With the day fee for a vehicle, from sunrise to sunset.", s: [bsi, bs3]}
+      motor:
+        - {d: "1116-0430", t: "The Parkway is closed to vehicles beyond the visitor centre until about 1 May 2027. Elsewhere only on the park's roads. Bicycles on all roads, none on trails. E-bikes only on roads open to cars: the park's leaflet allows classes 1 and 2 on all roads, the state's page on e-bikes does not.", s: [bsi, bs3, bpt, bpe]}
+        - {t: "Only on the park's roads. The Parkway closes with the first heavy snow or on 1 December and opens about 1 May. Bicycles on all roads, none on trails. E-bikes only on roads open to cars: the park's leaflet allows classes 1 and 2 on all roads, the state's page on e-bikes does not.", s: [bsi, bs3, bpt, bpe]}
+      camp: {a: "n", t: "Only at the park's campsites, with the fee. In winter only sites 1 to 11 of the North Grove are open, without water.", s: [bsi, bs3]}
+      dog: {t: "On a leash of at most 6 feet, on paved roads and fire roads, in campgrounds and picnic areas. Not on trails.", s: [bs3, bpd]}
+  sp-emerald:
+    like: ca-park
+    unit: sp-emerald
+    rows:
+      enter: {a: l, t: "From sunrise to sunset; parking costs a fee. Fannette Island is closed in April and May for nesting birds.", s: [bs4, bsk]}
+      motor: {t: "Only on the park's roads and in its parking areas, never overnight at the Vikingsholm car park. Bicycles only in the Eagle Point Campground and on its fire road down to the lake.", s: [bs4, bsk]}
+      camp: {a: "n", t: "Only at the Eagle Point and Boat Camp campgrounds, with the fee. Both are closed for the winter.", s: [bs4, bsk]}
+      days: {t: "At most 15 nights in a row, then 2 nights away, and at most 30 nights a year in all state parks around Lake Tahoe together.", s: bs4}
+      fire: {a: "n", t: "No fires, except at the campsites when no fire order is in force: ask.", s: [bsk, bs4]}
+      dog: {t: "On a leash at the viewpoint by the Vikingsholm car park and in the Eagle Point Campground. Boat Camp: the park's order allows a leashed dog, its page says no: treat as no, or ask. Not on trails, beaches or the way down to the bay.", s: [bsk, bs4]}
+      wild:
+        - {d: "0401-0531", t: "Fannette Island is closed in April and May for nesting birds.", s: bsk}
+        - {t: "Fannette Island closes in April and May for nesting birds.", s: bsk}
+  sp-bliss:
+    like: ca-park
+    unit: sp-bliss
+    rows:
+      enter: {a: l, t: "From sunrise to sunset, with the day fee for a vehicle. From 1 October the gate is closed to vehicles: park at the visitor centre by Highway 89 and walk in.", s: [bs5, bsl]}
+      motor: {t: "Only on the park's roads, which are closed to vehicles in the off-season. Bicycles on the paved roads only, not on trails.", s: [bs5, bsl]}
+      camp: {a: "n", t: "Only at the park's campsites, with the fee. They are closed until May 2027.", s: [bsl, bs5]}
+      days: {t: "At most 15 nights in a row, then 2 nights away, and at most 30 nights a year in all state parks around Lake Tahoe together.", s: bs5}
+      fire: {a: "n", t: "No wood or charcoal fire in the day areas; gas stoves at picnic tables, in car parks and on the sandy beach. At campsites a fire only when no fire order is in force: ask.", s: bs5}
+      dog: {t: "On a leash, on paved ways and fire roads, at campsites and picnic areas. Not on beaches or dirt trails.", s: [bsl, bpd]}
+  sp-sugarpine:
+    like: ca-park
+    unit: sp-sugarpine
+    rows:
+      enter: {a: l, t: "From sunrise to sunset; parking costs a fee all year.", s: [bs6, bsn]}
+      motor: {t: "Only on the park's roads and in its parking areas. Bicycles on paved ways, fire roads and narrow trails, but not on trails in the Z'berg Natural Preserve. No e-bikes off the roads that are open to cars.", s: [bs6, bpe]}
+      camp: {a: "n", t: "Only at the park's campsites, with the fee.", s: [bs6, bsn]}
+      days: {t: "At most 15 nights in a row, then 2 nights away, and at most 30 nights a year in all state parks around Lake Tahoe together.", s: bs6}
+      fire: {a: "n", t: "No wood or charcoal fire in the day areas; gas stoves at picnic tables, in car parks and on the sandy beach. At campsites a fire only when no fire order is in force: ask.", s: bs6}
+      dog: {t: "On a leash of at most 6 feet, on paved ways, in the campground and by the old houses; in summer on the North and South Fire Roads, not on beaches or dirt trails. Ski trails from 1 November to 1 May with snow: a state order of 2022 bars dogs, the park's page allows the red and blue ones: ask.", s: [bsn, bs6, bpw]}
+  sp-burton:
+    like: ca-park
+    unit: sp-burton
+    rows:
+      enter: {a: l, t: "From sunrise to sunset.", s: [bs7, bso]}
+      motor: {a: "n", t: "No motor vehicles in the park. Bicycles on the dirt roads and on every narrow trail. No e-bikes.", s: [bso, bs7, bpe]}
+      camp: {a: "n", t: "No camping in the park.", s: bso}
+      days: {t: "No camping in the park.", s: bso}
+      fire: {a: "n", t: "No wood or charcoal fire. Gas stoves only at picnic tables.", s: bs7}
+      dog:
+        - {d: "1101-0501", t: "On a leash, on fire roads only. From 1 November to 1 May not on the marked ski trails when there is snow.", s: [bso, bpw]}
+        - {t: "On a leash, on fire roads only.", s: bso}
+      stock: {t: "Horses on the dirt roads only.", s: bs7}
+  sp-donner:
+    like: ca-park
+    unit: sp-donner
+    rows:
+      enter: {a: l, t: "From sunrise to sunset; parking costs a fee all year.", s: bsb}
+      camp: {a: "n", t: "Only at the park's campsites, with the fee. The campgrounds are closed for the winter.", s: bsb}
+      days: {t: "At most 15 nights in a row, then 2 nights away, and at most 30 nights a year in all state parks around Lake Tahoe together.", s: bs5}
+      fire: {a: "n", t: "No wood or charcoal fire in the day areas, gas is allowed. At campsites a fire only when no fire order is in force: ask.", s: bsb}
+      dog: {t: "On a leash of at most 6 feet, on fire roads, the Lakeside and Zig Zag Trails and the shore of Donner Lake. Not at China Cove Beach, on the Nature Trail or on marked ski trails in snow.", s: [bsb, bpw]}
+  sp-grover:
+    like: ca-park
+    unit: sp-grover
+    rows:
+      enter: {a: l, t: "From sunrise to sunset, with the day fee. The hot pools open Friday to Monday, with a ticket.", s: [bs8, bsp]}
+      motor: {t: "Only on the park's roads and in its parking areas. Bicycles on roads and on the Burnside Lake and Hot Springs Cutoff Trails, not on other trails. No e-bikes on trails.", s: [bs8, bpe]}
+      camp: {a: "n", t: "Only at the park's campsites, with the fee. In winter 25 sites at the picnic area, first come, first served.", s: [bs8, bsp]}
+      days: {t: "At most 15 nights in a row, then 2 nights away, and at most 30 nights a year in all state parks around Lake Tahoe together.", s: bs8}
+      fire: {a: "n", t: "No wood or charcoal fire, except at the campsites when no fire order is in force: ask. Do not gather wood.", s: [bs8, bsp]}
+      dog: {t: "On a leash and never left alone. Not at the hot pools. The state's rule bars dogs from trails where no sign allows them: ask.", s: [bsp, bpd]}
+  sp-washoemeadows:
+    like: ca-park
+    unit: sp-washoemeadows
+    rows:
+      enter: {a: l, t: "On foot. The park has no services and its page gives no hours: read the sign.", s: bsc}
+      camp: {a: "n", t: "The park has no campsites.", s: bsc}
+      days: {t: "The park has no campsites.", s: bsc}
+      dog: {t: "On a leash, on paved ways and fire roads. Not on dirt trails.", s: [bsc, bpd]}
+  sp-millerton:
+    like: ca-park
+    unit: sp-millerton
+    rows:
+      enter:
+        - {d: "0401-0930", a: l, t: "With the day fee for a vehicle, from 6 am to 10 pm.", s: bse}
+        - {d: ["1001-1031", "0301-0331"], a: l, t: "With the day fee for a vehicle, from 6 am to 7 pm.", s: bse}
+        - {a: l, t: "With the day fee for a vehicle, from 6 am to 6 pm.", s: bse}
+      motor: {t: "Only on the park's roads and in its parking areas. Bicycles and e-bikes of class 1 on roads and on trails open to several uses. The Buzzard's Roost Trail is for walking only.", s: [bsg, bpe]}
+      camp: {a: "n", t: "Only at the park's campsites, with the fee.", s: [bse, bsg]}
+      fire: {a: "?", t: "Only in the fire rings of the campsites, and when no fire order is in force: ask. Do not gather wood.", s: bsg}
+      dog: {t: "On a leash of at most 6 feet, in the campground only. Not on trails or beaches.", s: [bse, bsg]}
+      stock: {t: "Horses on the trails open to several uses.", s: bsg}
+  sp-wassama:
+    like: ca-park
+    unit: sp-wassama
+    rows:
+      enter: {a: "?", t: "Call the park first, 209-742-7625: its page gives no hours. The round house is still in use for ceremonies.", s: bsh}
+      dog: {a: "n", t: "No dogs.", s: bsh}
+      camp: {a: "n", t: "The park has no campsites.", s: bsh}
+      days: {t: "The park has no campsites.", s: bsh}
+  sp-tahoesra:
+    like: ca-park
+    unit: sp-tahoesra
+    rows:
+      enter: {a: l, t: "From sunrise to sunset. The campground has no day use and is closed for the winter.", s: [bsa, bsr]}
+      camp: {a: "n", t: "Only at the park's campsites, with the fee. The campground is closed for the season.", s: bsr}
+      days: {t: "At most 15 nights in a row, then 2 nights away, and at most 30 nights a year in all state parks around Lake Tahoe together.", s: bsa}
+      fire: {a: "n", t: "No wood or charcoal fire, except at the campsites when no fire order is in force: ask.", s: bsa}
+      dog: {t: "On a leash, only at the Truckee River outlet by the lake.", s: [bsr, bpw]}
+  sp-kingsbeach:
+    like: ca-park
+    unit: sp-kingsbeach
+    rows:
+      enter: {a: l, t: "From sunrise to sunset, says the park's page; its order closes it from 9 pm to sunrise. The car park is open from 6 am to 9 pm, with a fee.", s: [bsq, bs9]}
+      camp: {a: "n", t: "No camping and no parking overnight.", s: bsq}
+      days: {t: "No camping here.", s: bsq}
+      fire: {a: "n", t: "No wood or charcoal fire. Gas stoves at picnic tables, in the car park and on the sandy beach.", s: bs9}
+      dog: {t: "On a leash, on pavements, in the picnic area and on the rocky beach east of the Raccoon Street boat ramp. Not on the sandy beach.", s: [bs9, bsq]}
+  nv-park:
+    title: "Nevada state park"
+    kind: "State park"
+    own_name: true
+    rows:
+      enter: {a: l, t: "With the entrance fee, paid before you use the park. The park may close parts.", s: bnp}
+      motor: {t: "Only on the park's roads and in its parking areas. Bicycles only where the park allows them.", s: bnp}
+      camp: {a: "n", t: "Only at the park's campsites, with the fee.", s: bnp}
+      days: {t: "At most 14 days in 30, counted for all state parks of western Nevada together.", s: bnp}
+      fire: {a: "?", t: "Only in a stove, grill or fire ring, and when no fire order is in force: ask. The parks had a fire order all summer of 2026; the state's two pages differ on whether it still counts here.", s: [bnp, bnf]}
+      dog: {t: "On a leash of at most 6 feet, in a cage or in the vehicle. Not on swimming beaches or in buildings.", s: bnp}
+      stock: {t: "Horses only where the park allows them.", s: bnp}
+    ask: "The state park named above."
+  np-ltn:
+    like: nv-park
+    title: "Lake Tahoe Nevada State Park"
+    own_name: false
+    unit: np-backcountry
+    rows:
+      enter: {a: l, t: "With the entrance fee. The backcountry of Spooner and Marlette is open from sunrise to sunset, Sand Harbor from 8 am to one hour after sunset. From 15 May to 30 September cars need a booking at Sand Harbor from 8 to 10:30 am.", s: [bnb, bns, bnp, bnk], more: "Works at the Hobart dam until about July 2027: Lakeview, Pipeline and Franktown Creek Roads are closed to everybody Monday to Friday from 5 am to 6 pm, and Hobart Reservoir was closed for the summer of 2026. Ask, also for the Hobart campground."}
+      motor: {t: "No motor vehicles in the Marlette and Hobart backcountry without a permit of the park. Bicycles only on trails marked for them; the Tahoe Rim Trail is closed to bicycles between Hobart Road and Spooner Summit.", s: [bnp, bnb]}
+      camp: {a: "n", t: "Only at three campgrounds you walk to: Marlette Peak, Hobart and North Canyon. Nowhere else in the park, not at Sand Harbor, and no vehicle left overnight.", s: [bnb, bns, bnp]}
+      days: {t: "At most 14 days in 30.", s: [bnb, bnp]}
+      fire: {a: "n", t: "Fire restrictions are in force at Sand Harbor, Cave Rock and Spooner (list of 2 November 2026). Gas stoves are allowed. At Sand Harbor never wood or charcoal, and no gas grill on days with a red flag warning.", s: [bnf, bns]}
+      dog:
+        - {d: "0415-1015", t: "Not at Sand Harbor from 15 April to 15 October. Elsewhere on a leash of at most 6 feet, not on swimming beaches and not on groomed ski trails at Spooner.", s: [bnp, bns, bnb]}
+        - {t: "On a leash of at most 6 feet. Not on swimming beaches and not on groomed ski trails at Spooner. None at Sand Harbor from 15 April to 15 October.", s: [bnp, bns, bnb]}
+      stock: {t: "Horses only on trails marked for them. At Marlette and Hobart not in meadows and aspen groves, no grazing, and at least 200 feet from Hobart Reservoir.", s: bnp}
+    ask: "Lake Tahoe Nevada State Park: Spooner 775-749-5980, Sand Harbor 775-831-0494."
+  np-tahoe:
+    like: nv-park
+    title: "Lake Tahoe Nevada State Park"
+    own_name: false
+    unit: np-tahoe
+    rows:
+      camp: {a: "n", t: "No camping, and no vehicle left overnight.", s: [bnp, bns]}
+      fire: {a: "?", t: "Fire restrictions are in force at Sand Harbor, Cave Rock and Spooner (list of 2 November 2026). For other parts ask.", s: bnf}
+  np-washoe:
+    like: nv-park
+    unit: np-washoe
+    rows:
+      enter: {a: l, t: "With the entrance fee, every day of the year. The wetland is closed to people from 15 February to 15 August.", s: [bnl, bnp]}
+      motor: {t: "Only on marked roads and parking areas, never on the beach. Trails for motor vehicles are only in the Virginia Range, east of the park.", s: bnl}
+      wild:
+        - {d: "0215-0815", t: "The wetland is closed to people from 15 February to 15 August, unless the park allows it. This map does not draw it: ask the office, 775-687-4319.", s: bnp}
+        - {t: "The wetland closes to people from 15 February to 15 August. This map does not draw it: ask the office, 775-687-4319.", s: bnp}
+      days: {t: "At most 7 days in 30.", s: [bnp, bnl]}
+      dog: {t: "On a leash of at most 6 feet near campsites and picnic areas, elsewhere under your control. Never in the wetland, except in the season for duck hunting.", s: [bnp, bnl]}
+  np-churchill:
+    like: nv-park
+    unit: np-churchill
+    rows:
+      enter: {a: l, t: "With the entrance fee, every day of the year. Do not climb over or under fences.", s: [bnc, bnp]}
+      motor: {t: "Only on marked roads and in parking areas.", s: bnc}
+      camp: {a: "n", t: "Only at the park's campground and at Scout Camp by the river, with the fee.", s: bnc}
+      days: {t: "At most 7 days in 30.", s: bnp}
+  np-dayton:
+    like: nv-park
+    unit: np-dayton
+    rows:
+      enter: {a: l, t: "With the entrance fee, every day of the year.", s: bnd}
+      motor: {t: "Only on roads that are there already.", s: bnd}
+      days: {t: "At most 7 days in 30.", s: bnp}
+      fire: {a: "?", t: "Only in the fire rings and grills of the park, and when no fire order is in force: ask. Do not gather wood.", s: bnd}
+  np-mormon:
+    like: nv-park
+    unit: np-mormon
+    rows:
+      enter: {a: "y", t: "The park is always open. The museum has its own hours and a fee.", s: bnm}
+      camp: {a: "n", t: "The park has no campsites.", s: bnm}
+      days: {t: "The park has no campsites.", s: bnm}
+      dog: {t: "On a leash of at most 6 feet, but not during special events.", s: bnm}
+  np-walker:
+    like: nv-park
+    rows:
+      enter: {a: "?", t: "Not known: the Nevada parks' website has no page for this small park by Walker Lake. The rules for all Nevada parks count. Look for signs.", s: bnp}
+    ask: "Nevada State Parks. No number for this park was found."
+  nv-wma:
+    title: "Nevada wildlife management area"
+    kind: "State land for wildlife"
+    own_name: true
+    unit: ndow
+    rows:
+      enter: {a: "y", t: "You may enter, except parts that are posted as closed.", s: bnw}
+      motor: {t: "Only on roads and trails inside the area that are marked for vehicles, never on those marked as closed.", s: bnw}
+      camp: {a: "n", t: "No camping.", s: bnw}
+      fire: {a: "n", t: "No campfires.", s: bnw}
+      dog: {t: "No rule on leashes was found: ask.", s: bnw}
+    ask: "The Nevada Department of Wildlife, 775-688-1500."
+  nv-wma-mason:
+    like: nv-wma
+    rows:
+      enter:
+        - {d: "0215-0815", a: "y", t: "You may enter, except the eastern part of the main ponds: closed to people from 15 February to 15 August.", s: bnw}
+        - {a: "y", t: "You may enter. The eastern part of the main ponds closes to people from 15 February to 15 August.", s: bnw}
+      wild:
+        - {d: "0215-0815", t: "The eastern part of the main ponds is closed to people from 15 February to 15 August. This map does not draw it: ask the office, 775-688-1500.", s: bnw}
+        - {t: "The eastern part of the main ponds closes to people from 15 February to 15 August. This map does not draw it: ask the office, 775-688-1500.", s: bnw}
+      camp: {a: "y", t: "Only at the sites marked for camping.", s: bnw}
+      days: {t: "A trailer or other camping gear may stay at most 8 days.", s: bnw}
+      fire: {a: "?", t: "Only at the sites marked for camping, and when no fire order is in force: ask.", s: bnw}
+  nv-wma-scripps:
+    like: nv-wma
+    rows:
+      enter:
+        - {d: "0215-0815", a: "n", t: "Closed to people where signs say so, from 15 February to 15 August. The rule names the whole area.", s: bnw}
+        - {a: "y", t: "You may enter until 14 February. Closed to people where signs say so from 15 February to 15 August; the rule names the whole area.", s: bnw}
+      wild:
+        - {d: "0215-0815", t: "Closed to people from 15 February to 15 August.", s: bnw}
+        - {t: "Closed to people from 15 February to 15 August.", s: bnw}
+  nv-state:
+    title: "Land of the State of Nevada"
+    kind: "State land"
+    own_name: true
+    rows:
+      enter: {a: "?", t: "Not known: no written rule for visitors was found for this land. Look for signs or ask.", s: pad}
+    ask: "The Nevada Division of State Lands in Carson City. Its number was not read."
+  whittell:
+    title: "Whittell Forest and Wildlife Area"
+    kind: "Land of the University of Nevada"
+    rows:
+      enter: {a: "n", t: "Not open to the public. Only for teaching and research, with an application the university has approved.", s: bwh}
+      motor: {a: "n", t: "Only authorised users, on the roads that are there.", s: bwp}
+      camp: {a: "n", t: "Not open to the public.", s: bwh}
+      fire: {a: "n", t: "No campfire or open fire of any kind.", s: bwp}
+      dog: {a: "n", t: "No dogs, unless the university has allowed it in writing.", s: bwp}
+    ask: "The University of Nevada in Reno, through the forest's page on unr.edu."
+  slc:
+    title: "California school land"
+    kind: "State land, California State Lands Commission"
+    rows:
+      enter: {a: "?", t: "Not known: the commission's pages give no rule for visitors on this land. Ask before you enter.", s: bls}
+      lease: {t: "Who builds on the land or occupies it needs a lease of the commission. Some plots are leased for grazing or mining.", s: bls}
+    ask: "The California State Lands Commission, 916-574-1940."
+  tahoe-conservancy:
+    title: "California Tahoe Conservancy"
+    kind: "State land in the Lake Tahoe basin"
+    rows:
+      enter: {a: "y", t: "Open where no notice closes a plot: the rules close plots by notice, but no text was found that opens every one. Places set up for visitors are open from sunrise to sunset, unless a sign gives other hours.", s: btr, more: "Many plots are small and lie between houses: check whose land you cross."}
+      motor: {t: "Park only in the marked parking areas. No rule on driving was found: keep to public roads or ask.", s: btr}
+      camp: {a: "?", t: "Not known: the conservancy's rules do not name camping. Ask.", s: btr}
+      fire: {a: "?", t: "Not known: the rules only say that nobody may burn or cut plants. Ask.", s: btr}
+      dog:
+        - {d: "0501-0731", t: "No dogs in the Upper Truckee Marsh from 1 May to 31 July, except on a leash at Cove East. For other plots no rule was found: keep a leash.", s: btd}
+        - {t: "On a leash in the Upper Truckee Marsh, and none there from 1 May to 31 July. For other plots no rule was found: ask.", s: btd}
+    ask: "The California Tahoe Conservancy in South Lake Tahoe. Its number was not read."
+  usbr-ca-nv:
+    title: "Bureau of Reclamation"
+    kind: "Public land"
+    rows:
+      enter: {a: "y", t: "Public land: you may enter, except where a fence, a gate or a sign closes it.", s: bur}
+      motor: {t: "Not across country. Only where the bureau has opened a road, a trail or an area.", s: buo}
+      camp: {a: "y", t: "Allowed, unless a sign, or the office that runs the place for the bureau, says no.", s: bur}
+      days: {t: "At most 14 days in 30, then move at least 10 miles away.", s: bur}
+      fire: {a: "?", t: "Allowed when no fire order is in force. This map cannot know the order of the day: ask.", s: bur2}
+    ask: "The Bureau of Reclamation. The number of the local office was not read."
+  lake-mcclure:
+    title: "Lake McClure"
+    kind: "Land of the Merced Irrigation District"
+    rows:
+      enter: {a: "?", t: "The district runs parks with a day fee by the lake. Its own rules could not be read: ask before you enter elsewhere.", s: bmd}
+    ask: "The parks office of the Merced Irrigation District, 209-378-2611."
+  district:
+    title: "Land of a local district"
+    kind: "Water, irrigation, school or park district"
+    own_name: true
+    rows:
+      enter: {a: "?", t: "Not known: the district's own rules count. Look for signs.", s: pad, more: "Often a reservoir, a school, a cemetery or a town park."}
+    ask: "The district named above."
+  ladwp:
+    title: "Los Angeles Department of Water and Power"
+    kind: "Land of the City of Los Angeles"
+    unit: ladwp
+    rows:
+      enter: {a: "y", t: "Most of this land is open to visitors. Places that are closed have a sign.", s: [bld, blc], more: "Walking, cycling, hunting and fishing are allowed where no sign forbids it."}
+      motor: {t: "Only on roads that are there already, and not near houses. Park where people park already.", s: [bla, bld]}
+      camp: {a: "n", t: "Camping outside a campground is trespassing here. Only at the campgrounds of the counties on this land, for example Pleasant Valley, Baker Creek, Taboose Creek and Diaz Lake.", s: [blc, bla]}
+      days: {t: "No camping outside the campgrounds.", s: [blc, bla]}
+      fire: {a: "n", t: "Only in the fire rings and grills of the campgrounds.", s: bla}
+      dog: {t: "No rule of the department on dogs was found. Much of the land has cattle: ask.", s: [bla, bld]}
+      lease: {t: "Ranchers rent much of this land for cattle. It stays open to you where no sign closes it. Leave gates as you find them.", s: bld}
+      wild:
+        - {d: "0301-0424", t: "In 2018 the road to North Landing at Crowley Lake was closed to vehicles from 1 March to 24 April for sage grouse. Whether this comes back each year was not found: ask, 760-873-0251.", s: blg}
+        - {t: "No yearly closure to people found. In spring a road by Crowley Lake may close to vehicles for sage grouse, as in 2018: ask, 760-873-0251.", s: blg}
+    ask: "Los Angeles Department of Water and Power in Bishop, 760-873-0251."
+  reservation:
+    title: "Tribal land"
+    kind: "Reservation, rancheria or colony"
+    own_name: true
+    rows:
+      enter: {a: "?", t: "The tribe decides who may enter. No written rule for visitors was found for this one: ask the tribe before you leave public roads.", s: pad}
+      group: {t: "Hunting, trapping and fishing without the tribe's permission is a federal offence.", s: btl}
+      camp: {a: "n", t: "Only with the tribe's permission.", s: pad}
+      corner: {a: "?", t: "Never step over a corner of tribal land without the tribe's permission.", s: pad}
+    ask: "The tribe's office."
+  res-walkerriver:
+    like: reservation
+    title: "Walker River Reservation"
+    own_name: false
+    unit: LAR0286
+    rows:
+      enter: {a: l, t: "Visitors need a permit of the tribe to camp, boat, fish, hunt or spend the day, also at Weber Reservoir. Sold at the Four Seasons Market in Schurz, 775-773-2588. Never enter land with a No Trespassing sign.", s: bwr, more: "The rules are of February 2018. Ask the tribe whether Weber Reservoir is open now."}
+      motor: {t: "Only on roads and trails that are there already. Quads and trail motorcycles need a permit of their own and stay off the beaches.", s: bwr}
+      camp: {a: "y", t: "Only with the tribe's camping permit, one for each vehicle, and not in closed areas.", s: bwr}
+      days: {t: "At most 30 days in a row.", s: bwr}
+      fire: {a: "?", t: "Only in a camp stove, pit or fireplace, and when no fire order is in force: ask.", s: bwr}
+      dog: {t: "On a leash or under strict control.", s: bwr}
+      group: {t: "Hunting and fishing need the tribe's permit from the age of 12. Without permission it is a federal offence.", s: [bwr, btl]}
+    ask: "The Walker River Paiute Tribe in Schurz, 775-773-2306."
+  private:
+    title: "Not recorded as public land"
+    kind: "The record names no public owner here"
+    rows:
+      enter: {a: "?", t: "Treat as private: ask the owner before you enter.", s: pad, more: "The record of public land has no entry for this place."}
+      sign: {t: "No sign does not mean allowed. California: tilled or fenced land counts without a sign; elsewhere signs, at least three to the mile and at roads and trails. Nevada: signs at most 500 feet apart, a fence that is not just barbed wire, tilled land, orange paint or a word from the owner. For hunting the same signs count.", s: [bp6, bp2, bp7, bp5]}
+      motor: {t: "A road on the map is no proof that you may use it. The owner may close a private road.", s: [bp6, bp7]}
+      camp: {a: "n", t: "Only with the owner's permission.", s: [bp6, bp7]}
+      fire: {a: "n", t: "Only with the owner's permission. In California it must be in writing where the land is posted.", s: bp6}
+      corner: {a: "?", t: "Not settled in California and Nevada. The ruling of 2025 on stepping from one federal plot to the next at a shared corner comes from a court that does not cover these states. This map is not exact enough to find a corner.", s: bcr}
+    ask: "The owner. The county assessor's office can say who that is."
+  forest:
+    title: "National forest"
+    kind: "Public land, Forest Service"
+    forest: true
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot.", s: fe, more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season.", s: fp}
+      camp: {a: "y", t: "Without a permit, except where signs close a place.", s: fe}
+      fire: {a: "?", t: "Allowed when no fire order is in force. This map cannot know the order of the day: ask.", s: ff}
+      dog: {t: "No general leash rule on trails. On a leash in campgrounds, picnic areas and at trailheads.", s: fd}
+      lease: {t: "A grazing permit is for the animals. Its holder may not shut you out or block a road, trail or gate. The neighbour's own land needs the neighbour's permission.", s: fg}
+  inyo:
+    like: forest
+    title: "Inyo National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot for wildlife, from December to April or later, in the list of October 2026, looked up on 28 December 2026. Ask the office.", s: uil}
+      camp: {a: "y", t: "Without a permit outside the wilderness, except where signs close a place. In the forest's Recreation Restriction Areas only in campgrounds; this map does not draw them: ask.", s: [fe, uid]}
+      days: {t: "At most 14 days in a row within 10 miles, and 28 days a calendar year in the whole forest. In campgrounds at most 14 days; in some trailhead camps one.", s: uid}
+      fire:
+        - {d: "1201-1231", a: "n", t: "None until 31 December 2026, except in the campgrounds the order lists. A gas stove with a valve is allowed with a California Campfire Permit. In the Recreation Restriction Areas no fire and no stove outside the campgrounds.", s: [uif, ucp, uid]}
+        - {a: "?", t: "Allowed when no fire order is in force: ask. The order of 2026 ended on 31 December. A California Campfire Permit is needed, also for a stove. In the Recreation Restriction Areas no fire and no stove outside the campgrounds.", s: [ff, uif, uid, ucp, uid]}
+      food: {t: "In campgrounds and picnic areas food and rubbish in a bear-proof container. No rule was found for the land outside them and outside the wilderness.", s: [uid, uib]}
+      stock: {a: "?", t: "Goats: the order that barred them west of Highway 395 ended on 17 July 2026, but the forest's page still bars pack goats. No order on weed-free feed was found. Ask the office.", s: [uix, uiq, uil]}
+  inyo-mono:
+    like: inyo
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot, except the Hanna Mill Site with Crystal Lake, above Lundy on the Lake Canyon Trail, closed to visitors until 7 August 2028. This map does not draw it: ask, 760-647-3044.", s: [fe, uin], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+  inyo-mammoth:
+    like: inyo
+    rows:
+      enter:
+        - {d: "1201-1231", a: "y", t: "Public land: you may enter on foot, except, closed to everyone: Reds Meadow Road with 200 feet on both sides (until 31 December 2026), the closed part of Hot Creek, Horseshoe Pit, and the Mammoth Mill Site with the Stamp Mill Trail.", s: [fe, uir, uih, uij, uim], more: "Hot Creek: no bathing, and stay 10 feet from the water. Forest work closes other places near the town for weeks: ask."}
+        - {a: "y", t: "Public land: you may enter on foot, except, closed to everyone: Horseshoe Pit until 1 October 2027, and the Mammoth Mill Site with the Stamp Mill Trail until 15 May 2028. The orders for Hot Creek and Reds Meadow Road ended on 31 December 2026: ask whether new ones came.", s: [fe, uij, uih, uir, uim], more: "Forest work closes other places near the town for weeks: ask."}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Reds Meadow Road is closed to everyone until 31 December 2026.", s: [fp, uir]}
+  inyo-white:
+    like: inyo
+    rows:
+      camp: {a: "y", t: "Without a permit, except where signs close a place. Never in the Ancient Bristlecone Pine Forest. In the forest's Recreation Restriction Areas only in campgrounds; this map does not draw them: ask.", s: [fe, uic, uid]}
+  inyo-whitney:
+    like: inyo
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. The Mount Whitney Zone only with a permit, day and night, all year.", s: [fe, uiz], more: "The zone begins on the Mount Whitney Trail just above Lone Pine Lake, and on the North Fork just above Lower Boy Scout Lake. This map does not draw it."}
+  toiyabe:
+    like: forest
+    title: "Humboldt-Toiyabe National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot for wildlife, from December to April or later, in the list of April 2026, looked up on 28 December 2026. Ask the office.", s: uhl}
+      days: {t: "At most 14 days in 30.", s: uhd}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. The orders of 2026 ended on 31 October. In California you need a California Campfire Permit, also for a stove.", s: [ff, uhl, ucp, uhf, uhe]}
+      food: {a: "?", t: "No order on storing food was found for the whole forest. Ask the office.", s: uhl}
+      stock: {t: "Hay, straw and mulch only with a weed-free certificate. Pellets are free of this rule.", s: uwf}
+  toiyabe-carson:
+    like: toiyabe
+    rows:
+      camp: {a: "y", t: "Without a permit, except where signs close a place. Not within half a mile of the Kings Canyon trailhead west of Carson City, where you must also leave by sundown.", s: [fe, uhk]}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. The order of 2026 ended on 31 October. Never within half a mile of the Kings Canyon trailhead. In California you need a California Campfire Permit, also for a stove.", s: [ff, uhk, ucp, uhf]}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Two areas in Alpine County were closed to snowmobiles until 30 May 2026; the order of this winter was not found: ask.", s: [fp, uho]}
+      dog: {t: "On a leash of at most 6 feet on the first mile of the Mount Rose Summit trail and of the creek trails south of Reno, and in campgrounds, picnic areas and at trailheads.", s: [uhx, fd]}
+  toiyabe-bridgeport:
+    like: toiyabe
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot, except the Marine Corps base camp on Highway 108 (Silver Creek Road stays open) and one acre beside Desert Creek at road 42050, kept for a tribe. The old town of Pine Grove is closed from sundown to sunrise.", s: [fe, uhm, uhp, uhc], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. The middle part of Powell Canyon Road is closed to motor vehicles.", s: [fp, uhv]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. Within half a mile of Twin Lakes and of Twin Lakes Road only in the campgrounds. Not within a quarter mile of Red, Blue and Big Virginia Lakes.", s: [fe, uht, uhh]}
+      food: {t: "In the campgrounds the order asks for storage safe from bears. In the Hoover Wilderness a bear-proof container. No rule was found elsewhere.", s: [uhg, uhb, uhl]}
+  sierra:
+    like: forest
+    title: "Sierra National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot for wildlife, from December to April or later, in the list of May 2026, looked up on 28 December 2026. Ask the office.", s: usl}
+      days: {t: "At most 14 days in 30 on one ranger district.", s: usd}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. An order of 2026 was not found. A California Campfire Permit is needed, also for a stove.", s: [ff, usl, ucp]}
+      food: {t: "In campgrounds and picnic areas food and rubbish in a bear-proof way. In the wilderness a bear container, or hung 15 feet up. No rule was found elsewhere.", s: [usb, usf]}
+      dog: {t: "The forest asks for a leash of at most 6 feet. In campgrounds, picnic areas and at trailheads it is the rule.", s: [usy, fd]}
+      stock: {a: "?", t: "No order on weed-free feed was found in the forest's list of May 2026. Ask the office.", s: usl}
+  sierra-bass:
+    like: sierra
+    rows:
+      enter:
+        - {d: "1201-1231", a: "y", t: "Public land: you may enter on foot, except, closed to everyone until 31 December 2026: the trails Shadow of the Giants, Timber Creek and Miller's Crossing, the bridge at Hemlock Crossing, road 8S38Y, part of road 4S17, and the campgrounds Crane Valley, Dirt Flat, Dry Gulch, Rock Creek and Texas Flat.", s: [fe, usc], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+        - {a: "y", t: "Public land: you may enter on foot. The closure of three trails, a bridge, two roads and five campgrounds ended on 31 December 2026; whether a new one came was not found.", s: [fe, usc], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+  sierra-high:
+    like: sierra
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. The wide closure after the Garnet Fire ended in 2025. Black Rock, Gigantea and Sawmill Flat campgrounds are closed to everyone until 31 December 2026.", s: [fe, usg, usc], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Closed to everyone until 31 December 2026: part of Stump Springs, Old Railroad Grade, Dawn, Musick Mountain Cutoff.", s: [fp, usc]}
+  stanislaus:
+    like: forest
+    title: "Stanislaus National Forest"
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot. Some roads are closed to everyone, walkers too, until 31 December 2026.", s: [fe, unr], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      wild: {a: "?", t: "No order was found that closes land here to people on foot for wildlife, from December to April or later, in the list of August 2026, looked up on 28 December 2026. Ask the office.", s: unl}
+      days: {t: "At most 21 days a calendar year on one ranger district. In campgrounds at most 14 days in 30.", s: und}
+      fire:
+        - {d: "1201-1231", a: "n", t: "None until 31 December 2026, except at the sites the two orders list. A gas stove is allowed with a California Campfire Permit.", s: [unm, unh]}
+        - {a: "?", t: "Allowed when no fire order is in force: ask. The orders of 2026 ended on 31 December. A California Campfire Permit is needed, also for a stove.", s: [ff, unm, unh, ucp]}
+      food: {a: "?", t: "No order on storing food was found in the forest's list of August 2026. Ask the office.", s: unl}
+      stock: {a: "?", t: "No order on weed-free feed was found in the forest's list of August 2026. Ask the office.", s: unl}
+  stanislaus-miwok:
+    like: stanislaus
+    rows:
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Closed to everyone until 31 December 2026: roads 3N09YA and 3N99 and parts of 1N01, 2N11 and 17EV51.", s: [fp, unr]}
+  stanislaus-calaveras:
+    like: stanislaus
+    rows:
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Closed to everyone until 31 December 2026: road 4N40 and Candy Rock Road from the gate on.", s: [fp, unr]}
+  stanislaus-summit:
+    like: stanislaus
+    rows:
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Closed to everyone until 31 December 2026: road 4N76Y and parts of 5N95 and 5N05Y.", s: [fp, unr]}
+  stanislaus-groveland:
+    like: stanislaus
+    rows:
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season. Closed to everyone until 31 December 2026: roads 1S08 and 1S28B and parts of ten others, Lumsden Road among them. The end of road 1N98 is closed until 31 May 2027.", s: [fp, unr, unt]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. Until 31 December 2026 no camping, cooking or fire on the shore of Cherry Lake nor on its island; whether a new order came was not found.", s: [fe, unc]}
+  eldorado:
+    like: forest
+    title: "Eldorado National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot for wildlife, from December to April or later, in the list of July 2026, looked up on 28 December 2026. Ask the office.", s: uel}
+      motor:
+        - {d: "0101-0331", t: "Only as the printed vehicle map shows. All dirt roads and trails are closed to motor vehicles from 1 January to 31 March, and longer while they are wet. Paved and gravel roads are not part of this.", s: [fp, uev]}
+        - {t: "Only on the roads and trails the printed vehicle map shows. All dirt roads and trails close to motor vehicles from 1 January to 31 March, and earlier or longer when they are wet.", s: [fp, uev]}
+      days: {t: "At most 10 days a calendar year on one ranger district; in campgrounds 14. The Desolation and Mokelumne wildernesses and the Pacific Crest Trail do not count.", s: ued}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. The order of 2026 ended on 29 November. A California Campfire Permit is needed, also for a stove.", s: [ff, uel, ucp, uef]}
+      food: {a: "?", t: "No order on storing food was found for the land outside the Desolation Wilderness. Ask the office.", s: uel}
+      stock: {a: "?", t: "No order on weed-free feed was found in the forest's list of July 2026. Ask the office.", s: uel}
+  eldorado-amador:
+    like: eldorado
+    rows:
+      motor:
+        - {d: "0101-0331", t: "Only as the printed vehicle map shows. All dirt roads and trails are closed to motor vehicles from 1 January to 31 March, and longer while they are wet. Mormon Emigrant Trail under snow: no wheeled vehicle from Silver Fork Road to Highway 88, says the vehicle map page; elsewhere only four-wheel drive, tracked and off-road vehicles.", s: [fp, uev, uet]}
+        - {t: "Only on the roads and trails the printed vehicle map shows. All dirt roads and trails close from 1 January to 31 March, and earlier or longer when wet. Mormon Emigrant Trail under snow: no wheeled vehicle from Silver Fork Road to Highway 88, says the vehicle map page; elsewhere only four-wheel drive, tracked and off-road vehicles.", s: [fp, uev, uet]}
+  eldorado-pacific:
+    like: eldorado
+  eldorado-placerville:
+    like: eldorado
+  sequoia:
+    like: forest
+    title: "Sequoia National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot for wildlife, from December to April or later, in the list of May 2026, looked up on 28 December 2026. Ask the office.", s: uql}
+      days: {t: "At most 14 days in 30 in the whole forest.", s: uqd}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. The order of 2026, for land below 5,000 feet, ended on 30 November. A California Campfire Permit is needed, also for a stove.", s: [ff, uql, ucp, uqf]}
+      food: {a: "?", t: "No order on storing food was found in the forest's list of May 2026. Ask the office.", s: uql}
+      stock: {a: "?", t: "No order on weed-free feed was found in the forest's list of May 2026. Ask the office.", s: uql}
+  sequoia-hume:
+    like: sequoia
+    rows:
+      motor: {t: "Only on the roads and trails the printed vehicle map shows. Last winter about 25 roads were closed from 14 November to 31 May, among them Big Meadows, Converse and Delilah. The order of this winter was not found: ask.", s: [fp, uqn]}
+      camp: {a: "y", t: "Without a permit, except where signs close a place. Not within 250 feet of Highway 180, from Tenmile Road 21 miles east.", s: [fe, uqk]}
+  sequoia-western:
+    like: sequoia
+    rows:
+      motor: {t: "Only on the roads and trails the printed vehicle map shows. Last winter many roads were closed from 4 December to 15 June. The order of this winter was not found: ask.", s: [fp, uqw]}
+  tahoe:
+    like: forest
+    title: "Tahoe National Forest"
+    rows:
+      wild: {a: "?", t: "No order was found that closes land here to people on foot for wildlife, from December to April or later, in the list of July 2026, looked up on 28 December 2026. Ask the office.", s: utl}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows, in their season.", s: [fp, utm]}
+      days: {t: "At most 14 days a calendar year on one ranger district, and the same again in its campgrounds.", s: utd}
+      fire: {a: "?", t: "Allowed when no fire order is in force: ask. The order of 2026 ended on 30 November. A California Campfire Permit is needed, also for a stove.", s: [ff, utl, ucp, utf]}
+      food: {a: "?", t: "No order on storing food was found in the forest's list of July 2026. Ask the office.", s: utl}
+      stock: {a: "?", t: "No order on weed-free feed was found in the forest's list of July 2026. Ask the office.", s: utl}
+  tahoe-american:
+    like: tahoe
+  tahoe-truckee:
+    like: tahoe
+    rows:
+      enter:
+        - {d: "1201-0131", a: "y", t: "Public land: you may enter on foot, except three forest work areas closed to everyone until 31 January 2027: Big Chief east of Highway 89, Cabin Creek west of it, and Alpine Meadows on both sides of it.", s: [fe, utb, utk, uta], more: "This map does not draw them: ask the office. You must arrive by a public way, or cross private land with its owner's permission."}
+        - {a: "y", t: "Public land: you may enter on foot. Three forest work areas near Highway 89 were closed to everyone until 31 January 2027; ask whether new orders came.", s: [fe, utb, utk, uta], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      camp: {a: "?", t: "South of Highway 80 and near Truckee mostly only in campgrounds and at marked sites, or close to the Pacific Crest Trail and the Tahoe Rim Trail: Donner Summit, Van Norden, Highway 89 South, Alpine Meadows and all forest east of Highway 89. This map does not draw the areas: ask.", s: utc}
+      fire: {a: "?", t: "In the same areas where camping is barred no fire and no stove, except in campgrounds, at marked sites and close to the Pacific Crest and Tahoe Rim Trails. Elsewhere allowed when no fire order is in force: ask. There a California Campfire Permit is needed, also for a stove.", s: [utc, ff, ucp]}
+  tahoebasin:
+    like: forest
+    title: "Lake Tahoe Basin Management Unit"
+    unit: tahoebasin
+    rows:
+      enter: {a: "y", t: "Public land: you may enter on foot all year, also where a road gate is shut for the winter. The old Meyers Landfill is closed to everyone.", s: [fe, ubw, uby], more: "You must arrive by a public way, or cross private land with its owner's permission."}
+      wild: {a: "?", t: "No order was found that closes land here to people for wildlife, in spring from March to August or later, in the list of June 2026, looked up on 28 December 2026. Ask the office.", s: ubl}
+      motor: {t: "Only on the roads and trails the printed vehicle map shows. Last winter forest roads shut from mid-November on, Genoa Peak Road on 15 November; the map gives the day for each.", s: [fp, ubw]}
+      camp: {a: "n", t: "Only in campgrounds, except on foot: close to the Tahoe Rim Trail or the Pacific Crest Trail but not within a quarter mile of a road or trailhead, at Meiss, in the Mount Rose Wilderness, and with a permit in Desolation. Also along the McKinney-Rubicon Road and at Buck Lake.", s: ubc}
+      days: {t: "At most 14 days a calendar year in total; 5 at Luther Pass and Watson Lake campgrounds.", s: ubc}
+      fire: {a: "n", t: "Never, all year, except in the metal rings and grills of listed campgrounds. A gas stove is allowed with a California Campfire Permit.", s: ubf}
+      food: {t: "Food and rubbish always in a bear-proof container, or by day within 100 feet and in sight.", s: ubb}
+      stock: {a: "?", t: "No order on weed-free feed was found in the list of June 2026. Ask the office.", s: ubl}
+  prison:
+    title: "State prison"
+    kind: "Land of the State of Nevada"
+    rows:
+      enter: {a: "n", t: "No entry. State prison.", s: pad}
+
+closures:
+  yo-elportal:
+    title: "El Portal Trailer Court"
+    why: "Park housing area, Yosemite"
+    who: all
+    cal: "n@nyo"
+    now: "No entry"
+    t: "Closed to everybody except the park's own work since 1 July 2022."
+    note: "The park gives no end date."
+    s: [nyo, nym]
+    unit: YOSE
+    outline: [{layer: "nps-arcgis/yose_closures", where: {closedarea: "^El Portal Trailer Court"}}]
+  sk-burn1:
+    title: "Grant Grove burn, unit 1"
+    why: "Prescribed burn of October 2026, Kings Canyon"
+    who: all
+    cal: "n@nko!nkm"
+    now: "No entry"
+    t: "Closed since 17 October 2026 until further notice, with North Boundary Trail west of Highway 180 and the Grant Grove Day Ride Loop."
+    note: "The park gives no date for the opening."
+    s: [nko, nkm]
+    unit: KICA
+    outline: [{layer: "nps-arcgis/seki_closures", where: {MapLabel: "^Grant Grove Prescribed Burn Unit 1 ", IsPublic: "^Yes$"}}]
+  sk-burn2:
+    title: "Grant Grove burn, units 2, 3 and 4"
+    why: "Prescribed burn of October 2026, Kings Canyon"
+    who: all
+    cal: "n@nko!nkm"
+    now: "No entry"
+    t: "Closed since 18 and 19 October 2026 until further notice, with the General Grant Tree, North Grove and Azalea to Swale Trails, Sunset Trail west and north of Swale Work Center, and Grant Tree Road west of Columbine Picnic Area."
+    note: "The road page of 20 December 2026 has Grant Tree Road open and the closure map no longer lists the single trails, but the order still stands: ask before you go."
+    s: [nko, nkm, nkr]
+    unit: KICA
+    outline: [{layer: "nps-arcgis/seki_closures", where: {MapLabel: "^Grant Grove Prescribed Burn Units? [23] ", IsPublic: "^Yes$"}}]
+  nv-scripps:
+    title: "Scripps Wildlife Management Area"
+    why: "Nesting birds"
+    who: all
+    cal: "n0215-0815@bnw"
+    now: "No entry"
+    t: "Closed to all people from 15 February to 15 August."
+    s: bnw
+    unit: ndow
+    outline: [{protected: "^Scripps Wildlife"}]

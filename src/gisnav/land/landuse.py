@@ -911,7 +911,8 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
             out["u_park"] = park
         if not motor and not listed and ("USFS" in land or official):
             u = kinds.get("unit")
-            note.insert(0, "shown" if any(e["code"] == "ps" for e in ev) else "noprint" if u in getattr(ctx, "printed", ()) else "nomap" if ctx.has_map(u) else "nodata")
+            note.insert(0, "shown" if any(e["code"] == "ps" for e in ev) else "noprint" if u in getattr(ctx, "printed", ()) else
+                        (ctx.rules["units"].get(u) or {}).get("nomap") or ("nomap" if ctx.has_map(u) else "nodata"))      # a forest without a vehicle map has its own words
         elif not motor and "BLM" in land:
             note.insert(0, (ctx.rules["units"].get(unit) or {}).get("nolist", "blm"))      # an office with large open areas has its own words
         elif not motor and kinds.get("park"):

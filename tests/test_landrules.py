@@ -209,6 +209,18 @@ def test_the_sea_is_not_private_and_land_abroad_has_its_own_entry():
     assert at(-122.85, 48.18) == {"local"} and at(-122.85, 48.05) == {"other"}
 
 
+def test_a_forest_unit_without_an_outline_takes_the_land_no_district_has(monkeypatch):
+    """Lake Tahoe Basin (#1177): inside the box, forest land without a district; the district next door does not take it."""
+    r = landrules.rules("sierra-tahoe")
+    assert r["no_district"]["k"] in r["entries"]
+    to = lambda *b: gpd.GeoSeries([shapely.box(*b)], crs=4326).to_crs(landrules.M_CRS).iloc[0]
+    d = gpd.GeoDataFrame({"districtorgcode": ["050355"]}, geometry=[to(-120.4, 38.8, -120.2, 39.0)], crs=landrules.M_CRS)
+    monkeypatch.setattr(landrules, "_read", lambda metas, key: d)
+    df = gpd.GeoDataFrame({"k": ["eldorado"], "name": [""]}, geometry=[to(-120.4, 38.8, -120.1, 39.0)], crs=landrules.M_CRS)
+    out = landrules._districts(df, {}, r)
+    assert set(zip(out["k"], out["unit"])) == {("eldorado-pacific", "050355"), ("tahoebasin", "tahoebasin")}
+
+
 # ------------------------------------------------------------------------------------------------- the cards
 def _table():
     """The table as the build writes it, without a build."""
