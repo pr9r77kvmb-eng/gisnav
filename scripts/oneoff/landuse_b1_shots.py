@@ -33,6 +33,9 @@ VIEWS = {   # name: (zoom, lat, lon, {tap: (lat, lon)}, days)
     "12-teton-park-road": (12.5, 43.74, -110.70, {"road": "Teton Park Road"}, [W, J]),
     "13-pelican-valley": (12.8, 44.59, -110.29, {"trail": "Pelican"}, [S, J]),
 }
+if ONLY and ONLY[0].endswith(".json"):       # other places: {name: [zoom, lat, lon, {tap: [lat, lon]}, [days]]}
+    VIEWS = {k: (z, a, o, {t: tuple(c) for t, c in taps.items()}, days) for k, (z, a, o, taps, days) in json.loads(Path(ONLY[0]).read_text()).items()}
+    ONLY = ()
 FIND = """(q) => { const m = window.gisnav.map; const out = [];
   for (const f of m.queryRenderedFeatures()) { if (!['trails', 'transportation'].includes(f.sourceLayer)) continue;
     if (!((f.properties.name || '') + ' ' + (f.properties.ref || '')).includes(q)) continue;

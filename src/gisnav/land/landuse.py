@@ -288,7 +288,7 @@ class Context:
             layer = lambda key: agency._read(metas[key]) if metas.get(key, {}).get("count") else None
             g, self.printed = printed.load(rules()["printed"], RULES_PATH.parent, layer, agency._read(m))
             for code, q in g.groupby("code"):
-                self._index(code, [{"code": code, "src": r["src"], "ans": r["ans"], "num": r["num"], "names": [r["name"]] if r["name"] else [], "season": None,
+                self._index(code, [{"code": code, "src": r["src"], "ans": r["ans"], "num": r["num"], "names": [n for n in (r["name"], r["drawn"]) if n], "season": None,
                                     "facuse": None, "dist": None, "own": r["own"], "ref": f"{code}-{r['num']}"} for r in q.to_dict("records")], q.geometry.values)
         self.areas: list[tuple[str, str]] = []       # (kind, key) per polygon
         polys = []
@@ -608,7 +608,7 @@ def _choose(hit: dict, ctx: Context, line: np.ndarray, rows: list[dict], road: b
                 hit[c][0][high] = -1
 
 
-PRIVATE_M = 12.0
+PRIVATE_M, BESIDE_M, TAIL_M = 12.0, 20.0, 100.0
 
 
 def _choose_printed(hit: dict, ctx: Context, line: np.ndarray, rows: list[dict]) -> None:
@@ -632,8 +632,27 @@ def _choose_printed(hit: dict, ctx: Context, line: np.ndarray, rows: list[dict])
         lost = np.where(own, both & (nearer > 10), its | (both & ~mine & (nearer > 5)))
         i2[both & ~lost & (n2 != np_) & (mine | (nearer < -5) | (own & (c == "rd")))] = -1      # the other road's record does not belong here
         ip[lost] = -1
+    same, before = np_ == refs, ip.copy()
+    if "ps" in hit:                      # a road the map draws without dates is nearer: a public road that the printed one leaves
+        with np.errstate(invalid="ignore"):
+            ip[(ip >= 0) & (hit["ps"][0] >= 0) & ~same & (dp - hit["ps"][1] > 5)] = -1
+    ip[dp > np.where(same, 1.5 * BESIDE_M, BESIDE_M)] = -1               # a track beside a printed road, or past its end
     private = np.array([r.get("access") == "private" for r in rows])[line]
     ip[private & (dp > PRIVATE_M)] = -1  # a private drive beside a printed road stays private
+    # the first metres of a side road run along the road it leaves: a short piece at which the rest of the line has no printed answer
+    total = np.bincount(line, minlength=len(rows))
+    for a, b in zip(*_runs(np.where(ip >= 0, line, -1 - line))):
+        if ip[a] < 0:
+            continue
+        r = rows[line[a]]
+        named = printed.words(r.get("name"))
+        other = bool(named) and not any(named & printed.words(n) for j in np.unique(ip[a:b]) for n in ctx.recs["pr"][j].get("names", []))
+        if b - a < min((3 if other else 1) * TAIL_M / STEP_M, 0.5 * total[line[a]]) and not same[a:b].any():
+            ip[a:b] = -1
+    if "cl" in hit:                      # not this road: then the closed-road list's record of the same number is not either
+        ic = hit["cl"][0]
+        n2 = np.array([printed.number(x["num"]) for x in ctx.recs["cl"]] + ["+"], dtype=object)[ic]
+        ic[(before >= 0) & (ip < 0) & (n2 == np_) & ~same] = -1
     if "mv" in hit:                      # a district with vehicle map data next door
         hit["mv"][0][ip >= 0] = -1
 
@@ -765,6 +784,9 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
                 cell[u].add(r["src"], str(cal), r.get("mode") == "wins")
             if r.get("note"):
                 note.append(r["note"])
+    for x in {e.get("src") for e in ev if e["code"] == "pt"}:
+        if n := rules()["sources"].get(x, {}).get("trail_note"):
+            note.append(n)
     if "wild" in kinds and not big:
         for u in [*MOTOR, "eb", "e2", "bike"]:
             cell[u].add("wa", "n")

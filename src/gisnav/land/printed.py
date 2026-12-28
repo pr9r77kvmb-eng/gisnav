@@ -31,13 +31,18 @@ def number(v) -> str:
     return t.replace("-", "").replace(" ", "")
 
 
-GENERIC = set("ROAD ROADS RD TRAIL TRAILHEAD CREEK CR LAKE FORK MOUNTAIN SPUR CAMP CAMPGROUND ACCESS THE NORTH SOUTH EAST WEST UPPER LOWER".split())
+GENERIC = set("ROAD ROADS RD TRAIL TRAILHEAD CREEK CR LAKE FORK MOUNTAIN SPUR CAMP CAMPGROUND ACCESS THE NORTH SOUTH EAST WEST UPPER LOWER FS NF NFS JEEP".split())
+
+
+def words(name) -> set[str]:
+    """The words of a name that say something. A bare number ("Fs 291B") is no name."""
+    t = "" if name is None or name != name else str(name).upper()
+    return {w for w in re.findall(r"[A-Z0-9]+", t) if not re.search(r"\d", w)} - GENERIC
 
 
 def same_name(a, b) -> bool:
-    """Do two names share a word that says something? Ramshorn Lake = RAMSHORN LAKE; Boone Peak Driveway Trail is not LAKE FORK."""
-    w = lambda t: set(re.findall(r"[A-Z0-9]+", str(t or "").upper())) - GENERIC
-    return bool(w(a) & w(b))
+    """Ramshorn Lake = RAMSHORN LAKE; Boone Peak Driveway Trail is not LAKE FORK."""
+    return bool(words(a) & words(b))
 
 
 def season(dates: str) -> str:

@@ -153,6 +153,37 @@ def test_a_road_the_printed_map_leaves_out_says_so():
     assert b["u_mot"] == "?" and b["u_note"].startswith("shown") and "u_car" not in b
 
 
+def test_side_roads_do_not_take_the_dates_of_the_road_they_leave():
+    """Found by the fresh check: Conservation Lane, Crevice Road, Fs 6906 beside or at the end of a printed road."""
+    class C:
+        recs = {"pr": [{"num": "6945", "names": ["Bald Mountain Road"]}], "ps": [{"num": None}], "cl": [{"num": "6945"}, {"num": "7"}]}
+
+    def kept(n_on, n_all, d, row, ps=None):
+        idx = np.where(np.arange(n_all) < n_on, 0, -1)
+        hit = {"pr": (idx.copy(), np.where(idx >= 0, float(d), np.inf))}
+        if ps is not None:
+            hit["ps"] = (idx.copy(), np.where(idx >= 0, float(ps), np.inf))
+        landuse._choose_printed(hit, C, np.zeros(n_all, int), [{"class": "track", **row}])
+        return int((hit["pr"][0] >= 0).sum())
+    assert kept(5, 40, 3, {}) == 0                                            # 60 m of a 480 m line
+    assert kept(5, 6, 3, {}) == 5 and kept(12, 40, 3, {}) == 12               # a short road of its own; a longer stretch
+    assert kept(12, 40, 3, {"name": "Crevice Road"}) == 0                     # another name: 144 m of a longer road are its junction
+    assert kept(12, 40, 3, {"name": "Bald Mountain Spur"}) == 12
+    assert kept(40, 40, 24, {}) == 0 and kept(40, 40, 24, {"ref": "FS 6945"}) == 40        # a track 24 m beside it
+    assert kept(40, 40, 12, {}, ps=2) == 0 and kept(40, 40, 4, {}, ps=2) == 40             # the road drawn without dates is nearer
+    for num, left in ((0, 0), (1, 5)):                                        # nor its closing in the closed-road list; another number's stays
+        idx = np.where(np.arange(40) < 5, 0, -1)
+        hit = {"pr": (idx.copy(), np.where(idx >= 0, 3.0, np.inf)), "cl": (np.where(idx >= 0, num, -1), np.where(idx >= 0, 3.0, np.inf))}
+        landuse._choose_printed(hit, C, np.zeros(40, int), [{"class": "minor", "name": "Conservation Lane"}])
+        assert int((hit["cl"][0] >= 0).sum()) == left
+
+
+def test_motor_trails_name_the_interim_order():
+    pt = {**_ev("pt", printed.answers([row("MCS", "160", "07/16 - 09/04", "0", "1", "Ramshorn Lake")], True), num="160"), "src": "gp"}
+    a = landuse.answer({"src": "usfs-edw", "class": "trail"}, False, [pt], frozenset(HEBGEN), set(), Ctx())
+    assert "hpbh" in a["u_note"].split(",") and "interim order" in landuse.rules()["notes"]["hpbh"]["text"]
+
+
 def test_the_printed_line_stays_on_its_own_road():
     class C:
         recs = {"pr": [{"num": "1731"}], "rd": [{"num": "610"}, {"num": "1731"}]}

@@ -17,7 +17,8 @@ sources:        # code -> what the card prints. `data`: name and date come from 
   yt: {data: nps-arcgis/yell_trails, name: "Yellowstone trail data"}
   yr: {data: nps-arcgis/yell_roads, name: "Yellowstone road data"}
   sp: {name: "Shoshone vehicle map, printed 2025 edition, tables of seasonal and campground roads", date: 2025-03-12, url: "https://www.fs.usda.gov/r02/shoshone/maps-guides"}
-  gp: {name: "Custer Gallatin vehicle map, Gallatin, Madison and Henrys Lake ranges, printed 2025 edition, route tables", date: 2025-04-01, url: "https://www.fs.usda.gov/r01/custergallatin/maps-guides"}
+  gp: {name: "Custer Gallatin vehicle map, Gallatin, Madison and Henrys Lake ranges, printed 2025 edition, route tables", date: 2025-04-01, url: "https://www.fs.usda.gov/r01/custergallatin/maps-guides", trail_note: hpbh}
+    # printed on both sheets: motor and bicycle use in the study area rests on an interim order (GMF: 01-11-00-22-01, GMB: 01-11-00-24-02) and can change at any time
   ap: {name: "Custer Gallatin vehicle map, Absaroka-Beartooth, printed 2025 edition, route tables (a newer edition may be out)", date: 2025-04-01, url: "https://www.fs.usda.gov/r01/custergallatin/maps-guides"}
   fr: {name: "36 CFR 261.54 (forest road: a use other than motor vehicles is barred only by an order)", date: 2026-12-27, url: "https://www.ecfr.gov/current/title-36/chapter-II/part-261/subpart-B/section-261.54"}
   os: {data: osm, name: "OpenStreetMap"}
@@ -96,6 +97,7 @@ notes:          # u_note codes -> one line on the card; src: unit = the source n
   shw: "Winter closures for wildlife in this forest were not checked."
   nomap: {src: fp, text: "This road is not in the vehicle map data. A forest road that the printed vehicle map does not show is closed to motor vehicles."}
   noprint: "The printed vehicle map of 2025 does not show this road, or not this part of it. A forest road that is not on that map is closed to motor vehicles; very short spurs can be missing from it."
+  hpbh: {src: gp, text: "Some motor trails here (Hyalite Porcupine Buffalo Horn study area) are open under an interim order that can change at any time: ask the office before you ride."}
   shown: "The printed vehicle map of 2025 draws a road or a motor trail here, but gives no dates that fit this road. Look at that map or ask the office."
   nodata: "The national vehicle map data holds nothing for this district. Its printed vehicle map does: ask the office or look at that map."
   blm: "BLM route data for this road is not in the map yet."
