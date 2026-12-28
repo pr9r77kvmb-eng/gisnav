@@ -230,7 +230,7 @@ sections:
       - {label: "Closed to every motor vehicle today", line: {layer: land-use-closed-road, casing: "#ffffff"}}
       - {label: "Not known whether it is open: tap the road for the office to ask", line: {layer: land-use-unknown-road, casing: "#ffffff"}}
 
-  - title: Private land and wildlife closures (switch in the Menu)
+  - title: Private land and closed areas (switch in the Menu)
     entries:
       - {label: "Not recorded as public land: treat as private, ask the owner before you enter", pattern: land-private-hatch}
       - {label: "Closed to everyone on the day shown by your phone, on foot too: tap for the opening date", fill: {layer: land-rules-closed}}

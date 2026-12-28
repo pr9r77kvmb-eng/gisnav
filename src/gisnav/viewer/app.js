@@ -50,7 +50,7 @@ const state = {
   landuse: null,       // the style's gisnav:landuse table (sources, offices, texts, calendars), or null (0065)
   landuseOn: true,     // "Open and closed roads" switch: on by default, remembered per pack
   landrules: null,     // the style's gisnav:landrules table (whose land, rules, wildlife closures), or null (0066)
-  landrulesOn: true,   // "Private land, wildlife closures" switch: on by default, remembered per pack
+  landrulesOn: true,   // "Private land, closed areas" switch: on by default, remembered per pack
   imagery: false,      // "Imagery" switch (owner, 2026-12-04): off by default, remembered per pack
   review: false,       // the channel review (?review=channels) sets its own groups until the next pack load
   inferred: false,     // "Inferred features" (0049): off by default, remembered per pack
@@ -520,8 +520,8 @@ function renderLanduseNote() {
   if (!rules.hidden) {
     const n = landrules.today(state.landrules, landuse.today(location.search)), some = n.all.length + n.part.length;
     rules.innerHTML = line('private', 'not recorded as public land: treat as private') +
-      (some ? line('shut', 'closed to everyone today') + line('partly', 'closed to some uses today') : 'No wildlife closure with an outline today.') +
-      ' Forests give dates and a phone number only: tap the land.';
+      (some ? line('shut', 'closed to everyone today') + line('partly', 'closed to some uses today') : 'No closed area with an outline today.') +
+      ' On forest land only fire closures are drawn; for winter closures tap the land: dates and a phone number.';
   }
   note.hidden = !state.landuse || !state.landuseOn;
   if (note.hidden) return;

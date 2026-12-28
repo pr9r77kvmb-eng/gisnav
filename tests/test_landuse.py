@@ -507,6 +507,18 @@ def test_a_road_on_the_edge_of_a_fire_closure_is_not_in_it():
     assert r == {"fs-little-giant": True, "fs-three-queens": True, "fs-copper-creek": None, "fs-dragon-bravo": None}
 
 
+@pytest.mark.parametrize("num,road,at", [("6300", True, (-120.75, 47.882)), ("6200", True, (-120.72, 47.906)), ("6208", True, (-120.669, 47.886)),
+                                         ("1511", False, (-120.839, 48.12)), ("1453", False, (-120.75, 48.09)), ("2451000", True, (-123.335, 47.51)),
+                                         ("1329", False, (-121.202, 47.487)), ("2000", False, (-121.32, 47.472)), ("2000", False, (-121.216, 47.500))])
+def test_what_an_order_closes_on_the_edge_of_its_outline(num, road, at):
+    """These run along the outline, through a hole of it or just outside; the order's own list of lines or its text closes them."""
+    r = landuse.rules("salish-cascades")
+    box = [tuple(x["box"]) for x in r["rules"] if "box" in x and num in x.get("nums", []) and x["box"][0] < at[0] < x["box"][2] and x["box"][1] < at[1] < x["box"][3]]
+    assert len(box) == 1
+    a = _ans({"ref": f"FS {num}"}, road, [], [("land", "USFS")], boxes=box, reg="salish-cascades")
+    assert re.match(r"n(1101|0708)-0430@(ulg|utq|uyb)", a["u_foot"])
+
+
 # ------------------------------------------------------------------------------------------------ Canyon Country
 CC = "canyon-country"
 

@@ -538,7 +538,7 @@ overlays:
     cuts: [USFS]
     title: Wilderness
     rows:
-      enter: {a: "?", t: "Ask first. A forest page of March 2026 calls it closed after the Dragon Bravo Fire; the order of 1 December 2026 closes only a strip along House Rock Road at its edge.", s: [uks, ukf]}
+      enter: {a: "?", t: "Ask first. A forest page of March 2026 calls it closed after the Dragon Bravo Fire; the order of 1 December 2026 closes only strips along House Rock Road (8910) and Road 631 at its edge.", s: [uks, ukf]}
       motor: {a: "n", t: "Wilderness: no motor vehicle, no bicycle, no e-bike.", s: wa}
       group: {a: "?", t: "No limit on the size of a group and no permit were found. Ask the office.", s: [uks, ulk]}
 

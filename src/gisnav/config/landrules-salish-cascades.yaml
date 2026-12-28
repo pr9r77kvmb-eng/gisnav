@@ -1597,7 +1597,7 @@ closures:      # fire closures of the Forest Service on forest land, with its ow
     now: "No entry"
     too: "on foot too"
     t: "The forest land with its roads and trails is closed to everyone from 1 November 2026 to 30 April 2027."
-    note: "The order is for forest land: private land inside keeps its owner's rules. The Forest Service can shorten or lengthen it: ask before you go. Entiat and Chelan side: 509-682-4900."
+    note: "The outline and the dates are the Forest Service's data; the text of the order could not be read. Ask before you go. Entiat and Chelan side: 509-682-4900."
     s: ulg
     unit: "061707"
     outline: [{layer: "usfs-fire-closures/r06_areas", where: {ClosureOrderNumber: "^06-17-07-2026-48$"}}]
@@ -1610,7 +1610,7 @@ closures:      # fire closures of the Forest Service on forest land, with its ow
     now: "No entry"
     too: "on foot too"
     t: "The forest land with its roads and trails is closed to everyone from 1 November 2026 to 30 April 2027. Open along its edge: Road 4930, Rachel Lake Trail and, from the east, Cooper Pass Road (4600) to the pass."
-    note: "Outline read off the map of the order, about 20 m exact. At the south end of Cooper Lake the text of the order closes a little more than its map: ask. Private land inside keeps its owner's rules."
+    note: "Outline read off the map of the order. The text goes 100 to 300 m further, up to the edge of the roads and trails around it, and closes more land at the south end of Cooper Lake: treat that as closed too. Private land inside keeps its owner's rules."
     s: [utq, utm]
     unit: "061703"
     outline: [{drawn: "three-queens-47"}]
@@ -1623,6 +1623,7 @@ closures:      # fire closures of the Forest Service on forest land, with its ow
     now: "No entry"
     too: "on foot too"
     t: "Closed to everyone from 8 July 2026 to 30 April 2027: Road 2451 from mile 0.7 with its side roads 017, 020 and 100, Copper Creek Trail, and 200 feet of land on either side."
+    note: "The outline has a gap where the road crosses land of Olympic National Park; the road is closed there too."
     s: uyb
     unit: "060901"
     outline: [{layer: "usfs-fire-closures/r06_areas", where: {ClosureOrderNumber: "^06-09-26-10$"}}]
