@@ -89,7 +89,8 @@ export function filter(mark, table, day) {
 const USES = [['u_car', 'cars, trucks'], ['u_ohv', 'side-by-sides'], ['u_atv', 'ATVs'], ['u_mc', 'motorcycles']];
 const REST = [['u_foot', 'On foot'], ['u_horse', 'Horses, pack stock'], ['u_bike', 'Bicycles'], ['u_eb', 'E-bikes'],
   ['u_e2', 'E-bikes with a throttle (class 2)'], ['u_dog', 'Dogs']];
-const PARKS = new Set(['YELL', 'GRTE', 'JODR']);
+const isPark = (u) => /^[A-Z]{4}$/.test(u || '');      // the Park Service's unit codes: YELL, GRCA
+const isTribe = (u) => /^LAR/.test(u || '');
 const HIGHWAY = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary']);
 const has = (v) => v != null && v !== '' && v !== '<NA>' && v !== 'nan';
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -112,7 +113,7 @@ function askText(u) {
 export function card(sl, p, table, day) {
   if (!covered(sl, p, table)) return null;
   const road = sl === 'transportation', md = mmdd(day), when = dayText(md), unit = (table.units || {})[p.u_unit];
-  const park = PARKS.has(p.u_unit), rows = [], order = [];
+  const park = isPark(p.u_unit), rows = [], order = [];
   const cite = (codes) => codes.filter((c) => (table.sources || {})[c]).map((c) => {
     if (!order.includes(c)) order.push(c);
     return order.indexOf(c) + 1;
@@ -182,8 +183,8 @@ export function card(sl, p, table, day) {
   if (ask) rows.push({ label: unsure ? 'Ask' : 'Office', text: ask, src: cite(['ph']) });
   else if (unsure) rows.push({ label: 'Ask', text: 'The owner or manager of the land. This map has no office for this line.', src: [] });
   const ref = has(p.ref) ? p.ref : null, name = has(p.name) ? p.name : null;
-  const what = !road ? (park ? 'Park trail' : unit ? 'Forest trail' : 'Trail') :
-    p.u_unit && has(p.u_mot) && !park ? (/^blm-/.test(p.u_unit) ? 'Road on BLM land' : 'Forest road') : park ? 'Park road' : cap(p.class === 'track' ? 'track' : 'road');
+  const what = !road ? (park ? 'Park trail' : isTribe(p.u_unit) ? 'Trail on a reservation' : unit ? 'Forest trail' : 'Trail') :
+    p.u_unit && has(p.u_mot) && !park ? (/^blm-/.test(p.u_unit) ? 'Road on BLM land' : isTribe(p.u_unit) ? 'Road on a reservation' : 'Forest road') : park ? 'Park road' : cap(p.class === 'track' ? 'track' : 'road');
   const kindText = /^blm-/.test(p.u_unit || '') && !road ? 'Trail on BLM land' : what;
   const place = unit && [unit.forest && !/Bureau/.test(unit.forest) ? unit.forest.replace(/ National Forest$/, '') : null, unit.name].filter(Boolean).join(', ');
   return { title: [name, ref && !(name || '').includes(ref) ? ref : null].filter(Boolean).join(', ') || kindText,

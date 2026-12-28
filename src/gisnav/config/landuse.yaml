@@ -23,6 +23,8 @@ sources:        # code -> what the card prints. `data`: name and date come from 
     # 2026 on the face of both sheets; the date is the west sheet's file, which carries the cover (the east sheet's file is of 2025-12-22). In force until the next map.
   fr: {name: "36 CFR 261.54 (forest road: a use other than motor vehicles is barred only by an order)", date: 2026-12-27, url: "https://www.ecfr.gov/current/title-36/chapter-II/part-261/subpart-B/section-261.54"}
   os: {data: osm, name: "OpenStreetMap"}
+  bl: {data: blm-gtlf/roads, name: "BLM list of roads managed for the public"}
+  bt: {data: blm-gtlf/trails, name: "BLM list of trails managed for the public"}
   wa: {name: "Wilderness Act, 16 USC 1133(c)", date: 1964-09-03, url: "https://www.law.cornell.edu/uscode/text/16/1133"}
   cf: {name: "36 CFR 2.16, 4.10, 4.30 (parks: only where designated)", date: 2026-12-27, url: "https://www.ecfr.gov/current/title-36/chapter-I"}
   fd: {name: "36 CFR 261.16(j) (forest: leash in developed sites)", date: 2026-12-27, url: "https://www.ecfr.gov/current/title-36/chapter-II/part-261"}
@@ -111,6 +113,8 @@ notes:          # u_note codes -> one line on the card; src: unit = the source n
   deathcanyon: {src: gd, text: "The park closes the Death Canyon trailhead until 19 June 2027. It names no other way in."}
   plates: {src: fp, text: "Motorcycles: street-legal ones only, with plates."}
   platespark: {src: cf, text: "Motorcycles: street-legal ones only, with plates."}
+  platesblm: {src: bl, text: "Motorcycles: street-legal ones only, with plates."}
+  blmwide: "The BLM limits this way by the width or the kind of vehicle. Read the sign at the start or ask the office."
   posted: {src: gc, text: "Closed when signs are up, in spring and in fall. The park gives no fixed dates."}
   part: "Horses are not allowed on part of this trail."
   pelican: {src: yc, text: "Open for the day only, 9 am to 7 pm, from 4 July to 10 November."}

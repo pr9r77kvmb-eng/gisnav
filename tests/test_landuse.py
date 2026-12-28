@@ -163,7 +163,7 @@ def test_osm_conditional():
 
 # ---------------------------------------------------------------- one line, several sources
 class FakeCtx:
-    region, metas, units = "greater-yellowstone", {}, {}
+    region, metas, units, rules = "greater-yellowstone", {}, {}, landuse.rules()
 
     def has_map(self, unit):
         return unit != "011107"
@@ -284,7 +284,7 @@ def test_line_colour_says_smaller_vehicles_only_and_names_a_source_that_ends():
     cell = {u: landuse._Cell() for u in landuse.USES}
     src = sorted(ends)[0]
     cell["car"].add(src, "n1101-0430,y")
-    assert landuse._motor(cell) == f"n1101-0430,y@{src}"
+    assert landuse._motor(cell, landuse.rules()) == f"n1101-0430,y@{src}"
 
 
 def test_notes_name_a_source_that_exists():
@@ -401,3 +401,44 @@ def test_a_motorcycle_with_plates_follows_the_cars():
     assert a["u_mc"] == "n1201-0430,y@mv" and a["u_atv"] == "n@mv" and "plates" in a["u_note"]
     assert _ans({}, True, [_ev("mv", {"car": "n", "mc": "n"})], JACKSON)["u_mc"] == "n@mv"
     assert _ans({"osm_mc": "no"}, True, [_ev("mv", {"car": "y", "mc": "n"})], JACKSON)["u_mc"].startswith("n@")
+
+
+# ------------------------------------------------------------------------------------------------ BLM routes, more regions
+def _blm(**k):
+    return landuse.blm_answers({"PLAN_OHV_ROUTE_DSGNTN": "Limited", "PLAN_MODE_TRNSPRT": "Motorized", "OHV_ROUTE_DSGNTN_LIM": "Limited by Type of Vehicle", **k})
+
+
+def test_blm_route_answers():
+    a = landuse.blm_answers({"PLAN_OHV_ROUTE_DSGNTN": "Open", "PLAN_MODE_TRNSPRT": "Motorized", "PLAN_ALLOW_MODE_TRNSPRT": "UNK"})
+    assert {a[u] for u in landuse.MOTOR} == {"y"} == {a["eb"]} and "foot" not in a and "horse" not in a       # silent about walkers: not known
+    single = _blm(PLAN_ALLOW_MODE_TRNSPRT="ALL_MOTO_VEH", OHV_DSGNTN_LIM_EXPLAIN="Limited to TransSingleTrack")
+    assert (single["mc"], single["car"], single["atv"]) == ("y", "n", "n")
+    wide = _blm(PLAN_ALLOW_MODE_TRNSPRT="MTC_ATV_UTV_SHARED", OHV_DSGNTN_LIM_EXPLAIN="Limited to 66 inches")
+    assert (wide["car"], wide["ohv"], wide["atv"], wide["mc"]) == ("n", "?", "y", "y")
+    season = _blm(PLAN_ALLOW_MODE_TRNSPRT="ALL_MOTO_VEH", OHV_ROUTE_DSGNTN_LIM="Limited by Season", OHV_DSGNTN_LIM_EXPLAIN="Open from September 1-January 31. Closed from February 1- August 31.")
+    assert season["car"] == "y0901-0131,n"
+    hike = landuse.blm_answers({"PLAN_OHV_ROUTE_DSGNTN": "Closed", "PLAN_MODE_TRNSPRT": "Non-Motorized", "PLAN_ALLOW_MODE_TRNSPRT": "BIKE_HIK_ONLY"})
+    assert (hike["car"], hike["mc"], hike["bike"], hike["foot"], hike["horse"], hike["eb"]) == ("n", "n", "y", "y", "n", "?")
+
+
+@pytest.mark.parametrize("row", [
+    {"PLAN_ALLOW_MODE_TRNSPRT": "ALL_MOTO_VEH", "OHV_DSGNTN_LIM_EXPLAIN": "Limited to UserAdmin, UserRanch", "OHV_ROUTE_DSGNTN_LIM": "Limited by Other"},
+    {"PLAN_OHV_ROUTE_DSGNTN": "Open", "PLAN_ALLOW_MODE_TRNSPRT": "UNK", "PLAN_ACCESS_RSTRCT": "AUTHORIZED/PERMITTED USER ONLY"}])
+def test_a_blm_road_of_the_office_or_the_rancher_is_closed(row):
+    a = _blm(**row)
+    assert {a[u] for u in landuse.MOTOR} == {"n"}
+
+
+@pytest.mark.parametrize("lim", ["Limited by Other", "Limited by Type of Vehicle", None])
+def test_a_blm_limit_without_words_is_never_a_yes(lim):
+    a = _blm(PLAN_ALLOW_MODE_TRNSPRT="ALL_MOTO_VEH", OHV_ROUTE_DSGNTN_LIM=lim)
+    assert {a[u] for u in landuse.MOTOR} == {"?"}
+
+
+def test_blm_routes_end_where_blm_land_ends():
+    ev = [_ev("bl", {u: "y" for u in landuse.MOTOR})]
+    on = _ans({}, True, ev, [("land", "BLM")])
+    assert on["u_car"] == "y@bl" and "u_park" not in on      # the first region has no parking text for BLM land
+    for areas in ([("land", "NPS"), ("park", "ARCH")], [("tribe", "LAR0052")], [("land", "USFS")]):
+        assert "u_car" not in _ans({}, True, ev, areas)
+    assert _ans({}, True, ev, [("land", "BLM"), ("wild", "x")])["u_car"].startswith("n@")

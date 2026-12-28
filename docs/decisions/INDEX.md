@@ -67,4 +67,5 @@
 | 0064 | [Coral heads found in pictures: marked where the method passed its test, hard bottom for the router](0064-coral-heads-from-pictures.md) | ACCEPTED in part (owner, 2026-12-26: items 67, 73, 74, 75) | 2026-12-26 |
 | 0065 | [Who may use a road or trail today: answers with dates in the tiles, worked out on the phone](0065-who-may-use-a-road-or-trail-today.md) | PROPOSED | 2026-12-27 |
 | 0066 | [Whose land, may I enter, what is closed for wildlife today: one rules file, areas without gaps, closures by date](0066-whose-land-and-what-is-closed-for-wildlife-today.md) | PROPOSED | 2026-12-27 |
+| 0067 | [Land rules of the other USA packs: one rules file per region, and the BLM's own list opens its roads](0067-land-rules-of-the-other-packs.md) | PROPOSED | 2026-12-28 |
 | 0068 | [Real CBERS-4A pictures as a small layer of their own](0068-cbers-4a-pictures-as-a-small-layer.md) | PROPOSED | 2026-12-27 |

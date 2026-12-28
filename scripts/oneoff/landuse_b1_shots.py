@@ -1,9 +1,10 @@
 """The eight places of the discovery note (section 2) and more, tapped again at iPhone size (WebKit, 390 x 844) on the
 work build of #1175. ?today= sets the day. Prints each card; pictures and texts go to OUT_DIR.
 
-Run from the repo root: PYTHONPATH=src GISNAV_PACKS=<work packs> nice python scripts/oneoff/landuse_b1_shots.py OUT_DIR [prefix ...]
+Run from the repo root: PYTHONPATH=src GISNAV_PACKS=<work packs> [PACK=region] nice python scripts/oneoff/landuse_b1_shots.py OUT_DIR [prefix ... | views.json]
 """
 import json
+import os
 import socket
 import sys
 import threading
@@ -17,6 +18,7 @@ from gisnav.serve import create_app
 
 OUT = Path(sys.argv[1])
 ONLY = tuple(sys.argv[2:])
+PACK = os.environ.get("PACK", "greater-yellowstone")
 W, S, J, O = "2026-12-27", "2027-05-15", "2027-07-01", "2027-10-15"
 VIEWS = {   # name: (zoom, lat, lon, {tap: (lat, lon)}, days)
     "1-trailhead-elkhart": (14.2, 43.0060, -109.7500, {"trailhead": (43.00418, -109.75169), "trail": (43.0101, -109.7466)}, [J]),
@@ -67,7 +69,7 @@ with sync_playwright() as p:
         for day in days:
             page = br.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
             page.on("pageerror", lambda e: print("PAGE ERROR", e))
-            page.goto(f"http://127.0.0.1:{port}/?pack=greater-yellowstone&sw=0&today={day}#map={z}/{lat}/{lon}")
+            page.goto(f"http://127.0.0.1:{port}/?pack={PACK}&sw=0&today={day}#map={z}/{lat}/{lon}")
             page.wait_for_selector("body[data-ready='1']", timeout=120_000)
             settle(page)
             time.sleep(4.5)                                        # the credit line fades

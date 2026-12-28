@@ -8,7 +8,8 @@ where needed an overlay (`over`: a wilderness) and a second record (`also`: two 
 stricter one, the order of `match`). Land nobody records as public is an area of its own (class `private`), so the map can say so.
 `closures` holds outlines with a calendar each; the style draws a closure only on the days it is in force.
 
-A region the rules file does not name gets neither layer: its pack stays as it was.
+A region the rules file does not name, and that has no file of its own (config/landrules-<region>.yaml), gets neither layer: its pack
+stays as it was.
 """
 from __future__ import annotations
 
@@ -37,9 +38,22 @@ NEAR_DISTRICT_M = 2000.0
 NONE_STATED = "none stated"
 
 
-@lru_cache(maxsize=1)
-def rules() -> dict:
-    return yaml.safe_load(RULES_PATH.read_text(encoding="utf-8"))
+SHARED = ("preserve", "local", "other")      # entries of the first file that hold anywhere
+
+
+@lru_cache(maxsize=8)
+def rules(region: str | None = None) -> dict:
+    """The rules of one region. landrules.yaml holds the first region and what is common: sources, the words of the card, the entries
+    of SHARED. A region's own file landrules-<region>.yaml brings the rest and never takes a rule of another region by accident."""
+    base = yaml.safe_load(RULES_PATH.read_text(encoding="utf-8"))
+    f = RULES_PATH.with_name(f"landrules-{region}.yaml")
+    if region is None or region in base["regions"] or not f.exists():
+        return base
+    own = yaml.safe_load(f.read_text(encoding="utf-8"))
+    return {"regions": [region], "sources": {**base["sources"], **own["sources"]}, "labels": base["labels"], "also": base["also"],
+            "records": own.get("records") or [], "match": own["match"], "districts": own.get("districts") or {}, "units": own["units"],
+            "overlays": own.get("overlays") or {}, "closures": own.get("closures") or {},
+            "entries": {**{k: base["entries"][k] for k in SHARED}, **own["entries"]}}
 
 
 def entries(r: dict | None = None) -> dict[str, dict]:
@@ -119,7 +133,7 @@ def _read(metas: dict, key: str) -> gpd.GeoDataFrame | None:
 
 def build(layers: dict, metas: dict, region_id: str, bbox: list[float], log=print) -> dict:
     """{land_units, closures, district_lines: GeoDataFrames in 4326 with `mz`, table: for the style}; {} for a region without rules."""
-    r = rules()
+    r = rules(region_id)
     p = layers.get("protected")
     if region_id not in r["regions"] or p is None or p.empty:
         return {}

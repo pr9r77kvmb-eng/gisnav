@@ -15,6 +15,7 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | geofabrik-osm | OSM extract | PBF | ODbL | n | none (clip locally) | 662 MB (FL) | 329 MB (WY+ID+MT) | V |
 | usfs-edw | trails, roads, MVUM, rec sites, wilderness | MapServer | public domain | n | bbox | none | small (tens of MB est.) | V |
 | nps-arcgis | trails, POIs, closures, boundaries | FeatureServer | public domain | n | bbox/where | small | small | V (gaps) |
+| blm-gtlf | BLM roads and trails managed for the public | MapServer | public domain | n | bbox | none | 25,500 lines | V |
 | blm-recreation | rec sites, NLCS | MapServer | public domain | n | bbox | none (0 features) | small | V |
 | usgs-padus | PAD-US 4.1 | MapServer, GDB zips | public domain | n | bbox | ~2.4k features (3.0) | 1540 features | P |
 | bia-lar | outlines of Indian reservations (BIA Land Area Representation) | FeatureServer | public domain | n | bbox | not asked | 1 reservation, 0.3 MB | V |

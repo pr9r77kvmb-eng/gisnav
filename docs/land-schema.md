@@ -49,7 +49,7 @@ Units: metres internally; `ele_ft` is display convenience (integer feet).
 | `u_eb` `u_e2` | e-bikes; `u_e2` (class 2, with a throttle) only where it differs from `u_eb` (class 1) |
 | `u_foot` `u_horse` `u_bike` `u_dog` | on foot; horses and pack stock; bicycles; dogs |
 | `u_mot` | line colour, a calendar: `y` a car may drive, `l` only smaller vehicles may (or not known for cars), `n` closed to every class, `?` not known |
-| `u_park` | roadside parking rule: `fs` forest road, `park` park road |
+| `u_park` | roadside parking rule: `fs` forest road, `park` park road, `blm` road on BLM land |
 | `u_unit` | office: ranger district code, park code, reservation, `blm-<field office>` |
 | `u_note` | codes of extra lines, comma separated |
 
@@ -67,7 +67,10 @@ something else. Example: `y0501-1130,n@mv!cl` = yes 1 May to 30 November, else n
 - Forest road: walkers, riders and bicycles are "yes" unless an order says no (36 CFR 261.54). Trails need the agency's own trail record.
 - Wilderness: no motors, no bicycles, from 25 m inside the boundary, so that a road on the edge is not caught.
 - A line is cut where its answer changes; pieces under 60 m join their neighbour, except inside a wilderness. A cut line's later parts have ids `...~2`.
-- Data joins: `config/land.yaml` (layers), `config/landuse.yaml` (written rules, sources with dates and end dates, offices, texts).
+- BLM land: the BLM's list of routes for the public (`blm-gtlf`) opens a road or trail, inside BLM land only. A limit that cannot be read is "not known".
+  A road the list lacks is not known, never closed (decision 0067).
+- Data joins: `config/land.yaml` (layers), `config/landuse.yaml` (written rules, sources with dates and end dates, offices, texts). It holds the first
+  region; another region's rules are in `config/landuse-<region>.yaml`, which adds to the rules without a place and never takes one of another place.
 
 The table of sources, offices, texts, parking rules and the list of all `u_mot` calendars is written to
 `data/work/<region>/land/landuse.json` and shipped as style metadata `gisnav:landuse` (docs/pack-format.md section 3). The viewer
@@ -79,8 +82,8 @@ PAD-US state. Reservations (`feat_class` `reservation`, source `bia-lar`) are in
 
 ## Land rules: whose land, what is closed for wildlife (decision 0066)
 
-`gisnav.land.landrules` makes two source-layers and a table from `config/landrules.yaml`, for the regions that file names. Another region
-gets neither, and its style has no group "land rules".
+`gisnav.land.landrules` makes two source-layers and a table from `config/landrules.yaml`, for the region that file names, or from
+the region's own `config/landrules-<region>.yaml` (which shares only sources, labels and three general entries with it). Another region gets neither, and its style has no group "land rules".
 
 `land_units` covers the region's box once: no place twice, no gap.
 

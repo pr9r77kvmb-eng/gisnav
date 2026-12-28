@@ -139,6 +139,29 @@ agency:
     licence: US public domain (Bureau of Land Management)
     home: https://www.blm.gov/programs/recreation/recreation-activities/wyoming/public-access-restrictions-and-opportunities
     layers: {}
+  blm-gtlf:
+    name: BLM Ground Transportation Linear Features (roads and trails managed for public use)
+    licence: US public domain (Bureau of Land Management)
+    home: https://gis.blm.gov/arcgis/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer
+    layers:                        # the service holds only routes managed for the public: a road it lacks is not known, never "closed"
+      roads:
+        url: https://gis.blm.gov/arcgis/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer/0
+        out_fields: &gtlf [OBJECTID, ADMIN_ST, PLAN_ASSET_CLASS, PLAN_OHV_ROUTE_DSGNTN, OHV_ROUTE_DSGNTN_LIM, OHV_DSGNTN_LIM_EXPLAIN,
+                     PLAN_MODE_TRNSPRT, PLAN_ALLOW_MODE_TRNSPRT, PLAN_ADD_MODE_TRNSPRT_RSTRT_CD, PLAN_ACCESS_RSTRCT, PLAN_SEASON_RSTRCT_CODE,
+                     OBSRVE_ROUTE_USE_CLASS, ROUTE_PLAN_ID, ROUTE_PRMRY_NM, PLAN_ROUTE_DSGNTN_AUTH]
+        regions: &gtlfr [canyon-country, sierra-tahoe]     # nothing in Wyoming, Washington or Florida
+      roads_limited:
+        url: https://gis.blm.gov/arcgis/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer/1
+        out_fields: *gtlf
+        regions: *gtlfr
+      trails_motor:
+        url: https://gis.blm.gov/arcgis/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer/2
+        out_fields: *gtlf
+        regions: *gtlfr
+      trails:                      # layer 7: every trail for the public; the layers 2 to 5 are parts of it
+        url: https://gis.blm.gov/arcgis/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer/7
+        out_fields: *gtlf
+        regions: *gtlfr
   blm-recreation:
     name: BLM national recreation and NLCS map services
     licence: US public domain (Bureau of Land Management)

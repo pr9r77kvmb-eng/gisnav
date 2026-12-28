@@ -46,9 +46,23 @@ MAX_TURN = 45.0      # degrees between a line and a record that speaks for it: a
 INSIDE_M = 25.0      # wilderness: this far inside the line of the area, so a road on the edge is not caught (test points: STEP_M)
 
 
-@lru_cache(maxsize=1)
-def rules() -> dict:
-    return yaml.safe_load(RULES_PATH.read_text(encoding="utf-8"))
+PLACE = {"unit", "area", "box", "names", "nums", "admin", "public", "closure"}     # a rule with one of these is about a place
+
+
+@lru_cache(maxsize=8)
+def rules(region: str | None = None) -> dict:
+    """The written rules of one region. landuse.yaml holds the first region and the rules that hold on any forest; a region's own
+    file landuse-<region>.yaml adds its sources, offices, notes and rules, and replaces the parking texts."""
+    base = yaml.safe_load(RULES_PATH.read_text(encoding="utf-8"))
+    f = RULES_PATH.with_name(f"landuse-{region}.yaml")
+    if region is None or region in base["states"]["hwy"] or not f.exists():
+        return base
+    own = yaml.safe_load(f.read_text(encoding="utf-8"))
+    out = {k: {**base[k], **(own.get(k) or {})} for k in ("sources", "notes", "parking")}
+    return {**out, "units": own.get("units") or {}, "printed": own.get("printed") or [],
+            "offroad_only": own.get("offroad_only") or [],       # sources whose "no" to motorcycles is about off-road ones
+            "states": {"hwy": [region] if "hwy" in (own.get("parking") or {}) else []},
+            "rules": [r for r in base["rules"] if not PLACE & set(r)] + (own.get("rules") or [])}
 
 
 # ------------------------------------------------------------------------------------------------ calendars
@@ -186,7 +200,73 @@ def yell_road_answers(row: dict) -> dict[str, str]:
     return {u: "n" for u in MOTOR} if str(row.get("RDSTATUS") or "").lower().startswith("temporarily closed") else {}
 
 
-# code -> (agency layer, answers, number field, name fields, family). Families: "road" and "trail" evidence.
+MODES = {     # the BLM's planned modes of transport -> what may use the route; the rest may not
+    "ALL_MOTO_VEH": "car ohv atv mc bike horse foot", "STRT_LGL_VEH": "car", "MTC_SHARED": "mc bike horse foot", "MTC_ONLY": "mc",
+    "MTC_ATV_ONLY": "mc atv", "MTC_ATV_SHARED": "mc atv bike horse foot", "MTC_ATV_UTV_ONLY": "mc atv ohv", "MTC_ATV_UTV_SHARED": "mc atv ohv bike horse foot",
+    "TECH_MTC_ONLY": "mc", "TECH_HI_CLEAR_VEH_ONLY": "car", "TECH_VEH_SHARED": "car ohv atv mc bike horse foot", "HIK_ONLY": "foot", "EQU_ONLY": "horse",
+    "EQU_HIK_ONLY": "horse foot", "BIKE_ONLY": "bike", "BIKE_HIK_ONLY": "bike foot", "NON_MOTO_SHARED": "foot horse bike"}
+
+
+def blm_answers(row: dict) -> dict[str, str]:
+    """One route of the BLM's list of ways managed for the public. A named mode says who may use it. "Limited" without a limit that can
+    be read is "ask". The BLM counts an e-bike as a motor vehicle: open where every motor vehicle is, else by an office's own decision."""
+    txt = lambda k: "" if agency.is_blank(row.get(k)) else str(row.get(k)).strip()      # noqa: E731
+    mode, ohv, lim, why = (txt(k) for k in ("PLAN_ALLOW_MODE_TRNSPRT", "PLAN_OHV_ROUTE_DSGNTN", "OHV_ROUTE_DSGNTN_LIM", "OHV_DSGNTN_LIM_EXPLAIN"))
+    ohv, plan = ohv.lower(), txt("PLAN_MODE_TRNSPRT").lower()
+    if mode in MODES:
+        yes = set(MODES[mode].split())
+        out = {u: "y" if u in yes else "n" for u in ["foot", "horse", "bike", *MOTOR]}
+        if not {"foot", "horse", "bike"} & yes:      # "only" vehicles of one kind: the list is about vehicles, not about walkers
+            for u in ("foot", "horse", "bike"):
+                del out[u]
+    elif ohv == "open" and plan == "motorized":
+        out = {u: "y" for u in MOTOR}
+    elif plan in ("non-motorized", "non-mechanized") or ohv == "closed":
+        out = {u: "n" for u in MOTOR}
+        if plan == "non-mechanized":
+            out["bike"] = "n"
+    else:
+        out = {}
+    if ohv == "closed":
+        out.update({u: "n" for u in MOTOR})
+    if txt("PLAN_ACCESS_RSTRCT").lower().startswith(("admin", "authorized")) or re.search(r"\bUser|landfill|aircraft|TransHorse", why, re.I):
+        out.update({u: "n" for u in MOTOR})      # the office's, the rancher's or the miner's own road
+    elif ohv == "limited" and any(out.get(u, "y") != "n" for u in MOTOR):
+        only = _blm_only(why)
+        season = _blm_season(why) if lim.lower() == "limited by season" else None
+        kind = mode in MODES and mode != "ALL_MOTO_VEH" and lim.lower() == "limited by type of vehicle"
+        for u in MOTOR:
+            if out.get(u) != "n":
+                out[u] = only[u] if only else season or ("y" if kind and u in out else "?")
+    if plan.startswith("non-") and re.search(r"(?<!non-)motorized", why, re.I) and "closed" not in why.lower():
+        out["mc"] = "?"                          # the record says both
+    if any(u in out for u in MOTOR):
+        none = all(out.get(u) == "n" for u in MOTOR)
+        out["eb"] = "y" if re.search(r"class (I|1) e-?bike", why, re.I) else "n" if none else out["mc"] if len({out.get(u) for u in MOTOR}) == 1 else "?"
+        if out["eb"] == "n" and out.get("bike") == "y":
+            out["eb"] = "?"                      # open to e-bikes only if the office has decided so for this trail
+    return out
+
+
+def _blm_only(why: str) -> dict[str, str] | None:
+    """The limit by kind or width in the BLM's own words -> answers for the motor classes; None when it names neither."""
+    if re.search(r"single ?track|sgl trk", why, re.I):
+        return {"car": "n", "ohv": "n", "atv": "n", "mc": "y"}
+    if m := re.search(r"under ?(\d\d)|less than (\d\d)|(\d\d) ?inch", why, re.I):       # a wider side-by-side does not fit: ask
+        return {"car": "n", "ohv": "n" if int(m[1] or m[2] or m[3]) <= 50 else "?", "atv": "y", "mc": "y"}
+    return {"car": "n", "ohv": "n", "atv": "y", "mc": "?"} if re.search(r"^ATV only", why, re.I) else None
+
+
+def _blm_season(text: str) -> str | None:
+    """"Open from September 1-January 31. Closed from February 1- August 31." -> "y0901-0131,n"."""
+    m = re.search(r"open\D*?([A-Z][a-z]+) (\d{1,2})\s*-\s*([A-Z][a-z]+) (\d{1,2})", str(text), re.I)
+    if not m or m[1][:3].lower() not in MONTH or m[3][:3].lower() not in MONTH:
+        return None
+    return f"y{MONTH[m[1][:3].lower()]:02d}{int(m[2]):02d}-{MONTH[m[3][:3].lower()]:02d}{int(m[4]):02d},n"
+
+
+BLM_CODES = {"bl", "bt"}
+# code -> (agency layer or layers, answers, number field, name fields, family). Families: "road" and "trail" evidence.
 EVIDENCE = {
     "mv": ("usfs-edw/mvum_roads", mvum_answers, "id", ["name"], "road"),
     "cl": ("usfs-edw/roads_closed", lambda r: {u: "n" for u in [*MOTOR, "eb", "e2"]}, "id", ["name"], "road"),
@@ -199,6 +279,8 @@ EVIDENCE = {
     "ft": ("usfs-edw/trails", forest_trail_answers, "trail_no", ["trail_name"], "trail"),
     "yt": ("nps-arcgis/yell_trails", yell_trail_answers, None, ["TRLNAME", "TRLALTNAME"], "trail"),
     "nt": ("nps-arcgis/trails", nps_trail_answers, None, ["MAPLABEL", "TRLNAME"], "trail"),
+    "bl": (("blm-gtlf/roads", "blm-gtlf/roads_limited"), blm_answers, None, ["ROUTE_PRMRY_NM"], "road"),
+    "bt": (("blm-gtlf/trails_motor", "blm-gtlf/trails"), blm_answers, None, ["ROUTE_PRMRY_NM"], "trail"),
 }
 
 
@@ -252,7 +334,7 @@ class Context:
     """Everything the rules look at, in metres, with one search tree per layer."""
 
     def __init__(self, metas: dict[str, dict], protected: gpd.GeoDataFrame | None, region_id: str, box=None):
-        self.region, self.metas = region_id, metas
+        self.region, self.metas, self.rules = region_id, metas, rules(region_id)
         self.recs: dict[str, list[dict]] = {}
         self.mapped: set[str] | None = None
         self.tree: dict[str, shapely.STRtree] = {}      # over short pieces of the lines; `of`: piece -> record
@@ -266,10 +348,10 @@ class Context:
                 p = {k.lower(): v for k, v in f["properties"].items()}
                 nogeom[str(p.get("rte_cn"))] = p
         for code, (key, fn, num, names, _) in EVIDENCE.items():
-            m = metas.get(key)
-            if key is None or not m or not m["count"]:
+            ms = [m for k in (key if isinstance(key, tuple) else (key,)) if (m := metas.get(k)) and m["count"]]
+            if key is None or not ms:
                 continue
-            g = agency._read(m)
+            g = agency._read(ms[0]) if len(ms) == 1 else pd.concat([agency._read(m) for m in ms], ignore_index=True)
             if g.empty:
                 continue
             if code == "nt" and "nps-arcgis/yell_trails" in metas and "UNITCODE" in g:
@@ -280,14 +362,15 @@ class Context:
                 rec.append({"code": code, "ans": fn(r), "num": _clean(r.get(num)) if num else None,
                             "names": [n for n in (_clean(r.get(c)) for c in names) if n],
                             "season": _clean(r.get("SEASDESC")), "facuse": _clean(r.get("FACUSE")), "dist": _clean(r.get("districtname")),
-                            "ref": str(r.get("rte_cn") or r.get("trail_cn") or "")})
+                            "ref": str(r.get("rte_cn") or r.get("trail_cn") or ""),
+                            "lim": code in BLM_CODES and bool(re.search(r"\d ?inch|less than \d|under ?\d", str(r.get("OHV_DSGNTN_LIM_EXPLAIN") or ""), re.I))})
                 if code == "ft" and (v := nogeom.get(rec[-1]["ref"])):   # in the vehicle map list, but without a shape there
                     rec[-1]["also"] = ("mt", mvum_answers(v))
             self._index(code, rec, g.to_crs(M_CRS).geometry.values)
         self.printed: set[str] = set()                # districts whose printed vehicle map is read in
-        if rules().get("printed") and (m := metas.get("usfs-edw/districts")) and m["count"]:
+        if self.rules.get("printed") and (m := metas.get("usfs-edw/districts")) and m["count"]:
             layer = lambda key: agency._read(metas[key]) if metas.get(key, {}).get("count") else None
-            g, self.printed = printed.load(rules()["printed"], RULES_PATH.parent, layer, agency._read(m))
+            g, self.printed = printed.load(self.rules["printed"], RULES_PATH.parent, layer, agency._read(m))
             for code, q in g.groupby("code"):
                 self._index(code, [{"code": code, "src": r["src"], "ans": r["ans"], "num": r["num"], "names": [n for n in (r["name"], r["drawn"]) if n], "season": None,
                                     "facuse": None, "dist": None, "own": r["own"], "ref": f"{code}-{r['num']}"} for r in q.to_dict("records")], q.geometry.values)
@@ -328,7 +411,7 @@ class Context:
                 if man == "BLM" and _clean(name) and "field office" in str(name).lower():
                     self.units.setdefault("blm-" + _clean(name), {"name": _clean(name), "forest": "Bureau of Land Management"})
                     add("blm", "blm-" + _clean(name), [q])
-            pats = {r["area"] for r in rules()["rules"] if r.get("area")}
+            pats = {r["area"] for r in self.rules["rules"] if r.get("area")}
             for pat in sorted(pats):
                 hit = (fc == "designation") & p["name"].astype(str).str.contains(pat, regex=True)
                 add("area", pat, p.loc[hit].geometry.values)
@@ -482,7 +565,7 @@ def _apply_layer(g: gpd.GeoDataFrame, road: bool, ctx: Context, used: dict) -> g
             a, b = a[o], b[o]
             for s, e in zip(*_runs(a)):
                 area_sets[a[s]] = frozenset(ctx.area_keys[j] for j in b[s:e])
-    boxes = sorted({tuple(r["box"]) for r in rules()["rules"] if r.get("box")})
+    boxes = sorted({tuple(r["box"]) for r in ctx.rules["rules"] if r.get("box")})
     ll = gpd.GeoSeries(pts, crs=M_CRS).to_crs(4326)
     x, y = ll.x.values, ll.y.values
     in_box = [(x >= w) & (x <= e) & (y >= s) & (y <= n) for w, s, e, n in boxes]
@@ -600,11 +683,11 @@ def _choose(hit: dict, ctx: Context, line: np.ndarray, rows: list[dict], road: b
         hit[c][0][better | (not road)] = -1
     if road:     # highways, streets and drives: only records of the park and forest roads they are, never a neighbour's
         main = np.array([r["class"] in ROAD_KIND for r in rows])[line]
-        for c in ("mt", "ft", "yt", "nt", "pt"):
+        for c in ("mt", "ft", "yt", "nt", "pt", "bt"):
             if c in hit:
                 hit[c][0][main] = -1
         high = np.array([r["class"] in ROAD_KIND and bool(re.search(HIGHWAY, str(r.get("ref") or ""))) for r in rows])[line]
-        for c in ("mv", "cl", "rd", "pr", "ps"):        # a US or state highway is in no forest's vehicle map, but a frontage road beside it is
+        for c in ("mv", "cl", "rd", "pr", "ps", "bl"):  # a US or state highway is in no forest's vehicle map, but a frontage road beside it is
             if c in hit:
                 hit[c][0][high] = -1
 
@@ -754,6 +837,9 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
         kinds[k] = v
     land = {v for k, v in areas if k == "land"}
     federal = bool(land)
+    if kinds.get("park") or kinds.get("tribe") or "USFS" in land and "BLM" not in land:      # the BLM's list ends where its land does
+        ev = [e for e in ev if e["code"] not in BLM_CODES]
+    of_blm = any(e["code"] in BLM_CODES for e in ev) and not any(e["code"] not in BLM_CODES for e in ev)
     cell = {u: _Cell() for u in USES}
     # the printed vehicle map is the law's own list: where it names the same road or trail it beats the closed-road list and, for
     # motors, the trail data, which gives a season and "restricted all year" for one trail (0065, 12)
@@ -778,7 +864,7 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
             if not (town and u in MOTOR and cal != "n"):
                 cell[u].add("os", cal)
     note = []
-    for r in rules()["rules"]:
+    for r in ctx.rules["rules"]:
         if (big or town) and r.get("land"):
             continue
         if _match(r, row, road, ev, areas, boxes, ctx):
@@ -787,13 +873,15 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
             if r.get("note"):
                 note.append(r["note"])
     for x in {e.get("src") for e in ev if e["code"] == "pt"}:
-        if n := rules()["sources"].get(x, {}).get("trail_note"):
+        if n := ctx.rules["sources"].get(x, {}).get("trail_note"):
             note.append(n)
     if "wild" in kinds and not big:
         for u in [*MOTOR, "eb", "e2", "bike"]:
             cell[u].add("wa", "n")
-    if road and _plates(cell):
-        note.append("platespark" if kinds.get("park") else "plates")
+    if road and _plates(cell, ctx.rules):
+        note.append("platespark" if kinds.get("park") else "platesblm" if of_blm else "plates")
+    if any(e.get("lim") for e in ev):
+        note.append("blmwide")
     out = {}
     for u, c in cell.items():
         if c.said and (t := c.text()):
@@ -802,7 +890,7 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
         out.pop("u_e2", None)                     # one row on the card when the classes agree
     listed = any(e["code"] in EVIDENCE and e["code"] not in ("rd", "ps") for e in ev)
     official = listed or (any(e["code"] == "rd" or e["code"] == "ps" and e.get("own") for e in ev) and not big)
-    unit = kinds.get("park") or (kinds.get("unit") if "USFS" in land or official else None) or kinds.get("tribe") \
+    unit = kinds.get("park") or (kinds.get("unit") if "USFS" in land or official and not of_blm else None) or kinds.get("tribe") \
         or (kinds.get("blm") if "BLM" in land else None)
     use_line = not road or cls == "track" or official or (not big and any(k in out for k in ("u_car", "u_bike"))) or \
         (big and "u_car" in out)
@@ -813,11 +901,11 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
             out = {k: v for k, v in out.items() if big and unit and k in ("u_dog", "u_bike", "u_eb", "u_e2")}
     if unit and (out or road and cls == "track" or not road):
         out["u_unit"] = unit
-        note += (rules()["units"].get(unit) or {}).get("note", [])
-    motor = _motor(cell)
+        note += (ctx.rules["units"].get(unit) or {}).get("note", [])
+    motor = _motor(cell, ctx.rules)
     if road and (cls == "track" or official or (big and "u_car" in out) or (cls == "minor" and "u_car" in out)):
         out["u_mot"] = motor or "?"
-        park = "park" if kinds.get("park") else "fs" if official or "USFS" in land else None
+        park = "park" if kinds.get("park") else "fs" if official and not of_blm or "USFS" in land else "blm" if "BLM" in land and "blm" in ctx.rules["parking"] else None
         if park:
             out["u_park"] = park
         if not motor and not listed and ("USFS" in land or official):
@@ -839,13 +927,13 @@ def answer(row: dict, road: bool, ev: list[dict], areas: frozenset, boxes: set, 
     return out
 
 
-def _plates(cell: dict) -> bool:
+def _plates(cell: dict, r: dict) -> bool:
     """A road open to cars only is a road for street-legal vehicles, and a motorcycle with plates is one: it follows the cars,
     unless a source other than the lists of off-road classes says no."""
     car, mc = cell["car"], cell["mc"]
     no = [s for s, c in mc.said if (c == NO).any()]
     days = (car.a == YES) & (mc.a == NO)
-    if not days.any() or set(no) - {"mv", "cf", "gc", "cl"} - {s["src"] for t in rules().get("printed", []) for s in t["sheets"].values()}:
+    if not days.any() or set(no) - {"mv", "cf", "gc", "cl", "bl"} - set(r.get("offroad_only") or []) - {s["src"] for t in r.get("printed", []) for s in t["sheets"].values()}:
         return False
     src = max(car.said, key=lambda x: int(((x[1] == car.a) & days).sum()))[0]
     mc.a = np.where(mc.a == NO, car.a, mc.a)
@@ -853,7 +941,7 @@ def _plates(cell: dict) -> bool:
     return True
 
 
-def _motor(cell: dict) -> str:
+def _motor(cell: dict, r: dict) -> str:
     """Line colour, a calendar: y a car may drive, l only smaller vehicles may (or the car is not known), n closed to every
     class, ? not known. '' = never known. "@xx" names a source with an end date: after it the line is not known."""
     a = np.array([cell[u].a for u in MOTOR])
@@ -862,7 +950,7 @@ def _motor(cell: dict) -> str:
     ask = (a == ASK).any(axis=0) | (car == SILENT)          # cars not known: the road is not "closed"
     v = np.where(car == YES, YES, np.where(any_yes, LEASH, np.where(ask, ASK, NO)))
     cal = render(v.astype(np.int8))
-    ends = {c for c, s in rules()["sources"].items() if s.get("end")}
+    ends = {c for c, s in r["sources"].items() if s.get("end")}
     dated = sorted({s for u in MOTOR for s, c in cell[u].said if s in ends and ((c == cell[u].a) & (c != SILENT)).any()})
     return cal + ("@" + "!".join(dated) if cal and dated else "")
 
@@ -879,7 +967,7 @@ def _flag(texts: list[str | None]):
 
 # ------------------------------------------------------------------------------------------- table for the viewer
 def table(ctx: Context, used: dict) -> dict:
-    r = rules()
+    r = ctx.rules
     src = {}
     for u in used["units"]:                                    # the office lines and the notes name their source too
         used["src"].update(c for c in ("ph", (r["units"].get(u) or {}).get("src")) if c and u in r["units"])

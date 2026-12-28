@@ -26,7 +26,7 @@ def _ev(code, ans, **kw):
 
 
 class Ctx:
-    printed = {"011107"}
+    printed, rules = {"011107"}, landuse.rules()
 
     def has_map(self, unit):
         return False

@@ -13,7 +13,7 @@ from gisnav.land import landrules
 f, pack = sys.argv[1], Path(sys.argv[2])
 u = gpd.read_file(f, layer="land_units").to_crs(5070)
 u["km2"] = u.area / 1e6
-R = landrules.rules()
+R = landrules.rules(sys.argv[3] if len(sys.argv) > 3 else None)
 head = {"yell": "national parks", "grte": "national parks", "jodr": "national parks", "private": "not recorded as public", "windriver": "reservation",
         "wystate": "state trust land", "mttrust": "state trust land", "idstate": "state trust land", "whma": "state wildlife land", "mtwma": "state wildlife land",
         "mtfas": "state wildlife land", "idfg": "state wildlife land"}
