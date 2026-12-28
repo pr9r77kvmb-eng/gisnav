@@ -20,6 +20,7 @@ sources:
   ps: {name: "Office page of Shoshone National Forest", date: 2026-07-07, end: none stated, url: "https://web.archive.org/web/20260707182303/https://www.fs.usda.gov/r02/shoshone/offices"}
   pc: {name: "Vehicle maps of Custer Gallatin, 2025 and 2026 editions, office numbers", date: 2025-03-24, end: none stated, url: "https://www.fs.usda.gov/r01/custergallatin/maps-guides"}
   pt: {name: "Vehicle maps and orders of Caribou-Targhee, office numbers", date: 2023-03-30, end: none stated, url: "https://web.archive.org/web/20250926052739/https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-200-forest-14-day-stay-limit-order"}
+  p5: {name: "Caribou-Targhee, page on camping, with the office numbers", date: 2025-09-26, end: none stated, url: "https://web.archive.org/web/20250926202133/https://www.fs.usda.gov/r04/caribou-targhee/recreation/dispersed-camping-caribou-targhee-national-forest-and-curlew"}
   # --- parks
   yc: {name: "Yellowstone Superintendent's Compendium", date: 2026-09-17, end: none stated, url: "https://www.nps.gov/yell/learn/management/lawsandpolicies.htm"}
   yb: {name: "Yellowstone data, bear management areas", date: 2026-09-15, end: none stated, url: "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/YELL_BEAR_MANAGEMENT_AREAS_public_viewview/FeatureServer/0"}
@@ -54,10 +55,10 @@ sources:
   cp: {name: "Forest Service order 04-15-23-215d (winter range, Palisades)", date: 2023-03-30, end: 2028-03-30, url: "https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-215d-winter-range-areas-palisades"}
   ca: {name: "Forest Service order 04-15-23-215b (winter range, Ashton and Island Park)", date: 2023-03-30, end: 2028-03-30, url: "https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-215b-winter-range-areas-ashtonisland-park"}
   cl: {name: "Forest Service order 04-15-23-213 (common loon)", date: 2023-03-30, end: 2028-03-30, url: "https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-213-targhee-common-loon"}
-  cs: {name: "Forest Service order 04-15-23-207 (South Fork of the Snake)", date: 2023-03-30, end: none stated, url: "https://web.archive.org/web/2025/https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-207-south-fork-snake-river-restriction"}
-  cg: {name: "Forest Service order 04-15-23-209 (Big Springs)", date: 2023-03-30, end: none stated, url: "https://web.archive.org/web/2025/https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-209-big-springs-area-closure"}
+  cs: {name: "Forest Service order 04-15-23-207 (South Fork of the Snake)", date: 2023-03-30, end: 2028-03-30, url: "https://web.archive.org/web/2025/https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-207-south-fork-snake-river-restriction"}
+  cg: {name: "Forest Service order 04-15-23-209 (Big Springs)", date: 2023-03-30, end: 2028-03-30, url: "https://web.archive.org/web/2025/https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-209-big-springs-area-closure"}
   cd: {name: "Forest Service order 04-15-25-218 (dogs on ski trails, Teton Basin and Palisades)", date: 2025-01-01, end: 2030-01-01, url: "https://web.archive.org/web/2025/https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-25-218-teton-basin-palisades-dog-closure"}
-  ck: {name: "Forest Service order 04-15-23-214 (ski trails, Ashton and Island Park)", date: 2023-03-30, end: none stated, url: "https://web.archive.org/web/2025/https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-214-ashton-island-park-ski-trails"}
+  ck: {name: "Forest Service order 04-15-23-214 (ski trails, Ashton and Island Park)", date: 2023-03-30, end: 2028-03-30, url: "https://web.archive.org/web/2025/https://www.fs.usda.gov/r04/caribou-targhee/alerts/04-15-23-214-ashton-island-park-ski-trails"}
   # --- Shoshone
   s1: {name: "Forest Service order SHO-98-001 (length of stay)", date: 1998-03-12, end: none stated, url: "https://web.archive.org/web/20250925211952/https://www.fs.usda.gov/r02/shoshone/alerts/single-location-occupancy-limited-sixteen-16-days-boat-launching-limited-boat"}
   s4: {name: "Forest Service order SHO-97-004 (no camping where signs say so)", date: 1997-07-18, end: none stated, url: "https://web.archive.org/web/20250928080038/https://www.fs.usda.gov/r02/shoshone/alerts/prohibits-camping-areas-are-posted-or-signed-closed-camping"}
@@ -258,7 +259,7 @@ units:          # whom to call. Key: ranger district, park or BLM office; s: whe
   "040307": {phone: 307-367-4326, s: pb}
   "041552": {phone: 208-652-7442, s: pt}
   "041554": {phone: 208-523-1412, s: pt}
-  "041555": {phone: 208-547-4356, s: pt}
+  "041555": {phone: 208-547-4356, s: p5}
   "041556": {phone: 208-354-2312, s: pt}
 
 overlays:       # an area inside another; its rows replace the same rows of the entry. cuts: whose land it cuts. within: only in ranger districts whose code begins so
@@ -290,7 +291,7 @@ overlays:       # an area inside another; its rows replace the same rows of the 
     rows:
       motor: *nomotor
       camp: {a: y, t: "Not within 200 feet of a lake or 100 feet of a stream. At most 5 days in a row at Hidden Lake, Crystal Springs and Hidden Corral Basin.", s: cw}
-      stock: {t: "No camp and no grazing with horses or pack animals near the lakes of Moose Lake Basin, Camp Lake and Hidden Lake, in upper Alaska Basin by Sunset Lake and on the upper South Fork of Bitch Creek. Weed-free feed only.", s: [cw, g6]}
+      stock: {t: "No camp and no grazing with horses or pack animals near the lakes of Moose Lake Basin, Camp Lake and Hidden Lake, in upper Alaska Basin by Sunset Lake and on the upper South Fork of Bitch Creek. Do not tie animals within 200 feet of a lake or 100 feet of a stream. Weed-free feed only.", s: [cw, g6]}
       fire: {a: "?", t: "No fire near the lakes of Moose Lake Basin, in upper Alaska Basin by Sunset Lake and around Fox Creek Pass. Elsewhere allowed when no fire order is in force: ask.", s: [cw, ff]}
       group: {t: "At most 20 people and 20 horses together.", s: g7}
   wild-ab:          # before wild15: the Shoshone part of the same wilderness has its own order
@@ -320,6 +321,7 @@ overlays:       # an area inside another; its rows replace the same rows of the 
     rows:
       motor: *nomotor
       camp: {a: y, t: "Not within 200 feet of a lake or a marked trail, and not at all in the lower Atlantic Creek area.", s: b317}
+      stock: {t: "No grazing within half a mile of Enos, Bridger, Bertha, Golden, Mackinaw and Ferry lakes. Do not tie animals within 200 feet of a lake or 100 feet of a stream. Weed-free feed only.", s: [b317, g6]}
       group: {t: "At most 20 people and 25 horses together.", s: g7}
   wild20:
     layer: wilderness
@@ -351,7 +353,7 @@ overlays:       # an area inside another; its rows replace the same rows of the 
       motor: *nomotor
       camp: {a: y, t: "Not within 200 feet of a trail, a lake or a stream, nor within a quarter mile of Lonesome Lake.", s: s2}
       fire: {a: "?", t: "No campfire within a quarter mile of Lonesome Lake. Elsewhere allowed when no fire order is in force: ask.", s: [s2, ff]}
-      stock: {t: "Riders need a livestock permit. Feed only pellets, rolled grain or certified weed-free cubes. Do not tie animals within 200 feet of a lake or 100 feet of a stream.", s: [s2, g6]}
+      stock: {t: "Riders need a livestock permit. Feed only pellets, rolled grain or certified weed-free cubes. Do not tie animals within 200 feet of a lake or 100 feet of a stream. No grazing where a sign says so.", s: [s2, g6]}
       group: *g20
 
 entries:
@@ -405,7 +407,7 @@ entries:
       food: {t: "Lock food, rubbish and cooking gear in a food box or a closed hard-sided car. In the backcountry: a bear-proof container of the approved kind.", s: gc}
       fire: {a: n, t: "Only in the park's own rings and grills: at the campgrounds, the Grassy Lake Road sites and, with a permit, the campsites on Leigh, Bearpaw, Trapper and Jackson lakes.", s: gc}
       dog: {t: "On a leash, and only where a car may go. Not on trails, paths or in the backcountry.", s: gc}
-      stock: {t: "On trails, but not on all of them. Off the trail only in the Potholes, on Baseline Flats and east of the Snake River. Overnight only where the park has set hitch rails or corrals.", s: gc}
+      stock: {t: "On trails, but not on all of them. Off the trail only in the Potholes, on Baseline Flats, east of the Snake River as far north as the Buffalo Fork, between Moose Basin Divide and Forellen Divide and between Horsethief Pass and the Moose Basin patrol cabin. Overnight only where the park has set hitch rails or corrals.", s: gc}
   jodr:
     like: grte
     title: John D. Rockefeller, Jr. Memorial Parkway
@@ -416,7 +418,7 @@ entries:
       wild: {t: "Land near nests is closed where signs say so, 1 February to 1 September.", s: gc}
       camp: {t: "Only in the campgrounds and at the marked sites on the Grassy Lake Road, or in the backcountry with a permit. Not in the backcountry between Grassy Lake Road, Highway 89 and the Yellowstone line.", s: gc}
       days: {t: "At the Grassy Lake Road sites at most 14 nights in a row and 30 nights a year.", s: gc}
-      motor: {t: "Only on park roads and in parking areas, never off the road. The Grassy Lake Road is closed to all motor vehicles from about 15 March to 31 May.", s: [pk, gc]}
+      motor: {t: "Only on park roads and in parking areas, never off the road. Highway 89 north of Flagg Ranch is closed to motor vehicles and bicycles from about the third Monday of November until the winter season of Yellowstone opens, and again in spring. The Grassy Lake Road is closed to all motor vehicles from about 15 March to 31 May.", s: [pk, gc]}
   # ------------------------------------------------------------------------------------------------------ national forests
   forest:
     title: National forest
@@ -437,7 +439,7 @@ entries:
     rows:
       days: {t: "At most 14 days in 30, then move more than 5 miles away.", s: [b14, g6]}
       food: &btfood
-        - {d: "0301-1201", t: "From 1 March to 1 December: food, rubbish and feed within 100 feet and in sight, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: bf}
+        - {d: "0301-1201", t: "From 1 March to 1 December: food, rubbish and feed within 100 feet and in sight of someone who is awake, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: bf}
         - {t: "The storage rule holds from 1 March to 1 December.", s: bf}
   bt-jackson:
     like: bt
@@ -453,7 +455,7 @@ entries:
         - {d: "0501-0907", t: "At most 5 days in 30, from 1 May to Labor Day. Not counted: campgrounds and the Gros Ventre Wilderness.", s: b5}
         - {t: "At most 14 days in 30, then move more than 5 miles away. From 1 May to Labor Day at most 5 days in 30.", s: [b14, b5]}
       food:
-        - {d: "0301-0115", t: "From 1 March to 1 December, north of Jackson to 15 January: food, rubbish and feed within 100 feet and in sight, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: bf}
+        - {d: "0301-0115", t: "From 1 March to 1 December, north of Jackson to 15 January: food, rubbish and feed within 100 feet and in sight of someone who is awake, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: bf}
         - {t: "The storage rule holds from 1 March to 1 December, north of Jackson to 15 January.", s: bf}
       dog:
         - {d: "1201-0430", t: "On a leash at Putt Putt, Woods Canyon, Crystal Butte, Teton Pass car parks and the start of Game Creek, until 1 May. Elsewhere no general leash rule.", s: [bd, fd]}
@@ -463,13 +465,13 @@ entries:
     rows:
       wild:
         - {d: "1201-0430", t: "No order closes land in this district to people on foot in winter. Snowmobiles and bicycles only on marked routes until 1 May, 6 am: in Buffalo Valley from 1 December, at Spread Creek, Toppings Lake and Uhl Hill from 15 December. The Teton Wilderness is closed to them all year.", s: [bw, wa]}
-        - {t: "No order closes land in this district to people on foot in winter. Snowmobiles then keep to marked routes in Buffalo Valley, at Spread Creek, Toppings Lake and Uhl Hill.", s: bw}
+        - {t: "No order closes land in this district to people on foot in winter. Snowmobiles and bicycles then keep to marked routes in Buffalo Valley, at Spread Creek, Toppings Lake and Uhl Hill.", s: bw}
       camp: {t: "Allowed, but at Toppings Lake, Spread Creek, Pacific Creek and Buffalo Valley (Colter Dump) only at marked sites.", s: b5}
       days:
         - {d: "0501-0907", t: "At Toppings Lake, Spread Creek, Pacific Creek and Buffalo Valley (Colter Dump) at most 5 days in 30, from 1 May to Labor Day; elsewhere 14 days in 30.", s: [b5, b14]}
         - {t: "At most 14 days in 30, then move more than 5 miles away.", s: [b14, g6]}
       food:
-        - {d: "0301-0115", t: "From 1 March to 1 December, south of Highway 26/287 and west of the Hatchet Road to 15 January: food, rubbish and feed within 100 feet and in sight, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: bf}
+        - {d: "0301-0115", t: "From 1 March to 1 December, south of Highway 26/287 and west of the Hatchet Road to 15 January: food, rubbish and feed within 100 feet and in sight of someone who is awake, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: bf}
         - {t: "The storage rule holds from 1 March to 1 December, south of Highway 26/287 and west of the Hatchet Road to 15 January.", s: bf}
   bt-bigpiney:
     like: bt
@@ -510,12 +512,12 @@ entries:
     title: Caribou-Targhee National Forest
     rows:
       wild:
-        - {d: "0501-0715", t: "Closed to everyone from 1 May to 15 July for nesting loons: Bergman Reservoir, Indian, Fish, Moose and Loon lakes, Road 642 and the Fish Lake Trail. Big Springs: never go into the water from the boat launch up to the springs. This map does not draw them: ask the office.", s: [cl, cg]}
+        - {d: "0501-0715", t: "Closed to everyone from 1 May to 15 July for nesting loons: Bergman Reservoir and Indian Lake; Fish and Moose lakes with the land up to 200 metres from the water; Loon Lake east of the boat ramp; Road 642 beyond its gate and the Fish Lake Trail. Big Springs: never go into the water from the boat launch up to the springs. This map does not draw them: ask the office.", s: [cl, cg]}
         - {t: "Five lakes with nesting loons are closed to everyone from 1 May to 15 July. In winter snowmobiles keep to the marked routes on the winter ranges. No winter closure for people on foot was found here. Big Springs: never go into the water from the boat launch up to the springs.", s: [cl, ca, cg]}
       camp: &ctcamp {a: y, t: "Without a permit, but not within a quarter mile of a campground; the forest advises half a mile.", s: [fe, c0]}
       days: {t: "At most 14 days in 30 within 5 miles.", s: c0}
       food:
-        - {d: "0301-1201", t: "From 1 March to 1 December: food, rubbish and feed within 100 feet and in sight, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: cf}
+        - {d: "0301-1201", t: "From 1 March to 1 December: food, rubbish and feed within 100 feet and in sight of someone who is awake, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: cf}
         - {t: "The storage rule holds from 1 March to 1 December.", s: cf}
       dog: {t: "Not on groomed ski trails. Elsewhere no general leash rule on trails. On a leash in campgrounds, picnic areas and at trailheads.", s: [ck, fd]}
   ct-soda:
@@ -551,7 +553,7 @@ entries:
         - {d: "1215-0415", t: "From 15 December to 15 April the winter ranges are closed to everyone, on foot and on skis too. This map does not draw them: ask the office.", s: cp}
         - {t: "The winter ranges are closed to everyone from 15 December to 15 April.", s: cp}
       days:
-        - {d: "0501-0901", t: "From 1 May to 1 September at most 5 days in 14 on both shores of the reservoir (east from the dam to McCoy Creek; west from the dam to Bear Creek and up to roads 058 and 076) and near roads 077, 206, 217, 218, 262, 268, 271 and 281. Elsewhere 14 days in 30.", s: [c5, c0]}
+        - {d: "0501-0901", t: "From 1 May to 1 September at most 5 days in 14: east of the reservoir from the dam to McCoy Creek; west of the river and the reservoir from Camp Little Lemhi below the dam to Bear Creek, up to roads 058 and 076; and within a quarter mile of roads 077, 206, 217, 218, 262, 268, 271 and 281. Elsewhere 14 days in 30.", s: [c5, c0]}
         - {t: "At most 14 days in 30 within 5 miles. From 1 May to 1 September only 5 days in 14 by the reservoir and some roads.", s: [c0, c5]}
       food: *ctnofood
   sho:
@@ -564,7 +566,7 @@ entries:
       camp: {a: y, t: "Without a permit, except where signs close a place.", s: [fe, s4]}
       days: {t: "At most 16 days in a row, then move more than 5 miles away for 7 days.", s: [s1, g6]}
       food:
-        - {d: "0301-1201", t: "From 1 March to 1 December food, rubbish and feed within 100 feet and in sight, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: sf}
+        - {d: "0301-1201", t: "From 1 March to 1 December food, rubbish and feed within 100 feet and in sight of someone who is awake, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: sf}
         - {t: "The storage rule holds from 1 March to 1 December.", s: sf}
   sho-wapiti:
     like: sho
@@ -588,7 +590,7 @@ entries:
       wild: {a: "?", t: "No order was found that closes land here to people on foot in winter, looked up on 27 December 2026. Montana's own wildlife areas next to the forest are closed from 2 December to 15 May.", s: [ga, mo]}
       days: {t: "At most 16 days in a row in one place and 32 days a year in all. Then move more than 5 miles away for 7 days.", s: [r1, g6]}
       food:
-        - {d: "0301-1201", t: "From 1 March to 1 December: food, rubbish and feed within 100 feet and in sight, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: gf}
+        - {d: "0301-1201", t: "From 1 March to 1 December: food, rubbish and feed within 100 feet and in sight of someone who is awake, or hung 10 feet up and 4 feet out, or in a bear-proof box or a closed car.", s: gf}
         - {t: "The storage rule holds from 1 March to 1 December.", s: gf}
   cg-gallatin:
     like: cg
@@ -615,12 +617,12 @@ entries:
         - {d: "1201-0515", a: "?", t: "Ask first: most of these areas are closed to everyone in winter. Violet on the map: closed today.", s: [gl, wg]}
         - {a: y, t: "You may enter on foot, unless a sign at the area says no.", s: wg}
       wild:
-        - {d: "1201-0515", t: "Most of these areas are closed to everyone until 1 May, some through 15 May; Whiskey Basin only to motor vehicles.", s: gl}
-        - {t: "Most of these areas are closed to everyone in winter, from 1 December or later to 1 May, some through 15 May.", s: gl}
-      motor: {t: "Only on marked or well established roads; at Fall Creek, Greys River, Half Moon, Soda Lake and South Park only on roads with a white arrow. E-bikes count as motor vehicles.", s: [wg, gl]}
+        - {d: "1201-0515", t: "Most of these areas are closed to everyone until 1 May, some through 15 May; Whiskey Basin only to motor vehicles. The wetlands at Soda Lake stay closed until 1 July.", s: gl}
+        - {t: "Most of these areas are closed to everyone in winter, from 1 December or later to 1 May, some through 15 May. The wetlands at Soda Lake are closed from 1 May to 1 July.", s: gl}
+      motor: {t: "Only on marked or well established roads; at Fall Creek, Greys River, Half Moon, Soda Lake and South Park only on roads with a white arrow. No motor vehicles at Horse Creek and Woods Canyon, at Camp Creek only as far as the car park, at Black Butte not on the CDK road. E-bikes count as motor vehicles.", s: [wg, gl]}
       camp: {a: n, t: "Only where a sign or the department's list allows it.", s: wg}
       days: {t: "Where camping is allowed, at most 14 days in a row, less where a sign says so.", s: wg}
-      fire: {a: "?", t: "No open fire at Black Butte, Camp Creek, Fall Creek, Horse Creek, Luke Lynch, Patrol Cabin, South Park, Teton and Woods Canyon. Elsewhere allowed when nothing forbids it: ask, and look for signs.", s: [gl, wg]}
+      fire: {a: "?", t: "No open fire at Black Butte, Camp Creek, Fall Creek, Horse Creek, Luke Lynch, Patrol Cabin, South Park, Teton and Woods Canyon, nor at Greys River while its fire ban lasts (in force on 27 December 2026). Elsewhere allowed when nothing forbids it: ask, and look for signs.", s: [gl, wg]}
       food: {t: "Bear-safe storage where signs ask for it.", s: wg}
       dog: {a: "?", t: "The rules read here do not speak of dogs.", s: wg}
       stock: {t: "Horses may not graze. Weed-free feed only.", s: wg}
@@ -773,7 +775,7 @@ entries:
     rows:
       wild:
         - {d: "1201-0515", t: "The East Fork area near Dubois is closed to everyone from 16 December to 15 May: on the map in violet. Whiskey Mountain: no motor vehicles from 1 December to 15 May. The Mill Site at Dubois (3rd Street): no motor vehicles and no bicycles on the same days.", s: [lm, ll]}
-        - {t: "The East Fork area near Dubois is closed to everyone from 16 December to 15 May. Whiskey Mountain and the Mill Site at Dubois: no motor vehicles from 1 December to 15 May.", s: [lm, ll]}
+        - {t: "The East Fork area near Dubois is closed to everyone from 16 December to 15 May. From 1 December to 15 May no motor vehicles on Whiskey Mountain, and no motor vehicles and no bicycles at the Mill Site at Dubois.", s: [lm, ll]}
       motor: {t: "Only on roads and trails that are there already; in some areas only on signed ones. The study areas Dubois Badlands and Whiskey Mountain are closed to motor vehicles and bicycles all year, Little Red Creek to motor vehicles.", s: [bo, lm]}
   blm-pinedale:
     like: blm-wy
@@ -784,8 +786,8 @@ entries:
         - {d: "1115-0430", a: y, t: "Public land: you may enter on foot, but not the elk feedgrounds named below.", s: [bi, pw], more: "You must arrive by a public way, or cross private land with its owner's permission."}
         - {a: y, t: "Public land: you may enter on foot.", s: bi, more: "You must arrive by a public way, or cross private land with its owner's permission."}
       wild:
-        - {d: "0101-0430", t: "No motor vehicles on the winter ranges from 1 January to 30 April: Ryegrass, Bench Corral, Deer Hills, Calpet, Miller Mountain and the Mesa; nor at Trapper's Point and the New Fork Potholes until 30 April, nor between Silver Creek and Cottonwood Creek until 31 January. On foot, ski, horse and bicycle they are open. The elk feedgrounds Fall Creek, Scab Creek, Black Butte, Bench Corral and Franz are closed to everyone until 30 April. This map does not draw them: ask the office.", s: [pw, pm, pr]}
-        - {d: "1115-1231", t: "The elk feedgrounds Fall Creek, Scab Creek, Black Butte, Bench Corral and Franz are closed to everyone from 15 November to 30 April. No motor vehicles at Trapper's Point, the New Fork Potholes and between Silver Creek and Cottonwood Creek. From 1 January no motor vehicles on the winter ranges. This map does not draw them: ask the office.", s: [pw, pm, pr]}
+        - {d: "0101-0430", t: "No motor vehicles on the winter ranges from 1 January to 30 April: Ryegrass, Bench Corral, Deer Hills, Calpet, Miller Mountain and the Mesa; nor at Trapper's Point and the New Fork Potholes until 30 April, nor between Silver Creek and Cottonwood Creek until 31 January. On foot, ski, horse and bicycle they are open. The elk feedgrounds Fall Creek, Scab Creek, Black Butte, Bench Corral and Franz are closed to everyone until 30 April; in the big gas fields stay 2 miles away from any feedground. This map does not draw them: ask the office.", s: [pw, pm, pr]}
+        - {d: "1115-1231", t: "The elk feedgrounds Fall Creek, Scab Creek, Black Butte, Bench Corral and Franz are closed to everyone from 15 November to 30 April; in the big gas fields stay 2 miles away from any feedground. No motor vehicles at Trapper's Point, the New Fork Potholes and between Silver Creek and Cottonwood Creek. On the winter ranges snowmobiles may be held to marked routes; from 1 January no motor vehicles there at all. This map does not draw them: ask the office.", s: [pw, pm, pr]}
         - {t: "No motor vehicles on the winter ranges from 1 January to 30 April. The elk feedgrounds are closed to everyone from 15 November to 30 April.", s: pw}
       motor: {t: "Only on roads and trails that are there already; in some areas only on signed ones. Lake Mountain and Scab Creek (study areas) and Rock Creek are closed to motor vehicles.", s: pr}
       days: {t: "At most 14 days in 28, then move more than 5 miles away.", s: [wc, pr]}
