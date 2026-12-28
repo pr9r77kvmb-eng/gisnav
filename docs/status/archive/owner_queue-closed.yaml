@@ -1106,3 +1106,24 @@ items:
   evidence:
   - docs/research/2026-12-27-imagery-trial-review.md; pictures in /data/runner/reports/gisnav-sr/review/
   card: null
+- id: 82
+  date: '2026-12-27'
+  text: Roads in the Hebgen Lake, Gardiner, Bozeman and Livingston districts show as not known, because the national
+    data has no vehicle map for them. The printed 2025 maps exist. Shall they be read in, each table twice, as was
+    done for the Shoshone?
+  default: Yes, as a small task before build 3; until then the roads stay grey with the office's phone number.
+  status: 'yes, read the printed 2025 maps in (owner 2026-12-27, box chat: Yes); pg-run #1184, before build 2'
+  state: closed
+  blocks:
+  - Nothing; build 2 can go ahead.
+  reversible: 'yes'
+  options:
+  - Read the printed 2025 maps in
+  - Leave grey until the national data has them
+  latest_attempt: 'pg-run #1175'
+  recommendation: Yes. It is the largest gap left on forest roads in this region, and it needs no purchase.
+  confidence: high that the maps exist; medium on coverage, since roads open all year may be drawn but not listed
+    in the tables
+  evidence:
+  - docs/research/2026-12-27-land-use-build-1.md, sections 'In plain words' and 'Tests'
+  card: null
