@@ -349,3 +349,17 @@ def test_salish_has_f1_and_the_other_regions_do_not():
     assert routing.options("salish-cascades") == {"bridge_roads": True, "far_snap_m": 50.0}
     for r in ("greater-yellowstone", "south-florida", "bahamas"):
         assert routing.options(r) == {"bridge_roads": False, "far_snap_m": None}
+
+
+def test_a_road_cut_at_its_dates_is_one_road_again():
+    """Land use cuts a road where its dates change (id~1). Piece by piece, the far one would fail the near-a-trail rule."""
+    import geopandas as gpd
+    from shapely.geometry import LineString
+
+    from gisnav import routing
+    g = gpd.GeoDataFrame({"id": ["a", "a~2", "b"], "src": "osm", "name": ["Eagle Creek Road"] * 2 + [None], "access": None, "cls": 2},
+                         geometry=[LineString([(0, 0), (1, 0)]), LineString([(1, 0), (2, 0)]), LineString([(5, 5), (6, 6)])], crs=32612)
+    out = routing.rejoin(g)
+    assert "id" not in out and sorted(out.length.round(3)) == [1.414, 2.0]
+    assert set(out.geom_type) == {"LineString"}
+    assert len(routing.rejoin(g.iloc[[0, 2]])) == 2

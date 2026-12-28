@@ -53,6 +53,28 @@ def _utm(bbox) -> int:
     return 32600 + int((lon + 180) // 6) + 1
 
 
+def _ids(f, layer) -> list[str]:
+    import pyogrio
+    return ["id"] if "id" in set(pyogrio.read_info(f, layer=layer)["fields"]) else []
+
+
+def rejoin(g):
+    """The land use step cuts a road where its dates change (id~1, id~2, decision 0065). For the network it is one road
+    again: else each piece is judged on its own by the near-a-trail rule and gaps open in the middle of a road."""
+    import geopandas as gpd
+    import pandas as pd
+    cut = g["id"].astype(str).str.contains("~") if "id" in g else np.zeros(len(g), bool)
+    if not np.any(cut):
+        return g.drop(columns="id", errors="ignore")
+    g = g.assign(id=g["id"].astype(str).str.split("~").str[0])
+    cut = g["id"].isin(g.loc[cut, "id"])                # the first piece keeps the plain id
+    keys = [c for c in g.columns if c != "geometry"]
+    one = g[cut].dissolve(by=keys, dropna=False, as_index=False, sort=False)
+    one["geometry"] = shapely.line_merge(one.geometry.values)
+    out = g.drop(index=g.index[cut])
+    return gpd.GeoDataFrame(pd.concat([out, one[out.columns]], ignore_index=True), crs=g.crs).drop(columns="id")
+
+
 def read_lines(region_id: str, bbox=None, bridge: bool = False, log=print):
     """Walkable lines -> GeoDataFrame (LineStrings, metric CRS) with cls, name, difficulty, src.
     bridge (F1): keep the far minor roads that join two pieces of the network (bridge_roads)."""
@@ -67,7 +89,7 @@ def read_lines(region_id: str, bbox=None, bridge: bool = False, log=print):
     parts = []
     if "trails" in layers:
         t = pyogrio.read_dataframe(f, layer="trails",
-                                   columns=["src", "name", "subclass", "difficulty", "access", "foot"],
+                                   columns=[*_ids(f, "trails"), "src", "name", "subclass", "difficulty", "access", "foot"],
                                    bbox=tuple(bbox) if bbox else None)
         t["cls"] = 0
         named = t["name"].notna() & (t["name"].astype(str).str.strip() != "")
@@ -84,7 +106,7 @@ def read_lines(region_id: str, bbox=None, bridge: bool = False, log=print):
         t["anchor"] = ~t["subclass"].isin(SIDEWALK | {"cycleway"}) | named
         parts.append(t[~side].drop(columns=["subclass"]))
     if "transportation" in layers:
-        r = pyogrio.read_dataframe(f, layer="transportation", columns=["src", "name", "class", "subclass", "access"],
+        r = pyogrio.read_dataframe(f, layer="transportation", columns=[*_ids(f, "transportation"), "src", "name", "class", "subclass", "access"],
                                    bbox=tuple(bbox) if bbox else None)
         track = r["subclass"] == "track"
         minor = r["subclass"].isin(MINOR_SUBCLASSES)
@@ -97,7 +119,7 @@ def read_lines(region_id: str, bbox=None, bridge: bool = False, log=print):
         parts.append(r.drop(columns=["class", "subclass"]))
     if not parts:
         return None
-    g = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=parts[0].crs)
+    g = rejoin(gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=parts[0].crs))
     g = g[g.geometry.notna() & ~g["access"].isin(["private", "no"]) & (g["foot"].astype(str) != "0")]
     g = g.explode(index_parts=False, ignore_index=True)
     g = g[g.geom_type == "LineString"]
