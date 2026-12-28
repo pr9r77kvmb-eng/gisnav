@@ -611,3 +611,25 @@ items:
   evidence:
   - docs/research/2026-12-27-record-keeps-screen-awake.md
   card: null
+- id: 89
+  date: '2026-12-28'
+  text: Should the map draw the Forest Service's own published outlines of its fire closures on forest land? Today
+    the card and the named roads and trails say what is closed, without an outline, because of your rule for forest
+    land (dates and the office's phone number).
+  default: No outline, as now.
+  status: null
+  state: open
+  blocks:
+  - nothing
+  reversible: 'yes'
+  options:
+  - No outline (as now)
+  - Draw fire closures only
+  latest_attempt: 'pg-run #1206'
+  recommendation: Yes, for fire closures only. They are the Forest Service's own published outlines, unlike the
+    winter zones you ruled out.
+  confidence: high
+  evidence:
+  - docs/decisions/0067-land-rules-of-the-other-packs.md, point 5; affects the Little Giant and Three Queens closures
+    in Salish-Cascades until 30 April 2027
+  card: null

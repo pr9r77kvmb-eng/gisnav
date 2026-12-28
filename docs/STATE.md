@@ -4,6 +4,8 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Land use build 3 done (#1177, #1206; decision 0067 PROPOSED): Canyon Country 0.1.12, Sierra-Tahoe 0.1.8, Salish-Cascades 0.1.12, South Florida 0.1.30 in packs/_dist, all RELEASE READY, not released. (pg-run #1206, 2026-12-28)
+- Release commands, limits, rule end dates: docs/research/2026-12-28-land-use-build-3.md. Ten Sierra-Tahoe forest orders end on 31 Dec 2026. (pg-run #1206, 2026-12-28)
 - Bahamas 0.1.29 is built in packs/_dist, NOT released: `imagery-cbers` (real 2 m pictures, Acklins only, 297 km2); Exuma and Grand Bahama failed the spot check. The owner looks first; viewer entry on branch `release/bahamas-0.1.29`. (pg-run #1178, 2026-12-27)
 - Note and release commands: docs/research/2026-12-27-imagery-cbers-build.md; decision 0068 PROPOSED; Mayaguana seam described there, not mended (item 88). (pg-run #1178, 2026-12-27)
 - Land use builds 1b (#1184) and 1c (#1186) done: printed vehicle maps of Hebgen Lake, Gardiner, Bozeman, Livingston read in, Absaroka-Beartooth in the 2026 edition (no answer changed from 2025); PRINT READY: YES. (pg-run #1186, 2026-12-27)
