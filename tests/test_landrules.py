@@ -209,6 +209,15 @@ def test_the_sea_is_not_private_and_land_abroad_has_its_own_entry():
     assert at(-122.85, 48.18) == {"local"} and at(-122.85, 48.05) == {"other"}
 
 
+def test_land_the_pack_leaves_out_is_not_private():
+    """South Florida (#1177): the land layers end at four counties, so land north of them has no record, public or not."""
+    f = lambda *b: gpd.GeoDataFrame(geometry=[shapely.box(*b)], crs=4326)
+    clip = f(-81.0, 26.0, -80.5, 26.25)
+    held = gpd.GeoSeries([landrules._held(f(-81.0, 26.0, -80.5, 26.35), clip)], crs=landrules.M_CRS).to_crs(4326).iloc[0]
+    assert held.contains(shapely.Point(-80.7, 26.2)) and held.within(clip.geometry[0].buffer(1e-5))
+    assert landrules._held(f(-81.0, 26.0, -80.5, 26.2), clip) is None
+
+
 def test_a_forest_unit_without_an_outline_takes_the_land_no_district_has(monkeypatch):
     """Lake Tahoe Basin (#1177): inside the box, forest land without a district; the district next door does not take it."""
     r = landrules.rules("sierra-tahoe")

@@ -202,14 +202,15 @@ def test_every_feature_has_src_and_date(region):
 @pytest.mark.pack
 def test_south_florida_inside_land_clip():
     p, _ = _built("south-florida")
-    mask = shapely.union_all(gpd.read_file(paths.mask_gpkg("south-florida"), layer="land_clip").geometry.values)
-    shapely.prepare(mask)
+    read = lambda lyr: shapely.union_all(gpd.read_file(paths.mask_gpkg("south-florida"), layer=lyr).geometry.values)
+    mask = read("land_clip")
     tol = shapely.buffer(mask, 1e-5)   # ~1 m: clip output vertices sit on the mask edge
     shapely.prepare(tol)
+    sea = shapely.buffer(shapely.union(mask, read("marine_clip")), 1e-5)     # closures (0066) lie on water too: bird islands, bays
     for lyr, _ in pyogrio.list_layers(p):
         g = gpd.read_file(p, layer=lyr)
-        s = g.sample(min(400, len(g)), random_state=0)
-        inside = shapely.within(s.geometry.values, tol)
+        s = g if lyr == "land_units" else g.sample(min(400, len(g)), random_state=0)
+        inside = shapely.within(s.geometry.values, sea if lyr == "closures" else tol)
         assert inside.all(), f"{lyr}: {(~inside).sum()} of {len(s)} sampled features leave land_clip"
 
 

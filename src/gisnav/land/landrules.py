@@ -168,12 +168,23 @@ def district_lines(metas: dict, bbox: list[float]) -> gpd.GeoDataFrame | None:
                              "subclass": ["ranger_district"], "name": [None], "mz": [9], "agency": ["USFS"]}, geometry=[line], crs=4326)
 
 
+def _held(land: gpd.GeoDataFrame, clip: gpd.GeoDataFrame):
+    """Land inside the clip of the land layers, or None where the clip cuts no land. South Florida's ends at four counties: beyond them
+    the pack holds no record of public land, so it must not say "not recorded as public"."""
+    a, b = (shapely.union_all(shapely.make_valid(g.to_crs(4326).geometry.values)) for g in (land, clip))
+    if not shapely.difference(a, b).area:
+        return None
+    return _polys(gpd.GeoSeries([shapely.segmentize(shapely.intersection(a, b), 0.01)], crs=4326).to_crs(M_CRS).iloc[0])
+
+
 def ground(region_id: str, r: dict) -> dict:
     """What the box holds besides land of the USA. `dry: true` in the region's file: a place without a record counts as private only on dry
-    land (layer `land` of the region's mask), not on the sea or a large lake. `abroad: key`: land beyond the border takes that entry."""
+    land (layer `land` of the region's mask, inside `land_clip`), not on the sea or a large lake. `abroad: key`: land beyond the border takes that entry."""
     out = {}
     if r.get("dry"):
-        out["dry"] = _polys(shapely.union_all(shapely.make_valid(gpd.read_file(paths.mask_gpkg(region_id), layer="land").to_crs(M_CRS).geometry.values)))
+        land = gpd.read_file(paths.mask_gpkg(region_id), layer="land")
+        held = _held(land, gpd.read_file(paths.mask_gpkg(region_id), layer="land_clip"))
+        out["dry"] = _polys(shapely.union_all(shapely.make_valid(land.to_crs(M_CRS).geometry.values))) if held is None else held
         lakes = paths.work(region_id, "inland") / "inland-full.gpkg"
         if lakes.exists():
             w = gpd.read_file(lakes, layer="water", columns=["class"]).to_crs(M_CRS)

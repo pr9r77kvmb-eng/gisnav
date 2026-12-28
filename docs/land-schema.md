@@ -100,8 +100,8 @@ the region's own `config/landrules-<region>.yaml` (which shares only sources, la
   under 4 ha is a difference of drawing.
 - `private` is what no record of PAD-US or of the reservations covers, without strips narrower than 40 m (cracks between two drawings).
 - A region's file may bring its own `labels` for rows the first file does not have (Bicycles, Timber land, Also).
-- On a coast (`dry: true` in the region's file) `private` counts only on dry land (layer `land` of the mask, without lakes of 25 ha and more): water without a record
-  has no unit. Land beyond the border of the USA takes the entry named by `abroad`; the record of public land ends there.
+- On a coast (`dry: true` in the region's file) `private` counts only on dry land (layer `land` of the mask, without lakes of 25 ha and more) inside `land_clip`: water
+  without a record has no unit, nor has land the pack leaves out (South Florida north of its four counties). Land beyond the border of the USA takes the entry named by `abroad`; the record of public land ends there.
 - A forest unit the district data has no outline for (Lake Tahoe Basin): `no_district: {k, box}` gives its entry to forest land without a district inside the box.
 - `closures` has one feature per entry of `closures` in the rules file. Its dates are in the table (`cal`, a calendar as above), never in the
   tile: the style draws it only on the days it holds. Outlines come from the parks' data, dates from the parks' written rules.
