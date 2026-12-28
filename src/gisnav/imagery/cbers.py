@@ -509,7 +509,7 @@ def render(area, x, y, one_date=True, full=False):
         return None, {}
     s2 = _s2(b, n, n, 3857)
     green, nr = s2_bands(b, n // F, n // F)
-    land = (green - nr) / np.maximum(green + nr, 1) < WATER_NDWI
+    land = ((green - nr) / np.maximum(green + nr, 1) < WATER_NDWI) & (green + nr > 0)       # no data there (strips) is not land
     from scipy.ndimage import binary_dilation
     wat &= (s2[..., 3] == 255) & ~binary_dilation(land).repeat(F, 0).repeat(F, 1)
     ts = tone(s2)
