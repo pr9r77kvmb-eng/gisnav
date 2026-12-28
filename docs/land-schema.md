@@ -105,7 +105,13 @@ the region's own `config/landrules-<region>.yaml` (which shares only sources, la
 - A forest unit the district data has no outline for (Lake Tahoe Basin): `no_district: {k, box}` gives its entry to forest land without a district inside the box.
 - `closures` has one feature per entry of `closures` in the rules file. Its dates are in the table (`cal`, a calendar as above), never in the
   tile: the style draws it only on the days it holds. Outlines come from the parks' data, dates from the parks' written rules.
-- Forest closures have no outline: the card of the district gives the dates and the office's phone number.
+- Forest land: only fire closures have an outline, and only the one the Forest Service published for the order in force (0067, point 5;
+  docs/sources/usfs-fire-closures.md). For winter and wildlife the card of the district gives the dates and the office's phone number.
+- `once: true`: an order for one season. After its last day the closure is gone from the map. Without it, it comes back the next winter as "ask".
+- `outline` is a list of: records of an agency layer (`layer`, `where`), land by name, corners (`ring`), or a shape of
+  `config/landrules_outlines.geojson` (`drawn`), read off an office's own map or text where it publishes no data.
+- A line rule `within: <closure>` (config/landuse-<region>.yaml) closes every road and trail inside the outline that lies on forest land or is in the
+  Forest Service's own records. `inset: true` leaves out a line that runs along the edge. The build stops when the outline is missing from the data.
 - Every row of the file names its sources; every source has a link and an end date or "none stated" (tests/test_landrules.py).
 
 The table is written to `data/work/<region>/land/landrules.json` and shipped as style metadata `gisnav:landrules` (docs/pack-format.md section 3);

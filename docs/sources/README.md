@@ -14,6 +14,7 @@ Checked 2026-11-28 by direct requests (HEAD, REST count queries, STAC, small fil
 | uscg-light-list | aids list (navcen 403; NOAA AtoNs mirror) | FeatureServer, PDF, XML | public domain | n | bbox (mirror) | 2745 aids | none | V (mirror) |
 | geofabrik-osm | OSM extract | PBF | ODbL | n | none (clip locally) | 662 MB (FL) | 329 MB (WY+ID+MT) | V |
 | usfs-edw | trails, roads, MVUM, rec sites, wilderness | MapServer | public domain | n | bbox | none | small (tens of MB est.) | V |
+| usfs-fire-closures | outlines of the Forest Service's closure orders after fires (Regions 3 and 6) | FeatureServer; one map as PDF | public domain | n | bbox + where | none | none in force | V |
 | nps-arcgis | trails, POIs, closures, boundaries | FeatureServer | public domain | n | bbox/where | small | small | V (gaps) |
 | blm-gtlf | BLM roads and trails managed for the public | MapServer | public domain | n | bbox | none | 25,500 lines | V |
 | blm-recreation | rec sites, NLCS | MapServer | public domain | n | bbox | none (0 features) | small | V |

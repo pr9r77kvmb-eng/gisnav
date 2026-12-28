@@ -17,14 +17,18 @@ Four more packs bring other states, about 20 national park units, reservations w
 3. **An e-bike on a BLM trail closed to motors is "ask":** the BLM counts it as a motor vehicle unless the office has decided otherwise for that trail (43 CFR 8340.0-5).
 4. **On a reservation a trail or a track reads "no" where the tribe's written rule asks for its permit, guide or booking**, and the note says how it becomes
    a yes; "not known" where no rule was found. Highways and streets there get no answer: no page read speaks of them. A park on tribal land keeps its own rules.
-5. **Forest land has no closure outline, fires included.** Owner, 2026-12-27: "We won't reach out and use this method instead", that is dates and the office's
-   phone number. The card and the named roads and trails say what is closed. Outlines come from parks, refuges, the sanctuary and the states. The Forest
-   Service publishes outlines of its fire closures; whether to draw them is asked (owner item of #1177).
+5. **On forest land only fire closures are drawn, with the Forest Service's own published outline of the order in force.** Owner, 2026-12-28: "Yes to all",
+   to owner item 89 with the recommendation "Yes, for fire closures only. They are the Forest Service's own published outlines, unlike the winter zones you
+   ruled out." Winter and wildlife closures there stay without an outline: dates and the office's phone number (owner, 2026-12-27: "We won't reach out and
+   use this method instead"). The zones of the Teton Conservation District are used nowhere. A fire's perimeter is not a closure. Where the order has a map
+   but no data, the outline is read off that map (Three Queens). Every forest road and trail inside says no; after the last day of the order outline and "no" are gone.
 6. All other rules of 0065 and 0066 hold unchanged. Greater Yellowstone's pack stays the same, byte for byte (compared: all 785 files).
 
 ## Alternatives considered
 - *One file for all regions:* the sources of 5 regions share two-letter codes and the match list goes by manager; an error in one region would reach another. Rejected.
 - *Unlisted BLM roads "closed":* true after a finished travel plan, but the service does not say which area has one. Rejected: a blank is never a no.
+
+- *Fire closures by name only (until 2026-12-28):* the order's lists did not match every road; some inside the Little Giant closure read "yes". Replaced by the outline.
 
 ## Consequences
 - Each file needs a new reading when its orders end; the cards say so by themselves on the day.
