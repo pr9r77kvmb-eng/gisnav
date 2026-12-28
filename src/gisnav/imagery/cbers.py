@@ -230,6 +230,12 @@ def model(scene: str):
     return SCENES[scene]["start"]
 
 
+def nir_model(scene: str):
+    """The infrared band's own place. In the strip of 2020 it lies about 50 m west of the 2 m band; there the start values are its fit."""
+    st = SCENES[scene]["start"]
+    return st if len(st) == 6 else model(scene)
+
+
 _OPEN: dict = {}
 
 
@@ -254,7 +260,7 @@ def read(scene, bnd, to_utm, shape, mdl=None, order=1):
     out = np.zeros(shape, np.float32)
     if ds is None:
         return out
-    fe, fn = filed(model(scene) if mdl is None else mdl, *to_utm)
+    fe, fn = filed((nir_model if bnd == "BAND4" else model)(scene) if mdl is None else mdl, *to_utm)
     g = ds.GetGeoTransform()
     c, r = (fe - g[0]) / g[1] - 0.5, (fn - g[3]) / g[5] - 0.5
     c0, r0 = max(0, int(c.min()) - 4), max(0, int(r.min()) - 4)
@@ -371,7 +377,7 @@ def _window(job):
         wat = rasterize([(g, 1)], out_shape=(size, size), transform=from_bounds(*b, size, size), dtype="uint8").astype(bool)
         k = int(px // 2)                                      # the 2 m picture averaged to the window's pixel
         p = down(read(scene, bnd, (ge, gn), (size * k, size * k), mdl), k)
-        nir = read(scene, "BAND4", (ge, gn), (size, size), mdl)
+        nir = read(scene, "BAND4", (ge, gn), (size, size), nir_model(scene) if len(SCENES[scene]["start"]) == 6 else mdl)
         use = wat & (p > 0) & (nir > 0)
         if use.mean() < 0.2:
             return None
@@ -410,7 +416,7 @@ def fit(scene, log=print, workers=3, stages=None) -> dict:
                       src["x0"] + src["W"] * src["px"] - dE, src["y0"] - src["rows"][0] * src["px"] - dN)
     g = shapely.intersection(wat, box)
     # (band, pixel m, window px, search px, waves m, degree)
-    coarse = [("BAND0", 8.0, 384, 24, (30, 200), 1)] if len(mdl) == 3 else []
+    coarse = [("BAND0", 8.0, 384, 24, (30, 200), 1)] if len(mdl) == 3 else [("BAND0", 8.0, 384, 30, (30, 200), 1)]
     stages = stages or coarse + [("BAND0", 4.0, 512, 12, (12, 60), 2), ("BAND0", 4.0, 512, 8, (12, 60), 2)]
     out = {"windows": []}
     with cf.ProcessPoolExecutor(workers) as ex:
@@ -434,7 +440,8 @@ def fit(scene, log=print, workers=3, stages=None) -> dict:
             # the picture must move by (dx, dy): what lies at true + shift now was read at filed(true): refit filed(true + shift)
             fe, fn = filed(mdl, pts[:, 0], pts[:, 1])
             tr = pts[:, :2] + pts[:, 2:4]
-            want = np.stack([fe, fn], -1) - tr
+            base = np.vstack([mdl, np.zeros((6 - len(mdl), 2))])
+            want = np.stack([fe, fn], -1) - tr - terms(tr[:, 0], tr[:, 1], 2) @ base     # what the model so far leaves
 
             def solve(k):
                 X = terms(tr[:, 0], tr[:, 1], max(d, 1))[:, :1 if d == 0 else None]
@@ -452,7 +459,7 @@ def fit(scene, log=print, workers=3, stages=None) -> dict:
             row |= {"degree": d, "used": int(k.sum()), "moved_mean_m": np.round(pts[k, 2:4].mean(0), 1).tolist(),
                     "left_median_m": round(float(np.median(err[k])), 2), "left_p90_m": round(float(np.percentile(err[k], 90)), 2),
                     "unseen_median_m": round(float(np.median(eh[~half])), 2), "match": round(float(np.median(pts[k, 4])), 2)}
-            mdl = (c if len(c) >= 3 else np.vstack([c, np.zeros((2, 2))])).tolist()
+            mdl = (base + np.vstack([c, np.zeros((6 - len(c), 2))])).tolist()
             out["windows"].append(row)
             log(scene, row)
             np.save(workdir() / f"fit-{scene}.npy", np.c_[pts, err, k])
