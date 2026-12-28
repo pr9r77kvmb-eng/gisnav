@@ -110,4 +110,4 @@ Rules, seeds and every change with its time: `scripts/oneoff/imagery_cbers_2026_
 | Never feeds depths, coral marks or routing | Pass: `tests/test_cbers.py`, 11 tests, on the code and on the built pack |
 | Imagery switch, order of the layers, credit to INPE and Copernicus | Pass, looked at |
 | Five places at phone size, with and without | Three drawn at random: no change, slight, slight. Two with most detail: large gain (e), gain with wave grain (d). No page error |
-| Full test suite | SUITE |
+| Full test suite, in three parts | 1,337 passed, 4 skipped, 4 expected failures, 1 failed: the known `test_all_water_bbox_skips_terrain` (a South Florida work file is missing) |
