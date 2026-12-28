@@ -611,23 +611,3 @@ items:
   evidence:
   - docs/research/2026-12-27-record-keeps-screen-awake.md
   card: null
-- id: 84
-  date: '2026-12-27'
-  text: A 2026 vehicle map for Gardiner, Cooke City and Livingston probably exists, but the forest's site refuses
-    automatic reading. Could you open the two links in a browser and save the PDFs on the box? https://www.fs.usda.gov/media/266822
-    and https://www.fs.usda.gov/media/266821
-  default: Keep the 2025 edition; the card names it and says a newer one may be out.
-  status: null
-  state: open
-  blocks:
-  - nothing
-  reversible: 'yes'
-  options:
-  - Save the PDFs
-  - Keep 2025
-  latest_attempt: 'pg-run #1184'
-  recommendation: Save the two PDFs when convenient; the tables are then read again and only changed roads are updated.
-  confidence: medium
-  evidence:
-  - docs/research/2026-12-27-land-use-build-1b.md, section The maps
-  card: null
