@@ -4,6 +4,9 @@ Updated 2026-12-28. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- South Florida satellite depths (0052 PROPOSED) run and checked (#1221): only Florida Bay passes gate and airborne laser test; all else fails or lacks tracks. (pg-run #1221, 2026-12-28)
+- Report: docs/research/2026-12-28-sf-satellite-depths-check.md. Grids on disk, `ship: false`, router unchanged, no pack built. (pg-run #1221, 2026-12-28)
+- A pack with Florida Bay needs the owner's yes and a small code change (the code ships whole tiles). (pg-run #1221, 2026-12-28)
 - Next Bahamas build carries, beside Mayaguana: "bridged, inferred" label (0051 amendment) and the Bimini - Andros
   crossing (0069 PROPOSED). Steps: docs/research/2026-12-28-next-bahamas-build-routing.md (#1220).
 - Channel lines to deep water: 14 of 17 approved (1-3, 5-15; owner 2026-12-28), #1228 puts them into the source; 4,

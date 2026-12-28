@@ -63,3 +63,32 @@ items:
   evidence:
   - docs/research/2026-12-27-record-keeps-screen-awake.md
   card: null
+- id: 91
+  date: '2026-12-28'
+  text: 'South Florida satellite depths (0052, #1221): which areas, if any, go into a pack? Only Florida Bay passed.
+    There the estimate is typically 0.23 m off, but it reads thin banks about 0.35 m too deep and would show as
+    patches between the chart soundings. More than half of the 620 km2 has no airborne laser check. Look at 1-florida-bay.png
+    first.'
+  default: Nothing goes into a pack until the owner says yes.
+  status: null
+  state: open
+  blocks:
+  - sf-sdb-layers
+  - sf-depthconf
+  - sf-channels
+  - sf-pack
+  - sf-bundle
+  reversible: 'yes'
+  options:
+  - Florida Bay, laser-checked squares only (267 km2), map only
+  - all of Florida Bay (620 km2), map only, unchecked squares marked lower confidence
+  - nothing
+  latest_attempt: 'pg-run #1221'
+  recommendation: Florida Bay on the map only, limited to the 5 km squares the airborne laser checked and agreed
+    with (267 km2). No routing there, and nothing in any other area.
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-28-sf-satellite-depths-check.md
+  - /data/runner/reports/gisnav-sf-depths/0-pass-fail-map.png
+  - /data/runner/reports/gisnav-sf-depths/1-florida-bay.png
+  card: null
