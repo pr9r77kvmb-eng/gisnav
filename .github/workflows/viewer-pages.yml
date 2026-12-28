@@ -18,6 +18,12 @@ on:
       - "scripts/stamp_sw.py"
       - ".github/workflows/viewer-pages.yml"
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "Mac for the viewer tests; take the other one when GitHub has none free"
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 
 permissions:
   contents: read
@@ -28,7 +34,9 @@ concurrency:
 
 jobs:
   viewer-webkit:
-    runs-on: macos-26-intel    # was macos-26 (arm64); that pool acquired no runner on 2026-11-30 (runs 1-2)
+    # Either pool can run dry ("The job was not acquired by Runner"): arm64 on 2026-11-30, Intel on 2026-12-28. Same
+    # macOS, same tests. Then: cancel the run, `gh workflow run viewer-pages.yml -f runner=<the other one>`; no push.
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
