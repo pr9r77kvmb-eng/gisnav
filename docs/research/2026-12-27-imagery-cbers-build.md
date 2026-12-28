@@ -23,10 +23,10 @@ Date: 2026-12-27. Task #1178. Readers: the owner (section 1), the conductor (sec
 
 | Look at | Link |
 |---|---|
-| The best place: single heads 2 nm south-west of Salina Point | http://192.168.1.169:8443/?pack=bahamas#map=16.5/22.17978/-74.26483 |
-| Heads and ledges, west coast of Crooked Island south of Landrail Point | http://192.168.1.169:8443/?pack=bahamas#map=16/22.75339/-74.30328 |
-| Channel by North Cay, north of Fish Cay (both days agree here) | http://192.168.1.169:8443/?pack=bahamas#map=16/22.52017/-74.28131 |
-| Faint wave grain north of Goat Cay: does it bother you? | http://192.168.1.169:8443/?pack=bahamas#map=16.5/22.71286/-74.2923 |
+| The best place: single heads 2 nm south-west of Salina Point | http://<box-address>:8443/?pack=bahamas#map=16.5/22.17978/-74.26483 |
+| Heads and ledges, west coast of Crooked Island south of Landrail Point | http://<box-address>:8443/?pack=bahamas#map=16/22.75339/-74.30328 |
+| Channel by North Cay, north of Fish Cay (both days agree here) | http://<box-address>:8443/?pack=bahamas#map=16/22.52017/-74.28131 |
+| Faint wave grain north of Goat Cay: does it bother you? | http://<box-address>:8443/?pack=bahamas#map=16.5/22.71286/-74.2923 |
 
 The sharp layer shows from zoom 15. Pictures, without beside with: `/data/runner/reports/gisnav-cbers/`; start with `acklins-e-z16.5-pair.jpg`. `exuma-left-out.jpg` shows why Exuma is out.
 
@@ -35,7 +35,7 @@ The sharp layer shows from zoom 15. Pictures, without beside with: `/data/runner
 ## 2. For the conductor
 **Show it.** On the box, after the merge; stop it with Ctrl-C when the owner has looked. Tested from the box itself in Safari's and Chrome's engines at that address, not from a phone.
 ```bash
-cd /data/gisnav && PYTHONPATH=src /home/pg/miniforge3/envs/gisnav/bin/python -m gisnav serve --no-tls      # http://192.168.1.169:8443/
+cd /data/gisnav && PYTHONPATH=src /home/pg/miniforge3/envs/gisnav/bin/python -m gisnav serve --no-tls      # http://<box-address>:8443/
 ```
 The address is the box's present Wi-Fi address; the server prints it. Over Tailscale the server refuses the phone (its range is not in `ALLOWED_NETS`, src/gisnav/serve.py); one line would allow it. I did not change that.
 
