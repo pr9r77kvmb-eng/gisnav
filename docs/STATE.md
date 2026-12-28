@@ -45,15 +45,12 @@ Updated 2026-12-27. Reader: the owner and the next session. Current state only, 
 - Rebuild rule: assemble ships connectors only with the raster they were traced from. After any routing-raster change
   run `python -m gisnav.connectors blocks --region bahamas --workers 2` (about 50 min) between `channels routing`
   and `build --layers assemble`.
-- Known failing pack case (xfail, item 38): test_owner_bimini_andros_town_routes_along_the_owner_lines (212.2 km, no
-  red, within 1.0 km of the Morgan's Bluff line, but found by the connector search).
 - Water router (0053): Stop, Undo and Clear while a leg routes; 200 MB memory ceiling per leg. Not checked on the
   iPhone (item 4). Bench: scripts/waterroute_bench/run_ab.py.
 - Viewer: inferred features decluttered (style only, 2026-12-07; report /data/runner/reports/gisnav-declutter/);
   compass rose under Route and on the Symbols page. Neither checked on the iPhone.
-- South Florida satellite depths (0052 PROPOSED): jobs sf-sdb-refl .. sf-sdb-check queued; sf-sdb-layers .. sf-bundle
-  held for the verdict table (task sf-sdb-verdicts) and owner items 19-25; sf-sdb-verify (read-only) runs before the
-  release question.
+- South Florida satellite depths (0052 PROPOSED): code reviewed, never run. pg-run #1221 runs it up to the check
+  report only (owner 2026-12-28); nothing goes into a pack without a new yes.
 - Salish-cascades 0.1.8: most of the remaining 15 % of the trail network is islands joined only by ferry (item 35).
 - Jobs channels0121, pack0121 and bundle0121 (out/runner/jobs.json) are held and superseded by 0122: never release.
 - Unattended work: pg-run on the box (queue.db). docs/status/task_queue.yaml is not maintained. Tasks run by pg-run

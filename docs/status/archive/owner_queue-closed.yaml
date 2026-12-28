@@ -1738,3 +1738,30 @@ items:
   confidence: medium
   evidence: [tests/test_waterroute_owner_route_cases.py, scripts/oneoff/owner_route_bimini_andros_crossing_2026_12_07.py]
   card: null
+- id: 38
+  date: '2026-12-06'
+  text: 'With the whole-Bahamas connectors loaded (as the app will in 0.1.24), the owner case Bimini -> Andros Town at
+    3 ft no longer meets its criteria: the connector search finds the leg before the known-channel search runs, 245.8 km,
+    no red, up to 26.8 km off your two lines (132 of its 246 km more than 500 m off them). The case was set on the
+    known-channel route: at most 219.5 km and within 5.5 km of the Bimini - Morgan''s Bluff line, which crosses 0.28 km
+    of water under 3 ft (red). The case is marked as a known failure (it still runs and is reported) so it does not
+    stop the merge; its criteria are unchanged.'
+  default: 'Default: keep it marked as known; re-measured on 0.1.24 (pg-run #311): the connector route is 212.2 km, no
+    red, at most 1.0 km off the Bimini - Morgan''s Bluff line, inside the case''s 219.5 km and 5.5 km. Proposed new
+    criteria: found (by any search), no red, at most 219.5 km, within 5.5 km of the line; they pass on 0.1.24.'
+  status: "2026-12-28 pg-run #1218, pack 0.1.29: a route found by any search counts and the case passes: 213.7 km (limit 219.5), no red, 3.1 km off the line (5.5); limits unchanged, xfail mark removed"
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [re-baseline the case on the connector route (no red; longer and off your lines), 'make the router try your
+      lines (known-channel search) before the connectors, keeping 0.28 km of red', keep it marked as known]
+  latest_attempt: '2026-12-07 pg-run #311, pack 0.1.24 (raster 46ac7931): with the connectors and the traced pieces
+    loaded as the app does, 3 ft 212.2 km, no red, at most 1.0 km off the Morgan''s Bluff line, found by the connector
+    search (1.8 s); with the connectors off 210.1 km, 0.26 km red (satellite shallows at 25.357 N 78.142 W). The
+    length, red and offset limits now hold; only the case''s "found by the known-channel search" assertion fails, so it
+    stays xfail. 4 ft: 212.7 km, no red (connectors), 211.3 km no red without them. 2026-12-07 pg-run #329, local pack
+    0.1.25 (reef zones, pruned pieces): 3 ft 212.8 km, 4 ft 215.8 km, no red; same assertions pass and fail'
+  recommendation: re-baseline on the connector route after 0.1.24 (no red is what "Route around them" asked)
+  confidence: medium
+  evidence: [docs/decisions/0054-bank-connectors.md, tests/test_waterroute_owner_route_cases.py]
+  card: null
