@@ -1,20 +1,20 @@
 # State (overwritten, never appended; history is in git)
 
-Updated 2026-12-27. Reader: the owner and the next session. Current state only, at most 8 KB
+Updated 2026-12-28. Reader: the owner and the next session. Current state only, at most 8 KB
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Next Bahamas build carries, beside Mayaguana: "bridged, inferred" label (0051 amendment) and the Bimini - Andros
+  crossing (0069 PROPOSED). Steps: docs/research/2026-12-28-next-bahamas-build-routing.md (#1220).
+- Channel lines to deep water: 14 of 17 can be extended, 4, 16, 17 refused; nothing routes until the owner approves by
+  number (item 90). Until then Nassau, the Exumas and Eleuthera stay closed off from deep water on 0.1.29.
+- Bahamas 0.1.29 is live (`imagery-cbers`: 2 m pictures, Acklins only), not checked on the iPhone.
 - Fire closures on forest land are drawn (0067 point 5, #1208): Canyon Country 0.1.13, Salish-Cascades 0.1.13, with Yellowstone 0.1.15, Sierra-Tahoe 0.1.8, South Florida 0.1.30: one release, 2026-12-28. (pg-run #1208, 2026-12-28)
 - Release table, limits, rule end dates: docs/research/2026-12-28-land-use-build-3.md. Ten Sierra-Tahoe forest orders end on 31 Dec 2026. (pg-run #1206, 2026-12-28)
-- Bahamas 0.1.29 is built in packs/_dist, NOT released: `imagery-cbers` (real 2 m pictures, Acklins only, 297 km2); Exuma and Grand Bahama failed the spot check. The owner looks first; viewer entry on branch `release/bahamas-0.1.29`. (pg-run #1178, 2026-12-27)
 - Note and release commands: docs/research/2026-12-27-imagery-cbers-build.md; decision 0068 PROPOSED; Mayaguana seam described there, not mended (item 88). (pg-run #1178, 2026-12-27)
-- Land use builds 1b (#1184) and 1c (#1186) done: printed vehicle maps of Hebgen Lake, Gardiner, Bozeman, Livingston read in, Absaroka-Beartooth in the 2026 edition (no answer changed from 2025); PRINT READY: YES. (pg-run #1186, 2026-12-27)
-- #1176 starts from `landuse-build1c/root/` (not 1b); keep `landuse-build1/root/data/raw/`. Note: docs/research/2026-12-27-land-use-build-1c.md. (pg-run #1186, 2026-12-27)
 - Known failure, not land use: slow test `test_all_water_bbox_skips_terrain` (inland step, all-water box). (pg-run #1186, 2026-12-27)
 - Viewer: Record keeps the screen awake by itself (#1183, decision 0012); a red box warns if the phone refuses. Not pushed yet. (pg-run #1183, 2026-12-27)
 - iPhone test open: docs/iphone-setup.md H2. Unknown: Low Power Mode and Adaptive Power (docs/research/2026-12-27-record-keeps-screen-awake.md). (pg-run #1183, 2026-12-27)
-- Land use build 1 of 3 (#1175): Greater Yellowstone roads and trails with today's answers, work build only; repair in code for all five packs, other four rebuilt in build 3. Decision 0065 PROPOSED. (pg-run #1175, 2026-12-27)
-- Open: Big Cypress motor trails to check in build 3. See docs/research/2026-12-27-land-use-build-1.md. (pg-run #1175, 2026-12-27)
 - Known errors in released packs: 3,271 km of closed tracks look open; horses "no" on park trails; motors "yes" from "N/A" (Salish 3,102 km, Sierra 353 km); state trust land and Bull Lake "Open to the public". (pg-run #1174, 2026-12-27)
 - Bahamas 0.1.28 released and live, not checked on the iPhone: inferred depths from z6 (tiles/depth-sdb-overview.pmtiles, `python -m gisnav.sdb overview`); phones fetch 0.23 MB. Note: docs/research/2026-12-27-bahamas-0128-release.md. (pg-run #1160, 2026-12-27)
 - Viewer: credits folded behind a 44 px "i" from the start and after a pack change (#1159). (2026-12-27)
