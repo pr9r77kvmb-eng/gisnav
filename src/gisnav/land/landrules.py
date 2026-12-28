@@ -196,7 +196,7 @@ def units(protected: gpd.GeoDataFrame, metas: dict, bbox: list[float], r: dict) 
     ll["src"] = np.where(ll["k"].isin([m["k"] for m in r["match"] if m.get("feat_class") == "reservation"]), "bia-lar", "usgs-padus")
     for x in r.get("records", []):
         ll.loc[ll["k"] == match({"feat_class": "fee", **x["fields"]}, r)[1], "src"] = x["layer"].split("/")[0]
-    ll["id"] = [f"landrules-{k}-{i}" for i, k in enumerate(ll["k"])]
+    ll["id"] = [f"{s}-rules-{k}-{i}" for i, (s, k) in enumerate(zip(ll["src"], ll["k"]))]
     ll["name"] = ll["name"].where(ll["name"] != "", None)
     return ll[["id", "src", "src_date", "class", "subclass", "name", "k", "unit", "over", "also", "mz", "geometry"]]
 
@@ -326,7 +326,7 @@ def closures(metas: dict, bbox: list[float], r: dict, protected: gpd.GeoDataFram
     lat = (bbox[1] + bbox[3]) / 2
     ll["mz"] = [area_minzoom(max(a, 1.0), lat, 6, 11) for a in df.geometry.area]
     ll["class"], ll["subclass"] = "closure", [r["closures"][k]["who"] for k in ll["k"]]
-    ll["id"] = ["landrules-closure-" + k for k in ll["k"]]
+    ll["id"] = [f"{s}-closure-{k}" + (f"-{i}" if d else "") for i, (s, k, d) in enumerate(zip(ll["src"], ll["k"], ll["k"].duplicated(keep=False)))]
     return ll[~ll.geometry.is_empty][cols].reset_index(drop=True)
 
 
