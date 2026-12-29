@@ -151,15 +151,18 @@ def _strip(job) -> np.ndarray:
         blank = ndi.maximum(seen, lab, np.arange(n + 1)) == 0
         blank[0] = False
         cover |= blank[lab]
-    show = _ramp(0.1, 0.45, ndi.gaussian_filter(ndi.binary_dilation(seen, cross).astype(np.float32), 2.0))
-    f = _ramp(0.25, 0.8, ndi.gaussian_filter(cover.astype(np.float32), 3.5)) * (1 - show)
+    # along a bank a wide smooth fade; round anything small a clear spot of its own, or the smoothing would swallow it
+    wide = _ramp(0.1, 0.45, ndi.gaussian_filter(seen.astype(np.float32), 3.0))
+    spot = 1 - _ramp(1.5, 5.5, ndi.distance_transform_edt(~seen) if seen.any() else np.full(pic.shape, 1e3))
+    show = np.maximum(wide, ndi.gaussian_filter(spot, 0.8))
+    f = _ramp(0.25, 0.8, ndi.gaussian_filter(cover.astype(np.float32), 3.5))
     # the cut itself always fades: over about 450 m, over 200 m where the picture shows something right up to it
     out = ndi.distance_transform_edt(~deep) if deep.any() else np.full(pic.shape, 1e3)
-    f = np.maximum(f, 1 - _ramp(1.5, 8 - 4 * show, out))
-    f = np.maximum(ndi.gaussian_filter(f, 1.3), out <= 1.5)                          # no steps when drawn at zoom 14
+    f = ndi.gaussian_filter(np.maximum(f, 1 - _ramp(1.5, 8, out)), 1.3) * (1 - show)  # smooth when drawn at zoom 14
+    f = np.maximum(f, 1 - _ramp(1.5, 4.5, out))
     f *= _ramp(1, 4, ndi.distance_transform_edt(~land) if land.any() else np.full(pic.shape, 1e3))
-    # past the cut: two cells of solid colour, so the smoothed edge of the picture never shows
-    f = np.where(pic, f, deep & ndi.binary_dilation(pic, np.ones((3, 3)), iterations=2))
+    # past the cut: solid for 8 cells (one at zoom 8), so the picture's own edge shows at no zoom
+    f = np.where(pic, f, deep & ~listed & ndi.binary_dilation(pic, np.ones((3, 3)), iterations=8))
     return f[off:off + rows].astype(np.float32)
 
 
