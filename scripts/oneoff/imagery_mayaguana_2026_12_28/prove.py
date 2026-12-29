@@ -10,20 +10,14 @@ import shapely
 from PIL import Image
 from pmtiles.tile import tileid_to_zxy
 
-from gisnav.imagery import bahamas as B
-from gisnav.imagery import compaction as C
-from gisnav.imagery import s2
-from gisnav.imagery import tiles as T
-from gisnav.imagery import water as W
+from region import changed
 
-BOX = {"mayaguana": (-73.20, 22.20, -72.60, 22.52)}
+from gisnav.imagery import compaction as C
+from gisnav.imagery import tiles as T
 
 
 def main(old, new, areas):
-    mask = B.masks(cache_only=True)["s2"]
-    codes = sorted(s2.plan(cache_only=True, job=B.S2_JOB)["tiles"])
-    parts = s2.owned_parts(mask, {c: s2.median_square(c, B.S2_JOB)[:2] for c in codes})
-    area = W.to3857(shapely.union_all([mask.intersection(shapely.box(*BOX[a])) if a in BOX else parts[a] for a in areas])).buffer(45)
+    area = changed(areas).buffer(45)
     shapely.prepare(area)
     a, b = C.Archive(Path(old)), C.Archive(Path(new))
     dec = lambda q: np.asarray(Image.open(io.BytesIO(q)).convert("RGBA"))                  # noqa: E731
@@ -58,6 +52,10 @@ def main(old, new, areas):
         n["outside pixels changed"] += int((out & vis).sum())
     same = {k: v for k, v in a.header.items() if k.startswith(("min_", "max_", "center", "tile_t", "tile_c"))} == \
            {k: v for k, v in b.header.items() if k.startswith(("min_", "max_", "center", "tile_t", "tile_c"))} and a.metadata == b.metadata
+    for k in a.header:
+        if a.header[k] != b.header[k]:
+            print("  header", k, a.header[k], "->", b.header[k])
+    print("  metadata equal:", a.metadata == b.metadata)
     ok = same and not (n["gone"] or n["outside pixels changed"] or n["differing tiles away from the areas"])
     print(Path(new).name, n, "differing by zoom", dict(sorted(zs.items())), "header and metadata equal:", same, "->", "PASS" if ok else "FAIL")
     return ok

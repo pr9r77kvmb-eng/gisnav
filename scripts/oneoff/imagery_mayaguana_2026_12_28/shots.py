@@ -1,7 +1,7 @@
 """Pictures at phone size (390 x 700 points, 2 pixels per point) of a place, from the picture files alone: what the viewer draws under the lines.
     python shots.py <tiles dir before> <tiles dir after> <out dir>
 Zoom 8 to 14 from imagery-s2, 15 from imagery-composite. Per place and zoom <name>-z<zoom>-{before,after}.png and one -pair.jpg.
-For the fresh reader: reader/<nn>-{A,B}.png in random order (seed 1259) and key.json, which the reader must not see."""
+For the fresh reader: reader/<nn>.png, A left and B right, sides and order by seed 1259, and key.json, which the reader must not see."""
 import io
 import json
 import sys
@@ -15,7 +15,6 @@ from gisnav.imagery import tiles as T
 
 PLACES = {"mayaguana": ((-72.93, 22.375), (8, 9, 10, 11)), "mayaguana-seam-north": ((-72.961, 22.425), (12, 13, 14, 15)), "mayaguana-seam-south": ((-72.961, 22.352), (13, 14, 15)),
           "mayaguana-west": ((-73.11, 22.44), (12, 13, 14, 15)), "mayaguana-east": ((-72.70, 22.32), (12, 13, 14, 15)),
-          "cay-sal": ((-79.92, 23.85), (9, 11, 13, 15)), "bimini": ((-78.92, 25.45), (9, 11, 13, 15)),
           "grand-bahama-nw": ((-78.88, 27.12), (9, 11, 13, 15)), "west-end": ((-78.89, 26.80), (11, 13, 15)), "south-bank": ((-76.94, 22.42), (9, 11, 13, 15))}
 W_, H_ = 780, 1400
 
@@ -60,8 +59,10 @@ def main(before, after, out):
     for i, k in enumerate(rng.permutation(len(todo)), 1):
         nm, z, a, b = todo[k]
         flip = bool(rng.integers(2))
-        for s, im in zip("AB", (b, a) if flip else (a, b)):
-            im.save(out / "reader" / f"{i:02d}-{s}.png")
+        p = Image.new("RGB", (2 * W_ + 20, H_), (255, 255, 255))
+        p.paste(b if flip else a, (0, 0))
+        p.paste(a if flip else b, (W_ + 20, 0))
+        p.save(out / "reader" / f"{i:02d}.png")
         key[f"{i:02d}"] = {"place": nm, "zoom": z, "new": "A" if flip else "B"}
     (out / "key.json").write_text(json.dumps(key, indent=1))
     print(len(todo), "pairs")

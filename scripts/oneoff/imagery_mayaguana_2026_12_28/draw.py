@@ -1,6 +1,7 @@
 """Draw the changed tiles of the two picture files from new medians.
 
     python draw.py <dir of new medians> <out.sqlite> <area> [<area> ...]     # area: mayaguana or a square, e.g. 17RPJ; two processes
+    ... --redo=17QNG     # keep the sqlite and draw again only what touches this square
 
 All areas in one run (they share tiles at small scales). tiles(layer, z, x, y, q90, q87, mixed), base(x, y, png). The changed area is the areas' own
 water (what is drawn from the new squares) and MARGIN metres round it, the reach of the resampling; the program stops if the picture differs anywhere outside it. Every pixel outside keeps
@@ -16,9 +17,12 @@ import tempfile
 import time
 from pathlib import Path
 
+import geopandas as gpd
 import numpy as np
 import shapely
 from PIL import Image
+
+from region import BOX, changed
 
 from gisnav import paths
 from gisnav.imagery import bahamas as B
@@ -30,7 +34,6 @@ from gisnav.imagery import sizing as S
 from gisnav.imagery import tiles as T
 from gisnav.imagery import water as W
 
-BOX = {"mayaguana": (-73.20, 22.20, -72.60, 22.52)}
 ORIG = paths.DATA / "work" / "bahamas" / "compaction" / "original"
 SHIP = paths.PACKS / "bahamas" / "tiles"
 MARGIN = 40.0
@@ -88,12 +91,11 @@ def setup(newdir, areas):
     ext = s2.median_bounds(old)
     G["old"] = list(zip(old, ext))
     G["new"] = [(Path(newdir) / f.name if f.name[:5] in use else f, e) for f, e in G["old"]]
-    parts = s2.owned_parts(mask, {c: s2.median_square(c, B.S2_JOB)[:2] for c in codes})
-    reg = shapely.union_all([mask.intersection(shapely.box(*BOX[a])) if a in BOX else parts[a] for a in areas])
-    G["reg"] = reg
-    G["area"] = W.to3857(reg).buffer(MARGIN)
+    reg = changed(areas)
+    G["area"] = reg.buffer(MARGIN)
+    G["reg"] = reg = gpd.GeoSeries([G["area"]], crs=3857).to_crs(4326).iloc[0]
     shapely.prepare(G["area"])
-    G["pieces"] = W.Pieces(W.to3857(mask.intersection(reg.buffer(0.2))))
+    G["pieces"] = W.Pieces(W.to3857(mask))
     G["st"] = sqlite3.connect(f"file:{B.s2_store()}?mode=ro", uri=True)
     G["f"] = {lid: (K._PackIndex(ORIG / f"{lid}.pmtiles"), K._PackIndex(SHIP / f"{lid}.pmtiles")) for lid in ("imagery-s2", "imagery-composite")}
 
@@ -193,31 +195,63 @@ def z13_block(k):
     return rows, (info.get("water_px", 0), info.get("share", {}))
 
 
-def main(newdir, out, areas):
+def redo_rows(db, areas):
+    """For a second run after one square was levelled anew: drop what touches it. Returns (its z12 blocks, the kept z14 tiles of its z8 trees)."""
+    g = changed(areas).buffer(MARGIN)
+    shapely.prepare(g)
+    hit = lambda z, x, y: g.intersects(shapely.box(*T.tile_bounds_3857(z, x, y)))                 # noqa: E731
+    ll = gpd.GeoSeries([g], crs=3857).to_crs(4326).iloc[0]
+    blocks = W.blocks(shapely.make_valid(ll), s2.RENDER_Z)
+    trees = {(x >> 4, y >> 4) for x, y in blocks}
+    for lid, z, x, y in db.execute("SELECT layer, z, x, y FROM tiles").fetchall():
+        k = z - 8
+        if (hit(z, x, y) if z >= 14 else (x >> k, y >> k) in trees):
+            db.execute("DELETE FROM tiles WHERE layer = ? AND z = ? AND x = ? AND y = ?", (lid, z, x, y))
+    keep = []
+    for x, y, png in db.execute("SELECT x, y, png FROM base").fetchall():
+        if hit(14, x, y):
+            db.execute("DELETE FROM base WHERE x = ? AND y = ?", (x, y))
+        elif (x >> 6, y >> 6) in trees:
+            h = stored(x, y)
+            t = W._unpng(png)
+            keep.append((x, y, np.zeros_like(t) if h is None else h, t, inside(G["area"], T.tile_bounds_3857(14, x, y), 256)))
+    db.commit()
+    return blocks, keep
+
+
+def main(newdir, out, areas, redo=()):
     t0 = time.time()
     setup(newdir, areas)
     out = Path(out)
-    out.unlink(missing_ok=True)
+    if not redo:
+        out.unlink(missing_ok=True)
     db = sqlite3.connect(out)
-    db.execute("CREATE TABLE tiles (layer TEXT, z INT, x INT, y INT, q90 BLOB, q87 BLOB, mixed INT, PRIMARY KEY (layer, z, x, y))")
-    db.execute("CREATE TABLE base (x INT, y INT, png BLOB, PRIMARY KEY (x, y))")
+    db.execute("CREATE TABLE IF NOT EXISTS tiles (layer TEXT, z INT, x INT, y INT, q90 BLOB, q87 BLOB, mixed INT, PRIMARY KEY (layer, z, x, y))")
+    db.execute("CREATE TABLE IF NOT EXISTS base (x INT, y INT, png BLOB, PRIMARY KEY (x, y))")
     put = lambda r: (db.executemany("INSERT INTO tiles VALUES (?, ?, ?, ?, ?, ?, ?)", r), db.commit())      # noqa: E731
     top, px, bad, shares = [], 0, 0, []
+    blocks, keep = redo_rows(db, redo) if redo else (W.blocks(shapely.make_valid(G["reg"]), s2.RENDER_Z), [])
     with cf.ProcessPoolExecutor(2, initializer=setup, initargs=(newdir, areas)) as ex:
-        for a, r, n, m in ex.map(z14_block, W.blocks(G["reg"], s2.RENDER_Z)):
+        for a, r, n, m in ex.map(z14_block, blocks):
+            if redo:                                      # a z12 block of the square also holds tiles that were kept
+                was = {q[:2] for q in db.execute("SELECT x, y FROM base")}
+                a, r = [q for q in a if q[:2] not in was], [q for q in r if q[2:4] not in was]
             top += a
             px, bad = px + n, bad + m
             put(r)
         db.executemany("INSERT INTO base VALUES (?, ?, ?)", [(x, y, W._png(t)) for x, y, _, t, _ in top])
         print(len(top), "z14 tiles; old picture drawn again: pixels", px, "not equal to the store", bad, round(time.time() - t0), "s", flush=True)
         trees = {}
-        for q in top:
+        for q in top + keep:
             trees.setdefault((q[0] >> 6, q[1] >> 6), []).append(q)
         for r in ex.map(z8_tree, trees.values()):
             put(r)
         print("smaller scales", round(time.time() - t0), "s", flush=True)
         todo = sorted({(q[0] >> 1, q[1] >> 1) for q in top})
         for i, (r, sh) in enumerate(ex.map(z13_block, todo)):
+            if redo:
+                was = {q[:2] for q in db.execute("SELECT x, y FROM tiles WHERE layer = 'imagery-composite'")}
+                r = [q for q in r if q[2:4] not in was]
             put(r)
             shares.append(sh)
             if i % 50 == 0:
@@ -231,4 +265,5 @@ def main(newdir, out, areas):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3:])
+    names = [a for a in sys.argv[3:] if not a.startswith("--redo=")]
+    main(sys.argv[1], sys.argv[2], names, [a[7:] for a in sys.argv[3:] if a.startswith("--redo=")])

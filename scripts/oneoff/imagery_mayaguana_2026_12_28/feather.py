@@ -27,6 +27,7 @@ gdal.UseExceptions()
 FEATHER, R, Q = 9000.0, 40.0, 5            # m; coarse pixel m; pixels per cell (200 m)
 SLOPE = 3.6                                # grey levels per km, README rule (e) says 4
 WIDE = {"18QTK": 30000.0}                  # drawn only 17 km wide between two brighter neighbours: level all of it, no dark band in the middle
+STRIP, BLUR = {"17QNG": 400.0}, {"17QNG": 1.0}      # m of a neighbour on top that count, cells of blur; Cay Sal's south border runs along the bank edge
 N = int(109800 / R) + 1
 N -= N % Q                                 # 109.8 km -> 2745 px of 40 m = 549 cells
 
@@ -107,12 +108,12 @@ def main(src, dst, codes):
             d = other - new
             ok = water & np.isfinite(d).all(0)
             if k < c:                                                      # the neighbour lies on top: only the strip next to the border
-                ok &= np.repeat(np.repeat(dist < 1500, Q, 0), Q, 1)
+                ok &= np.repeat(np.repeat(dist < STRIP.get(c, 1500), Q, 0), Q, 1)
             cc, good = cells(d, ok)
             if good.sum() < 10:
                 print(c, k, "touch, but no common data", flush=True)
                 continue
-            f = spread(cc, good, 3.0)
+            f = spread(cc, good, BLUR.get(c, 3.0) if k < c else 3.0)
             wt = np.clip(1 - dist / WIDE.get(c, FEATHER), 0, 1)
             v = 1 / (dist + 300.0) ** 2                                      # near a border that neighbour alone counts
             field += v * f
@@ -122,7 +123,7 @@ def main(src, dst, codes):
             rec[k] = {"cells": int(good.sum()), "difference_at_border": [round(float(v), 1) for v in np.nanmedian(cc[:, near], axis=1)] if near.any() else None}
             print(c, "to", k, rec[k], flush=True)
         field *= taper / np.maximum(tot, 1e-12)
-        field = np.stack([gentle(b) for b in field])
+        field = np.stack([gentle(b, 3.8 if c == "17QNG" else SLOPE) for b in field])
         g = field.mean(0)
         ogrid = own.reshape(N // Q, Q, N // Q, Q).any((1, 3))
         gy, gx = np.gradient(g, Q * R / 1000)
