@@ -46,3 +46,27 @@ items:
   evidence:
   - docs/research/2026-12-27-record-keeps-screen-awake.md
   card: null
+- id: 93
+  date: '2026-12-29'
+  text: 'Satellite picture at Cay Sal, Bimini and the bank at 77 W 22.4 N: new pictures without the grey blocks
+    exist, but each narrowly broke a rule fixed beforehand (Cay Sal 0.3 grey levels over at one 4 km border, Bimini
+    brightness correction 4.21 instead of 4.0 per km, the bank a dark smudge in the middle). Use them in a later
+    Bahamas pack?'
+  default: They stay as in 0.1.29; pack 0.1.30 does not wait for them.
+  status: null
+  state: open
+  blocks:
+  - nothing
+  reversible: 'yes'
+  options:
+  - Cay Sal and Bimini in the next pack, the bank after new levelling
+  - all three only after new levelling and a new check
+  - leave all three as they are
+  latest_attempt: 'pg-run #1259'
+  recommendation: Take Cay Sal and Bimini as they are in the next Bahamas pack after 0.1.30, and level the bank
+    again first.
+  confidence: high that Cay Sal and Bimini look better than today (seams over 5 grey levels down 98 to 99 %); no
+    blind reader has judged these two; medium for the bank
+  evidence:
+  - docs/research/2026-12-28-mayaguana-picture.md section 4; before/after pictures in /data/runner/reports/gisnav-mayaguana/not-used/
+  card: null

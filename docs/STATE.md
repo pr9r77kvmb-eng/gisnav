@@ -4,6 +4,8 @@ Updated 2026-12-28. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas pictures for 0.1.30 ready (Mayaguana, north-west Grand Bahama), NOT yet in the pack folder: #1252 runs `scripts/oneoff/imagery_mayaguana_2026_12_28/install.py` right before assemble (docs/research/2026-12-28-mayaguana-picture.md). (pg-run #1259, 2026-12-29)
+- Cay Sal, Bimini and 77 W 22.4 N keep their picture seams (owner item, #1259). (pg-run #1259, 2026-12-29)
 - South Florida 0.1.31 RELEASE READY, not released: Florida Bay satellite depths (267 km2, map only, no routing; 0052 accepted there); 0.6 MB: docs/research/2026-12-28-sf-florida-bay-release.md. (#1251)
 - Released packs: src/gisnav/viewer/packs.json, release data-2026.12. #1252 builds Bahamas 0.1.30 with the mended Mayaguana picture (#1259); then one release and one push of both (owner 2026-12-28).
 - Next Bahamas build: 14 channel lines to deep water (#1228) + Great Isaac line (#1244); Nassau - Bimini 282 km via 26.0 N 78.6 W. Andros Town 73 km, Chub Cay 81 km direct (#1247): docs/research/2026-12-28-next-bahamas-build-routing.md. (#1244)
