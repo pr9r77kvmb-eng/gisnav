@@ -388,6 +388,9 @@ def composite_tile(code: str, row: dict, workers: int = 6, log=print, job: Job =
         old = json.loads(stats_f.read_text(encoding="utf-8"))
         if all(old.get(k) == v for k, v in key.items()):
             return old              # built from this plan row; a changed plan rebuilds the tile
+        if old.get("mended"):       # the file no longer holds this row's scenes: added blocks would bring the old seam back
+            raise RuntimeError(f"{code}: drawn again on {old['mended']} from other scenes (scripts/oneoff/"
+                               "imagery_mayaguana_2026_12_28); read the changed blocks there, or delete the median to start afresh")
     # same scenes, more blocks (extend_plan): read only the new blocks into a copy of the median
     add = None
     if old is not None and old.get("scenes") == key["scenes"]:
@@ -539,14 +542,17 @@ def attribution(p: dict) -> str:
 
 
 def source_entry(p: dict, retrieved: str | None = None) -> dict:
-    dates = sorted(s["date"] for t in p["tiles"].values() for s in t["scenes"])
+    mended = p.get("mended")           # areas drawn again from other scenes: {"where", "made", "dates"} (Bahamas, 2026-12-28)
+    dates = sorted([s["date"] for t in p["tiles"].values() for s in t["scenes"]] + (mended["dates"] if mended else []))
     n = sum(len(t["scenes"]) for t in p["tiles"].values())
     return {"id": SOURCE_ID, "name": "Copernicus Sentinel-2 L2A (Earth Search COGs, AWS Open Data)",
             "url": "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
             "licence": "Copernicus Sentinel data legal notice (EU Regulation 1159/2013): free, full and open; "
                        f"reproduction, distribution and adaptation allowed. Notice: {attribution(p)}",
             "edition": f"Median composite of {n} L2A scenes on {len(p['tiles'])} MGRS tiles, scene cloud under "
-                       f"{MAX_CLOUD:g} %, acquired {dates[0]} to {dates[-1]}",
+                       f"{MAX_CLOUD:g} %, acquired {dates[0]} to {dates[-1]}"
+                       + (f"; {mended['where']} drawn again on {mended['made']} from {len(mended['dates'])} scenes without "
+                          "sun glint" if mended else ""),
             "edition_date": dates[-1], "retrieved": retrieved or p["made"][:10]}
 
 
