@@ -62,4 +62,6 @@ The compression, not the levelling. Test on the drawn tiles at zoom 14 (`blocky.
 
 Kept for a next try: unlevelled and levelled squares with checksums in `data/work/bahamas/picture2-1261/`; before/after pictures, readers' sheets and key in `/data/runner/reports/gisnav-bahamas-levelling-2/`.
 
-PICTURES 2 READY: NO, because none of the three squares passes every rule (Cay Sal a border step, Bimini and the bank new faults from the tile compression); install #1259 as it is.
+State after #1261: none of the three squares passed every rule (Cay Sal a border step, Bimini and the bank new faults from the tile compression).
+
+PICTURES 2: STILL RUNNING. Task #1265 stores the mended squares with finer compression and rewrites this line. #1252: do your routing steps and checks first, then wait for it at most 60 minutes; after that install #1259 as it is.
