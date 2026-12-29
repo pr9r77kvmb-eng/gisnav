@@ -4,22 +4,15 @@ Updated 2026-12-28. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
-- Bahamas 0.1.30 takes the pictures of #1259 only (its install.py); Cay Sal, Bimini and 77 W 22.4 N stay as in 0.1.29 after a second try: tile compression, one border (docs/research/2026-12-29-bahamas-picture-second-levelling.md, #1261). (pg-run #1261, 2026-12-29)
-- Bahamas pictures for 0.1.30 ready (Mayaguana, north-west Grand Bahama), NOT yet in the pack folder: #1252 runs `scripts/oneoff/imagery_mayaguana_2026_12_28/install.py` right before assemble (docs/research/2026-12-28-mayaguana-picture.md). (pg-run #1259, 2026-12-29)
-- Cay Sal, Bimini and 77 W 22.4 N keep their picture seams (owner item, #1259). (pg-run #1259, 2026-12-29)
-- South Florida 0.1.31 RELEASE READY, not released: Florida Bay satellite depths (267 km2, map only, no routing; 0052 accepted there); 0.6 MB: docs/research/2026-12-28-sf-florida-bay-release.md. (#1251)
-- Released packs: src/gisnav/viewer/packs.json, release data-2026.12. #1252 builds Bahamas 0.1.30 with the mended Mayaguana picture (#1259); then one release and one push of both (owner 2026-12-28).
-- Next Bahamas build: 14 channel lines to deep water (#1228) + Great Isaac line (#1244); Nassau - Bimini 282 km via 26.0 N 78.6 W. Andros Town 73 km, Chub Cay 81 km direct (#1247): docs/research/2026-12-28-next-bahamas-build-routing.md. (#1244)
-- Next Bahamas build carries, beside Mayaguana: "bridged, inferred" label (0051 amendment) and the Bimini - Andros
-  crossing (0069 PROPOSED). Steps: docs/research/2026-12-28-next-bahamas-build-routing.md (#1220).
-- Channel lines to deep water: 14 of 17 approved (1-3, 5-15; owner 2026-12-28), #1228 puts them into the source; 4,
-  16, 17 stay out. Until the next build Nassau, the Exumas and Eleuthera stay closed off from deep water on 0.1.29.
-- Bahamas 0.1.29 is live (`imagery-cbers`: 2 m pictures, Acklins only), not checked on the iPhone.
+- Release of 2026-12-29: Bahamas 0.1.30 (deep-water lines, owner crossing 0069, five mended picture squares; 590 MB to fetch) and South Florida 0.1.31
+  (Florida Bay satellite depths, 267 km2, map only; 0.6 MB). Notes: docs/research/2026-12-28-bahamas-0130-release.md, 2026-12-28-sf-florida-bay-release.md. Not checked on the iPhone.
+- Released packs: src/gisnav/viewer/packs.json, release data-2026.12. Highborne - Nassau in one leg: "search limit reached" (also on 0.1.29); works via 25.0758 N 77.2895 W.
+- Pictures: Cay Sal stays as in 0.1.29 (one border step). Next build: name every layer in GISNAV_OPTIONAL_LAYERS, imagery-cbers too (work/release-0130/tools/env.sh).
+- Viewer: Record keeps the screen awake by itself (#1183, decision 0012), live; a red box warns if the phone refuses.
 - Fire closures on forest land are drawn (0067 point 5, #1208): Canyon Country 0.1.13, Salish-Cascades 0.1.13, with Yellowstone 0.1.15, Sierra-Tahoe 0.1.8, South Florida 0.1.30: one release, 2026-12-28. (pg-run #1208, 2026-12-28)
 - Release table, limits, rule end dates: docs/research/2026-12-28-land-use-build-3.md. Ten Sierra-Tahoe forest orders end on 31 Dec 2026. (pg-run #1206, 2026-12-28)
 - Note and release commands: docs/research/2026-12-27-imagery-cbers-build.md; decision 0068 PROPOSED; Mayaguana seam described there, not mended (item 88). (pg-run #1178, 2026-12-27)
 - Known failure, not land use: slow test `test_all_water_bbox_skips_terrain` (inland step, all-water box). (pg-run #1186, 2026-12-27)
-- Viewer: Record keeps the screen awake by itself (#1183, decision 0012); a red box warns if the phone refuses. Not pushed yet. (pg-run #1183, 2026-12-27)
 - iPhone test open: docs/iphone-setup.md H2. Unknown: Low Power Mode and Adaptive Power (docs/research/2026-12-27-record-keeps-screen-awake.md). (pg-run #1183, 2026-12-27)
 - Known errors in released packs: 3,271 km of closed tracks look open; horses "no" on park trails; motors "yes" from "N/A" (Salish 3,102 km, Sierra 353 km); state trust land and Bull Lake "Open to the public". (pg-run #1174, 2026-12-27)
 - Viewer: credits folded behind a 44 px "i" from the start and after a pack change (#1159). (2026-12-27)
