@@ -4,6 +4,8 @@ Updated 2026-12-28. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas picture edge fixed in the app only (#1292, no pack needed), not released: waits for the owner's look at reports/gisnav-edge/before-after.jpg. (pg-run #1292, 2026-12-29)
+- New pictures or outline: rerun `python -m gisnav.imagery.edge build` and `scripts/stamp_sw.py`. Details: docs/research/2026-12-29-imagery-edge.md. (pg-run #1292, 2026-12-29)
 - Release of 2026-12-29: Bahamas 0.1.30 (deep-water lines, owner crossing 0069, five mended picture squares; 590 MB to fetch) and South Florida 0.1.31
   (Florida Bay satellite depths, 267 km2, map only; 0.6 MB). Notes: docs/research/2026-12-28-bahamas-0130-release.md, 2026-12-28-sf-florida-bay-release.md. Not checked on the iPhone.
 - Released packs: src/gisnav/viewer/packs.json, release data-2026.12. Highborne - Nassau in one leg: "search limit reached" (also on 0.1.29); works via 25.0758 N 77.2895 W.

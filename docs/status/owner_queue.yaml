@@ -95,3 +95,45 @@ items:
   evidence:
   - docs/research/2026-12-29-bahamas-picture-second-levelling.md sections 3 and 4; pictures in /data/runner/reports/gisnav-bahamas-levelling-2/
   card: null
+- id: 95
+  date: '2026-12-29'
+  text: 'Bahamas pictures now fade into a light blue sea instead of ending in a black rim. Look at the before/after
+    sheet: may this go out as an app update (no pack release)?'
+  default: 'Wait: nothing is released until you have seen the sheet.'
+  status: null
+  state: open
+  blocks:
+  - The app update with the new picture edge
+  reversible: 'yes'
+  options:
+  - Release as it is
+  - Release with the sea kept nearly white
+  - Do not release
+  latest_attempt: 'pg-run #1292'
+  recommendation: Yes, release it as it is.
+  confidence: high
+  evidence:
+  - /data/runner/reports/gisnav-edge/before-after.jpg; docs/research/2026-12-29-imagery-edge.md
+  card: null
+- id: 96
+  date: '2026-12-29'
+  text: About 2,300 satellite depth figures under 20 ft (4 % of them) stand in water that is dark in the picture,
+    so it is probably deep and the figure wrong. They stand out more on the new light blue. Check them in a separate
+    task?
+  default: Queue a check that compares them with the picture and the deep-water grid; change no figure before you
+    see the result.
+  status: null
+  state: open
+  blocks:
+  - nothing
+  reversible: 'yes'
+  options:
+  - Queue the check
+  - Leave them
+  latest_attempt: 'pg-run #1292'
+  recommendation: Yes, queue the check.
+  confidence: medium
+  evidence:
+  - docs/research/2026-12-29-imagery-edge.md section 5; largest groups 23.18 N 75.06 W, 22.92 N 75.82 W, 22.11 N
+    75.21 W
+  card: null
