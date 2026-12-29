@@ -10,6 +10,7 @@ Tiles that also hold unchanged pixels stay lossless, as before. Every other tile
 All rules of `../imagery_mayaguana_2026_12_28/README.md` (1 to 8 for Mayaguana, a to f and 8 for the others) stay as they are, with the programs of #1259 and #1261. One is added:
 
 - **g. Flat tiles.** Share of flat one-colour tiles, not above that of the old picture (0.1.29) in the same square. Counted by `flat.py`: whole opaque tiles that lie inside the square, flat = no colour varies by more than 2 levels.
+  Added before the new files were drawn: a flat tile that went through two WebP steps ripples by up to 8 levels, so tiles in which no colour's spread reaches 1 are counted too (17RPL in #1259: 13 by the first count, 21 by the second). Both counts must hold.
   Judged for each of the two files: imagery-s2 (zoom 8 to 14 together) and imagery-composite (zoom 15). Zoom 14 is shown as well.
 
 A missed line is a miss. Bimini or the bank missing one: that square stays as in 0.1.29.

@@ -23,6 +23,7 @@ WORK = paths.DATA / "work" / "bahamas"
 KEEP = WORK / "mayaguana-1259" / "before-2026-12-28"
 MADE, WHERE = "2026-12-28", "Mayaguana and the squares 17RPK, 17RPL (north-west Grand Bahama)"
 SQUARES = ("17RPK", "17RPL")
+HOW = "from 10 to 18 scenes without sun glint, levelled to the neighbours"
 IMG = WORK / "imagery"
 READY = WORK / "mayaguana-1259" / "ready"
 OLD = {"imagery-s2.pmtiles": "75acfc9114bb7f5d5e0833fb1c6788d3a78a764dd40c0c824280ded8548fa8e5",
@@ -92,7 +93,7 @@ def main(merged, drawn, med):
         m = json.loads(f.read_text())
         for q in m["layers"]:
             if q["id"] == lid:
-                q["notes"] += f"; {WHERE} drawn again on {MADE} from 10 to 18 scenes without sun glint, levelled to the neighbours"
+                q["notes"] += f"; {WHERE} drawn again on {MADE} {HOW}"
         m["sources"] = [s2.source_entry(p, MADE) if q["id"] == s2.SOURCE_ID else q for q in m["sources"]]
         f.write_text(json.dumps(m, indent=1), newline="\n")
     print("installed; the old files are in", KEEP)
