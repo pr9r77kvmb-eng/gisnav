@@ -630,7 +630,7 @@ def manifest_part(outs: dict) -> dict:
     grans = sorted({f.name.split("-", 1)[1][:4] for f in (atl24.root() / "bins").glob("*/*.csv.gz")})
     today = dt.date.today().isoformat()
     s2e = s2.source_entry(s2.plan(cache_only=True, job=refl.job()))
-    if refl.job().name == "-sdb":                        # scenes of their own, not those of the pack's pictures (0052)
+    if settings().s2_job == "-sdb":                       # scenes of their own, not those of the pack's pictures (0052)
         s2e = {**s2e, "id": s2e["id"] + "-depths"}
     src = [s2e,
            {"id": atl24.SOURCE_ID, "name": "NASA ICESat-2 ATL24 along-track coastal and nearshore bathymetry "
