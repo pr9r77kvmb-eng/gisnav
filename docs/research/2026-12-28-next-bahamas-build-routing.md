@@ -1,4 +1,6 @@
 # What the next Bahamas build does for the router (for whoever runs that build)
+**Done: this is in pack 0.1.30** (#1252), results in [the release note](2026-12-28-bahamas-0130-release.md).
+
 Tasks #1220, #1228, #1244 and #1247, 2026-12-28. Measured on pack 0.1.29 and, for step 3, on a scratch build of the whole routing chain. Goes together with the Mayaguana seam (docs/research/2026-12-27-imagery-cbers-build.md).
 
 1. **Label of bridged water** (0051, amendment 2026-12-28). Rebuild the routing raster from `python -m gisnav.depthconf routing` on, then the bottom and channel planes (step order: src/gisnav/config/pipelines.yaml).
