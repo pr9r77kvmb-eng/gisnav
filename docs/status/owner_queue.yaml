@@ -70,3 +70,28 @@ items:
   evidence:
   - docs/research/2026-12-28-mayaguana-picture.md section 4; before/after pictures in /data/runner/reports/gisnav-mayaguana/not-used/
   card: null
+- id: 94
+  date: '2026-12-29'
+  text: 'Satellite picture at Cay Sal, Bimini and the bank at 77 W 22.4 N (follows the #1259 item on the same squares):
+    the levelling now works at Bimini and the bank, but the tile compression leaves flat or blocky tiles in the
+    new pictures; Cay Sal misses one 4 km border by 0.8 grey levels. Mend them in a later Bahamas pack with finer
+    compression for mended squares?'
+  default: 'They stay as in 0.1.29; pack 0.1.30 goes out with the pictures of #1259.'
+  status: null
+  state: open
+  blocks:
+  - nothing
+  reversible: 'yes'
+  options:
+  - next Bahamas pack with finer compression, Cay Sal with its southern neighbours
+  - take Bimini and the bank as they are now, with the flat and blocky tiles
+  - leave all three as they are
+  latest_attempt: 'pg-run #1261'
+  recommendation: 'Yes, in the next Bahamas pack that changes pictures anyway: store mended squares without the
+    one-colour rule and at quality 95, the square north of West End (17RPL) too, and draw the glinted squares south
+    of Cay Sal (17QNF, 17QPF) new together with it.'
+  confidence: high that compression causes the faults (tested on the drawn tiles at zoom 14); medium that all three
+    then pass
+  evidence:
+  - docs/research/2026-12-29-bahamas-picture-second-levelling.md sections 3 and 4; pictures in /data/runner/reports/gisnav-bahamas-levelling-2/
+  card: null

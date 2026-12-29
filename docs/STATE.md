@@ -4,6 +4,7 @@ Updated 2026-12-28. Reader: the owner and the next session. Current state only, 
 (tests/test_state_size.py). Finished work goes in commit messages, not here.
 
 ## Where things stand
+- Bahamas 0.1.30 takes the pictures of #1259 only (its install.py); Cay Sal, Bimini and 77 W 22.4 N stay as in 0.1.29 after a second try: tile compression, one border (docs/research/2026-12-29-bahamas-picture-second-levelling.md, #1261). (pg-run #1261, 2026-12-29)
 - Bahamas pictures for 0.1.30 ready (Mayaguana, north-west Grand Bahama), NOT yet in the pack folder: #1252 runs `scripts/oneoff/imagery_mayaguana_2026_12_28/install.py` right before assemble (docs/research/2026-12-28-mayaguana-picture.md). (pg-run #1259, 2026-12-29)
 - Cay Sal, Bimini and 77 W 22.4 N keep their picture seams (owner item, #1259). (pg-run #1259, 2026-12-29)
 - South Florida 0.1.31 RELEASE READY, not released: Florida Bay satellite depths (267 km2, map only, no routing; 0052 accepted there); 0.6 MB: docs/research/2026-12-28-sf-florida-bay-release.md. (#1251)
