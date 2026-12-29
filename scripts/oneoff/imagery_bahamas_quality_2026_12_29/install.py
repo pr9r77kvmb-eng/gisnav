@@ -13,12 +13,14 @@ import install as I                                                        # noq
 I.READY, I.KEEP = I.WORK / "picture3-1265" / "ready", I.WORK / "picture3-1265" / "before-install"
 I.MADE, I.SQUARES = "2026-12-29", ("17RPJ", "17RPK", "17RPL", "18QTK")
 I.WHERE = "Mayaguana and the squares 17RPJ (Bimini), 17RPK, 17RPL (north-west Grand Bahama), 18QTK (bank at 77 W 22.4 N)"
-I.HOW += "; whole tiles there stored once at WebP q95, tiles that also hold unchanged pixels lossless"
+I.HOW += "; whole tiles of the four squares (not Mayaguana) stored once at WebP q95, tiles that also hold unchanged pixels lossless"
 
 if __name__ == "__main__":
     a = (I.READY, I.READY / "drawn.sqlite", I.READY / "medians")
     if "--back" in sys.argv:
         I.back(*a)
+        (I.KEEP / "store-rows.sqlite").unlink()                          # its rows are back in the store; so the command can be run again
+        I.KEEP.rmdir()
     else:
         I.check()
         if "--check" not in sys.argv:

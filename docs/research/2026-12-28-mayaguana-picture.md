@@ -10,6 +10,8 @@ For #1252, which builds pack 0.1.30. The new pictures are finished and checked, 
 
 ## 1. Install, right before `build --region bahamas --layers assemble`
 
+**Replaced on 2026-12-29:** use the command in `docs/research/2026-12-29-bahamas-picture-second-levelling.md` instead. It brings these pictures and two more squares.
+
 ```
 python scripts/oneoff/imagery_mayaguana_2026_12_28/install.py --check     # only checks the checksums
 python scripts/oneoff/imagery_mayaguana_2026_12_28/install.py             # about 5 s

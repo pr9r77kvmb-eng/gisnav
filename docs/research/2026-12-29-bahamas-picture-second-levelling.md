@@ -1,67 +1,73 @@
-<!-- search: 2026-12-29 | Earth Search Sentinel-2 catalogue as listed by #1259 (2024-01 to 2026-12) for 17RPJ, nothing else searched | Cay Sal, Bimini, bank at 77 W 22.4 N, levelling to neighbours, tile compression faults | none of the three squares passes; pack 0.1.30 takes the pictures of #1259 -->
-# Bahamas satellite picture: second levelling of Cay Sal, Bimini and the bank at 77 W 22.4 N (task #1261)
+<!-- search: 2026-12-29 | Earth Search Sentinel-2 single dates of 17RPJ (5 old, 5 new) in two 5 km windows, nothing else searched | Bimini, bank at 77 W 22.4 N, north-west Grand Bahama, flat tiles, WebP quality 95 | Bimini and the bank pass and join pack 0.1.30; Cay Sal stays out -->
+# Bahamas satellite picture for pack 0.1.30: five places mended (tasks #1259, #1261, #1265)
 
-For #1252, which builds pack 0.1.30, and for the owner. **None of the three squares passes all the rules fixed before drawing, so all three stay as in 0.1.29.** There is no new combined file:
-0.1.30 takes the pictures of #1259 (Mayaguana, West End and its neighbour), with the command of #1259.
+For #1252, which builds pack 0.1.30, and for the owner. **Bimini (17RPJ) and the bank at 77 W 22.4 N (18QTK) now pass every rule and join the squares of #1259.** The combined files are finished and checked, but not installed.
 
-- **Levelling:** solved for Bimini and the bank. The grey blocks are gone, the steepest correction is under the line, and there is no smudge.
-- **What stopped those two** is the last step, the compression of the finished tiles. It draws nearly even water as one flat colour or in blocks.
-- **Cay Sal** misses the same border as before: 5.8 grey levels on 4 km, line 5.0.
+- **The finer storage worked:** none of the four squares has a flat one-colour tile left. 17RPL, north of West End, had 21 of 167 at zoom 14 in #1259's version.
+- **Mayaguana keeps the version of #1259.** Finer storage missed a border rule there by 1.5 grey levels, and it had no flat tiles to mend.
+- **Cay Sal (17QNG) stays as in 0.1.29:** its border step fails.
+- A phone with 0.1.29 fetches the two picture files once: **447 MB** (419 with #1259 alone).
 
 ## 1. Install, right before `build --region bahamas --layers assemble`
+**Use this command instead of the one of #1259, not after it.**
 
 ```
-python scripts/oneoff/imagery_mayaguana_2026_12_28/install.py --check     # run today: files as expected
-python scripts/oneoff/imagery_mayaguana_2026_12_28/install.py
+python scripts/oneoff/imagery_bahamas_quality_2026_12_29/install.py --check     # only checks; run today: files as expected
+python scripts/oneoff/imagery_bahamas_quality_2026_12_29/install.py             # a few seconds
+python scripts/oneoff/imagery_bahamas_quality_2026_12_29/install.py --back      # undo, before assemble
 ```
 
-Undo and details: `docs/research/2026-12-28-mayaguana-picture.md`, section 1. Nothing was installed by this task; all 803 files of the live pack have the checksums from before #1259.
+- It does the same steps as #1259's and stops if a ready file or a file to be replaced is not the expected one. Everything replaced is kept in `data/work/bahamas/picture3-1265/before-install/`.
+- Rehearsed on a full copy: 19 files and the rows of the picture store changed, `compaction.verify` passed, a second run was refused, and `--back` restored every file and every changed row.
+- From the install until assemble has run, `tests/test_packs.py` fails for the Bahamas, as with #1259. The live pack is untouched: all 803 files have the checksums from before #1259.
+
+Finished files in `data/work/bahamas/picture3-1265/ready/` (all in `SHA256SUMS` there):
+
+| File | Bytes, 0.1.29 | Bytes, new | sha256, new |
+|---|---|---|---|
+| imagery-s2.pmtiles (zoom 8 to 14) | 121,491,785 | 132,439,860 | `781e893abf44e1fc034a81d2c9fd43ddc223ace286863acb434ecc94258adf3b` |
+| imagery-composite.pmtiles (zoom 15) | 297,890,447 | 314,303,415 | `5e9dce847b27d101c06b96aaccbe31100f6245f2c8657cf819310174a1f9e73e` |
+
+The pack of today with these two files is 1.52 GB (now 1.49; limit 2).
 
 ## 2. What was changed
-Written and committed before the run (1bb7f12, `scripts/oneoff/imagery_bahamas_levelling_2026_12_29/README.md`); one run, same settings for all three squares.
-- The offset is one surface over the whole square, the most even one that meets the neighbours at the borders, instead of a strip that fades out. It cannot make a hollow in the middle.
-- The slope limit is a condition of the fit. A short border counts more per km than a long one.
-- Same dates as #1259. For Bimini 30 clear dates were looked at again; none without glint shows the bright water of the southern neighbours.
+- **Levelling: nothing new.** The medians are those of #1259 and #1261: about ten dates without sun glint, one even offset per square.
+- **Storage:** whole tiles of the four squares are compressed once at WebP quality 95 instead of twice (90, then 87), and never replaced by one colour. Tiles that also hold unchanged pixels stay lossless.
+- **Why 95:** tried at 87, 90, 92, 95 and 97 on one test block each of Bimini and the bank, before any picture was looked at. No quality left a flat tile.
+  Block edges on the bank fall below the old picture from 92 up. At Bimini none does (2.00 at 95, old 1.50): the old picture is full of sea glitter, which hides them. For that case the rule written beforehand said 95. Figures: `quality.txt`.
 
 ## 3. Against the rules
-
-| Rule | Cay Sal 17QNG | Bimini 17RPJ | Bank 18QTK |
-|---|---|---|---|
-| a. Border steps, median, 5 or less | -40.3 to -0.3; **33.4 to -5.8, missed** | -13.3 to -0.7; 36.5 to 0.0 | -9.3 to 0.7; -29.7 to -0.3; 18.3 to -0.2; 22.7 to -1.2 |
-| b. Sum over 5 falls by 70 % or more | 99 % | 99 % | 96 % |
-| c. Cloud rests over 12, inside | 0.022 to 0.000 | 0.009 to 0.001 | 0.000 to 0.000 |
-| d. Bottom detail 0.6 or more; shift 0.5 pixel or less | 0.68; 0.1 | 0.68; 0.0 | 0.82; 0.1 |
-| e. Steepest correction, 4.0 or less per km | 3.52 | 3.88 (was 4.21) | 3.29 |
-| f. Reader names no new fault | not shown | **missed:** flat rectangle with straight edges | **missed:** blockier and softer in the closest view |
-| Outcome | as in 0.1.29 | as in 0.1.29 | as in 0.1.29 |
-
-Outside the areas: 0 of 19.1 million pixels compared changed (measured on the set without Cay Sal).
-
-- **Cay Sal:** the neighbours south and east disagree where they meet, and that is on the 4 km border. The new way did not do better there than the old one (-5.3).
-- **Bimini:** at zoom 13 both readers saw a flat rectangle. It is one map tile stored as a single colour because the water in it is nearly even (packing rule, decision 0024 d). 23 of 580 whole tiles at zoom 14 are like that, 1 in the old picture.
-  The dark blue pool in the south-east corner is recorded water: it is in the picture before levelling too.
-- **Bank:** both readers preferred the old picture at zoom 15, slightly. Measured over the square there: block edges 2.36 to 3.09, detail 0.99 to 0.80. The unchanged neighbours have 2.71 and 0.82, so it would look much like its surroundings.
-  The dark smudge of the first try is gone: the offset rises evenly from 16 in the west to 26 in the east.
-  On the last 6 km of the east border (22.51 to 22.56 N) a step of about 11 remains; today it is 9.5 the other way round. `survey.py` lists that piece a second time under 18QTL; as in #1259 it is not judged twice.
-
-**The readers were not fully blind.** Two readers judged the same 12 sheets. Both had parts of this task's brief in their context and said so; neither knew which side was new.
-They chose the new picture in 11 of 12 and 10 of 12 pairs. Those choices are weak evidence. The two faults above count, because I found both in the files by measurement.
-
-## 4. What would bring all three in later
-The compression, not the levelling. Test on the drawn tiles at zoom 14 (`blocky.py` measures it):
-
-| | Flat tiles, Bimini sample of 194 | Block edges, bank | Detail, bank (uncompressed 1.22) | kB per tile |
-|---|---|---|---|---|
-| As shipped | 11 | 2.85 | 1.01 | 1.8 to 2.3 |
-| Without the one-colour rule | 0 | 2.85 | 1.01 | 1.8 to 2.3 |
-| The same, quality 95 | 0 | 2.23 | 1.15 | 4.8 to 5.5 |
-
-- That is a change of the packing for mended squares and a new try, so it was not done here. Cay Sal needs its southern neighbour 17QNF (and best 17QPF) drawn anew as well: those are the glinted ones.
-- **It also touches #1259:** the kept square 17RPL, north-west of Grand Bahama, has 21 such flat tiles of 167 at zoom 14 (17RPK 2 of 176, Mayaguana 0); in 0.1.29 there were none. Its reader named none.
-  They go into 0.1.30 as decided; the pack of today has about 1,500 of them elsewhere.
-
-Kept for a next try: unlevelled and levelled squares with checksums in `data/work/bahamas/picture2-1261/`; before/after pictures, readers' sheets and key in `/data/runner/reports/gisnav-bahamas-levelling-2/`.
+Rules of #1259 unchanged; rule g was added and committed before the files were drawn (`scripts/oneoff/imagery_bahamas_quality_2026_12_29/README.md`). Steps in grey levels, old to new.
 
 State after #1261: none of the three squares passed every rule (Cay Sal a border step, Bimini and the bank new faults from the tile compression).
 
 PICTURES 2: STILL RUNNING. Task #1265 stores the mended squares with finer compression and rewrites this line. #1252: do your routing steps and checks first, then wait for it at most 60 minutes; after that install #1259 as it is.
+| Rule | Bimini 17RPJ | Bank 18QTK | West End 17RPK | North of it 17RPL |
+|---|---|---|---|---|
+| a. Border steps, median, 5 or less | -13.3 to -0.7; 36.5 to 0.0 | -9.3 to 0.7; -29.7 to -0.3; 18.3 to -0.2; 22.7 to -1.2 | -16.5 to 0.9; 23.9 to 0.0 | -39.7 to 0.0; 23.9 to 0.0 |
+| b. Sum over 5 falls by 70 % or more | 99 % | 96 % | 96 % | 100 % |
+| c. Cloud rests over 12, inside | 0.0085 to 0.0001 | 0.0001 to 0.0000 | 0.0555 to 0.0001 | 0.0124 to 0.0000 |
+| d. Bottom detail 0.6 or more; shift 0.5 pixel or less | 0.68; 0.0 | 0.82; 0.1 | 0.86; 0.1 | 0.64; 0.1 |
+| e. Steepest correction, 4.0 or less per km | 3.88 | 3.29 | 3.66 | 2.42 |
+| f. Readers name no new fault | pass, see below | pass | pass | pass |
+| g. Flat tiles, zoom 14; zoom 15 | 1 of 580 to 0; 13 of 2,490 to 0 | 0 of 112 to 0; 3 of 473 to 0 | 0 of 176 to 0; 0 of 811 to 0 | 0 of 167 to 0; 0 of 719 to 0 |
+
+- **Rule 8, outside the areas:** 0 of 19.1 million pixels compared changed; no tile gone or added. `prove.py` still ends with "FAIL" for imagery-composite, for the reason known from #1259: it also compares the number of different tiles, which must change.
+- **Mayaguana, rule 2:** on the shore at 22.406 N the finer version stepped 46.0, with 44.5 allowed (1.5 times its own control lines, which moved too); #1259's version has 44.3, with 46.0 allowed. By the line written beforehand #1259's tiles went back in, byte for byte.
+- **Bank:** the blocks that stopped it in #1261 are gone: block edges at zoom 15 are 2.17 (old 2.36, #1261 3.09), detail 0.98 (old 0.99). On the last 6 km of its east border a step of about 11 remains; today it is 9.5 the other way round.
+
+**The readers.** Two readers who knew nothing of the task judged 24 numbered sheets; both said so when asked.
+- **Finer storage against #1259's version** (12 sheets, Mayaguana still in its finer version): no real difference in 10 and 12 sheets, the new one better in the other two.
+- **New against 0.1.29, bank:** 6 of 6 and 5 of 6 for the new one, the last no difference.
+- **New against 0.1.29, Bimini: the readers disagree.** One chose the new picture in 6 of 6, the other the old one in 5 of 6: the new one has "almost no seabed detail".
+  - Checked on single dates (`single.py`, two windows of 5 km): the old "detail" is the sea surface of one day, 17 August 2026. That date agrees with the old picture at 0.81 and with the other four old dates at 0.09 at most.
+  - The faint marks in the new picture agree from date to date at 0.35 to 0.95, except on one date with much surface pattern. That is the bottom. So nothing real is lost, and this is no new fault; but the water there does look plainer than in 0.1.29.
+
+## 4. What remains
+- **Cay Sal:** needs its southern neighbours 17QNF and 17QPF drawn anew as well, since those are the glinted ones. Kept for that: `data/work/bahamas/picture2-1261/`.
+- About 1,500 flat tiles elsewhere in the pack, stored that way on purpose (decision 0024 d).
+- The other seams and cloud rests: `docs/research/2026-12-28-mayaguana-picture.md`, section 6, less its two rows for Bimini and for the bank at 77 W.
+
+Before/after pictures, readers' sheets and key: `/data/runner/reports/gisnav-bahamas-quality/`.
+
+PICTURES 2 READY: YES
