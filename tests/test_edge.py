@@ -97,6 +97,7 @@ def test_the_file_in_the_app():
     """Small, one colour, the colour of edge.js, solid on the owner's black disc and clear on the bank at every zoom."""
     js = (VIEWER / "edge.js").read_text(encoding="utf-8")
     assert re.search(r"EDGE_COLOR = '(#[0-9a-f]{6})'", js).group(1) == HEX
+    assert f'"color":"{HEX}"' in (VIEWER / "glossary.json").read_text(encoding="utf-8")        # on the Symbols page
     assert edge.OUT.stat().st_size < 1_500_000
     for z in range(edge.ZMIN, edge.Z + 1):
         px, r = _read(z, *PATCH)

@@ -85,6 +85,9 @@ out.
   extend_plan keeps the scenes and reads 0.38 GB instead of 13.8 GB.
 
 ## Consequences
+- Seen on the phone (owner, 2026-12-29): the band's dark water ends in a black rim against the pale map. The app now fades it
+  into the sea colour, the picture files unchanged: docs/research/2026-12-29-imagery-edge.md, gisnav.imagery.edge.
+  A new outline or new pictures need that cover built again.
 - Imagery now covers water deeper than 18 m out to 800 m past GEBCO's line; 0021's "no imagery deeper than 18 m"
   holds for the line, not the imagery. Depth layers and routing are unchanged.
 - The style titles and manifest notes say "to 18 m and 800 m past it".

@@ -35,6 +35,7 @@ sections:
   - title: Depths
     entries:
       - {depth_bands: true}
+      - {label: "Deep water while Imagery is on (Bahamas): 60 ft and deeper, or open sea without a chart", fill: "#c9dbeb"}
       - {label: "Unsurveyed: no depth on the chart", fill: {layer: marine-unsare}}
       - {label: "Charted sounding (feet)", text: {layer: marine-soundg, sample: "12"}}
       - {label: "Depth contour (feet)", line: {layer: marine-depcnt}}
