@@ -4,7 +4,7 @@
 For #1252, which builds pack 0.1.30, and for the owner. **Bimini (17RPJ) and the bank at 77 W 22.4 N (18QTK) now pass every rule and join the squares of #1259.** The combined files are finished and checked, but not installed.
 
 - **The finer storage worked:** none of the four squares has a flat one-colour tile left. 17RPL, north of West End, had 21 of 167 at zoom 14 in #1259's version.
-- **Mayaguana keeps the version of #1259.** Finer storage missed a border rule there by 1.5 grey levels, and it had no flat tiles to mend.
+- **Mayaguana keeps the version of #1259.** Finer storage missed a border rule there by 1.5 grey levels. One flat tile stays: zoom 15 at 73.02 W 22.32 N, very dark deep water.
 - **Cay Sal (17QNG) stays as in 0.1.29:** its border step fails.
 - A phone with 0.1.29 fetches the two picture files once: **447 MB** (419 with #1259 alone).
 
@@ -62,6 +62,9 @@ PICTURES 2: STILL RUNNING. Task #1265 stores the mended squares with finer compr
 - **New against 0.1.29, Bimini: the readers disagree.** One chose the new picture in 6 of 6, the other the old one in 5 of 6: the new one has "almost no seabed detail".
   - Checked on single dates (`single.py`, two windows of 5 km): the old "detail" is the sea surface of one day, 17 August 2026. That date agrees with the old picture at 0.81 and with the other four old dates at 0.09 at most.
   - The faint marks in the new picture agree from date to date at 0.35 to 0.95, except on one date with much surface pattern. That is the bottom. So nothing real is lost, and this is no new fault; but the water there does look plainer than in 0.1.29.
+
+**Independent check** by a fresh agent with its own code: every tile reads, nothing differs away from the five places, Mayaguana equals #1259, no flat tile in the four squares, and 60 of 60 sampled zoom 14 tiles match their median without a shift.
+It found the flat Mayaguana tile named above, which `flat.py` skips because the tile is not wholly inside the counted area.
 
 ## 4. What remains
 - **Cay Sal:** needs its southern neighbours 17QNF and 17QPF drawn anew as well, since those are the glinted ones. Kept for that: `data/work/bahamas/picture2-1261/`.
