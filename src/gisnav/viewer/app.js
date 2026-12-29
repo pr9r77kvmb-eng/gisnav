@@ -18,6 +18,7 @@ import * as depthinfo from './depthinfo.js';
 import * as popup from './popup.js';
 import * as compass from './compass.js';
 import * as velocity from './velocity.js';
+import * as edge from './edge.js';
 
 const params = new URLSearchParams(location.search);
 const HAD_CAMERA = /(^#|&)map=/.test(location.hash);   // read before MapLibre writes the hash
@@ -50,6 +51,7 @@ const state = {
   landuse: null,       // the style's gisnav:landuse table (sources, offices, texts, calendars), or null (0065)
   landuseOn: true,     // "Open and closed roads" switch: on by default, remembered per pack
   landrules: null,     // the style's gisnav:landrules table (whose land, rules, wildlife closures), or null (0066)
+  deepFills: {},       // {layer id: [colour, colour with Imagery on]} of a pack with a picture edge (edge.js)
   landrulesOn: true,   // "Private land, closed areas" switch: on by default, remembered per pack
   imagery: false,      // "Imagery" switch (owner, 2026-12-04): off by default, remembered per pack
   review: false,       // the channel review (?review=channels) sets its own groups until the next pack load
@@ -354,6 +356,7 @@ async function loadStyle() {
   const m = state.manifest, packId = state.packId;
   const entry = m.styles.find((s) => s.palette === state.palette) || m.styles[0];
   const style = JSON.parse(await styleText(entry));
+  const edgeUrl = await edge.load(packId, protocol);              // the soft outer edge of the pictures, or null
   if (state.packId !== packId || state.manifest !== m) return;    // a newer pack selection loads its own style
   if (state.packWhere === 'device') {
     // Every archive the style names must be in the pack: pmtiles would otherwise fall back to a network fetch.
@@ -377,6 +380,8 @@ async function loadStyle() {
   style.layers = depthinfo.declutterInferred(style.layers);
   // slope shading and the chart hatches under the "Inferred features" switch, in packs built before that rule
   style.layers = style.layers.map(markSwitched);
+  // the pictures fade into the map instead of ending in a black rim, in every pack that has them (edge.js, #1292)
+  state.deepFills = edge.addTo(style, edgeUrl) ? edge.deepFills(style) : {};
   state.landuse = (style.metadata || {})['gisnav:landuse'] || null;   // before readLayers: it sets the groups
   state.landrules = (style.metadata || {})['gisnav:landrules'] || null;
   state.satelliteCard = (style.metadata || {})['gisnav:satellite-card'] || null;    // depthinfo.estimate
@@ -568,11 +573,15 @@ function restack() {
   drawnOrder = key;
 }
 
+// deep water in the colour the pictures fade to while Imagery is on, else the pack's own
+const deepFill = (id) => state.deepFills[id][state.groupOn[IMAGERY] ? 1 : 0];
+
 function arrange(style) {
   const byId = Object.fromEntries(style.layers.map((l) => [l.id, l]));
   style.layers = sortedLayers().map((l) => {
     const sl = byId[l.id];
     sl.layout = { ...(sl.layout || {}), visibility: layerVisible(l) ? 'visible' : 'none' };
+    if (state.deepFills[l.id]) sl.paint = { ...sl.paint, 'fill-color': deepFill(l.id) };
     return sl;
   });
   drawnOrder = style.layers.map((l) => l.id).join('|');
@@ -583,6 +592,7 @@ function applyToMap() {
   for (const l of state.layers) {
     if (map.getLayer(l.id)) map.setLayoutProperty(l.id, 'visibility', layerVisible(l) ? 'visible' : 'none');
   }
+  for (const id of Object.keys(state.deepFills)) if (map.getLayer(id)) map.setPaintProperty(id, 'fill-color', deepFill(id));
   restack();
   highlight.raise();
   tracks.raise();
