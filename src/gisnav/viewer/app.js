@@ -379,6 +379,7 @@ async function loadStyle() {
   style.layers = style.layers.map(markSwitched);
   state.landuse = (style.metadata || {})['gisnav:landuse'] || null;   // before readLayers: it sets the groups
   state.landrules = (style.metadata || {})['gisnav:landrules'] || null;
+  state.satelliteCard = (style.metadata || {})['gisnav:satellite-card'] || null;    // depthinfo.estimate
   readLayers(style);
   arrange(style);
   landuseDay(style);
@@ -672,6 +673,20 @@ function landCards(feats, p, day, list, folded) {
   return out;
 }
 
+// The satellite estimate drawn under the tap, only while the "Include inferred features" switch shows it (0052): the figure
+// nearest to the finger, else the depth band of the point. Under the photo the band is not drawn, so it is read from the tiles.
+function satelliteAt(e, band) {
+  if (!state.satelliteCard || !state.inferred || !map.getSource('depth-sdb')) return null;
+  const p = e.point, r = 8;
+  const far = (f) => { const q = map.project(f.geometry.coordinates); return Math.hypot(q.x - p.x, q.y - p.y); };
+  const spot = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]])
+    .filter((f) => f.sourceLayer === 'sdb_spot').sort((a, b) => far(a) - far(b))[0];
+  const bands = map.getLayer('sdb-area');
+  const area = !bands || map.getZoom() < (bands.minzoom || 0) ? null
+    : depthinfo.depareAt(map.querySourceFeatures('depth-sdb', { sourceLayer: 'sdb_area' }), e.lngLat.lng, e.lngLat.lat);
+  return depthinfo.estimate(state.satelliteCard, spot ? spot.properties.depth_ft : null, area, band);
+}
+
 map.on('click', (e) => {
   if (closeInspect()) return;                        // the closing tap does nothing else (no point, no pick)
   if (review.active()) { review.tap(e); return; }   // channel review: taps pick, draw or move (review.js)
@@ -693,6 +708,7 @@ map.on('click', (e) => {
     seen.add(key);
     const it = { sourceLayer: f.sourceLayer || f.source, layerId: f.layer.id, properties: f.properties };
     if (it.sourceLayer === 'land_units' || it.sourceLayer === 'closures') continue;      // landCards()
+    if (state.satelliteCard && /^sdb_/.test(it.sourceLayer)) continue;                   // satelliteAt() says it in words
     const sum = padus.summary(f.sourceLayer, f.properties, !!state.landrules && state.landrulesOn);    // ownership in words (owner item O3)
     if (sum && sum.length) {
       const d = popup.describe(it.sourceLayer, it.properties, it.layerId);
@@ -724,9 +740,11 @@ map.on('click', (e) => {
   // for the same cell (critique finding 14), so none is used and the readout says to zoom in
   const bandUnread = !!map.getSource('marine') && map.getZoom() < depthinfo.BAND_ZOOM;
   const band = bandUnread ? null : depthinfo.bandOf(dp);
+  const guess = depthinfo.html(satelliteAt(e, band), esc);
   const gen = ++inspectGen;
-  const show = (head) => {
+  const show = (chart) => {
     if (gen !== inspectGen || inspectAt) return;   // a later tap came first, or a card is already open
+    const head = chart + guess;                    // the published depth first
     const body = popup.html(head, list, esc, extra, whole, cards, folded);
     if (body) openInspect(e.lngLat, body);
   };

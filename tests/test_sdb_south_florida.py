@@ -1,6 +1,6 @@
 """South Florida satellite depths before any import (review #153 findings 1-3 and 9, task #159): the per-pixel MLLW
 shift takes the station nearest over water, a second gate from the ENC soundings per sub-area, and the hold
-(rules.sdb.ship) that keeps the rasters out of the router, the pack and full builds. Synthetic fixtures under a
+(rules.sdb.ship, set back to false here) that keeps the rasters out of the router, the pack and full builds. Synthetic fixtures under a
 temporary DATA; no network, no real data. The Bahamas path must not change."""
 import dataclasses
 import json
@@ -66,17 +66,25 @@ def data(tmp_path, monkeypatch):
     sdb.use(sdb.REGION)
 
 
-def shipping(monkeypatch, region_id, ship=True):
-    monkeypatch.setitem(sdb._SETTINGS, region_id, dataclasses.replace(sdb._SETTINGS[region_id], ship=ship))
+def shipping(monkeypatch, region_id, ship=True, **kw):
+    monkeypatch.setitem(sdb._SETTINGS, region_id, dataclasses.replace(sdb._SETTINGS[region_id], **{"ship": ship, "routing": ship, **kw}))
+
+
+@pytest.fixture
+def held(monkeypatch):
+    """South Florida as it was until the owner's answer of 2026-12-28: nothing ships."""
+    shipping(monkeypatch, "south-florida", False)
 
 
 # ------------------------------------------------------------------ settings
 
 def test_settings_hold_and_gate():
     sf, bh = sdb.settings("south-florida"), sdb.settings("bahamas")
-    assert sf.ship is False and sf.chart_gate is True and sf.z0 == "pixel"
+    assert sf.ship is True and sf.routing is False and sf.chart_gate is True and sf.z0 == "pixel"      # 0052: map only
+    assert sf.draw_areas == "south-florida-sdb-squares.geojson" and bh.draw_areas == "" and bh.routing is True and bh.card is None
     assert bh.ship is True and bh.chart_gate is False and bh.z0 == "tile"            # Bahamas unchanged
-    assert sdb.held("bahamas") is None and "0052" in sdb.held("south-florida")
+    assert sdb.held("bahamas") is None and sdb.held("south-florida") is None
+    assert sdb.routes("bahamas") and not sdb.routes("south-florida")
 
 
 # ------------------------------------------------------------------ finding 1: tide datum over water
@@ -241,7 +249,7 @@ def test_bahamas_grid_build_has_no_chart_gate(data, monkeypatch):
 
 # ------------------------------------------------------------------ finding 3: the hold
 
-def test_has_sdb_is_false_while_held(data, monkeypatch):
+def test_has_sdb_is_false_while_held(data, monkeypatch, held):
     with sdb.using("south-florida"):
         (grid.workdir() / "17RNH.tif").write_bytes(b"")
     (grid.workdir() / "17RQH.tif").write_bytes(b"")                 # bahamas
@@ -251,7 +259,7 @@ def test_has_sdb_is_false_while_held(data, monkeypatch):
     assert inferred.has_sdb("south-florida")
 
 
-def test_router_takes_no_satellite_depths_while_held(data, monkeypatch):
+def test_router_takes_no_satellite_depths_while_held(data, monkeypatch, held):
     from gisnav import depthconf
     made = []
     monkeypatch.setattr(depthconf, "SdbRoute", lambda rid: made.append(rid) or rid)
@@ -263,7 +271,7 @@ def test_router_takes_no_satellite_depths_while_held(data, monkeypatch):
     assert depthconf.sdb_router("south-florida", use_sdb=False) is None
 
 
-def test_full_build_step_skips_a_held_region(data, monkeypatch):
+def test_full_build_step_skips_a_held_region(data, monkeypatch, held):
     from gisnav.sdb import layers
     monkeypatch.setattr(layers, "build_all", lambda *a, **k: (_ for _ in ()).throw(AssertionError("ran")))
     with sdb.using("south-florida"):
@@ -275,7 +283,7 @@ def test_full_build_step_skips_a_held_region(data, monkeypatch):
     assert not (data / "packs" / "south-florida").exists()
 
 
-def test_layers_commands_refuse_a_held_region(data):
+def test_layers_commands_refuse_a_held_region(data, held):
     from gisnav.sdb import layers
     from gisnav.sdb.__main__ import main
     with sdb.using("south-florida"):
@@ -287,7 +295,7 @@ def test_layers_commands_refuse_a_held_region(data):
             main([step, "--region", "south-florida"])
 
 
-def test_depth_source_ignores_a_merged_raster_of_a_held_region(data, monkeypatch):
+def test_depth_source_ignores_a_merged_raster_of_a_held_region(data, monkeypatch, held):
     import os
     from gisnav import waterroute as W
     for rid in ("south-florida", "bahamas"):

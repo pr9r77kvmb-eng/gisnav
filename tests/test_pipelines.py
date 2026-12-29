@@ -65,6 +65,10 @@ SDB_0063 = {"south-florida": {"charted_fit": []}, "bahamas": {"charted_fit": ["1
 # 0063 item 9 (owner, 2026-12-26): one laser pass out of the open-places check west of Andros, not out of the fit
 SDB_0063_ITEM_9 = {"south-florida": {"check_dropped_passes": []},
                    "bahamas": {"check_dropped_passes": ["1315:2018-12-23:24.37:24.48"]}}
+# decision 0052 (owner, 2026-12-28): Florida Bay ships, on the map only, in the squares of one curated file
+SDB_0052 = {"south-florida": {"ship": True, "routing": False, "draw_areas": "south-florida-sdb-squares.geojson",
+                              "water": "part of Florida Bay that airborne laser surveys checked"},
+            "bahamas": {"routing": True, "draw_areas": "", "check_note": "", "card": None}}
 
 
 @pytest.mark.parametrize("rid", LIVE)
@@ -76,6 +80,10 @@ def test_live_pack_plans_unchanged(rid, pinned):
         want["params"]["sdb"].update(SDB_0061[rid])
         want["params"]["sdb"].update(SDB_0063[rid])
         want["params"]["sdb"].update(SDB_0063_ITEM_9[rid])
+        want["params"]["sdb"].update(SDB_0052[rid])
+        if rid == "south-florida":
+            r = regions.load()[rid].rules["sdb"]                       # words only: the manifest's note and the tap card
+            want["params"]["sdb"].update(check_note=r["check_note"], card=r["card"])
         if rid == "bahamas":
             want["params"]["sdb"]["tiles_10m"] = [c for c in want["params"]["sdb"]["tiles_10m"] if c != "17RPJ"]
     assert effective(rid) == want

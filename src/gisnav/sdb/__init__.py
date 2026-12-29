@@ -1,5 +1,5 @@
 """Satellite-derived bathymetry (SDB): Sentinel-2 reflectance -> depth, calibrated and checked with ICESat-2 ATL24 laser
-bathymetry (decision 0032, the Bahamas banks; decision 0052 PROPOSED, South Florida by the same method).
+bathymetry (decision 0032, the Bahamas banks; decision 0052, part of Florida Bay by the same method, on the map only).
 
     python -m gisnav.sdb mask            # south-florida: layer `shallow` of mask.gpkg from the ENC (bahamas: depthmask)
     python -m gisnav.sdb refl            # 20 m reflectance median per MGRS tile (reads Earth Search COGs)
@@ -38,7 +38,7 @@ class Settings:
     owner_gate: tuple               # decision 0051 item 6
     water: str                      # the water the layers cover, for the manifest description
     ship: bool = False              # satellite depths reach the pack and the router (has_sdb, sdb.layers); off unless
-                                    # the region's decision says so (south-florida: 0052 owner items 19-21)
+                                    # the region's decision says so (south-florida: 0052, Florida Bay)
     dropped_passes: tuple = ()      # "tile:track:date" laser passes left out of a tile (decision 0058, sdb.passes)
     check_dropped_passes: tuple = ()  # "track:date:south:north" laser left out of the open-places check only (0063 item 9)
     hold_tiles: tuple = ()          # tiles kept blank although their own score passes: they failed on other evidence (0058)
@@ -52,6 +52,10 @@ class Settings:
     depth_warnings: str = ""        # curated/<file>: places old charts or a laser survey contradict (gisnav.depthwarn, 0061)
     second_opinion: bool = False    # also warn where the Thomas grid reads over 1 m shallower (0061: off, failed its test)
     chart_gate: bool = False        # second gate: charted soundings per sub-area of each tile (grid.chart_gate)
+    draw_areas: str = ""            # curated/<file>: the only places a depth is drawn (0052: squares a laser survey checked); empty = all
+    routing: bool = True            # may the shipped depths reach the router? (0052, Florida Bay: on the map only)
+    check_note: str = ""            # an independent check of the drawn depths, for the manifest notes
+    card: dict | None = None        # words of the tap card where the routing raster has no satellite depth ({error, warning})
 
 
 def _load() -> dict[str, Settings]:
@@ -79,7 +83,9 @@ def _load() -> dict[str, Settings]:
                             charted_fit=tuple(str(c) for c in s.get("charted_fit") or ()),
                             depth_corrections=str(s.get("depth_corrections") or ""),
                             depth_warnings=str(s.get("depth_warnings") or ""), second_opinion=s.get("second_opinion") is True,
-                            chart_gate=s.get("chart_gate") is True)
+                            chart_gate=s.get("chart_gate") is True, draw_areas=str(s.get("draw_areas") or ""),
+                            routing=s.get("routing", True) is True, check_note=str(s.get("check_note") or ""),
+                            card=dict(s["card"]) if s.get("card") else None)
     return out
 
 
@@ -122,8 +128,13 @@ def held(region_id: str | None = None) -> str | None:
     s = settings(region_id)
     if s.ship:
         return None
-    return (f"{s.region}: satellite depths are held (regions.yaml rules.sdb.ship is not true; south-florida: decision "
-            f"0052, owner items 19-21). Set ship: true only on the owner's answer")
+    return (f"{s.region}: satellite depths are held (regions.yaml rules.sdb.ship is not true; decision 0052). "
+            f"Set ship: true only on the owner's answer")
+
+
+def routes(region_id: str | None = None) -> bool:
+    """The region's satellite depths may reach the router: shipped, and not for the map only (rules.sdb.routing)."""
+    return settings(region_id).routing and held(region_id) is None
 
 
 def refuse_if_held() -> None:

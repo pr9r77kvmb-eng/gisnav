@@ -138,6 +138,7 @@ label.switch input { width: 22px; height: 22px; margin: 0; accent-color: #9a3d00
 .inspect { max-height: 40vh; max-height: 40dvh; overflow: auto; padding: 10px 12px 8px; -webkit-overflow-scrolling: touch; }
 .inspect > :first-child { margin-right: 40px; min-height: 28px; }
 .inspect li > .line { display: inline; }
+.inspect .depth + .depth { padding-top: 2px; }
 .inspect .depth { padding-bottom: 6px; border-bottom: 1px solid #ddd; margin-bottom: 4px; }
 .inspect .sub { font-size: 14px; color: #444; }
 .inspect .whole { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; margin: 4px 0; }

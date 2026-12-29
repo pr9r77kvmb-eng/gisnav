@@ -227,10 +227,11 @@ def sdb_cover(bounds, n, ny, region_id: str | None = None):
 
 
 def has_sdb(region_id: str) -> bool:
-    """The region has satellite depths (regions.yaml rules.sdb) that may ship (rules.sdb.ship, sdb.held) and at least
-    one depth raster built. A held region's rasters reach neither the router nor a report's default."""
+    """The region has satellite depths (regions.yaml rules.sdb) that may route (sdb.routes: shipped, rules.sdb.ship, and not
+    for the map only, rules.sdb.routing) and at least one depth raster built. The rasters of a held or map-only region
+    reach neither the router nor a report's default."""
     from . import sdb
-    if region_id not in sdb.REGIONS or sdb.held(region_id):
+    if region_id not in sdb.REGIONS or not sdb.routes(region_id):
         return False
     w = paths.DATA / "work" / region_id / "sdb"             # no mkdir (grid.workdir would make the folders)
     return any(p for d in ("depth", "depth10", "depth-route") if (w / d).is_dir()

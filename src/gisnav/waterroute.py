@@ -402,9 +402,9 @@ def fill_inputs(region_id: str) -> list[Path]:
 
 
 def _sdb_held(region_id: str) -> bool:
-    """A region whose satellite depths are held (sdb.held): a merged raster left on disk is not shipped."""
+    """A region whose satellite depths are held or for the map only (sdb.routes): a merged raster left on disk is not shipped."""
     from . import sdb
-    return region_id in sdb.REGIONS and bool(sdb.held(region_id))
+    return region_id in sdb.REGIONS and not sdb.routes(region_id)
 
 
 def depth_source(region_id: str, filled: bool = True) -> tuple[Path, bool]:

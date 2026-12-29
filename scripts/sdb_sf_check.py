@@ -2,6 +2,7 @@
 
     python scripts/sdb_sf_check.py diag       # every tile's estimate before the chart gate, failed tiles too: sdb/diag/ (never shipped)
     python scripts/sdb_sf_check.py tables     # check C, charts, gain and router figures: sdb/sf-check.json
+    python scripts/sdb_sf_check.py squares    # curated/south-florida-sdb-squares.geojson: where Florida Bay is drawn (0052)
 
 Run after `gisnav.sdb refl|atl24|fit|grid --region south-florida` and scripts/sdb_sf_truth.py. The pass lines are those
 written in the report before the first result.
@@ -241,7 +242,54 @@ def tables(log=print):
     (model.workdir() / "sf-check.json").write_text(json.dumps(out, indent=1))
 
 
+MIN_FLOWN = 625                     # laser cells (0.25 km2) that make a 5 km square "flown"
+
+
+def squares_file(log=print):
+    """The 5 km squares of Florida Bay that may be drawn (owner, 2026-12-28): flown by an airborne laser survey (MIN_FLOWN) and in
+    agreement with it, i.e. not worse than the near-miss lines of check C on the finished grid. A square with fewer than 30 laser cells
+    1-10 m deep (all bank) is judged on all its depths. Each is cut to the Florida Bay outline of sdb_sf_areas."""
+    import geopandas as gpd
+    import shapely
+    z = np.load(model.workdir() / "sf-mosaics.npz")
+    fin, area = z["fin"], z["area"]
+    y, sq = np.load(TR.out_dir() / "truth.npz")["laser"], squares()
+    bay = (fin > 0) & (area == A.NAMES.index("Florida Bay") + 1)
+    draw = bay & z["miss"] & (z["lo"] >= 0)
+    k = bay & (y > 0)
+    e, t, s = fin[k] / 100.0, y[k], sq[k]
+    ids, n = np.unique(s, return_counts=True)
+    out = gpd.GeoSeries([shapely.Polygon(A.AREAS["Florida Bay"])], crs=4326).segmentize(0.02).to_crs(32617).iloc[0]
+    li, rows = LINES["near"], []
+    for q in ids[n >= MIN_FLOWN]:
+        m = s == q
+        r = metrics(e[m], t[m])
+        if r["n"] >= 30:
+            d, over = (e[m] - t[m])[(t[m] >= 1) & (t[m] < 10)], r["over1"] or 0
+        else:
+            d = e[m] - t[m]
+            over = float(np.mean(d > 1))
+        v = dict(mae=float(np.median(np.abs(d))), p90=float(np.percentile(np.abs(d), 90)), bias=float(np.median(d)), over1=over)
+        ok = all(abs(v[c]) <= li[c] for c in v) and (r["danger"] or 0) <= li["danger"]
+        i, j = divmod(int(q), 1000)
+        box = shapely.box(TR.X0 + j * 5000, TR.Y1 - (i + 1) * 5000, TR.X0 + (j + 1) * 5000, TR.Y1 - i * 5000)
+        km = round(float((draw & (sq == q)).sum()) * KM2, 1)
+        log(int(q), "ok  " if ok else "FAIL", {c: round(x, 3) for c, x in v.items()}, "laser km2", round(int(m.sum()) * KM2, 1), "drawn km2", km)
+        if ok:
+            rows.append({"square": int(q), "laser_km2": round(int(m.sum()) * KM2, 1), "median_error_m": round(v["mae"], 2),
+                         "p90_error_m": round(v["p90"], 2), "bias_m": round(v["bias"], 2), "drawn_km2": km,
+                         "geometry": box.intersection(out)})
+    g = gpd.GeoDataFrame(rows, crs=32617)
+    f = paths.REPO / "curated" / "south-florida-sdb-squares.geojson"
+    g = g.to_crs(4326)
+    g["geometry"] = shapely.set_precision(g.geometry.values, 1e-7)
+    feats = json.loads(g.to_json(drop_id=True))["features"]
+    f.write_text('{"type": "FeatureCollection", "features": [\n' + ",\n".join(json.dumps(q) for q in feats) + "\n]}\n", encoding="utf-8",
+                 newline="\n")
+    log(len(g), "squares of", int((n >= MIN_FLOWN).sum()), "flown; drawn", round(sum(g.drawn_km2), 1), "km2;", f)
+
+
 if __name__ == "__main__":
     sdb.use("south-florida")
     for step in sys.argv[1:]:
-        {"diag": diag, "tables": tables}[step]()
+        {"diag": diag, "tables": tables, "squares": squares_file}[step]()

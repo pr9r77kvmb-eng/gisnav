@@ -149,6 +149,18 @@ def cut_base(d: np.ndarray, hd_cover: np.ndarray) -> np.ndarray:
     return out
 
 
+def draw_areas():
+    """The places a depth may be drawn (rules.sdb.draw_areas, curated/<file>, EPSG:4326) in EPSG:3857; None: everywhere."""
+    name = settings().draw_areas
+    if not name:
+        return None
+    import geopandas as gpd
+    g = gpd.read_file(paths.REPO / "curated" / name).geometry.to_crs(3857).reset_index(drop=True)
+    if not len(g):
+        raise ValueError(f"curated/{name} has no areas: every depth would be cut")
+    return g
+
+
 class Mosaic:
     """Depth tiles of both resolutions and the product mask, served per block."""
 
@@ -180,6 +192,7 @@ class Mosaic:
         sh = pyogrio.read_dataframe(paths.mask_gpkg(region()), layer="shallow")
         self.mask = gpd.GeoSeries(sh.geometry, crs=4326).explode(index_parts=False).to_crs(3857).reset_index(drop=True)
         self.mask.sindex
+        self.only = draw_areas()                       # EPSG:3857 polygons outside which nothing is served, or None
 
     def blocks(self, prod: Prod = BASE, every: bool = False) -> list[tuple[int, int]]:
         """Blocks of the product's rasters that touch the mask; `every`: of the rasters of both resolutions."""
@@ -192,7 +205,8 @@ class Mosaic:
             w, s, e, n = tr.transform_bounds(*b.bounds)
             for t in mercantile.tiles(w, s, e, n, zooms=prod.z_block):
                 bb = shapely.box(*block_bounds(t.x, t.y, prod.z_block))
-                if bb.intersects(b) and len(self.mask.sindex.query(bb, predicate="intersects")):
+                if (bb.intersects(b) and len(self.mask.sindex.query(bb, predicate="intersects"))
+                        and (self.only is None or len(self.only.sindex.query(bb, predicate="intersects")))):
                     out.add((t.x, t.y))
         return sorted(out)
 
@@ -211,8 +225,14 @@ class Mosaic:
     def _mask(self, b, n: int, idx) -> np.ndarray:
         from rasterio.features import rasterize
         from rasterio.transform import from_bounds
-        return rasterize(((g, 1) for g in self.mask.iloc[idx].values), out_shape=(n, n),
-                         transform=from_bounds(*b, n, n), fill=0, dtype="uint8").astype(bool)
+        burn = lambda geoms: rasterize(((g, 1) for g in geoms), out_shape=(n, n), transform=from_bounds(*b, n, n), fill=0,
+                                       dtype="uint8").astype(bool)
+        m = burn(self.mask.iloc[idx].values)
+        if self.only is not None:
+            import shapely
+            k = self.only.sindex.query(shapely.box(*b), predicate="intersects")
+            m &= burn(self.only.iloc[k].values) if len(k) else False
+        return m
 
     def _touch(self, x: int, y: int, prod: Prod):
         import shapely
@@ -610,6 +630,8 @@ def manifest_part(outs: dict) -> dict:
     grans = sorted({f.name.split("-", 1)[1][:4] for f in (atl24.root() / "bins").glob("*/*.csv.gz")})
     today = dt.date.today().isoformat()
     s2e = s2.source_entry(s2.plan(cache_only=True, job=refl.job()))
+    if refl.job().name == "-sdb":                        # scenes of their own, not those of the pack's pictures (0052)
+        s2e = {**s2e, "id": s2e["id"] + "-depths"}
     src = [s2e,
            {"id": atl24.SOURCE_ID, "name": "NASA ICESat-2 ATL24 along-track coastal and nearshore bathymetry "
                                              "(NSIDC DAAC), read through the OpenAltimetry API",
@@ -641,11 +663,13 @@ def manifest_part(outs: dict) -> dict:
                      + f". Check on ICESat-2 tracks left out of the calibration, depths 1-10 m, {v['n']:,} samples: "
                      f"median absolute error per tile {v['mae'][0]:.2f}-{v['mae'][-1]:.2f} m (median tile "
                      f"{v['mae'][len(v['mae']) // 2]:.2f} m), 90th percentile error {v['p90'][0]:.2f}-{v['p90'][-1]:.2f} m. "
+                     + (settings().check_note + " " if settings().check_note else "") +
                      f"Lower-confidence tiles (near miss): {v['near'] or 'none'}; "
                      + ("" if hd else f"tiles without depths: {v['left'] or 'none'}. ")
-                     + f"Routing depths (decision 0050: the estimate less {SAT_OPEN_MARGIN_FT:g} ft, flagged under "
-                     f"{SAT_FLAG_MARGIN_FT:g} ft below the keel) from {len(v['routed'])} tiles that passed the 0032 "
-                     f"routing gate. Overzoom above z{prod.z_res}."})
+                     + (f"Routing depths (decision 0050: the estimate less {SAT_OPEN_MARGIN_FT:g} ft, flagged under "
+                        f"{SAT_FLAG_MARGIN_FT:g} ft below the keel) from {len(v['routed'])} tiles that passed the 0032 "
+                        f"routing gate. " if settings().routing else "Display only: the router does not use them (decision 0052). ")
+                     + f"Overzoom above z{prod.z_res}."})
     part = {"layers": layers, "sources": src}
     (workdir() / "manifest-part.json").write_text(json.dumps(part, indent=1), encoding="utf-8", newline="\n")
     return part
@@ -752,7 +776,7 @@ def build_all(log=print, routing: bool = True, workers: int = 6) -> dict:
             continue
         res[prod.layer] = build(log, mos.blocks(prod), prod=prod, workers=workers)
         outs[prod] = out
-    if routing:
+    if routing and settings().routing:
         enc, _ = W.work_files(region())
         res["routing"] = merge_routing(mos, mos.blocks(BASE, every=True), enc,
                                        paths.work(region(), "waterroute") / "depth-merged.pmtiles", log)
@@ -769,6 +793,8 @@ def routing_only(log=print) -> dict:
     """The merged routing raster alone (decision 0050 job: the vector layers do not change) and the manifest part
     (its routing note) from the products already built."""
     refuse_if_held()                                 # pack files: not for a held region (rules.sdb.ship)
+    if not settings().routing:
+        raise SystemExit(f"{region()}: satellite depths are for the map only (rules.sdb.routing false): no routing raster")
     from .. import waterroute as W
     mos = Mosaic()
     enc, _ = W.work_files(region())

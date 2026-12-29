@@ -196,7 +196,7 @@ export function declutterInferred(layers) {
     if (kind === 'contour') Object.assign(paint, { 'line-opacity': SDB_LINE_OPACITY, 'line-width': SDB_LINE_WIDTH });
     if (kind === 'contour-halo') Object.assign(paint, { 'line-opacity': SDB_HALO_OPACITY, 'line-width': SDB_HALO_WIDTH });
     if (kind === 'contour-label') layout['symbol-spacing'] = SDB_LABEL_SPACING;
-    if (kind === 'spot') layout['text-padding'] = SDB_SPOT_PADDING;
+    if (kind === 'spot') layout['text-padding'] = (l.metadata || {})['gisnav:spot-padding'] || SDB_SPOT_PADDING;
     out.push(o);
     const shoal = `sdb-${m[1] || ''}shoal`;
     if (kind === 'area' && !have.has(shoal) && ink[l.source]) {
@@ -209,12 +209,25 @@ export function declutterInferred(layers) {
   return out;
 }
 
+// The satellite estimate as drawn at a tapped point, for packs whose routing raster does not hold it (South Florida, 0052: on
+// the map only). words: the style's gisnav:satellite-card {error, warning}; a pack without it (the Bahamas, older packs) gets
+// nothing here, describe() reads its estimate from the raster. spotFt: the figure tapped, or null; area: the drawn depth
+// band's properties (drval1_ft, drval2_ft) under the point, or null; band: bandOf() of the chart's depth area, or null.
+export function estimate(words, spotFt, area, band) {
+  if (!words || (spotFt == null && !area)) return null;
+  const lo = area ? +area.drval1_ft : null, hi = area ? +area.drval2_ft : null;
+  const depth = spotFt != null ? `about ${spotFt} ft` : lo < 0 ? 'none: land or drying' : hi >= 900 ? `${lo} ft or more` : `${lo} to ${hi} ft`;
+  const held = band && band.d1 != null && band.d2 != null ? `, held inside the chart band ${band.d1}-${band.d2} ft` : '';
+  return { title: 'Satellite estimate', depth, source: `inferred: satellite-derived (Sentinel-2; ${words.error})${held}. ${words.warning}. Routes do not use it`,
+           confidence: 'medium', inferred: true };
+}
+
 // Pop-up HTML for describe()'s result (esc: the app's HTML escaper): "Depth here" and the depth on one line, the source
 // and confidence on a smaller second line (owner, 2026-12-05: a compact pop-up).
 export function html(info, esc) {
   if (!info) return '';
   const ink = info.inferred ? ` class="inferred" style="color:${INFERRED_COLOR};font-weight:600"` : '';
   return `<div class="depth" data-summary="depth"${info.inferred ? ' data-inferred="1"' : ''}>` +
-    `<div class="line"><b>Depth here</b> <span${ink}>${esc(info.depth)}</span></div>` +
+    `<div class="line"><b>${esc(info.title || 'Depth here')}</b> <span${ink}>${esc(info.depth)}</span></div>` +
     `<div class="sub"><span${ink}>${esc(info.source)}</span> · ${esc(info.confidence)} confidence</div></div>`;
 }

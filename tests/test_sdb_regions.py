@@ -85,7 +85,7 @@ def test_unknown_region_is_refused(data):
 
 def test_has_sdb_needs_a_depth_raster(data, monkeypatch):
     import dataclasses
-    monkeypatch.setitem(sdb._SETTINGS, "south-florida", dataclasses.replace(sdb.settings("south-florida"), ship=True))
+    monkeypatch.setitem(sdb._SETTINGS, "south-florida", dataclasses.replace(sdb.settings("south-florida"), ship=True, routing=True))
     assert not inferred.has_sdb("south-florida")
     assert not (data / "work" / "south-florida").exists()           # no folders made by asking
     with sdb.using("south-florida"):

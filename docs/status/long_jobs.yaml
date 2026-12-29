@@ -40,7 +40,7 @@ jobs:
     where: wsl
     cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.sdb layers --region south-florida --workers 2
     held: true
-    note: 'HELD until the 0052 verdict table is written and the owner has answered items 19-21; also refused by the code until regions.yaml south-florida rules.sdb.ship is set true on that answer (task #159). The rule-A display layers (orange, "Inferred features") and depth-merged.pmtiles. Est. peak 3-4 GB (2 processes, each with the 89,612 readings, the depth areas and one z9 block at z13). Raise workers only from the logged peak'
+    note: 'SUPERSEDED 2026-12-28 (0052: Florida Bay on the map only, built as 0.1.31 by #1251; no routing): never release. HELD until the 0052 verdict table is written and the owner has answered items 19-21; also refused by the code until regions.yaml south-florida rules.sdb.ship is set true on that answer (task #159). The rule-A display layers (orange, "Inferred features") and depth-merged.pmtiles. Est. peak 3-4 GB (2 processes, each with the 89,612 readings, the depth areas and one z9 block at z13). Raise workers only from the logged peak'
 
   - id: sf-depthconf
     kind: shell
@@ -48,7 +48,7 @@ jobs:
     cmd: conda run -n gisnav --no-capture-output python scripts/peak.py python -m gisnav.depthconf routing --region south-florida
     needs: [sf-sdb-layers]
     held: true
-    note: 'HELD with sf-sdb-layers. Wide-band fill with satellite candidates (138.4 km2 of wide bands; the router can change in at most about 39 km2, 0052 c); no owner depths or lift outside the Bahamas. Est. peak 2-3 GB'
+    note: 'SUPERSEDED with sf-sdb-layers: never release. Wide-band fill with satellite candidates (138.4 km2 of wide bands; the router can change in at most about 39 km2, 0052 c); no owner depths or lift outside the Bahamas. Est. peak 2-3 GB'
 
   - id: sf-channels
     kind: shell
@@ -56,7 +56,7 @@ jobs:
     cmd: conda run -n gisnav --no-capture-output python -m gisnav.channels build --region south-florida && conda run -n gisnav --no-capture-output python -m gisnav.channels routing --region south-florida
     needs: [sf-depthconf]
     held: true
-    note: 'HELD with sf-sdb-layers. Channel plane on the filled raster. Est. peak 2-3 GB'
+    note: 'SUPERSEDED with sf-sdb-layers: never release. Channel plane on the filled raster. Est. peak 2-3 GB'
 
   - id: sf-pack
     kind: shell
@@ -65,7 +65,7 @@ jobs:
     env: {GISNAV_OPTIONAL_LAYERS: "imagery-shallow,imagery-shallow-s2"}
     needs: [sf-channels]
     held: true
-    note: 'HELD with sf-sdb-layers. Assemble with depth-sdb and the filled routing raster; next pack version. Est. peak 2 GB. Then the read-only Fable verification task (sf-sdb-verify) before the owner is asked to release'
+    note: 'SUPERSEDED with sf-sdb-layers: never release. Assemble with depth-sdb and the filled routing raster; next pack version. Est. peak 2 GB. Then the read-only Fable verification task (sf-sdb-verify) before the owner is asked to release'
 
   - id: sf-bundle
     kind: shell
@@ -73,4 +73,4 @@ jobs:
     cmd: conda run -n gisnav --no-capture-output python -m gisnav bundle --region south-florida
     needs: [sf-pack]
     held: true
-    note: 'HELD with sf-sdb-layers. Release volumes in packs/_dist only; release-index, upload and packs.json stay with the owner (0014). Est. peak under 1 GB'
+    note: 'SUPERSEDED with sf-sdb-layers: never release. Release volumes in packs/_dist only; release-index, upload and packs.json stay with the owner (0014). Est. peak under 1 GB'

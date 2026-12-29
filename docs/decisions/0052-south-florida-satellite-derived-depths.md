@@ -1,6 +1,17 @@
 # 0052 South Florida: satellite-inferred depths by the Bahamas method (builds 0032, 0049, 0050, 0051)
-Status: PROPOSED
+Status: ACCEPTED for part of Florida Bay, on the map only (owner, 2026-12-28); PROPOSED for everything else
 Date: 2026-12-05
+
+## Owner decision, 2026-12-28
+Asked (owner item 91): Florida Bay on the map only, only the 267 km2 in the 5 km squares that the airborne laser checked and agreed
+with; no routing there, nothing in any other area. Owner: **"Accept all."**
+- Drawn: 48 squares, `curated/south-florida-sdb-squares.geojson` (`rules.sdb.draw_areas`), made by `scripts/sdb_sf_check.py squares`:
+  flown (at least 0.25 km2 of seabed laser) and no worse than the near-miss lines of check C.
+- Not routed: `rules.sdb.routing: false`. The router, the band fill (0049) and the merged raster never read these depths.
+- Inside the squares the rules stay: no chart sounding or contour within 250 m, held to the chart's limits, under the "Include inferred
+  features" switch.
+- Still open, and blank: the other 353 km2 of Florida Bay, until a laser or a boat checks them, and all other waters, which failed.
+- First pack: South Florida 0.1.31, docs/research/2026-12-28-sf-florida-bay-release.md.
 
 ## Context
 Owner, box conductor session 2026-12-05: "Add a GISnav task to do the same inference process for depth and features on
@@ -78,7 +89,7 @@ the readings, each held inside its band. The router changes far less (question c
 Tables, checks and pictures: docs/research/2026-12-28-sf-satellite-depths-check.md.
 - 0032 gate: 17RNH and 17RNJ pass; 17RLH, 17RMH, 17RMJ fail; 17RKH, 17RLJ, 17RLK, 17RMK, 17RNK, 16RHN have too few tracks.
 - Airborne laser test (independent, per water): only Florida Bay (17RNH) passes. Biscayne and the Keys ocean side fail it.
-- Which areas go into a pack is an open owner item. `rules.sdb.ship` stays false.
+- Which areas go into a pack: the owner decision at the top.
 
 ## Questions for the owner (default taken if unanswered; docs/status/owner_queue.yaml items 19-25)
 - a. Scope of "features". Default: the satellite depth layers only (depth areas, contours, spot depths). Nothing

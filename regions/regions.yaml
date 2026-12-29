@@ -11,7 +11,7 @@ regions:
       marine_layers: full box
       land_layers: clip to land of Collier, Broward, Miami-Dade, Monroe counties
       elevation: hillshade + 1 ft contours only (nearly flat); prioritise topobathy
-      # satellite depths (gisnav.sdb, decision 0052 PROPOSED; the Bahamas method of 0032, owner 2026-12-05). The tile
+      # satellite depths (gisnav.sdb, decision 0052, accepted for Florida Bay; the Bahamas method of 0032). The tile
       # lists stay empty: 10 m only for tiles the owner names, no routing-only or owner-validated tiles (0052 Q e, f).
       sdb:
         s2_job: "-sdb"               # Sentinel-2 scene plan over the shallow mask (s2-plan-south-florida-sdb.json)
@@ -22,12 +22,21 @@ regions:
         z0: pixel                    # MLLW shift per pixel from the stations nearest over water (grid.z0_grid; 0052 Q g:
                                      # MTL - MLLW spans 0.07-0.68 m, Florida Bay to the ocean side of the Keys)
         chart_gate: true             # second gate per 5 km sub-area: ENC soundings against the raster (grid.chart_gate)
-        ship: false                  # HOLD: no satellite depth reaches the pack, the router or a full build until the owner
-                                     # answers items 19-21 (0052 a-c); the owner's answer flips it to true
+        ship: true                   # owner, 2026-12-28 (0052): Florida Bay on the map, in the squares below and nowhere else
+        routing: false               # the router never sees them (same answer)
+        draw_areas: south-florida-sdb-squares.geojson    # curated/: 5 km squares of Florida Bay an airborne laser survey checked
+                                     # and agreed with (scripts/sdb_sf_check.py squares); every other water stays blank
+        check_note: "Drawn only in 48 squares of 5 km in Florida Bay where NOAA airborne laser surveys (never used in the calibration) agree: as drawn, half the water within 0.17 m, nine tenths within 0.46 m; water under 1 m deep reads 0.2 to 0.35 m too deep."
+        card:                        # the pop-up's words (viewer depthinfo.js estimate)
+          error: "typical error 0.2 m (9 in)"
+          warning: "Reads thin banks too deep: water under 1 m (3 ft) by about 0.35 m (14 in)"
+        style:                       # looked at on phone-size pictures: the chart's figures stand 500 m apart here
+          area_minzoom: 11           # at z10 the 250 m rule only makes a pattern of empty dots
+          spot_padding: ["step", ["zoom"], 6, 15, 4]    # px; with the Bahamas' 28 and 18 no orange figure fits before z13
         tiles_10m: []
         route_only: []
         owner_gate: []
-        water: "water charted shallower than 18 m"
+        water: "part of Florida Bay that airborne laser surveys checked"
     # build steps (decision 0056 PROPOSED; src/gisnav/config/pipelines.yaml): today's build, step for step
     pipelines:
       marine: [chart, depth_raster, tides, satellite_depths, channels,

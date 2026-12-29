@@ -59,7 +59,7 @@ marine:
     cli: ["python -m gisnav.sdb refl|atl24|fit|grid|layers|overview --region <id>"]
     what: Sentinel-2 depths calibrated on ICESat-2 laser depths, confidence per cell (0032, 0049, 0050, 0052); spot depths
       for z6-9 in a small file of their own (sdb.overview)
-    needs: [chart, sdb_settings]
+    needs: [chart, sdb_settings]                     # rules.sdb.draw_areas, routing: only listed squares, map only (0052)
     missing: off; depth comes from the chart alone (rules.sdb holds the scene plan, mask, cap, tide shift, tiles)
   - id: deep_contours
     cli: ["python -m gisnav.deepcontours build --region <id>"]

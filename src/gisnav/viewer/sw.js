@@ -9,7 +9,7 @@
 //   the stored packs in IndexedDB, so an app update does not fetch them again.
 // BUILD is the sha256 (first 12 hex) of the shell files below except this one; scripts/stamp_sw.py updates it and
 // tests/test_viewer.py checks it, so any shell change ships a new cache.
-const BUILD = '0af61e8604b1';
+const BUILD = 'ccfd68567384';
 const CACHE = 'gisnav-shell-' + BUILD;
 const SHELL = [
   'index.html', 'offline.html', 'app.js', 'store.js', 'packio.js', 'packworker.js', 'tracks.js', 'padus.js', 'landuse.js', 'landrules.js', 'search.js', 'linenames.js', 'highlight.js', 'routing.js', 'waterrouting.js', 'tides.js', 'plan.js', 'depthinfo.js', 'popup.js', 'compass.js', 'velocity.js', 'review.js', 'review/bahamas-channels.json', 'glossary.json', 'style.css',

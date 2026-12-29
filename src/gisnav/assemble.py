@@ -52,6 +52,17 @@ def apply_attribution(st: dict, override: dict | None) -> dict:
     return st
 
 
+def satellite_look(st: dict, look: dict | None) -> dict:
+    """The region's own look of the satellite depths (rules.sdb.style): area_minzoom, the zoom the depth bands start at, and
+    spot_padding, the space round a figure (also as metadata: the viewer's declutterInferred would set its own)."""
+    for lyr in st["layers"] if look else []:
+        if lyr["id"] == "sdb-area" and "area_minzoom" in look:
+            lyr["minzoom"] = look["area_minzoom"]
+        if lyr["id"] == "sdb-spot" and "spot_padding" in look:
+            lyr["layout"]["text-padding"] = lyr["metadata"]["gisnav:spot-padding"] = look["spot_padding"]
+    return st
+
+
 def fill_attribution(st: dict, layer_ids: dict) -> dict:
     """Terrain layers built partly from a fill DEM (NRCan MRDEM in Canada, decision 0040 D5) credit it too."""
     from .terrain.build import FILL_ATTRIBUTION
@@ -122,6 +133,10 @@ def assemble(region: Region) -> dict:
         if "channels" in st["sources"] and region.id in channels.ATTRIBUTION:   # per-region source list (0047)
             st["sources"]["channels"]["attribution"] = channels.ATTRIBUTION[region.id]
         apply_attribution(st, region.rules.get("attribution"))
+        satellite_look(st, (region.rules.get("sdb") or {}).get("style"))
+        card = (region.rules.get("sdb") or {}).get("card")
+        if card and "depth-sdb" in st["sources"]:      # tap card of depths the routing raster does not hold (0052)
+            st["metadata"]["gisnav:satellite-card"] = card
         fill_attribution(st, layer_ids)
         input_attribution(st, layer_ids)
         style.write(st, pack / "styles" / f"{palette}.json")
