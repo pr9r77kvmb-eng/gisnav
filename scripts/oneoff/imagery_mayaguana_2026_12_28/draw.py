@@ -7,10 +7,12 @@ All areas in one run (they share tiles at small scales). tiles(layer, z, x, y, q
 water (what is drawn from the new squares) and MARGIN metres round it, the reach of the resampling; the program stops if the picture differs anywhere outside it. Every pixel outside keeps
 the value it has in the file of today. A tile where nothing differs is not written.
 A tile with both kinds (mixed) is stored lossless, so that its unchanged pixels stay exactly as they are; the others go through the same
-two WebP steps as the shipped files (q90, then q87)."""
+two WebP steps as the shipped files (q90, then q87).
+With DRAW_QUALITY=95 in the environment (#1265) they are stored once at that quality instead, never as one flat colour, the same bytes in both columns. DRAW_WORKERS: processes, 2 if not set."""
 import concurrent.futures as cf
 import io
 import json
+import os
 import sqlite3
 import sys
 import tempfile
@@ -37,6 +39,7 @@ from gisnav.imagery import water as W
 ORIG = paths.DATA / "work" / "bahamas" / "compaction" / "original"
 SHIP = paths.PACKS / "bahamas" / "tiles"
 MARGIN = 40.0
+QUALITY, WORKERS = int(os.environ.get("DRAW_QUALITY", 0)), int(os.environ.get("DRAW_WORKERS", 2))
 
 
 def inside(g3857, bounds, n):
@@ -70,6 +73,9 @@ def pack_tile(new, chg, old90, old87):
             t[chg] = new[chg]
             out.append(lossless(t))
         return out[0], out[1], 1
+    if QUALITY:
+        q = W.encode(new, QUALITY)
+        return q, q, 0
     q = W.encode(new, 90, snap=True)
     return q, C.reencode(q, 87), 0
 
@@ -231,7 +237,7 @@ def main(newdir, out, areas, redo=()):
     put = lambda r: (db.executemany("INSERT INTO tiles VALUES (?, ?, ?, ?, ?, ?, ?)", r), db.commit())      # noqa: E731
     top, px, bad, shares = [], 0, 0, []
     blocks, keep = redo_rows(db, redo) if redo else (W.blocks(shapely.make_valid(G["reg"]), s2.RENDER_Z), [])
-    with cf.ProcessPoolExecutor(2, initializer=setup, initargs=(newdir, areas)) as ex:
+    with cf.ProcessPoolExecutor(WORKERS, initializer=setup, initargs=(newdir, areas)) as ex:
         for a, r, n, m in ex.map(z14_block, blocks):
             if redo:                                      # a z12 block of the square also holds tiles that were kept
                 was = {q[:2] for q in db.execute("SELECT x, y FROM base")}
