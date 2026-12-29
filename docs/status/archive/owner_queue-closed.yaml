@@ -1833,3 +1833,20 @@ items:
   - /data/runner/reports/gisnav-sf-depths/0-pass-fail-map.png
   - /data/runner/reports/gisnav-sf-depths/1-florida-bay.png
   card: null
+- id: 43
+  date: '2026-12-07'
+  text: 'Depth for the South Bight owner lines. The six own-andros-south-bight-* lines (Bahamas 0.1.26) carry no
+    depth, so routes across the western bight stay red: Driggs Hill -> open water west is 35 of 46 km on your lines
+    but 6.3 km red at 3 ft and 12.7 km at 4 ft (satellite depths 0.1-1 m there). State a depth to lift the
+    satellite-only cells along them?'
+  default: 'Default: leave the depth empty (published and inferred depths win).'
+  status: "left without a depth (owner 2026-12-28: No need to worry about south bite lines)"
+  state: closed
+  blocks: []
+  reversible: 'yes'
+  options: [give a depth per line (feet), one depth for all six lines, leave empty]
+  latest_attempt: null
+  recommendation: give the depth you know for each line; it goes in the next Bahamas build
+  confidence: null
+  evidence: [curated/bahamas-channels-owner.geojson, scripts/oneoff/south_bight_cases_2026_12_07.py]
+  card: null

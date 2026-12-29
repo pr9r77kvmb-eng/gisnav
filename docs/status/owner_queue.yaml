@@ -24,23 +24,6 @@ items:
   confidence: null
   evidence: [docs/archive/handoffs/handoff-phase3.md, docs/decisions/0028-phase3-template-regions.md]
   card: null
-- id: 43
-  date: '2026-12-07'
-  text: 'Depth for the South Bight owner lines. The six own-andros-south-bight-* lines (Bahamas 0.1.26) carry no
-    depth, so routes across the western bight stay red: Driggs Hill -> open water west is 35 of 46 km on your lines
-    but 6.3 km red at 3 ft and 12.7 km at 4 ft (satellite depths 0.1-1 m there). State a depth to lift the
-    satellite-only cells along them?'
-  default: 'Default: leave the depth empty (published and inferred depths win).'
-  status: null
-  state: open
-  blocks: []
-  reversible: 'yes'
-  options: [give a depth per line (feet), one depth for all six lines, leave empty]
-  latest_attempt: null
-  recommendation: give the depth you know for each line; it goes in the next Bahamas build
-  confidence: null
-  evidence: [curated/bahamas-channels-owner.geojson, scripts/oneoff/south_bight_cases_2026_12_07.py]
-  card: null
 - id: 83
   date: '2026-12-27'
   text: 'After the next app update, run the 5-minute screen test on the iPhone (docs/iphone-setup.md, H2): Auto-Lock
