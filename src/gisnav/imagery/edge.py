@@ -9,7 +9,9 @@ deep-water colour of the map, clear over everything the picture shows, solid ove
 
 What the picture shows is read from the zoom 14 Sentinel-2 tiles as green minus red. Water takes red first, so seabed,
 reef and sand ridges have green well above red (bank: a quarter of the pixels under 47), deep water and rests of cloud do
-not (more than 550 m past the 18 m line: median 6, 90 % under 10). Whitewater, rocks and docks are caught by brightness.
+not (more than 550 m past the 18 m line: median 6, 90 % under 10). Deeper ridges and walls have lost their
+green too, but stand out in blue; an even navy blue without any shape is deep water. Whitewater, rocks and docks are
+caught by brightness.
 Only dark water joined to the picture's outer edge is covered: dark grass and holes on the banks are left alone. Charted
 water under 60 ft, and 200 m round every listed rock, reef, wreck and coral head, keep their picture whatever it shows.
 """
@@ -31,6 +33,9 @@ Z, ZMIN, ZSRC, PX = 11, 8, 14, 256            # one pixel at zoom 11 is about 69
 CELL = 2 ** (ZSRC - Z)                         # zoom 14 pixels per zoom 11 pixel
 COLOR = (201, 219, 235)                        # #c9dbeb: EDGE_COLOR in viewer/edge.js (tests/test_edge.py keeps them equal)
 DEEP, SEEN, WHITE = 14, 28, 120                # green minus red: deep water below, seabed from; whitewater, rock, dock
+BLUE, STANDS_OUT, GROUP, GREEN = 30, 10, 8, 20 # deeper seabed: blue minus red, its lead over the 800 m round it, cells,
+                                               # and some green in it (rests of haze off the Berry Islands: at most 19)
+BLANK = 210                                    # cells (1 km2): a larger pale patch in the open sea is kept
 KEEP_M = 200.0                                 # picture kept round a listed hazard
 LEVELS = 31                                    # opacity steps in the file
 OUT = Path(__file__).resolve().parents[1] / "viewer" / "edge" / "bahamas.pmtiles"
@@ -42,7 +47,8 @@ def _ramp(lo, hi, x):
 
 
 def _tile(job):
-    """One zoom 14 picture tile -> 32 x 32 cells: opaque share, mean and peak of green minus red, peak of white."""
+    """One zoom 14 picture tile -> 32 x 32 cells: opaque share, mean and peak of green minus red, peak of white,
+    mean of blue minus red."""
     from PIL import Image
     (x, y), data = job
     im = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA")).astype(np.float32)
@@ -51,19 +57,21 @@ def _tile(job):
     w = np.where(ok, np.minimum(im[..., 1], im[..., 2]), 0)
     cells = lambda a: a.reshape(n, CELL, n, CELL)                                    # noqa: E731
     k = cells(ok).sum((1, 3))
+    b = np.where(ok, im[..., 2] - im[..., 0], 0)
     out = (k * 255 / CELL ** 2, cells(c).sum((1, 3)) / np.maximum(k, 1),
-           cells(ndi.uniform_filter(c, 5)).max((1, 3)), cells(ndi.uniform_filter(w, 3)).max((1, 3)))
+           cells(ndi.uniform_filter(c, 5)).max((1, 3)), cells(ndi.uniform_filter(w, 3)).max((1, 3)),
+           cells(b).sum((1, 3)) / np.maximum(k, 1))
     return x, y, np.stack([np.clip(a, 0, 255).round().astype(np.uint8) for a in out])
 
 
 def read_picture(pmtiles_path: Path, workers: int = 4):
-    """(cells[4, h, w], x0, y0): the picture reduced to the zoom 11 grid; x0, y0 = its first zoom 11 tile."""
+    """(cells[5, h, w], x0, y0): the picture reduced to the zoom 11 grid; x0, y0 = its first zoom 11 tile."""
     from pmtiles.reader import MmapSource, all_tiles
     with open(pmtiles_path, "rb") as fh:
         jobs = [((x, y), d) for (z, x, y), d in all_tiles(MmapSource(fh)) if z == ZSRC]
         xs, ys = [j[0][0] // CELL for j in jobs], [j[0][1] // CELL for j in jobs]
         x0, y0 = min(xs) - 1, min(ys) - 1                                            # a tile of room on each side
-        a = np.zeros((4, (max(ys) + 2 - y0) * PX, (max(xs) + 2 - x0) * PX), np.uint8)
+        a = np.zeros((5, (max(ys) + 2 - y0) * PX, (max(xs) + 2 - x0) * PX), np.uint8)
         n = PX // CELL
         with Pool(workers) as p:
             for x, y, t in p.imap_unordered(_tile, jobs, 128):
@@ -116,8 +124,15 @@ def fade(cells: np.ndarray, sea: np.ndarray, listed: np.ndarray | None = None, s
     pic = cells[0] > 127
     deep = sea & ~pic                                                                # sea without a picture
     w = np.maximum(ndi.gaussian_filter(pic.astype(np.float32), 1.0), 1e-3)
-    c = np.where(pic, ndi.gaussian_filter(np.where(pic, cells[1], 0).astype(np.float32), 1.0) / w, 0)
-    dark = pic & (c < DEEP)
+    c, b = (np.where(pic, ndi.gaussian_filter(np.where(pic, a, 0).astype(np.float32), 1.0) / w, 0)
+            for a in (cells[1], cells[4]))
+    round_ = ndi.gaussian_filter(b, 12.0) / np.maximum(ndi.gaussian_filter(pic.astype(np.float32), 12.0), 1e-3)
+    lab, n = ndi.label((b >= BLUE) & (b - round_ >= STANDS_OUT), np.ones((3, 3)))
+    size = np.bincount(lab.ravel(), minlength=n + 1)
+    ok = (size >= GROUP) & (ndi.maximum(cells[2], lab, np.arange(n + 1)) >= GREEN)
+    ok[0] = False
+    blue = ok[lab]
+    dark = pic & (c < DEEP) & ~blue
     lab, n = ndi.label(dark, np.ones((3, 3)))
     keep = np.zeros(n + 1, bool)
     keep[np.unique(lab[ndi.binary_dilation(deep, iterations=2) & dark])] = True      # joined to the outer edge
@@ -128,8 +143,8 @@ def fade(cells: np.ndarray, sea: np.ndarray, listed: np.ndarray | None = None, s
     jobs = []
     for r in range(0, h, strip):
         a, b = max(0, r - pad), min(h, r + strip + pad)
-        jobs.append((r - a, min(strip, h - r), pic[a:b], sea[a:b], deep[a:b], open_sea[a:b], c[a:b], cells[2:, a:b],
-                     listed[a:b]))
+        jobs.append((r - a, min(strip, h - r), pic[a:b], sea[a:b], deep[a:b], open_sea[a:b], c[a:b], cells[2:4, a:b],
+                     blue[a:b], listed[a:b]))
     if workers > 1:
         with Pool(workers) as p:
             parts = p.map(_strip, jobs, 1)
@@ -139,16 +154,16 @@ def fade(cells: np.ndarray, sea: np.ndarray, listed: np.ndarray | None = None, s
 
 
 def _strip(job) -> np.ndarray:
-    off, rows, pic, sea, deep, open_sea, c, (peak, white), listed = job
+    off, rows, pic, sea, deep, open_sea, c, (peak, white), blue, listed = job
     cross = ndi.generate_binary_structure(2, 1)
     land = ~sea & ~pic
     near = ndi.binary_dilation(open_sea, cross, iterations=3)
-    cover = open_sea | deep | (pic & near & (c < (DEEP + SEEN) / 2))
-    seen = pic & ((peak >= SEEN) | (white >= WHITE) | listed)                        # something to see, or listed
+    cover = open_sea | deep | (pic & near & ~blue & (c < (DEEP + SEEN) / 2))
+    seen = pic & ((peak >= SEEN) | (white >= WHITE) | blue | listed)                 # something to see, or listed
     # rests of cloud and noise inside the open sea: holes in the cover without anything to see
     lab, n = ndi.label(pic & ~cover)
     if n:
-        blank = ndi.maximum(seen, lab, np.arange(n + 1)) == 0
+        blank = (ndi.maximum(seen, lab, np.arange(n + 1)) == 0) & (np.bincount(lab.ravel(), minlength=n + 1) < BLANK)
         blank[0] = False
         cover |= blank[lab]
     # along a bank a wide smooth fade; round anything small a clear spot of its own, or the smoothing would swallow it
@@ -156,10 +171,10 @@ def _strip(job) -> np.ndarray:
     spot = 1 - _ramp(1.5, 5.5, ndi.distance_transform_edt(~seen) if seen.any() else np.full(pic.shape, 1e3))
     show = np.maximum(wide, ndi.gaussian_filter(spot, 0.8))
     f = _ramp(0.25, 0.8, ndi.gaussian_filter(cover.astype(np.float32), 3.5))
-    # the cut itself always fades: over about 450 m, over 200 m where the picture shows something right up to it
+    # the cut itself always fades: over about 450 m, or 100 m where the picture shows something right up to it
     out = ndi.distance_transform_edt(~deep) if deep.any() else np.full(pic.shape, 1e3)
     f = ndi.gaussian_filter(np.maximum(f, 1 - _ramp(1.5, 8, out)), 1.3) * (1 - show)  # smooth when drawn at zoom 14
-    f = np.maximum(f, 1 - _ramp(1.5, 4.5, out))
+    f = np.maximum(f, 1 - _ramp(1.5 - wide, 4.5 - 2 * wide, out))
     f *= _ramp(1, 4, ndi.distance_transform_edt(~land) if land.any() else np.full(pic.shape, 1e3))
     # past the cut: solid for 8 cells (one at zoom 8), so the picture's own edge shows at no zoom
     f = np.where(pic, f, deep & ~listed & ndi.binary_dilation(pic, np.ones((3, 3)), iterations=8))

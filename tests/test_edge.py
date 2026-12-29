@@ -24,7 +24,7 @@ BANK = (24.95, -77.45)        # the bank south of it
 def scene():
     """Bank (left), 12 cells of dark margin, sea without a picture. Returns cells and sea; the cut is at column 72."""
     h, w = 120, 160
-    cells = np.zeros((4, h, w), np.uint8)
+    cells = np.zeros((5, h, w), np.uint8)
     cells[0, :, :72] = 255
     cells[1:3, :, :60] = 80                              # seabed: green well above red
     cells[1:3, :, 60:72] = 6                             # dark water
@@ -39,6 +39,24 @@ def test_rim_is_covered_and_bank_is_clear():
     assert (f[20:100, :56] < 0.03).all()                 # the bank as it was
     row = f[60, 50:72]
     assert (np.diff(row) >= -1e-6).all() and np.diff(row).max() < 0.35      # one slope, no step
+
+
+def test_a_deep_ridge_that_is_only_blue_stays():
+    cells, sea = scene()
+    cells[4, 40:80, 60:66] = edge.BLUE + 20              # joined to the bank, 6 cells from the cut
+    assert edge.fade(cells, sea)[60, 65] > 0.5           # blue without any green: a rest of haze
+    cells[2, 60, 62] = edge.GREEN
+    f = edge.fade(cells, sea)
+    assert f[45:75, 60:64].max() < 0.05 and f[60, 71] > 0.8 and f[20, 71] > 0.97
+
+
+def test_a_hole_in_a_bright_picture_gets_no_wide_rim():
+    cells, sea = scene()
+    cells[0, 40:60, 20:40] = 0                           # no picture there: the outline has a hole
+    cells[1:3, 40:60, 20:40] = 0
+    f = edge.fade(cells, sea)
+    assert f[50, 22] > 0.97 and 0.5 < f[50, 19] < 1      # the sea colour in it, softly joined
+    assert f[50, :17].max() < 0.05 and f[50, 43:56].max() < 0.05           # bank again from the third cell
 
 
 @pytest.mark.parametrize("what", ["reef", "whitewater", "listed"])
